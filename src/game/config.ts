@@ -1,6 +1,6 @@
 // Ajustes de balanceamento centralizados para facilitar as próximas etapas.
 // Altere esta versão sempre que o balanceamento de classes ou inimigos mudar.
-export const BALANCE_VERSION = '2026-11-b';
+export const BALANCE_VERSION = '2026-11-c';
 const AURA_RADIUS = 40;
 const SWORD_REACH_BEYOND_AURA = 50;
 
@@ -27,6 +27,7 @@ export const CONFIG_PROFICIENCY_RARITY_BONUS = {
 } as const;
 
 export const CONFIG = {
+  growth: { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 },
   rulesV2: { enabled: true, armorCraftingEnabled: true, armorPercentPerPoint: 1, armorMaxReduction: 0.6 },
   proficiencyRarityBonus: CONFIG_PROFICIENCY_RARITY_BONUS,
   map: { size: 4320, wall: 34, grid: 80 },
@@ -95,7 +96,7 @@ export const CONFIG = {
   dayNight: { cycle: 90, dayDuration: 60, nightSpawnDuration: 30, transitionDuration: 5, dayDamageVulnerability: 1, spawnMinDistance: 800, spawnMaxDistance: 1000, visibilityRange: 420, nightOverlayStrength: 0.9, maxAlive: 250, firstNightSpawnCount: 5, addedPerNight: 5, spawnWaveDistribution: [0.3, 0.2, 0.25, 0.15, 0.1] },
   trees: { max: 50, startCount: 15, spawnInterval: 15, spawnBatch: 2, spawnBase: 25, spawnReductionPerTree: 1.2, spawnMin: 15, noSpawnRadius: 600, attractionRadius: 300, attractionMaxNearby: 20, attractionMaxChance: 0.8, rareHouseSpawnChance: 0.009, rareHouseRadius: 220, cutRange: 50, hitsToCut: { small: 5, medium: 8, large: 12 }, sizeWeights: { small: 0.6, medium: 0.3, large: 0.1 } },
   rocks: { max: 40, startCount: 10, spawnBase: 20, spawnReductionPerRock: 0, spawnMin: 20, noSpawnRadius: 600, mineRange: 45, dropAmounts: { small: [1, 1], medium: [1, 2], large: [2, 3] }, attractionRadius: 300, attractionMaxNearby: 15, attractionMaxChance: 0.8, northEastSpawnChance: 0.7, northEastMinX: 0.55, northEastMaxY: 0.45, hitsToBreak: { small: 7, medium: 12, large: 22 }, sizeWeights: { small: 0.5, medium: 0.32, large: 0.18 } },
-  cotton: { max: 25, startCount: 7, spawnInterval: 20, minSpacing: 600, dropChance: 0.07, guaranteedDropAmounts: { small: 1, medium: 1, large: 2 }, plantPlayerClearRadius: 220, plantSizeWeights: { small: 0.5, medium: 0.32, large: 0.18 } },
+  cotton: { max: 25, startCount: 7, spawnInterval: 20, minSpacing: 600, dropChance: 0.07, guaranteedDropAmounts: { small: 1, medium: 1, large: 2 }, hitsToBreak: { small: 7, medium: 12, large: 22 }, plantPlayerClearRadius: 220, plantSizeWeights: { small: 0.5, medium: 0.32, large: 0.18 } },
   vegetables: { max: 30, startCount: 7, spawnInterval: 20, minSpacing: 600, dropChance: 0.07, guaranteedDropAmounts: { small: 1, medium: 1, large: 2 }, plantSizeWeights: { small: 0.5, medium: 0.32, large: 0.18 }, hitsToBreak: { small: 7, medium: 12, large: 22 } },
   jabuticaba: { spawnChancePercent: 0.04, hitsToHarvest: 7, guaranteedDropAmount: 1, dropChancePercent: RESOURCE_RARITY_RULES.legendary.chancePercent },
   wildlife: {
