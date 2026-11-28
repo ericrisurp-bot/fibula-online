@@ -124,6 +124,12 @@ try {
   audioManager.play({ type: 'dayNight', phase: 'night' });
   assert.equal(daytimeAmbienceSource.stopAt, undefined,
     'A noite não pode parar fontes antes de concluir a rampa de 0,4 s.');
+  context.state = 'suspended';
+  await new Promise(resolve => setTimeout(resolve, 500));
+  assert.equal(daytimeAmbienceSource.stopAt, undefined,
+    'Trocar de aba e suspender o contexto não pode disparar stop durante a rampa pausada.');
+  context.state = 'running';
+  ambience.resume();
   await new Promise(resolve => setTimeout(resolve, 500));
   assert.ok(daytimeAmbienceSource.stopAt > context.currentTime + 0.04
     && daytimeAmbienceSource.stopAt <= context.currentTime + 0.11,
