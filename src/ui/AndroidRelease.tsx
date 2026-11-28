@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { App } from '@capacitor/app';
 import { FileTransfer } from '@capacitor/file-transfer';
 import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { DownloadModal } from './DownloadModal';
 
 const RELEASES_URL = 'https://api.github.com/repos/ericrisurp-bot/fibula-online/releases?per_page=10';
@@ -10,6 +10,40 @@ const RELEASE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const RELEASE_RETRY_INTERVAL_MS = 30 * 1000;
 const RELEASE_CACHE_KEY = 'fibula-android-release-cache-v1';
 const RELEASE_ETAG_KEY = 'fibula-android-release-etag-v1';
+
+type ReleaseApiResponse = {
+  status: number;
+  ok: boolean;
+  headers: { get: (name: string) => string | null };
+  json: () => Promise<unknown>;
+};
+
+async function requestReleaseList(etag: string | null): Promise<ReleaseApiResponse> {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    ...(etag ? { 'If-None-Match': etag } : {}),
+  };
+
+  if (Capacitor.getPlatform() === 'android') {
+    const response = await CapacitorHttp.get({
+      url: RELEASES_URL,
+      headers,
+      connectTimeout: 15000,
+      readTimeout: 15000,
+    });
+    return {
+      status: response.status,
+      ok: response.status >= 200 && response.status < 300,
+      headers: {
+        get: (name) => Object.entries(response.headers)
+          .find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] ?? null,
+      },
+      json: async () => response.data,
+    };
+  }
+
+  return fetch(RELEASES_URL, { headers, cache: 'no-cache' });
+}
 
 type ApkInstallerPlugin = {
   checkInstallPermission: () => Promise<{ canInstall: boolean }>;
@@ -43,8 +77,8 @@ type AndroidReleaseContextValue = {
   downloadProgress: number;
   pendingApkPath: string | null;
   isSupported: boolean;
-  downloadLatest: () => Promise<void>;
-  retryCheck: () => Promise<void>;
+  downloadLatest: (targetRelease?: AndroidRelease) => Promise<void>;
+  retryCheck: () => Promise<AndroidRelease | null>;
 };
 
 const AndroidReleaseContext = createContext<AndroidReleaseContextValue | null>(null);
@@ -185,7 +219,7 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async (ignoreMinimumInterval = false) => {
     const checkStartedAt = Date.now();
-    if (!ignoreMinimumInterval && checkStartedAt - lastCheckAt.current < RELEASE_CHECK_INTERVAL_MS) return;
+    if (!ignoreMinimumInterval && checkStartedAt - lastCheckAt.current < RELEASE_CHECK_INTERVAL_MS) return null;
     lastCheckAt.current = checkStartedAt;
     setChecking(true);
     let useCacheOnFailure = false;
@@ -203,16 +237,9 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      let response: Response;
+      let response: ReleaseApiResponse;
       try {
-        const etag = readReleaseEtag();
-        response = await fetch(RELEASES_URL, {
-          headers: {
-            Accept: 'application/vnd.github+json',
-            ...(etag ? { 'If-None-Match': etag } : {}),
-          },
-          cache: 'no-cache',
-        });
+        response = await requestReleaseList(readReleaseEtag());
       } catch (error) {
         useCacheOnFailure = true;
         throw error;
@@ -223,13 +250,10 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
           setRelease(cached.release);
           setPreviousRelease(cached.previousRelease);
           setCheckFailed(false);
-          return;
+          return cached.release;
         }
         writeReleaseEtag(null);
-        response = await fetch(RELEASES_URL, {
-          headers: { Accept: 'application/vnd.github+json' },
-          cache: 'no-cache',
-        });
+        response = await requestReleaseList(null);
       }
       if (response.status === 404) {
         writeReleaseEtag(null);
@@ -237,7 +261,7 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
         setPreviousRelease(null);
         setCheckFailed(false);
         clearReleaseCache();
-        return;
+        return null;
       }
       if (response.status === 403 || response.status === 429 || response.status >= 500) {
         useCacheOnFailure = true;
@@ -283,6 +307,7 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
         clearReleaseCache();
         writeReleaseEtag(null);
       }
+      return latestRelease;
     } catch {
       if (useCacheOnFailure) {
         const cached = readReleaseCache();
@@ -292,16 +317,17 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
         }
       }
       setCheckFailed(true);
+      return null;
     } finally {
       setChecking(false);
     }
   }, [isAndroid]);
 
-  const retryCheck = useCallback(async () => {
+  const retryCheck = useCallback(async (): Promise<AndroidRelease | null> => {
     const now = Date.now();
-    if (now - lastRetryAt.current < RELEASE_RETRY_INTERVAL_MS) return;
+    if (now - lastRetryAt.current < RELEASE_RETRY_INTERVAL_MS) return null;
     lastRetryAt.current = now;
-    await refresh(true);
+    return refresh(true);
   }, [refresh]);
 
   useEffect(() => {
@@ -319,9 +345,10 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
       : currentVersionName !== null && compareVersionNames(release.versionName, currentVersionName) > 0
   );
 
-  const downloadLatest = useCallback(async () => {
+  const downloadLatest = useCallback(async (targetRelease?: AndroidRelease) => {
     if (downloading) return;
-    if (!release) {
+    const selectedRelease = targetRelease ?? release;
+    if (!selectedRelease) {
       window.alert(checking
         ? 'O Fíbula ainda está consultando a versão oficial. Aguarde alguns segundos e tente novamente.'
         : 'Não encontramos um APK oficial disponível no momento. Tente novamente mais tarde.');
@@ -333,7 +360,7 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
       setDownloadProgress(0);
       let progressListener: { remove: () => Promise<void> } | null = null;
       try {
-        const fileName = `fibula-online-${release.versionName}.apk`;
+        const fileName = `fibula-online-${selectedRelease.versionName}.apk`;
         const destination = await Filesystem.getUri({
           directory: Directory.Cache,
           path: fileName,
@@ -344,8 +371,8 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
           try {
             const result = await ApkInstaller.verifyApk({
               filePath: apkPath,
-              expectedSize: release.apkSize,
-              expectedSha256: release.apkSha256,
+              expectedSize: selectedRelease.apkSize,
+              expectedSha256: selectedRelease.apkSha256,
             });
             cachedVerification = result.valid;
           } catch {
@@ -368,14 +395,14 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
             }
           });
           await FileTransfer.downloadFile({
-            url: release.apkUrl,
+            url: selectedRelease.apkUrl,
             path: destination.uri,
             progress: true,
           });
           const verification = await ApkInstaller.verifyApk({
             filePath: destination.uri,
-            expectedSize: release.apkSize,
-            expectedSha256: release.apkSha256,
+            expectedSize: selectedRelease.apkSize,
+            expectedSha256: selectedRelease.apkSha256,
           });
           if (!verification.valid) {
             try {
@@ -426,7 +453,7 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
             const openDownload = window.confirm(
               `Não foi possível instalar o APK pelos métodos do Android.\n\nPackageInstaller (sessão): ${sessionMessage}\n\nInstalador tradicional (ACTION_VIEW): ${fallbackMessage}\n\nDeseja abrir o download oficial no navegador do Android para tentar instalar manualmente?`,
             );
-            if (openDownload) window.location.assign(release.apkUrl);
+            if (openDownload) window.location.assign(selectedRelease.apkUrl);
             return;
           }
         }
@@ -452,7 +479,7 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
 
     // A URL vem da Release mais recente e redireciona diretamente ao APK.
     // Navegar na aba atual evita abrir a página do repositório em uma nova aba.
-    window.location.assign(release.apkUrl);
+    window.location.assign(selectedRelease.apkUrl);
   }, [checking, downloading, isAndroid, pendingApkPath, release]);
 
   const value = useMemo(() => ({
