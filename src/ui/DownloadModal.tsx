@@ -83,7 +83,7 @@ export function DownloadModal({ onClose, triggerRef }: DownloadModalProps) {
       : checking
         ? 'Verificando versões…'
         : checkFailed
-          ? 'Tentar verificar novamente'
+          ? 'Consultar GitHub e baixar atualização'
           : release
             ? `Download da versão ${release.versionName}`
             : 'Nenhuma versão publicada ainda';
@@ -125,8 +125,13 @@ export function DownloadModal({ onClose, triggerRef }: DownloadModalProps) {
             type="button"
             disabled={checking || downloading || (!release && !checkFailed)}
             onClick={() => {
-              if (checkFailed) void retryCheck();
-              else void downloadLatest();
+              if (checkFailed) {
+                void (async () => {
+                  const latest = await retryCheck();
+                  if (latest) await downloadLatest(latest);
+                  else if (!isAndroid) await downloadLatest();
+                })();
+              } else void downloadLatest();
             }}
             aria-busy={checking || downloading}
           >
