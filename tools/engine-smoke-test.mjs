@@ -81,7 +81,7 @@ try {
   });
   assert.deepEqual(validStatsPayload, {
     class: 'arqueiro',
-    balanceVersion: '2026-11-b',
+    balanceVersion: '2026-11-c',
     endedBy: 'exit',
     nights: 4,
     kills: 17,
@@ -1341,7 +1341,136 @@ try {
     }
   } finally { hiddenHouseItems.stop(); }
 
-  console.log('OK: testes do motor, incluindo lotes garantidos e bônus da Refinaria/Tecelaria R3c.');
+
+  // R4a: crescimento determinístico de árvores, algodão e vegetais.
+  const makeGrowthEngine = (seed) => {
+    const engine = createEngine(seed);
+    assert.ok(engine.state.trees.every(item => item.grownAt === 0));
+    assert.ok(engine.state.cottonPlants.every(item => item.grownAt === 0));
+    assert.ok(engine.state.vegetablePlants.every(item => item.grownAt === 0));
+    engine.state.trees = [];
+    engine.state.cottonPlants = [];
+    engine.state.vegetablePlants = [];
+    engine.state.rocks = [];
+    engine.state.jabuticabaTree = null;
+    engine.state.campfire = null;
+    engine.state.player.x = 2160;
+    engine.state.player.y = 2160;
+    engine.state.house.x = 400; engine.state.house.y = 400;
+    engine.state.refinery.x = 700; engine.state.refinery.y = 400;
+    engine.state.tecelaria.x = 400; engine.state.tecelaria.y = 700;
+    engine.state.cart.x = 1300; engine.state.cart.y = 1300;
+    engine.state.lake = { ...engine.state.lake, x: 3800, y: 3800, rx: 100, ry: 80 };
+    return engine;
+  };
+  const advanceGrowth = (engine, seconds) => {
+    const start = Math.floor(engine.elapsed);
+    for (let second = 1; second <= seconds; second += 1) {
+      engine.elapsed = start + second;
+      engine.updateResourceGrowth(1);
+    }
+  };
+  const growthEngine = makeGrowthEngine(0x4a000001);
+  try {
+    assert.deepEqual(CONFIG.growth, { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 });
+    assert.deepEqual(CONFIG.trees.hitsToCut, { small: 5, medium: 8, large: 12 });
+    assert.deepEqual(CONFIG.cotton.hitsToBreak, { small: 7, medium: 12, large: 22 });
+    assert.deepEqual(CONFIG.vegetables.hitsToBreak, { small: 7, medium: 12, large: 22 });
+    growthEngine.state.trees = [{ id: 4101, x: 1600, y: 1600, size: 'small', hits: 2, grownAt: 0 }];
+    growthEngine.state.cottonPlants = [{ id: 4102, x: 2200, y: 2200, size: 'small', hits: 3, grownAt: 0 }];
+    growthEngine.state.vegetablePlants = [{ id: 4103, x: 2800, y: 2800, kind: 'tomato', size: 'small', hits: 3, grownAt: 0, rarity: 'rare' }];
+    advanceGrowth(growthEngine, 209);
+    assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['small', 'small', 'small']);
+    advanceGrowth(growthEngine, 2);
+    assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['medium', 'medium', 'medium']);
+    assert.equal(growthEngine.state.trees[0].rarity, undefined);
+    assert.equal(growthEngine.state.cottonPlants[0].rarity, undefined);
+    assert.equal(growthEngine.state.trees[0].hits, Math.max(1, Math.round(CONFIG.trees.hitsToCut.medium * 2 / CONFIG.trees.hitsToCut.small)));
+    assert.equal(growthEngine.state.trees[0].hits, 3);
+    assert.equal(growthEngine.state.cottonPlants[0].hits, Math.max(1, Math.round(CONFIG.cotton.hitsToBreak.medium * 3 / CONFIG.cotton.hitsToBreak.small)));
+    assert.equal(growthEngine.state.cottonPlants[0].hits, 5);
+    assert.equal(growthEngine.state.vegetablePlants[0].hits, Math.max(1, Math.round(CONFIG.vegetables.hitsToBreak.medium * 3 / CONFIG.vegetables.hitsToBreak.small)));
+    assert.equal(growthEngine.state.vegetablePlants[0].hits, 5);
+    const idsBeforeLarge = [
+      ...growthEngine.state.trees.map(item => item.id),
+      ...growthEngine.state.cottonPlants.map(item => item.id),
+      ...growthEngine.state.vegetablePlants.map(item => item.id),
+    ];
+    advanceGrowth(growthEngine, 210);
+    assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['large', 'large', 'large']);
+    assert.deepEqual([
+      ...growthEngine.state.trees.map(item => item.id),
+      ...growthEngine.state.cottonPlants.map(item => item.id),
+      ...growthEngine.state.vegetablePlants.map(item => item.id),
+    ], idsBeforeLarge);
+    assert.equal(growthEngine.state.trees.length + growthEngine.state.cottonPlants.length + growthEngine.state.vegetablePlants.length, 3);
+    assert.equal(growthEngine.state.vegetablePlants[0].rarity, 'rare');
+  } finally { growthEngine.stop(); }
+
+  const mediumGrowth = makeGrowthEngine(0x4a000002);
+  try {
+    mediumGrowth.state.trees = [{ id: 4201, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
+    advanceGrowth(mediumGrowth, 211);
+    assert.equal(mediumGrowth.state.trees[0].size, 'large', 'Árvore média deve crescer em 210 s.');
+  } finally { mediumGrowth.stop(); }
+
+  const blockedGrowth = makeGrowthEngine(0x4a000003);
+  try {
+    const tree = { id: 4301, x: 1600, y: 1600, size: 'small', hits: CONFIG.trees.hitsToCut.small, grownAt: 0 };
+    const base = { x: tree.x, y: tree.y + 29 * 1.5 };
+    blockedGrowth.state.trees = [tree];
+    blockedGrowth.state.rocks = [{ id: 4302, x: base.x + 50, y: base.y, size: 'small', hits: 7, clusterId: 1 }];
+    advanceGrowth(blockedGrowth, 211);
+    assert.equal(tree.size, 'small', 'O crescimento deve aguardar quando o novo footprint colide.');
+    blockedGrowth.state.rocks = [];
+    advanceGrowth(blockedGrowth, 1);
+    assert.equal(tree.size, 'medium', 'O crescimento deve ocorrer no tick seguinte após liberar espaço.');
+    assert.equal(tree.id, 4301);
+  } finally { blockedGrowth.stop(); }
+
+  const excludedGrowth = makeGrowthEngine(0x4a000004);
+  try {
+    const rock = { id: 4401, x: 1600, y: 1600, size: 'small', hits: 7, clusterId: 1 };
+    const jabuticaba = { id: 4402, x: 1800, y: 1800, hits: CONFIG.jabuticaba.hitsToHarvest };
+    excludedGrowth.state.rocks = [rock];
+    excludedGrowth.state.jabuticabaTree = jabuticaba;
+    advanceGrowth(excludedGrowth, 421);
+    assert.equal(rock.size, 'small');
+    assert.equal(excludedGrowth.state.jabuticabaTree, jabuticaba);
+    assert.equal(jabuticaba.hits, CONFIG.jabuticaba.hitsToHarvest);
+  } finally { excludedGrowth.stop(); }
+
+  const rarityGrowth = makeGrowthEngine(0x4a000005);
+  try {
+    rarityGrowth.state.nightNumber = 1;
+    rarityGrowth.random = () => 0;
+    rarityGrowth.state.trees = [{ id: 4501, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
+    rarityGrowth.state.cottonPlants = [{ id: 4502, x: 2200, y: 2200, size: 'medium', hits: CONFIG.cotton.hitsToBreak.medium, grownAt: 0 }];
+    rarityGrowth.state.vegetablePlants = [{ id: 4503, x: 2800, y: 2800, kind: 'herbs', size: 'medium', hits: CONFIG.vegetables.hitsToBreak.medium, grownAt: 0, rarity: 'uncommon' }];
+    advanceGrowth(rarityGrowth, 211);
+    assert.equal(rarityGrowth.state.trees[0].rarity, 'common');
+    assert.equal(rarityGrowth.state.cottonPlants[0].rarity, 'common');
+    assert.equal(rarityGrowth.state.vegetablePlants[0].rarity, 'uncommon');
+  } finally { rarityGrowth.stop(); }
+
+  const deterministicSolo = makeGrowthEngine(0x4a000006);
+  const deterministicDuo = makeGrowthEngine(0x4a000006);
+  try {
+    for (const engine of [deterministicSolo, deterministicDuo]) {
+      engine.configureCooperativeMatch(0x4a000006, { waitForNightRelease: true });
+      engine.state.nightNumber = 1;
+      engine.state.trees = [{ id: 4601, x: 1600, y: 1600, size: 'medium', hits: 6, grownAt: 0 }];
+      engine.state.cottonPlants = [{ id: 4602, x: 2200, y: 2200, size: 'medium', hits: 8, grownAt: 0 }];
+      engine.elapsed = 211;
+    }
+    deterministicSolo.configureSoloMatch();
+    deterministicSolo.processResourceGrowthTick();
+    deterministicDuo.processResourceGrowthTick();
+    assert.deepEqual(deterministicDuo.state.trees, deterministicSolo.state.trees);
+    assert.deepEqual(deterministicDuo.state.cottonPlants, deterministicSolo.state.cottonPlants);
+  } finally { deterministicSolo.stop(); deterministicDuo.stop(); }
+
+  console.log('OK: testes do motor, incluindo crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
   await server.close();
 }
