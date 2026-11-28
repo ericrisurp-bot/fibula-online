@@ -2017,7 +2017,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!tecelariaAccessible) setTecelariaFeedback('');
   }, [tecelariaAccessible]);
   useEffect(() => {
-    if (!houseAccessible) setHouseFeedback('');
+    setHouseFeedback('');
   }, [houseAccessible]);
   const chestBuildStatus = engineRef.current?.getChestBuildStatus() ?? { ok: false as const, reason: 'nofire' as const };
   const chestBuildStatusLabel = chestBuildStatus.ok ? 'Construir'
