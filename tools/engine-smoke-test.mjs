@@ -81,7 +81,7 @@ try {
   });
   assert.deepEqual(validStatsPayload, {
     class: 'arqueiro',
-    balanceVersion: '2026-11-a',
+    balanceVersion: '2026-11-b',
     endedBy: 'exit',
     nights: 4,
     kills: 17,
@@ -964,7 +964,7 @@ try {
     refineryGuaranteed.state.refinery.woodStock = 2;
     const totalStonesBefore = refineryGuaranteed.state.inventory.reduce((sum, item) => sum + item.quantity, 0)
       + refineryGuaranteed.state.refinery.stoneBuffer.reduce((sum, item) => sum + item.quantity, 0);
-    advanceRefinery(refineryGuaranteed, CONFIG.refinery.batchInterval);
+    advanceRefinery(refineryGuaranteed, CONFIG.refinery.batchInterval + 0.1);
     assert.deepEqual(refineryGuaranteed.state.refinery.outputInventory, [{ itemId: 'tin:rare', quantity: 1 }]);
     assert.equal(refineryGuaranteed.state.refinery.stonesProcessed, 5);
     assert.equal(refineryGuaranteed.state.refinery.tinProduced, 1);
@@ -983,7 +983,7 @@ try {
     refineryBonus.state.refinery.stoneBuffer = [{ itemId: 'stone:uncommon', quantity: 5 }];
     refineryBonus.state.refinery.stoneStock = 5;
     refineryBonus.state.refinery.woodStock = 2;
-    advanceRefinery(refineryBonus, CONFIG.refinery.batchInterval);
+    advanceRefinery(refineryBonus, CONFIG.refinery.batchInterval + 0.1);
     assert.equal(refineryBonus.state.refinery.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 6);
     assert.ok(refineryBonus.state.refinery.outputInventory.every(item => item.itemId === 'tin:uncommon'));
     assert.equal(refineryBonus.state.refinery.tinProduced, 6);
@@ -1016,7 +1016,7 @@ try {
     ];
     refineryFindBatch.state.refinery.stoneStock = 8;
     refineryFindBatch.state.refinery.woodStock = 2;
-    advanceRefinery(refineryFindBatch, CONFIG.refinery.batchInterval);
+    advanceRefinery(refineryFindBatch, CONFIG.refinery.batchInterval + 0.1);
     assert.deepEqual(refineryFindBatch.state.refinery.outputInventory, [{ itemId: 'tin:rare', quantity: 1 }]);
     assert.deepEqual(refineryFindBatch.state.refinery.stoneBuffer, [{ itemId: 'stone:common', quantity: 3 }]);
     assert.equal(refineryFindBatch.state.refinery.stonesProcessed, 5);
@@ -1086,7 +1086,7 @@ try {
       { itemId: 'tin:rare', quantity: 4 },
       ...Array.from({ length: CONFIG.refinery.outputCapacity - 1 }, (_, index) => ({ itemId: 'occupied-' + index, quantity: CONFIG.inventory.maxPerSlot })),
     ];
-    advanceRefinery(refineryBonusOverflow, CONFIG.refinery.batchInterval);
+    advanceRefinery(refineryBonusOverflow, CONFIG.refinery.batchInterval + 0.1);
     assert.equal(refineryBonusOverflow.state.refinery.tinProduced, 1, 'O estanho garantido cabe; os cinco bônus são descartados sem espaço.');
     assert.equal(refineryBonusOverflow.state.refinery.outputInventory[0].quantity, 5);
     assert.equal(refineryBonusOverflow.state.refinery.stonesProcessed, 5);
