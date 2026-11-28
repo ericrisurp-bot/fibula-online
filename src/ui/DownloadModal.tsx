@@ -128,7 +128,7 @@ export function DownloadModal({ onClose, triggerRef }: DownloadModalProps) {
               if (checkFailed) {
                 void (async () => {
                   const latest = await retryCheck();
-                  if (latest) await downloadLatest(latest);
+                  await downloadLatest(latest ?? undefined);
                 })();
               } else void downloadLatest();
             }}
