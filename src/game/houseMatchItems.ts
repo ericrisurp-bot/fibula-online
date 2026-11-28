@@ -1,0 +1,17 @@
+import { getBaseItemId } from './inventory';
+
+const MATCH_CHEST_ITEM_IDS = new Set([
+  'wood',
+  'stone',
+  'tin',
+  'bronze',
+  'cotton',
+  'linen',
+  'wolf_hide',
+  'refined_leather',
+]);
+
+/** Materiais que podem ser retirados do Baú durante uma partida. */
+export function isMatchChestItem(itemId: string): boolean {
+  return MATCH_CHEST_ITEM_IDS.has(getBaseItemId(itemId));
+}

@@ -1222,6 +1222,125 @@ try {
     tecHideBonus.stop();
   }
 
+  // R2b: allowlist, retirada e depósito por clique no Baú da partida.
+  const { isMatchChestItem } = await server.ssrLoadModule('/src/game/houseMatchItems.ts');
+  const { coreToItemId, revealCore } = await server.ssrLoadModule('/src/game/cores.ts');
+  const revealedCoreItemId = coreToItemId(revealCore(() => 0.99, 'armor', 'rare', 'r2b-revealed-core'));
+  const allowedMatchMaterials = ['wood', 'stone', 'tin', 'bronze', 'cotton', 'linen', 'wolf_hide', 'refined_leather'];
+  const testedRarities = ['common', 'uncommon', 'rare', 'legendary'];
+  for (const itemId of allowedMatchMaterials) {
+    assert.equal(isMatchChestItem(itemId), true, `${itemId} deve ser material permitido.`);
+    for (const rarity of testedRarities) assert.equal(isMatchChestItem(`${itemId}:${rarity}`), true, `${itemId}:${rarity} deve ser permitido.`);
+  }
+  for (const itemId of ['tomato', 'cabbage', 'herbs', 'jabuticaba', 'feather', 'wolf_meat', 'chicken_meat', 'tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare', 'core:normal:weapon:espada', 'core:rare:armor:capacete', revealedCoreItemId]) {
+    assert.equal(isMatchChestItem(itemId), false, `${itemId} não pode ser material do Baú da partida.`);
+  }
+  const makeHouseTransferEngine = (seed) => {
+    const engine = createEngine(seed);
+    engine.state.house.built = true;
+    engine.state.house.x = 1800;
+    engine.state.house.y = 1800;
+    engine.state.player.x = 1800;
+    engine.state.player.y = 1800 - CONFIG.player.footOffset;
+    engine.state.inventory = [];
+    engine.state.house.inventory = [];
+    return engine;
+  };
+  const countStacks = (stacks) => stacks.reduce((sum, item) => sum + item.quantity, 0);
+
+  const houseWithdraw = makeHouseTransferEngine(0x2b000001);
+  try {
+    houseWithdraw.state.house.inventory = [
+      { itemId: 'wood:rare', quantity: 7 },
+      { itemId: 'tilapia', quantity: 3 },
+      { itemId: 'tomato', quantity: 2 },
+      { itemId: 'core:normal:weapon:espada', quantity: 1 },
+    ];
+    const totalBefore = countStacks(houseWithdraw.state.inventory) + countStacks(houseWithdraw.state.house.inventory);
+    assert.deepEqual(houseWithdraw.transferHouseToBag('wood:rare'), { ok: true, moved: 7 });
+    assert.equal(countStacks(houseWithdraw.state.inventory.filter(item => item.itemId === 'wood:rare')), 7);
+    assert.deepEqual(houseWithdraw.transferHouseToBag('tilapia'), { ok: false, moved: 0, reason: 'notallowed' });
+    assert.ok(houseWithdraw.state.house.inventory.some(item => item.itemId === 'tilapia' && item.quantity === 3));
+    assert.ok(houseWithdraw.state.house.inventory.some(item => item.itemId === 'tomato' && item.quantity === 2));
+    assert.ok(houseWithdraw.state.house.inventory.some(item => item.itemId === 'core:normal:weapon:espada' && item.quantity === 1));
+    assert.equal(countStacks(houseWithdraw.state.inventory) + countStacks(houseWithdraw.state.house.inventory), totalBefore);
+    houseWithdraw.state.player.x = 1800 + CONFIG.house.interactRadius + 10;
+    assert.deepEqual(houseWithdraw.transferHouseToBag('wood:rare'), { ok: false, moved: 0, reason: 'far' });
+  } finally { houseWithdraw.stop(); }
+
+  const houseWithdrawFull = makeHouseTransferEngine(0x2b000002);
+  try {
+    houseWithdrawFull.state.inventory = Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => ({ itemId: `bag-full-${index}`, quantity: CONFIG.inventory.maxPerSlot }));
+    houseWithdrawFull.state.house.inventory = [{ itemId: 'stone', quantity: 5 }];
+    const totalBefore = countStacks(houseWithdrawFull.state.inventory) + countStacks(houseWithdrawFull.state.house.inventory);
+    assert.deepEqual(houseWithdrawFull.transferHouseToBag('stone'), { ok: false, moved: 0, reason: 'full' });
+    assert.equal(countStacks(houseWithdrawFull.state.inventory) + countStacks(houseWithdrawFull.state.house.inventory), totalBefore);
+  } finally { houseWithdrawFull.stop(); }
+
+  const houseWithdrawPartial = makeHouseTransferEngine(0x2b000003);
+  try {
+    houseWithdrawPartial.state.inventory = Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => ({
+      itemId: index === CONFIG.inventory.maxSlots - 1 ? 'wood:rare' : `bag-partial-${index}`,
+      quantity: index === CONFIG.inventory.maxSlots - 1 ? CONFIG.inventory.maxPerSlot - 2 : CONFIG.inventory.maxPerSlot,
+    }));
+    houseWithdrawPartial.state.house.inventory = [{ itemId: 'wood:rare', quantity: 7 }];
+    const totalBefore = countStacks(houseWithdrawPartial.state.inventory) + countStacks(houseWithdrawPartial.state.house.inventory);
+    assert.deepEqual(houseWithdrawPartial.transferHouseToBag('wood:rare'), { ok: true, moved: 2 });
+    assert.equal(houseWithdrawPartial.state.inventory[CONFIG.inventory.maxSlots - 1].quantity, CONFIG.inventory.maxPerSlot);
+    assert.deepEqual(houseWithdrawPartial.state.house.inventory, [{ itemId: 'wood:rare', quantity: 5 }]);
+    assert.equal(countStacks(houseWithdrawPartial.state.inventory) + countStacks(houseWithdrawPartial.state.house.inventory), totalBefore);
+  } finally { houseWithdrawPartial.stop(); }
+
+  const houseDeposit = makeHouseTransferEngine(0x2b000004);
+  try {
+    houseDeposit.state.inventory = [{ itemId: 'tomato', quantity: 5 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 5 });
+    assert.deepEqual(houseDeposit.state.inventory, []);
+    assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'tomato', quantity: 5 }]);
+    houseDeposit.state.inventory = [{ itemId: 'wood', quantity: 2 }];
+    houseDeposit.state.house.inventory = [{ itemId: 'wood', quantity: 3 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 2 });
+    assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'wood', quantity: 5 }], 'O depósito deve somar ao stack existente do mesmo itemId.');
+  } finally { houseDeposit.stop(); }
+
+  const houseDepositFull = makeHouseTransferEngine(0x2b000005);
+  try {
+    houseDepositFull.state.house.inventory = Array.from({ length: 120 }, (_, index) => ({ itemId: `house-slot-${index}`, quantity: 1 }));
+    houseDepositFull.state.inventory = [{ itemId: 'new-house-item', quantity: 4 }];
+    const totalBefore = countStacks(houseDepositFull.state.inventory) + countStacks(houseDepositFull.state.house.inventory);
+    assert.deepEqual(houseDepositFull.depositBagStackToHouse(0), { ok: false, moved: 0, reason: 'full' });
+    assert.equal(houseDepositFull.state.inventory[0].quantity, 4);
+    assert.equal(countStacks(houseDepositFull.state.inventory) + countStacks(houseDepositFull.state.house.inventory), totalBefore);
+  } finally { houseDepositFull.stop(); }
+
+  const houseDepositPartial = makeHouseTransferEngine(0x2b000006);
+  try {
+    houseDepositPartial.state.house.inventory = [
+      { itemId: 'tomato', quantity: CONFIG.inventory.maxPerSlot - 2 },
+      ...Array.from({ length: 119 }, (_, index) => ({ itemId: `house-full-${index}`, quantity: 1 })),
+    ];
+    houseDepositPartial.state.inventory = [{ itemId: 'tomato', quantity: 5 }];
+    const totalBefore = countStacks(houseDepositPartial.state.inventory) + countStacks(houseDepositPartial.state.house.inventory);
+    assert.deepEqual(houseDepositPartial.depositBagStackToHouse(0), { ok: true, moved: 2 });
+    assert.equal(houseDepositPartial.state.house.inventory[0].quantity, CONFIG.inventory.maxPerSlot);
+    assert.deepEqual(houseDepositPartial.state.inventory, [{ itemId: 'tomato', quantity: 3 }]);
+    assert.equal(countStacks(houseDepositPartial.state.inventory) + countStacks(houseDepositPartial.state.house.inventory), totalBefore);
+  } finally { houseDepositPartial.stop(); }
+
+  const hiddenHouseItems = makeHouseTransferEngine(0x2b000007);
+  try {
+    hiddenHouseItems.state.house.inventory = [
+      { itemId: 'wood', quantity: 2 }, { itemId: 'tilapia', quantity: 4 },
+      { itemId: 'herbs', quantity: 3 }, { itemId: 'core:rare:armor:capacete', quantity: 1 },
+    ];
+    hiddenHouseItems.state.inventory = [{ itemId: 'cotton', quantity: 2 }];
+    assert.equal(hiddenHouseItems.transferHouseToBag('wood').ok, true);
+    assert.equal(hiddenHouseItems.depositBagStackToHouse(0).ok, true);
+    for (const item of [{ itemId: 'tilapia', quantity: 4 }, { itemId: 'herbs', quantity: 3 }, { itemId: 'core:rare:armor:capacete', quantity: 1 }]) {
+      assert.ok(hiddenHouseItems.state.house.inventory.some(stack => stack.itemId === item.itemId && stack.quantity === item.quantity));
+    }
+  } finally { hiddenHouseItems.stop(); }
+
   console.log('OK: testes do motor, incluindo lotes garantidos e bônus da Refinaria/Tecelaria R3c.');
 } finally {
   await server.close();

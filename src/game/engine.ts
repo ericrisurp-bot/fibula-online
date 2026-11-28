@@ -5,6 +5,7 @@ import type { SoundEvent } from '../audio/types';
 import { ATTRIBUTE_USAGE, applyArmorToDamage, getAccountPointsPerLevel, getAttributeBaseValueEffect, getAttributeBonus, getAttributeEffectPerLevel, getDamageMultiplier, getDerivedArmor, type AttributeBaseBonuses } from './attributes';
 import { COOKING_DURATION_SECONDS, type ActiveCookingMeal, type CookingMeal } from './cooking';
 import { addToInventory, getBaseItemId, getItemRarity, getRarityItemId, type InventoryStack } from './inventory';
+import { isMatchChestItem } from './houseMatchItems';
 import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, closedCoreItemId, createClosedCore, type CoreDrop } from './cores';
 import { constructDonkeyCart, damageDonkeyCart, type DonkeyCartState } from './donkeyCart';
 import { getDrawnMuzzle, markArrowReleased, rangedMuzzle } from './rangedWeapons';
@@ -1621,19 +1622,51 @@ export class GameEngine {
     persistHouseStorage(house.inventory);
     this.emit();
   }
-  transferHouseToBag(itemId: string) {
-    if (this.state.dead || !this.state.house.built) return;
+  transferHouseToBag(itemId: string): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'notallowed' | 'empty' | 'full' } {
+    if (this.state.dead) return { ok: false, moved: 0, reason: 'dead' };
+    if (!this.state.house.built) return { ok: false, moved: 0, reason: 'notbuilt' };
+    if (Math.hypot(playerFeet(this.state.player).x - this.state.house.x, playerFeet(this.state.player).y - this.state.house.y) > CONFIG.house.interactRadius) {
+      return { ok: false, moved: 0, reason: 'far' };
+    }
+    if (!isMatchChestItem(itemId)) return { ok: false, moved: 0, reason: 'notallowed' };
     const house = this.state.house;
-    if (Math.hypot(playerFeet(this.state.player).x - house.x, playerFeet(this.state.player).y - house.y) > CONFIG.house.interactRadius) return;
-    const stack = house.inventory.find(item => item.itemId === itemId);
-    if (!stack) return;
-    const result = addToInventory(this.state.inventory, itemId, Math.min(stack.quantity, CONFIG.inventory.maxPerSlot), CONFIG.inventory);
-    if (result.added <= 0) return;
+    const available = house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
+    if (available <= 0) return { ok: false, moved: 0, reason: 'empty' };
+    const result = addToInventory(this.state.inventory, itemId, available, CONFIG.inventory);
+    if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
     this.state.inventory = result.inventory;
-    const remaining = stack.quantity - result.added;
-    house.inventory = house.inventory.flatMap(item => item.itemId !== itemId ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
+    let remainingToRemove = result.added;
+    house.inventory = house.inventory.flatMap(item => {
+      if (item.itemId !== itemId || remainingToRemove <= 0) return [item];
+      const removed = Math.min(item.quantity, remainingToRemove);
+      remainingToRemove -= removed;
+      const remaining = item.quantity - removed;
+      return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
+    });
     persistHouseStorage(house.inventory);
     this.emit();
+    return { ok: true, moved: result.added };
+  }
+  depositBagStackToHouse(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'empty' | 'full' } {
+    if (this.state.dead) return { ok: false, moved: 0, reason: 'dead' };
+    if (!this.state.house.built) return { ok: false, moved: 0, reason: 'notbuilt' };
+    const house = this.state.house;
+    if (Math.hypot(playerFeet(this.state.player).x - house.x, playerFeet(this.state.player).y - house.y) > CONFIG.house.interactRadius) {
+      return { ok: false, moved: 0, reason: 'far' };
+    }
+    const stack = this.state.inventory[bagIndex];
+    if (!stack || stack.quantity <= 0) return { ok: false, moved: 0, reason: 'empty' };
+    const result = addToInventory(house.inventory, stack.itemId, stack.quantity, {
+      maxSlots: HOUSE_STORAGE_SLOTS,
+      maxPerSlot: CONFIG.inventory.maxPerSlot,
+    });
+    if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
+    house.inventory = result.inventory;
+    const remaining = stack.quantity - result.added;
+    this.state.inventory = this.state.inventory.flatMap((item, index) => index !== bagIndex ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
+    persistHouseStorage(house.inventory);
+    this.emit();
+    return { ok: true, moved: result.added };
   }
   transferCartToBag(index: number) {
     if (!this.isCartAccessible()) return;

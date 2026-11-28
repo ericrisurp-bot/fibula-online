@@ -13679,3 +13679,39 @@ sem backdrop ou caixa de modal. */
   .tecelaria-panel-section.is-weaving .tecelaria-shuttle,
   .tecelaria-panel-section.is-weaving .tecelaria-loom>span{animation:none!important}
 }
+
+/* R2b — slots clicáveis e avisos discretos do Baú da partida. */
+.game-shell .inventory-quick-panel .house-storage{
+  grid-template-columns:repeat(4,32px)!important;grid-auto-rows:32px!important;gap:3px!important;
+  width:max-content;max-width:100%;
+}
+.game-shell .inventory-quick-panel .house-storage .refinery-mini-slot{
+  box-sizing:border-box!important;display:flex;position:relative;width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;max-width:32px;max-height:32px;
+  align-items:center;justify-content:center;padding:1px!important;overflow:hidden;border-radius:5px;
+  background:rgba(255,241,201,.045);text-align:center;
+}
+.game-shell .inventory-quick-panel .house-storage .refinery-output-transfer{
+  display:flex;box-sizing:border-box;width:100%!important;height:100%!important;min-width:0!important;
+  min-height:0!important;align-items:center;justify-content:center;padding:0!important;
+  border:0;background:transparent;color:#fff;
+}
+.game-shell .inventory-quick-panel .house-storage .refinery-slot-icon{
+  display:grid;flex:0 0 18px!important;width:18px!important;height:18px!important;place-items:center;
+  font-size:17px!important;line-height:1;
+}
+.game-shell .inventory-quick-panel .house-storage .refinery-output-transfer>b{
+  position:absolute;right:1px;bottom:1px;max-width:calc(100% - 2px);padding:0 2px;
+  border-radius:3px;background:rgba(0,0,0,.78);color:#fff;font-size:7px!important;font-weight:900;
+  line-height:1.15;white-space:nowrap;
+}
+.game-shell .inventory-quick-panel .house-storage-hidden{
+  margin:5px 0 0;color:rgba(235,225,205,.58);font-size:9px;line-height:1.25;
+}
+.game-shell .inventory-quick-panel .house-storage-warning{
+  margin:7px 0 0;color:rgba(235,225,205,.72);font-size:9px;line-height:1.35;
+}
+.refinery-panel-section .refinery-panel-status.is-blocked{
+  color:#f0b0a2;border-color:rgba(240,176,162,.45);
+}
+.refinery-panel-section.is-blocked .refinery-furnace-flame{opacity:0}
