@@ -6967,6 +6967,10 @@ function drawCampfireRange(ctx: CanvasRenderingContext2D, campfire: { x: number;
 const CAMPFIRE_GLOW_OFFSET_Y = -8; // Centro da chama em relação ao centro do sprite.
 const CAMPFIRE_GLOW_RADIUS = 66;
 const CAMPFIRE_GLOW_BASE_INTENSITY = 0.62;
+const CAMPFIRE_FLAME_BASE_X = 0;
+const CAMPFIRE_FLAME_BASE_Y = CAMPFIRE_GLOW_OFFSET_Y;
+const CAMPFIRE_FLAME_WIDTH = 30;
+const CAMPFIRE_FLAME_MAX_HEIGHT = 25;
 const REFINERY_GLOW_OFFSET_X = 14; // Boca do forno, à direita do centro do sprite.
 const REFINERY_GLOW_OFFSET_Y = 14; // Boca do forno, abaixo do centro do sprite.
 const REFINERY_GLOW_RADIUS = 40;
@@ -7006,6 +7010,89 @@ function drawFireGlow(ctx: CanvasRenderingContext2D, x: number, y: number, radiu
 }
 
 let campfireSprite: HTMLImageElement | null = null;
+let campfireFlameSprites: HTMLCanvasElement[] | null = null;
+let campfireReducedMotion: boolean | null = null;
+
+function getCampfireFlameSprites(): HTMLCanvasElement[] | null {
+  if (campfireFlameSprites) return campfireFlameSprites;
+  if (typeof document === 'undefined') return null;
+  try {
+    const colors = ['#ffd34e', '#ff852b', '#d94324'];
+    campfireFlameSprites = colors.flatMap(color => {
+      const sprite = document.createElement('canvas');
+      sprite.width = 24;
+      sprite.height = 32;
+      const flame = sprite.getContext('2d');
+      if (!flame) return [];
+      flame.fillStyle = color;
+      flame.beginPath();
+      flame.moveTo(12, 31);
+      flame.bezierCurveTo(2, 27, 3, 18, 9, 10);
+      flame.bezierCurveTo(9, 16, 14, 16, 15, 5);
+      flame.bezierCurveTo(24, 17, 24, 27, 12, 31);
+      flame.closePath();
+      flame.fill();
+      return [sprite];
+    });
+    return campfireFlameSprites.length === 3 ? campfireFlameSprites : null;
+  } catch {
+    return null;
+  }
+}
+
+function prefersCampfireReducedMotion(): boolean {
+  if (campfireReducedMotion !== null) return campfireReducedMotion;
+  try {
+    campfireReducedMotion = typeof window !== 'undefined'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    campfireReducedMotion = false;
+  }
+  return campfireReducedMotion;
+}
+
+function drawCampfireFlames(ctx: CanvasRenderingContext2D, campfire: { x: number; y: number }, elapsed: number, glowFactor: number) {
+  if (typeof Image === 'undefined') return;
+  const transform = ctx.getTransform();
+  const screenX = transform.a * campfire.x + transform.c * campfire.y + transform.e;
+  const screenY = transform.b * campfire.x + transform.d * campfire.y + transform.f;
+  if (screenX < -55 || screenY < -55 || screenX > ctx.canvas.width + 55 || screenY > ctx.canvas.height + 55) return;
+  const sprites = getCampfireFlameSprites();
+  if (!sprites) return;
+  const reducedMotion = prefersCampfireReducedMotion();
+  const baseX = campfire.x + CAMPFIRE_FLAME_BASE_X;
+  const baseY = campfire.y + CAMPFIRE_FLAME_BASE_Y;
+  const intensity = 0.85 + 0.15 * glowFactor;
+  const phases = [0, 1.7, 3.2, 4.6];
+  const spread = CAMPFIRE_FLAME_WIDTH / 2;
+  ctx.save();
+  for (let i = 0; i < 4; i += 1) {
+    const phase = phases[i];
+    const sway = reducedMotion ? 0 : Math.sin(elapsed * 5.2 + phase) * 2.2;
+    const heightWave = reducedMotion ? 0 : Math.sin(elapsed * 6.1 + phase * 1.3);
+    const height = CAMPFIRE_FLAME_MAX_HEIGHT * (reducedMotion ? 0.72 : 0.68 + (heightWave + 1) * 0.16);
+    const width = 7 + (i % 2) * 2;
+    const x = baseX + (i - 1.5) * (spread / 2) + sway - width / 2;
+    const y = baseY - height;
+    const colorIndex = reducedMotion ? 0 : (Math.floor((elapsed * 2.1 + phase) % 3 + 3) % 3);
+    ctx.globalAlpha = intensity * (0.78 + (i % 2) * 0.12);
+    ctx.drawImage(sprites[colorIndex], x, y, width, height);
+  }
+  if (!reducedMotion) {
+    for (let i = 0; i < 2; i += 1) {
+      const phase = elapsed * (2.8 + i * 0.35) + i * 2.4;
+      const cycle = (phase % 4.8) / 4.8;
+      if (cycle < 0.18) {
+        const sparkX = baseX + Math.sin(phase * 1.7 + i) * 8;
+        const sparkY = baseY - 7 - cycle * 48;
+        ctx.globalAlpha = intensity * (1 - cycle / 0.18) * 0.9;
+        ctx.drawImage(sprites[0], sparkX, sparkY, 2.5, 4);
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function drawCampfire(ctx: CanvasRenderingContext2D, campfire: { x: number; y: number }, elapsed: number, glowFactor: number) {
   if (typeof Image === 'undefined') return;
   if (!campfireSprite) {
@@ -7019,6 +7106,7 @@ function drawCampfire(ctx: CanvasRenderingContext2D, campfire: { x: number; y: n
   ctx.restore();
   const pulse = 0.9 + 0.1 * Math.sin(elapsed * 2.4);
   drawFireGlow(ctx, campfire.x, campfire.y + CAMPFIRE_GLOW_OFFSET_Y, CAMPFIRE_GLOW_RADIUS, CAMPFIRE_GLOW_BASE_INTENSITY * pulse * glowFactor);
+  drawCampfireFlames(ctx, campfire, elapsed, glowFactor);
 }
 
 let campChestSprite: HTMLImageElement | null = null;
