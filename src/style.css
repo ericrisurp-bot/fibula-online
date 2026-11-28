@@ -9093,8 +9093,12 @@ sem backdrop ou caixa de modal. */
 .game-shell .inventory-quick-panel .house-meal-slot>span:first-child{display:grid;flex:0 0 22px;width:22px;height:22px;min-height:22px;place-items:center;font-size:21px;line-height:1}
 .game-shell .inventory-quick-panel .house-meal-slot>span:first-child .cooking-meal-artwork{width:22px;height:22px}
 .game-shell .inventory-quick-panel .house-meal-slot>small{display:-webkit-box;max-width:100%;min-height:0;overflow:hidden;font-size:9px;line-height:1.05;text-align:center;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
-.game-shell .inventory-quick-panel .house-meal-slot b:last-child{min-height:0;font-size:8px;line-height:1.05}
-.game-shell .inventory-quick-panel .house-meal-slot b{font-size:8px;line-height:1.05}
+.game-shell .inventory-quick-panel .house-meal-slot>b{
+  position:static;inset:auto;display:block;flex:0 0 auto;width:100%;min-height:0!important;
+  margin:0;padding:0;border:0;border-radius:0;background:transparent;
+  font-size:8px;line-height:1.05;text-align:center;white-space:nowrap;
+}
+.game-shell .inventory-quick-panel .house-meal-slot>b:last-child{min-height:0!important}
 .game-shell .inventory-quick-panel .cooking-meal-rarity{font-size:11px}
 .game-shell .inventory-quick-panel button:focus-visible{outline:2px solid #f2c94c;outline-offset:2px}
 @media(min-width:560px) and (max-height:450px){.game-shell .inventory-quick-panel.has-house{width:min(720px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)))!important}.game-shell .inventory-quick-panel.has-house .inventory-quick-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;overflow:hidden}.game-shell .inventory-quick-panel.has-house .inventory-quick-column{min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.game-shell .inventory-quick-panel.has-house .inventory-quick-house{border-left:1px solid rgba(255,241,201,.2);padding-left:9px}.game-shell .inventory-quick-panel:not(.has-house){width:min(340px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)))!important}
