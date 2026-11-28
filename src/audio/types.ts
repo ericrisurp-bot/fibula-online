@@ -2,7 +2,7 @@ export type SoundEvent =
   | { type: 'attack'; classId: 'guerreiro' | 'mago' | 'arqueiro' | 'druida'; explosive?: boolean }
   | { type: 'gather'; kind: 'wood' | 'stone' | 'cotton'; done?: boolean }
   | { type: 'step'; foot: 'left' | 'right'; carrying: boolean; night: number; interval: number }
-  | { type: 'dayNight'; phase: 'day' | 'night' }
+  | { type: 'dayNight'; phase: 'day' | 'dusk' | 'night' }
   | { type: 'explosion'; kind: 'mage' };
 
 export type SoundType = SoundEvent['type'];
