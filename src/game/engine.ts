@@ -1630,13 +1630,19 @@ export class GameEngine {
     }
     if (!isMatchChestItem(itemId)) return { ok: false, moved: 0, reason: 'notallowed' };
     const house = this.state.house;
-    const stack = house.inventory.find(item => item.itemId === itemId);
-    if (!stack) return { ok: false, moved: 0, reason: 'empty' };
-    const result = addToInventory(this.state.inventory, itemId, stack.quantity, CONFIG.inventory);
+    const available = house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
+    if (available <= 0) return { ok: false, moved: 0, reason: 'empty' };
+    const result = addToInventory(this.state.inventory, itemId, available, CONFIG.inventory);
     if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
     this.state.inventory = result.inventory;
-    const remaining = stack.quantity - result.added;
-    house.inventory = house.inventory.flatMap(item => item.itemId !== itemId ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
+    let remainingToRemove = result.added;
+    house.inventory = house.inventory.flatMap(item => {
+      if (item.itemId !== itemId || remainingToRemove <= 0) return [item];
+      const removed = Math.min(item.quantity, remainingToRemove);
+      remainingToRemove -= removed;
+      const remaining = item.quantity - removed;
+      return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
+    });
     persistHouseStorage(house.inventory);
     this.emit();
     return { ok: true, moved: result.added };
