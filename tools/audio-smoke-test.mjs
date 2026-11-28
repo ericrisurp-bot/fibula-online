@@ -141,14 +141,16 @@ try {
     && daytimeAmbienceSource.stopAt <= context.currentTime + 0.11,
     'Após a rampa do master, as fontes devem receber apenas uma parada curta e suave.');
 
+  const filtersBeforeStep = context.filters.length;
   playStep(context, {
     sfxBus: new FakeGainNode(),
     ambienceBus: new FakeGainNode(),
     noiseBuffer: context.createBuffer(1, 16000, context.sampleRate),
   }, 'left', false, 0, 0.35);
 
-  const lowpass = context.filters.find((filter) => filter.type === 'lowpass');
-  const peaking = context.filters.find((filter) => filter.type === 'peaking');
+  const stepFilters = context.filters.slice(filtersBeforeStep);
+  const lowpass = stepFilters.find((filter) => filter.type === 'lowpass');
+  const peaking = stepFilters.find((filter) => filter.type === 'peaking');
   assert.ok(lowpass, 'A pisada deve manter o filtro passa-baixa.');
   assert.ok(peaking, 'A pisada deve manter o reforço de presença.');
   assert.ok(lowpass.frequency.value > peaking.frequency.value,
