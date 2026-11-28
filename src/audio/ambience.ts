@@ -338,6 +338,7 @@ export const ambience = {
       return;
     }
     if (phase === 'day') {
+      clearTimers(transitionTimers);
       startWind();
       scheduleBirds();
       fadeMaster(1, 5);
@@ -354,11 +355,13 @@ export const ambience = {
     }
     if (audioContext.state !== 'running') return;
     if (phase === 'day') {
+      clearTimers(transitionTimers);
       if (!windSource) startWind();
       else if (windTimers.size === 0) scheduleWindGust();
       if (birdTimers.size === 0) scheduleBirds();
       fadeMaster(1, 5);
     } else if (phase === 'dusk') {
+      clearTimers(transitionTimers);
       fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
     } else {
       fadeNightAndStopSources(true);
