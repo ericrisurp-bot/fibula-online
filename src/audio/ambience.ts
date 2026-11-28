@@ -378,7 +378,7 @@ export const ambience = {
     clearTimers(transitionTimers);
     fadeMaster(0, 0.4);
     rememberTimer(transitionTimers, () => {
-      if (active && phase === 'night' && masterGain && masterGain.gain.value < 0.001) {
+      if (active && phase === 'night') {
         stopSourcesSoon(0.05);
       }
     }, 450);
