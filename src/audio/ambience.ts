@@ -268,6 +268,24 @@ function fadeMaster(target: number, seconds: number) {
   if (audioContext && masterGain) ramp(masterGain.gain, audioContext, target, seconds);
 }
 
+function fadeNightAndStopSources() {
+  const context = audioContext;
+  if (!context || !masterGain) return;
+  clearTimers(transitionTimers);
+  if (masterGain.gain.value < 0.001) {
+    stopSourcesSoon(0.05);
+    return;
+  }
+  fadeMaster(0, 0.4);
+  rememberTimer(transitionTimers, () => {
+    // A aba pode suspender o AudioContext enquanto o timer do navegador continua.
+    // Nesse caso, resume() agenda novamente a parada após a rampa de áudio.
+    if (active && phase === 'night' && audioContext?.state === 'running') {
+      stopSourcesSoon(0.05);
+    }
+  }, 450);
+}
+
 function playPhaseChord(nextPhase: DayNightPhase) {
   const context = audioContext;
   const buses = soundBuses;
@@ -340,8 +358,10 @@ export const ambience = {
       else if (windTimers.size === 0) scheduleWindGust();
       if (birdTimers.size === 0) scheduleBirds();
       fadeMaster(1, 5);
+    } else if (phase === 'dusk') {
+      fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
     } else {
-      fadeMaster(0, 4);
+      fadeNightAndStopSources();
     }
   },
 
@@ -369,19 +389,7 @@ export const ambience = {
       return;
     }
 
-    if (masterGain.gain.value < 0.001) {
-      clearTimers(transitionTimers);
-      stopSourcesSoon(0.05);
-      return;
-    }
-
-    clearTimers(transitionTimers);
-    fadeMaster(0, 0.4);
-    rememberTimer(transitionTimers, () => {
-      if (active && phase === 'night') {
-        stopSourcesSoon(0.05);
-      }
-    }, 450);
+    fadeNightAndStopSources();
   },
 };
 
