@@ -268,11 +268,11 @@ function fadeMaster(target: number, seconds: number) {
   if (audioContext && masterGain) ramp(masterGain.gain, audioContext, target, seconds);
 }
 
-function fadeNightAndStopSources() {
+function fadeNightAndStopSources(restartFade = false) {
   const context = audioContext;
   if (!context || !masterGain) return;
   clearTimers(transitionTimers);
-  if (masterGain.gain.value < 0.001) {
+  if (!restartFade && masterGain.gain.value < 0.001) {
     stopSourcesSoon(0.05);
     return;
   }
@@ -361,7 +361,7 @@ export const ambience = {
     } else if (phase === 'dusk') {
       fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
     } else {
-      fadeNightAndStopSources();
+      fadeNightAndStopSources(true);
     }
   },
 
