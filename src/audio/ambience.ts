@@ -1,6 +1,7 @@
 import { audioManager } from './audioManager';
+import { CONFIG } from '../game/config';
 
-type DayNightPhase = 'day' | 'night';
+type DayNightPhase = 'day' | 'dusk' | 'night';
 type SoundBuses = { sfxBus: GainNode; ambienceBus: GainNode; noiseBuffer: AudioBuffer };
 
 let audioContext: AudioContext | null = null;
@@ -37,8 +38,9 @@ function clearTimers(set: Set<number>) {
 
 function ramp(param: AudioParam, context: AudioContext, target: number, seconds: number) {
   const now = context.currentTime;
+  const current = param.value;
   param.cancelScheduledValues(now);
-  param.setValueAtTime(param.value, now);
+  param.setValueAtTime(current, now);
   param.linearRampToValueAtTime(target, now + seconds);
 }
 
@@ -266,6 +268,24 @@ function fadeMaster(target: number, seconds: number) {
   if (audioContext && masterGain) ramp(masterGain.gain, audioContext, target, seconds);
 }
 
+function fadeNightAndStopSources(restartFade = false) {
+  const context = audioContext;
+  if (!context || !masterGain) return;
+  clearTimers(transitionTimers);
+  if (!restartFade && masterGain.gain.value < 0.001) {
+    stopSourcesSoon(0.05);
+    return;
+  }
+  fadeMaster(0, 0.4);
+  rememberTimer(transitionTimers, () => {
+    // A aba pode suspender o AudioContext enquanto o timer do navegador continua.
+    // Nesse caso, resume() agenda novamente a parada após a rampa de áudio.
+    if (active && phase === 'night' && audioContext?.state === 'running') {
+      stopSourcesSoon(0.05);
+    }
+  }, 450);
+}
+
 function playPhaseChord(nextPhase: DayNightPhase) {
   const context = audioContext;
   const buses = soundBuses;
@@ -318,6 +338,7 @@ export const ambience = {
       return;
     }
     if (phase === 'day') {
+      clearTimers(transitionTimers);
       startWind();
       scheduleBirds();
       fadeMaster(1, 5);
@@ -334,12 +355,16 @@ export const ambience = {
     }
     if (audioContext.state !== 'running') return;
     if (phase === 'day') {
+      clearTimers(transitionTimers);
       if (!windSource) startWind();
       else if (windTimers.size === 0) scheduleWindGust();
       if (birdTimers.size === 0) scheduleBirds();
       fadeMaster(1, 5);
+    } else if (phase === 'dusk') {
+      clearTimers(transitionTimers);
+      fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
     } else {
-      fadeMaster(0, 4);
+      fadeNightAndStopSources(true);
     }
   },
 
@@ -349,18 +374,25 @@ export const ambience = {
     if (!active || !audioContext || !masterGain) return;
     if (changed && nextPhase === 'day') playPhaseChord(nextPhase);
     if (nextPhase === 'day') {
-      clearTimers(windTimers);
       clearTimers(transitionTimers);
+      clearTimers(windTimers);
+      if (changed) clearTimers(birdTimers);
       if (windSource) scheduleWindGust();
       else startWind();
-      scheduleBirds();
+      if (birdTimers.size === 0) scheduleBirds();
       fadeMaster(1, 5);
-    } else {
-      clearTimers(birdTimers);
-      clearTimers(windTimers);
-      stopSourcesSoon(0.16);
-      fadeMaster(0, 5);
+      return;
     }
+
+    clearTimers(birdTimers);
+    clearTimers(windTimers);
+    if (nextPhase === 'dusk') {
+      clearTimers(transitionTimers);
+      fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
+      return;
+    }
+
+    fadeNightAndStopSources();
   },
 };
 
