@@ -1,6 +1,7 @@
 import { audioManager } from './audioManager';
+import { CONFIG } from '../game/config';
 
-type DayNightPhase = 'day' | 'night';
+type DayNightPhase = 'day' | 'dusk' | 'night';
 type SoundBuses = { sfxBus: GainNode; ambienceBus: GainNode; noiseBuffer: AudioBuffer };
 
 let audioContext: AudioContext | null = null;
@@ -37,8 +38,9 @@ function clearTimers(set: Set<number>) {
 
 function ramp(param: AudioParam, context: AudioContext, target: number, seconds: number) {
   const now = context.currentTime;
+  const current = param.value;
   param.cancelScheduledValues(now);
-  param.setValueAtTime(param.value, now);
+  param.setValueAtTime(current, now);
   param.linearRampToValueAtTime(target, now + seconds);
 }
 
@@ -349,18 +351,37 @@ export const ambience = {
     if (!active || !audioContext || !masterGain) return;
     if (changed && nextPhase === 'day') playPhaseChord(nextPhase);
     if (nextPhase === 'day') {
-      clearTimers(windTimers);
       clearTimers(transitionTimers);
+      clearTimers(windTimers);
+      if (changed) clearTimers(birdTimers);
       if (windSource) scheduleWindGust();
       else startWind();
-      scheduleBirds();
+      if (birdTimers.size === 0) scheduleBirds();
       fadeMaster(1, 5);
-    } else {
-      clearTimers(birdTimers);
-      clearTimers(windTimers);
-      stopSourcesSoon(0.16);
-      fadeMaster(0, 5);
+      return;
     }
+
+    clearTimers(birdTimers);
+    clearTimers(windTimers);
+    if (nextPhase === 'dusk') {
+      clearTimers(transitionTimers);
+      fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
+      return;
+    }
+
+    if (masterGain.gain.value < 0.001) {
+      clearTimers(transitionTimers);
+      stopSourcesSoon(0.05);
+      return;
+    }
+
+    clearTimers(transitionTimers);
+    fadeMaster(0, 0.4);
+    rememberTimer(transitionTimers, () => {
+      if (active && phase === 'night' && masterGain && masterGain.gain.value < 0.001) {
+        stopSourcesSoon(0.05);
+      }
+    }, 450);
   },
 };
 
