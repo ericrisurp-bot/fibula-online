@@ -6,6 +6,7 @@ import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { DownloadModal } from './DownloadModal';
 
 const RELEASES_URL = 'https://api.github.com/repos/ericrisurp-bot/fibula-online/releases?per_page=10';
+const LATEST_APK_URL = 'https://github.com/ericrisurp-bot/fibula-online/releases/latest/download/app-release.apk';
 const RELEASE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const RELEASE_RETRY_INTERVAL_MS = 30 * 1000;
 const RELEASE_CACHE_KEY = 'fibula-android-release-cache-v1';
@@ -349,6 +350,11 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
     if (downloading) return;
     const selectedRelease = targetRelease ?? release;
     if (!selectedRelease) {
+      if (!isAndroid) {
+        // O site público pode baixar o asset latest diretamente, sem depender da API REST.
+        window.location.assign(LATEST_APK_URL);
+        return;
+      }
       window.alert(checking
         ? 'O Fíbula ainda está consultando a versão oficial. Aguarde alguns segundos e tente novamente.'
         : 'Não encontramos um APK oficial disponível no momento. Tente novamente mais tarde.');
