@@ -1224,13 +1224,15 @@ try {
 
   // R2b: allowlist, retirada e depósito por clique no Baú da partida.
   const { isMatchChestItem } = await server.ssrLoadModule('/src/game/houseMatchItems.ts');
+  const { coreToItemId, revealCore } = await server.ssrLoadModule('/src/game/cores.ts');
+  const revealedCoreItemId = coreToItemId(revealCore(() => 0.99, 'armor', 'rare', 'r2b-revealed-core'));
   const allowedMatchMaterials = ['wood', 'stone', 'tin', 'bronze', 'cotton', 'linen', 'wolf_hide', 'refined_leather'];
   const testedRarities = ['common', 'uncommon', 'rare', 'legendary'];
   for (const itemId of allowedMatchMaterials) {
     assert.equal(isMatchChestItem(itemId), true, `${itemId} deve ser material permitido.`);
     for (const rarity of testedRarities) assert.equal(isMatchChestItem(`${itemId}:${rarity}`), true, `${itemId}:${rarity} deve ser permitido.`);
   }
-  for (const itemId of ['tomato', 'cabbage', 'herbs', 'jabuticaba', 'feather', 'wolf_meat', 'chicken_meat', 'tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare', 'core:normal:weapon:espada', 'core:rare:armor:capacete', 'rcore:rare:%7B%22id%22%3A%22revealed%22%7D']) {
+  for (const itemId of ['tomato', 'cabbage', 'herbs', 'jabuticaba', 'feather', 'wolf_meat', 'chicken_meat', 'tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare', 'core:normal:weapon:espada', 'core:rare:armor:capacete', revealedCoreItemId]) {
     assert.equal(isMatchChestItem(itemId), false, `${itemId} não pode ser material do Baú da partida.`);
   }
   const makeHouseTransferEngine = (seed) => {
