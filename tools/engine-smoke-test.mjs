@@ -1501,6 +1501,18 @@ try {
     assert.equal(CONFIG.dayNight.nightSpawnDuration, 30);
   } finally { duskEngine.stop(); }
 
+  const midDuskEngine = createEngine(0x4c000003);
+  const midDuskEvents = [];
+  try {
+    midDuskEngine.onSound = (event) => { if (event.type === 'dayNight') midDuskEvents.push(event.phase); };
+    midDuskEngine.phase = 'day';
+    midDuskEngine.state.dayNight = 'day';
+    midDuskEngine.phaseElapsed = CONFIG.dayNight.dayDuration - CONFIG.dayNight.duskAudioSeconds + 0.2;
+    midDuskEngine.step(0.1);
+    assert.deepEqual(midDuskEvents, ['dusk'],
+      'Uma partida já iniciada dentro da janela de anoitecer deve emitir dusk no primeiro passo.');
+  } finally { midDuskEngine.stop(); }
+
   const startsAtNightEngine = createEngine(0x4c000002);
   const nightStartEvents = [];
   try {
