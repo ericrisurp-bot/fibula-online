@@ -460,7 +460,6 @@ html,body,#root{width:100%;height:100%;min-height:0;background:#222322}
 .house-storage-section{min-width:0}
 .house-progress-track{height:7px;margin:0 0 8px;overflow:hidden;border:1px solid rgba(230,230,230,.18);border-radius:99px;background:rgba(0,0,0,.3)}
 .house-progress-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b69a72,#e6d0a7);transition:width .18s ease}
-.quick-slot-grid.house-storage{grid-template-columns:repeat(3,minmax(0,1fr));max-width:210px;grid-auto-rows:auto}
 .house-storage-empty{margin:0;color:#d0d0d0;font-size:11px;line-height:1.45}
 .mobile-quick-buttons{display:flex;position:absolute;z-index:20;right:12px;bottom:16px;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
 /* Atalhos também legíveis no PC em tela cheia; não dependem do estilo touch. */
@@ -487,7 +486,6 @@ html,body,#root{width:100%;height:100%;min-height:0;background:#222322}
   .quick-slot-grid{gap:4px}
   .quick-slot-grid.bag{max-width:180px}
   .quick-slot-grid.cart{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .quick-slot-grid.house-storage{grid-template-columns:repeat(3,minmax(0,1fr));max-width:180px;grid-auto-rows:auto}
   .quick-slot{border-radius:6px}
   .quick-slot>span:not(.quick-slot-empty){font-size:18px}
   .quick-slot small{font-size:8px}
@@ -9090,11 +9088,17 @@ sem backdrop ou caixa de modal. */
 .game-shell .inventory-quick-panel .house-storage-tabs button{display:flex;flex:1 1 0;min-width:0;min-height:36px;align-items:center;justify-content:center;padding:5px 7px;border:0;border-radius:6px 6px 0 0;background:rgba(255,241,201,.07);color:#e8decc;font-size:11px;font-weight:800}
 .game-shell .inventory-quick-panel .house-storage-tabs button.active{background:rgba(242,201,76,.1);color:#fff;box-shadow:inset 0 -2px #f2c94c}
 .game-shell .inventory-quick-panel .house-storage-empty{margin:4px 0;padding:7px 2px;color:#f6efe0;font-size:11px;line-height:1.35}
-.game-shell .inventory-quick-panel .house-meals-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;min-width:0}
-.game-shell .inventory-quick-panel .house-meal-slot{min-height:88px;height:auto;gap:3px;padding:5px 3px}
-.game-shell .inventory-quick-panel .house-meal-slot>span:first-child{display:grid;min-height:26px;place-items:center;font-size:22px}
-.game-shell .inventory-quick-panel .house-meal-slot b:last-child{min-height:40px}
-.game-shell .inventory-quick-panel .house-meal-slot b{font-size:11px}
+.game-shell .inventory-quick-panel .house-meals-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;min-width:0;padding:2px 0;align-content:start}
+.game-shell .inventory-quick-panel .house-meal-slot{box-sizing:border-box;min-height:68px;height:70px;gap:1px;padding:3px 2px;overflow:hidden}
+.game-shell .inventory-quick-panel .house-meal-slot>span:first-child{display:grid;flex:0 0 22px;width:22px;height:22px;min-height:22px;place-items:center;font-size:21px;line-height:1}
+.game-shell .inventory-quick-panel .house-meal-slot>span:first-child .cooking-meal-artwork{width:22px;height:22px}
+.game-shell .inventory-quick-panel .house-meal-slot>small{display:-webkit-box;max-width:100%;min-height:0;overflow:hidden;font-size:9px;line-height:1.05;text-align:center;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.game-shell .inventory-quick-panel .house-meal-slot>b{
+  position:static;inset:auto;display:block;flex:0 0 auto;width:100%;min-height:0!important;
+  margin:0;padding:0;border:0;border-radius:0;background:transparent;
+  font-size:8px;line-height:1.05;text-align:center;white-space:nowrap;
+}
+.game-shell .inventory-quick-panel .house-meal-slot>b:last-child{min-height:0!important}
 .game-shell .inventory-quick-panel .cooking-meal-rarity{font-size:11px}
 .game-shell .inventory-quick-panel button:focus-visible{outline:2px solid #f2c94c;outline-offset:2px}
 @media(min-width:560px) and (max-height:450px){.game-shell .inventory-quick-panel.has-house{width:min(720px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)))!important}.game-shell .inventory-quick-panel.has-house .inventory-quick-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;overflow:hidden}.game-shell .inventory-quick-panel.has-house .inventory-quick-column{min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.game-shell .inventory-quick-panel.has-house .inventory-quick-house{border-left:1px solid rgba(255,241,201,.2);padding-left:9px}.game-shell .inventory-quick-panel:not(.has-house){width:min(340px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)))!important}
@@ -13682,12 +13686,12 @@ sem backdrop ou caixa de modal. */
 
 /* R2b — slots clicáveis e avisos discretos do Baú da partida. */
 .game-shell .inventory-quick-panel .house-storage{
-  grid-template-columns:repeat(4,32px)!important;grid-auto-rows:32px!important;gap:3px!important;
-  width:max-content;max-width:100%;
+  grid-template-columns:repeat(auto-fill,36px)!important;grid-auto-rows:36px!important;gap:4px!important;
+  justify-content:start!important;width:100%!important;max-width:none!important;min-width:0!important;
 }
 .game-shell .inventory-quick-panel .house-storage .refinery-mini-slot{
-  box-sizing:border-box!important;display:flex;position:relative;width:32px!important;height:32px!important;
-  min-width:32px!important;min-height:32px!important;max-width:32px;max-height:32px;
+  box-sizing:border-box!important;display:flex;position:relative;width:36px!important;height:36px!important;
+  min-width:36px!important;min-height:36px!important;max-width:36px;max-height:36px;
   align-items:center;justify-content:center;padding:1px!important;overflow:hidden;border-radius:5px;
   background:rgba(255,241,201,.045);text-align:center;
 }
@@ -13697,19 +13701,21 @@ sem backdrop ou caixa de modal. */
   border:0;background:transparent;color:#fff;
 }
 .game-shell .inventory-quick-panel .house-storage .refinery-slot-icon{
-  display:grid;flex:0 0 18px!important;width:18px!important;height:18px!important;place-items:center;
-  font-size:17px!important;line-height:1;
+  display:grid;flex:0 0 20px!important;width:20px!important;height:20px!important;place-items:center;
+  font-size:20px!important;line-height:1;
 }
 .game-shell .inventory-quick-panel .house-storage .refinery-output-transfer>b{
   position:absolute;right:1px;bottom:1px;max-width:calc(100% - 2px);padding:0 2px;
-  border-radius:3px;background:rgba(0,0,0,.78);color:#fff;font-size:7px!important;font-weight:900;
+  border-radius:3px;background:rgba(0,0,0,.78);color:#fff;font-size:8px!important;font-weight:900;
   line-height:1.15;white-space:nowrap;
 }
 .game-shell .inventory-quick-panel .house-storage-hidden{
-  margin:5px 0 0;color:rgba(235,225,205,.58);font-size:9px;line-height:1.25;
+  margin:5px 0 0;color:rgba(235,225,205,.58);font-size:9px;line-height:1.2;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .game-shell .inventory-quick-panel .house-storage-warning{
-  margin:7px 0 0;color:rgba(235,225,205,.72);font-size:9px;line-height:1.35;
+  margin:7px 0 0;color:rgba(235,225,205,.72);font-size:9px;line-height:1.2;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .refinery-panel-section .refinery-panel-status.is-blocked{
   color:#f0b0a2;border-color:rgba(240,176,162,.45);
