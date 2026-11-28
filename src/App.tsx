@@ -4799,6 +4799,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       await prepareEquippedWeaponForClass(engine, selectedClass);
       if (CONFIG.rulesV2.armorCraftingEnabled) engine.setEquippedArmors(equippedArmorsRef.current[selectedClass] ?? {});
        engine.setEquippedAccessories(accessoryListReady ? equippedAccessoriesRef.current[selectedClass] ?? {} : {});
+      if (houseSyncInFlightRef.current && (await houseSyncInFlightRef.current) !== 'done') {
+        throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
+      }
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
       engine.start();
@@ -4932,6 +4935,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         adventurerGuideObjectivesRef.current = createNewMatchGuideObjectives(campProgressRef.current.objectives, campProgressRef.current.completedMissions);
     setAdventurerGuideObjectives(adventurerGuideObjectivesRef.current);
     setAdventurerGuideFinishedHidden(false);
+        if (houseSyncInFlightRef.current && (await houseSyncInFlightRef.current) !== 'done') {
+        throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
+      }
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
         engine.restart();
@@ -5546,6 +5552,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       adventurerGuideObjectivesRef.current = createNewMatchGuideObjectives(campProgressRef.current.objectives, campProgressRef.current.completedMissions);
     setAdventurerGuideObjectives(adventurerGuideObjectivesRef.current);
     setAdventurerGuideFinishedHidden(false);
+      if (houseSyncInFlightRef.current && (await houseSyncInFlightRef.current) !== 'done') {
+        throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
+      }
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
       engine.restart();
