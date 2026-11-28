@@ -128,6 +128,11 @@ try {
     'Dusk deve deixar as notas e o vento já iniciados terminarem naturalmente.');
   audioManager.play({ type: 'dayNight', phase: 'day' });
   audioManager.play({ type: 'dayNight', phase: 'night' });
+  audioManager.play({ type: 'dayNight', phase: 'day' });
+  await new Promise(resolve => setTimeout(resolve, 500));
+  assert.equal(daytimeAmbienceSource.stopAt, undefined,
+    'A entrada em day deve cancelar o timer de parada de uma noite anterior.');
+  audioManager.play({ type: 'dayNight', phase: 'night' });
   assert.equal(daytimeAmbienceSource.stopAt, undefined,
     'A noite não pode parar fontes antes de concluir a rampa de 0,4 s.');
   context.state = 'suspended';
