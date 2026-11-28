@@ -793,7 +793,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const cloudChestLoadedRef = useRef(false);
   const lobbyChestRefreshRequestRef = useRef(0);
   const [lobbyChestStatus, setLobbyChestStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const houseInventoryJson = JSON.stringify(state.house.inventory);
+  // O motor é a fonte imediata do inventário; o snapshot do React pode estar um render atrás.
+  const houseInventoryJson = JSON.stringify(engineRef.current?.state.house.inventory ?? state.house.inventory);
 
   useEffect(() => {
     engineRef.current?.setPermanentCamp({
@@ -903,9 +904,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (houseInventoryJson !== initialHouseInventoryRef.current) houseChangedDuringLoadRef.current = true;
       return;
     }
-    if (!houseOutboxStartupReadyRef.current && !houseMatchActiveRef.current) return;
+    if (!houseOutboxStartupReadyRef.current) return;
     if (pendingCloudHouseInventoryRef.current !== null) return;
-    if ((!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready') && !houseMatchActiveRef.current) {
+    if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready') {
       console.warn('[Baú] Sincronização ignorada: inventário da nuvem ainda não foi confirmado.');
       return;
     }
@@ -3883,6 +3884,23 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
   };
 
+  const confirmHouseSnapshotBeforeMatch = async (engine: GameEngine): Promise<void> => {
+    if (houseSyncInFlightRef.current) await houseSyncInFlightRef.current;
+    const refreshed = await refreshLobbyChestFromCloud();
+    if (!refreshed) {
+      throw new Error('Não foi possível confirmar o Baú no servidor. A partida não foi iniciada para proteger seus itens.');
+    }
+    houseOutboxStartupReadyRef.current = true;
+    const drainResult = await houseOutboxDrainRef.current();
+    if (drainResult !== 'done') {
+      throw new Error('Há alterações do Baú que ainda não foram confirmadas. A partida não foi iniciada.');
+    }
+    const serverSnapshot = lastSyncedHouseInventoryRef.current;
+    if (!serverSnapshot || JSON.stringify(engine.state.house.inventory) !== serverSnapshot) {
+      throw new Error('O Baú ainda não corresponde ao inventário confirmado no servidor. Reabra o Lobby e tente novamente.');
+    }
+  };
+
   useEffect(() => {
     cloudChestLoadedRef.current = false;
     houseOutboxStartupReadyRef.current = false;
@@ -4765,6 +4783,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         throw new Error('Entre na sua conta e conecte-se à internet para iniciar uma partida com progresso validado.');
       }
       if (houseDeathFinalizeRef.current) await houseDeathFinalizeRef.current;
+      await confirmHouseSnapshotBeforeMatch(engine);
       const sessionId = await startSoloMatchSession(fibulaSupabase);
       const accountProfile = await loadAccountProgress();
       const currentAccountLevel = Math.max(0, Number(accountProfile.level) || 0);
@@ -4780,10 +4799,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       await prepareEquippedWeaponForClass(engine, selectedClass);
       if (CONFIG.rulesV2.armorCraftingEnabled) engine.setEquippedArmors(equippedArmorsRef.current[selectedClass] ?? {});
        engine.setEquippedAccessories(accessoryListReady ? equippedAccessoriesRef.current[selectedClass] ?? {} : {});
-      if (houseSyncInFlightRef.current) await houseSyncInFlightRef.current;
-      engine.start();
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
+      engine.start();
       await activatePendingCookingMeals(engine);
       gameStartedRef.current = true;
       installGameBackGuard();
@@ -4807,6 +4825,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const engine = engineRef.current;
         if (!engine) throw new Error('O motor local ainda não está pronto.');
         if (houseDeathFinalizeRef.current) await houseDeathFinalizeRef.current;
+        await confirmHouseSnapshotBeforeMatch(engine);
         const { data, error } = await fibulaSupabase.rpc('fibula_start_duo_session', { p_room_id: peer.roomId });
         if (error) throw error;
         if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('O servidor retornou dados inválidos para iniciar o Duo.');
@@ -4913,10 +4932,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         adventurerGuideObjectivesRef.current = createNewMatchGuideObjectives(campProgressRef.current.objectives, campProgressRef.current.completedMissions);
     setAdventurerGuideObjectives(adventurerGuideObjectivesRef.current);
     setAdventurerGuideFinishedHidden(false);
-        if (houseSyncInFlightRef.current) await houseSyncInFlightRef.current;
-        engine.restart();
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
+        engine.restart();
         await activatePendingCookingMeals(engine);
         gameStartedRef.current = true;
         installGameBackGuard();
@@ -5514,6 +5532,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (matchSessionIdRef.current && !(await submitSoloMatchResult(engine.state))) {
         throw new Error('O resultado da partida anterior ainda não foi guardado neste dispositivo.');
       }
+      await confirmHouseSnapshotBeforeMatch(engine);
       const sessionId = await startSoloMatchSession(fibulaSupabase);
       engine.configureSoloMatch();
       matchSessionIdRef.current = sessionId;
@@ -5527,10 +5546,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       adventurerGuideObjectivesRef.current = createNewMatchGuideObjectives(campProgressRef.current.objectives, campProgressRef.current.completedMissions);
     setAdventurerGuideObjectives(adventurerGuideObjectivesRef.current);
     setAdventurerGuideFinishedHidden(false);
-      if (houseSyncInFlightRef.current) await houseSyncInFlightRef.current;
-      engine.restart();
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
+      engine.restart();
       await activatePendingCookingMeals(engine);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da nova partida.');
