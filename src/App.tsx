@@ -1742,7 +1742,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, []);
   const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
   const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, houseSortMode);
-  const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId));
+  const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId)).reduce<HouseStorageStack[]>((items, stack) => {
+    const existing = items.find(item => item.itemId === stack.itemId);
+    if (existing) existing.quantity += stack.quantity;
+    else items.push({ ...stack });
+    return items;
+  }, []);
   const sortedMatchHouseItems = sortHouseStorageStacks(visibleMatchHouseItems, houseSortMode);
   const hiddenMatchHouseItemTypes = new Set(state.house.inventory.filter(item => !isMatchChestItem(item.itemId)).map(item => item.itemId)).size;
   const cookingSelectedTotal = panCookingSelections.reduce((sum, item) => sum + item.quantity, 0);
@@ -5249,14 +5254,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     const engine = engineRef.current;
     if (!engine) return;
-    const storedStack = engine.state.house.inventory.find(item => item.itemId === itemId);
+    const storedQuantity = engine.state.house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
     const result = engine.transferHouseToBag(itemId);
     if (!result.ok) {
       setHouseFeedback(result.reason === 'far' ? 'Aproxime-se do Baú'
         : result.reason === 'full' ? 'Mochila cheia' : 'Baú indisponível');
       return;
     }
-    setHouseFeedback(storedStack && result.moved < storedStack.quantity ? 'Mochila cheia' : '');
+    setHouseFeedback(result.moved < storedQuantity ? 'Mochila cheia' : '');
   };
   const handleTecelariaOutputClick = (itemId: string) => {
     const engine = engineRef.current;
