@@ -348,6 +348,11 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
 
   const downloadLatest = useCallback(async (targetRelease?: AndroidRelease) => {
     if (downloading) return;
+    if (!isAndroid && checkFailed && !targetRelease) {
+      // No site, o link latest do GitHub dispensa a API de Releases quando ela falha.
+      window.location.assign(LATEST_APK_URL);
+      return;
+    }
     const selectedRelease = targetRelease ?? release;
     if (!selectedRelease) {
       if (!isAndroid) {
@@ -486,7 +491,7 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
     // A URL vem da Release mais recente e redireciona diretamente ao APK.
     // Navegar na aba atual evita abrir a página do repositório em uma nova aba.
     window.location.assign(selectedRelease.apkUrl);
-  }, [checking, downloading, isAndroid, pendingApkPath, release]);
+  }, [checking, checkFailed, downloading, isAndroid, pendingApkPath, release]);
 
   const value = useMemo(() => ({
     release,
