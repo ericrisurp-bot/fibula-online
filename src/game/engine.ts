@@ -338,6 +338,7 @@ export class GameEngine {
   private hordeScheduled = 0;
   private phase: 'day' | 'night' | 'dawn' = 'day';
   private phaseElapsed = 0;
+  private duskSignaled = false;
   private nightNumber = 0;
   private treeSpawnCountdown = 0;
   private rockSpawnCountdown = 0;
@@ -526,6 +527,7 @@ export class GameEngine {
     this.waitingForCooperativeNightRelease = false;
     this.phase = 'dawn';
     this.phaseElapsed = 0;
+    this.duskSignaled = false;
     this.jabuticabaSunsetChecked = false;
     this.emit();
     return true;
@@ -1916,7 +1918,7 @@ export class GameEngine {
   toggleRange() { if (this.state.dead) return; this.state.showRange = !this.state.showRange; this.emit(); }
   restart() {
     const classId = this.state.classId;
-    this.stop(); this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
+    this.stop(); this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0;
     this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.start(); this.emit();
@@ -1962,6 +1964,10 @@ export class GameEngine {
     if (this.phase === 'day') {
       const previousPhaseElapsed = this.phaseElapsed;
       this.phaseElapsed += dt;
+      if (!this.duskSignaled && this.phaseElapsed >= CONFIG.dayNight.dayDuration - CONFIG.dayNight.duskAudioSeconds) {
+        this.duskSignaled = true;
+        this.onSound?.({ type: 'dayNight', phase: 'dusk' });
+      }
       const sunsetAt = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
       if (!this.jabuticabaSunsetChecked && previousPhaseElapsed < sunsetAt && this.phaseElapsed >= sunsetAt) {
         this.jabuticabaSunsetChecked = true;
@@ -1980,6 +1986,7 @@ export class GameEngine {
       if (this.phaseElapsed >= CONFIG.dayNight.transitionDuration) {
         this.phase = 'day';
         this.phaseElapsed = 0;
+        this.duskSignaled = false;
       }
     }
     let floatingDamageWrite = 0;
@@ -2121,6 +2128,7 @@ export class GameEngine {
       } else {
         this.phase = 'dawn';
         this.phaseElapsed = 0;
+        this.duskSignaled = false;
         this.jabuticabaSunsetChecked = false;
       }
     }
@@ -3404,6 +3412,7 @@ export class GameEngine {
     this.state.startedAtNight = startsAtNight;
     this.phase = startsAtNight ? 'night' : 'day';
     this.phaseElapsed = 0;
+    this.duskSignaled = false;
     this.nightNumber = 0;
     this.hordeTarget = 0;
     this.hordeSpawned = 0;
