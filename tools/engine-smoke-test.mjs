@@ -1472,6 +1472,9 @@ try {
 
 
   // R4c: um único evento de anoitecer por dia, sempre antes do evento de noite.
+  const stepFor = (engine, seconds) => {
+    for (let t = 0; t < seconds - 1e-9; t += 0.04) engine.step(Math.min(0.04, seconds - t));
+  };
   const duskEngine = createEngine(0x4c000001);
   const duskEvents = [];
   try {
@@ -1479,21 +1482,21 @@ try {
     duskEngine.phase = 'day';
     duskEngine.state.dayNight = 'day';
     duskEngine.phaseElapsed = CONFIG.dayNight.dayDuration - CONFIG.dayNight.duskAudioSeconds - 0.25;
-    duskEngine.step(0.5);
+    stepFor(duskEngine, 0.5);
     assert.deepEqual(duskEvents, ['dusk'], 'O anoitecer deve ser emitido ao cruzar o início da janela de áudio.');
-    duskEngine.step(1);
+    stepFor(duskEngine, 1);
     assert.equal(duskEvents.filter(phase => phase === 'dusk').length, 1,
       'O mesmo dia não pode emitir dusk mais de uma vez.');
-    duskEngine.step(CONFIG.dayNight.dayDuration - duskEngine.phaseElapsed + 0.1);
+    stepFor(duskEngine, CONFIG.dayNight.dayDuration - duskEngine.phaseElapsed + 0.1);
     assert.deepEqual(duskEvents, ['dusk', 'night'],
       'Dusk deve ocorrer antes da noite, sem substituir o evento night.');
 
     duskEngine.phase = 'dawn';
     duskEngine.state.dayNight = 'dawn';
     duskEngine.phaseElapsed = 0;
-    duskEngine.step(CONFIG.dayNight.transitionDuration + 0.1);
+    stepFor(duskEngine, CONFIG.dayNight.transitionDuration + 0.1);
     duskEngine.phaseElapsed = CONFIG.dayNight.dayDuration - CONFIG.dayNight.duskAudioSeconds - 0.1;
-    duskEngine.step(0.2);
+    stepFor(duskEngine, 0.2);
     assert.equal(duskEvents.filter(phase => phase === 'dusk').length, 2,
       'A flag deve reiniciar para emitir dusk no dia seguinte.');
     assert.equal(CONFIG.dayNight.cycle, 90);
@@ -1508,7 +1511,7 @@ try {
     midDuskEngine.phase = 'day';
     midDuskEngine.state.dayNight = 'day';
     midDuskEngine.phaseElapsed = CONFIG.dayNight.dayDuration - CONFIG.dayNight.duskAudioSeconds + 0.2;
-    midDuskEngine.step(0.1);
+    stepFor(midDuskEngine, 0.1);
     assert.deepEqual(midDuskEvents, ['dusk'],
       'Uma partida já iniciada dentro da janela de anoitecer deve emitir dusk no primeiro passo.');
   } finally { midDuskEngine.stop(); }
@@ -1520,7 +1523,7 @@ try {
     startsAtNightEngine.phase = 'night';
     startsAtNightEngine.state.dayNight = 'night';
     startsAtNightEngine.phaseElapsed = 0;
-    startsAtNightEngine.step(1);
+    stepFor(startsAtNightEngine, 1);
     assert.equal(nightStartEvents.includes('dusk'), false,
       'Uma partida iniciada à noite não pode emitir o evento dusk.');
   } finally { startsAtNightEngine.stop(); }
