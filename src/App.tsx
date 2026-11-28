@@ -4936,8 +4936,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setAdventurerGuideObjectives(adventurerGuideObjectivesRef.current);
     setAdventurerGuideFinishedHidden(false);
         if (houseSyncInFlightRef.current && (await houseSyncInFlightRef.current) !== 'done') {
-        throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
-      }
+          throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
+        }
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
         engine.restart();
