@@ -117,7 +117,13 @@ try {
   ambience.setActive(true);
   const daytimeAmbienceSource = context.lastBufferSource;
   assert.ok(daytimeAmbienceSource, 'A ambiência diurna deve iniciar uma fonte de áudio.');
+  const sourcesBeforeDusk = context.createdSources;
+  const oscillatorsBeforeDusk = context.createdOscillators;
   audioManager.play({ type: 'dayNight', phase: 'dusk' });
+  assert.equal(context.createdSources, sourcesBeforeDusk,
+    'Dusk não pode iniciar novas fontes de vento.');
+  assert.equal(context.createdOscillators, oscillatorsBeforeDusk,
+    'Dusk não pode iniciar novas frases de pássaros.');
   assert.equal(daytimeAmbienceSource.stopAt, undefined,
     'Dusk deve deixar as notas e o vento já iniciados terminarem naturalmente.');
   audioManager.play({ type: 'dayNight', phase: 'day' });
