@@ -5240,7 +5240,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         : result.reason === 'full' ? 'Baú cheio' : 'Baú indisponível');
       return;
     }
-    setHouseFeedback(engine.state.inventory[index] ? 'Baú cheio' : '');
+    setHouseFeedback(result.moved < item.quantity ? 'Baú cheio' : '');
   };
   const handleHouseWithdrawClick = (itemId: string) => {
     if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready' || !houseAccessible) {
@@ -5249,13 +5249,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     const engine = engineRef.current;
     if (!engine) return;
+    const storedStack = engine.state.house.inventory.find(item => item.itemId === itemId);
     const result = engine.transferHouseToBag(itemId);
     if (!result.ok) {
       setHouseFeedback(result.reason === 'far' ? 'Aproxime-se do Baú'
         : result.reason === 'full' ? 'Mochila cheia' : 'Baú indisponível');
       return;
     }
-    setHouseFeedback(engine.state.house.inventory.some(item => item.itemId === itemId) ? 'Mochila cheia' : '');
+    setHouseFeedback(storedStack && result.moved < storedStack.quantity ? 'Mochila cheia' : '');
   };
   const handleTecelariaOutputClick = (itemId: string) => {
     const engine = engineRef.current;
@@ -5290,7 +5291,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!engine) return;
     const before = JSON.stringify(engine.state.house.inventory);
     engine.storeAllBagToHouse();
-    setHouseFeedback('');
+    setHouseFeedback(engine.state.inventory.length > 0 ? 'Baú cheio' : '');
     if (JSON.stringify(engine.state.house.inventory) !== before && getAdventurerGuideMission(adventurerGuideObjectivesRef.current) === 5) {
       setAdventurerGuideObjectives(current => {
         if (getAdventurerGuideMission(current) !== 5 || current.itemStored) return current;
