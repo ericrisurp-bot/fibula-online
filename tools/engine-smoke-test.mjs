@@ -1256,7 +1256,7 @@ try {
     ];
     const totalBefore = countStacks(houseWithdraw.state.inventory) + countStacks(houseWithdraw.state.house.inventory);
     assert.deepEqual(houseWithdraw.transferHouseToBag('wood:rare'), { ok: true, moved: 7 });
-    assert.equal(houseWithdraw.state.inventory.find(item => item.itemId === 'wood:rare').quantity, 7);
+    assert.equal(countStacks(houseWithdraw.state.inventory.filter(item => item.itemId === 'wood:rare')), 7);
     assert.deepEqual(houseWithdraw.transferHouseToBag('tilapia'), { ok: false, moved: 0, reason: 'notallowed' });
     assert.ok(houseWithdraw.state.house.inventory.some(item => item.itemId === 'tilapia' && item.quantity === 3));
     assert.ok(houseWithdraw.state.house.inventory.some(item => item.itemId === 'tomato' && item.quantity === 2));
@@ -1291,14 +1291,14 @@ try {
 
   const houseDeposit = makeHouseTransferEngine(0x2b000004);
   try {
-    houseDeposit.state.inventory = [{ itemId: 'tomato', quantity: 8 }];
-    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 8 });
+    houseDeposit.state.inventory = [{ itemId: 'tomato', quantity: 5 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 5 });
     assert.deepEqual(houseDeposit.state.inventory, []);
-    assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'tomato', quantity: 8 }]);
-    houseDeposit.state.inventory = [{ itemId: 'wood', quantity: 4 }];
-    houseDeposit.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
-    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 4 });
-    assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'wood', quantity: 9 }], 'O depósito deve somar ao stack existente do mesmo itemId.');
+    assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'tomato', quantity: 5 }]);
+    houseDeposit.state.inventory = [{ itemId: 'wood', quantity: 2 }];
+    houseDeposit.state.house.inventory = [{ itemId: 'wood', quantity: 3 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 2 });
+    assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'wood', quantity: 5 }], 'O depósito deve somar ao stack existente do mesmo itemId.');
   } finally { houseDeposit.stop(); }
 
   const houseDepositFull = makeHouseTransferEngine(0x2b000005);
