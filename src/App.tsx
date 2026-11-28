@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { playerFeet } from './game/ground';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
+import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
 import { CLASSES, CONFIG, type ClassId, type WeaponId } from './game/config';
@@ -757,8 +758,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [refineryOutputTotal, state.refinery.outputInventory]);
   const refineryHasBatch = state.refinery.stoneBuffer.some(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
   const refineryHasFuel = state.refinery.woodStock >= CONFIG.refinery.woodPerBatch;
+  const refineryBatch = state.refinery.stoneBuffer.find(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
+  const refineryCanStoreOutput = (itemId: string) => state.refinery.outputInventory.length < CONFIG.refinery.outputCapacity
+    || state.refinery.outputInventory.some(stack => stack.itemId === itemId && stack.quantity < CONFIG.inventory.maxPerSlot);
+  const refineryHasOutputSpace = Boolean(refineryBatch && refineryCanStoreOutput(getRarityItemId('tin', getItemRarity(refineryBatch.itemId))));
+  const refineryOutputFull = refineryHasBatch && refineryHasFuel && !refineryHasOutputSpace;
   const refineryVisualState = state.refinery.stoneStock === 0 ? 'empty'
-    : !refineryHasBatch ? 'waiting-stones' : !refineryHasFuel ? 'waiting-wood' : 'refining';
+    : !refineryHasBatch ? 'waiting-stones' : !refineryHasFuel ? 'waiting-wood' : refineryOutputFull ? 'blocked' : 'refining';
   const tecelariaHasMaterial = state.tecelaria.cottonBuffer.length > 0 || state.tecelaria.hideBuffer.length > 0;
   const tecelariaCottonBatch = state.tecelaria.cottonBuffer.find(stack => stack.quantity >= 3);
   const tecelariaHideBatch = state.tecelaria.hideBuffer.find(stack => stack.quantity >= 3);
@@ -1736,7 +1742,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, []);
   const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
   const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, houseSortMode);
-  const sortedMatchHouseItems = sortHouseStorageStacks(state.house.inventory, houseSortMode);
+  const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId));
+  const sortedMatchHouseItems = sortHouseStorageStacks(visibleMatchHouseItems, houseSortMode);
+  const hiddenMatchHouseItemTypes = new Set(state.house.inventory.filter(item => !isMatchChestItem(item.itemId)).map(item => item.itemId)).size;
   const cookingSelectedTotal = panCookingSelections.reduce((sum, item) => sum + item.quantity, 0);
   const cookingCapacity = getCookingCapacity(panCookingSelections.length);
   const jewelryChestStacks = lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
@@ -1974,6 +1982,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [inventoryPanelOpen, setInventoryPanelOpen] = useState(false);
   const [refineryFeedback, setRefineryFeedback] = useState('');
   const [tecelariaFeedback, setTecelariaFeedback] = useState('');
+  const [houseFeedback, setHouseFeedback] = useState('');
   const [campMenuOpen, setCampMenuOpen] = useState(false);
   const campMenuOpenRef = useRef(false);
   campMenuOpenRef.current = campMenuOpen;
@@ -2002,6 +2011,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   useEffect(() => {
     if (!tecelariaAccessible) setTecelariaFeedback('');
   }, [tecelariaAccessible]);
+  useEffect(() => {
+    if (!houseAccessible) setHouseFeedback('');
+  }, [houseAccessible]);
   const chestBuildStatus = engineRef.current?.getChestBuildStatus() ?? { ok: false as const, reason: 'nofire' as const };
   const chestBuildStatusLabel = chestBuildStatus.ok ? 'Construir'
     : chestBuildStatus.reason === 'already' ? 'Já construído'
@@ -5169,41 +5181,42 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const toggleCart = () => engineRef.current?.toggleCart();
   const discardBagItem = (index: number) => engineRef.current?.discardBagItem(index);
   const transferCartToBag = (index: number) => engineRef.current?.transferCartToBag(index);
-  const handleRefineryBagClick = (index: number) => {
-    if (!refineryAccessible) return;
+  const handleRefineryBagClick = (index: number): boolean => {
+    if (!refineryAccessible) return false;
     const engine = engineRef.current;
     const item = engine?.state.inventory[index];
-    if (!engine || !item) return;
+    if (!item) return false;
     const base = getBaseItemId(item.itemId);
-    const result = base === 'stone' ? engine.loadRefineryStoneFromBag(index)
-      : base === 'wood' ? engine.loadRefineryWoodFromBag(index) : null;
-    if (!result) return;
+    if (base !== 'stone' && base !== 'wood') return false;
+    if (!engine) return true;
+    const result = base === 'stone' ? engine.loadRefineryStoneFromBag(index) : engine.loadRefineryWoodFromBag(index);
     if (!result.ok) {
       setRefineryFeedback(result.reason === 'far' ? 'Aproxime-se da refinaria'
         : result.reason === 'full' ? 'Refinaria cheia'
           : result.reason === 'min' ? 'Precisa de 5 pedras' : '');
-      return;
+      return true;
     }
     const remaining = engine.state.inventory[index];
     const full = base === 'stone'
       ? engine.state.refinery.stoneStock >= CONFIG.refinery.stoneCapacity
       : engine.state.refinery.woodStock >= CONFIG.refinery.woodCapacity;
     setRefineryFeedback(remaining && full ? 'Refinaria cheia' : '');
+    return true;
   };
-  const handleTecelariaBagClick = (index: number) => {
-    if (!tecelariaAccessible) return;
+  const handleTecelariaBagClick = (index: number): boolean => {
+    if (!tecelariaAccessible) return false;
     const engine = engineRef.current;
     const item = engine?.state.inventory[index];
-    if (!engine || !item) return;
+    if (!item) return false;
     const base = getBaseItemId(item.itemId);
-    const result = base === 'cotton' ? engine.loadTecelariaCottonFromBag(index)
-      : base === 'wolf_hide' ? engine.loadTecelariaHideFromBag(index) : null;
-    if (!result) return;
+    if (base !== 'cotton' && base !== 'wolf_hide') return false;
+    if (!engine) return true;
+    const result = base === 'cotton' ? engine.loadTecelariaCottonFromBag(index) : engine.loadTecelariaHideFromBag(index);
     if (!result.ok) {
       setTecelariaFeedback(result.reason === 'far' ? 'Aproxime-se da tecelaria'
         : result.reason === 'full' ? 'Tecelaria cheia'
           : result.reason === 'min' ? 'Precisa de 3 itens' : '');
-      return;
+      return true;
     }
     const remaining = engine.state.inventory[index];
     const buffer = base === 'cotton' ? engine.state.tecelaria.cottonBuffer : engine.state.tecelaria.hideBuffer;
@@ -5211,6 +5224,38 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const slotCapacity = base === 'cotton' ? CONFIG.tecelaria.cottonSlotCapacity : CONFIG.tecelaria.hideSlotCapacity;
     const full = buffer.reduce((total, stack) => total + stack.quantity, 0) >= slots * slotCapacity;
     setTecelariaFeedback(remaining && full ? 'Tecelaria cheia' : '');
+    return true;
+  };
+  const handleHouseBagClick = (index: number) => {
+    if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready' || !houseAccessible) {
+      setHouseFeedback('Baú indisponível');
+      return;
+    }
+    const engine = engineRef.current;
+    const item = engine?.state.inventory[index];
+    if (!engine || !item) return;
+    const result = engine.depositBagStackToHouse(index);
+    if (!result.ok) {
+      setHouseFeedback(result.reason === 'far' ? 'Aproxime-se do Baú'
+        : result.reason === 'full' ? 'Baú cheio' : 'Baú indisponível');
+      return;
+    }
+    setHouseFeedback(engine.state.inventory[index] ? 'Baú cheio' : '');
+  };
+  const handleHouseWithdrawClick = (itemId: string) => {
+    if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready' || !houseAccessible) {
+      setHouseFeedback('Baú indisponível');
+      return;
+    }
+    const engine = engineRef.current;
+    if (!engine) return;
+    const result = engine.transferHouseToBag(itemId);
+    if (!result.ok) {
+      setHouseFeedback(result.reason === 'far' ? 'Aproxime-se do Baú'
+        : result.reason === 'full' ? 'Mochila cheia' : 'Baú indisponível');
+      return;
+    }
+    setHouseFeedback(engine.state.house.inventory.some(item => item.itemId === itemId) ? 'Mochila cheia' : '');
   };
   const handleTecelariaOutputClick = (itemId: string) => {
     const engine = engineRef.current;
@@ -5237,14 +5282,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       ? 'Mochila cheia' : '');
   };
   const storeAllBagToHouse = () => {
-    if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready') {
-      console.warn('[Baú] Depósito na casa bloqueado: inventário da nuvem ainda não foi confirmado.');
+    if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready' || !houseAccessible) {
+      setHouseFeedback('Baú indisponível');
       return;
     }
     const engine = engineRef.current;
     if (!engine) return;
     const before = JSON.stringify(engine.state.house.inventory);
     engine.storeAllBagToHouse();
+    setHouseFeedback('');
     if (JSON.stringify(engine.state.house.inventory) !== before && getAdventurerGuideMission(adventurerGuideObjectivesRef.current) === 5) {
       setAdventurerGuideObjectives(current => {
         if (getAdventurerGuideMission(current) !== 5 || current.itemStored) return current;
@@ -6606,7 +6652,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 <div className="inventory-quick-content">
 <div className="inventory-quick-column inventory-quick-left">
 <section><h3>Mochila <small>{state.inventory.length}/{CONFIG.inventory.maxSlots}</small></h3><div className="quick-slot-grid bag">
-{Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];return <div key={index} className={item?'quick-slot filled':'quick-slot'} style={{position:'relative',cursor:item&&((refineryAccessible&&['stone','wood'].includes(getBaseItemId(item.itemId)))||(tecelariaAccessible&&['cotton','wolf_hide'].includes(getBaseItemId(item.itemId))))?'pointer':undefined}} onClick={()=>{handleRefineryBagClick(index);handleTecelariaBagClick(index);}} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
+{Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];return <div key={index} className={item?'quick-slot filled':'quick-slot'} style={{position:'relative',cursor:item&&((refineryAccessible&&['stone','wood'].includes(getBaseItemId(item.itemId)))||(tecelariaAccessible&&['cotton','wolf_hide'].includes(getBaseItemId(item.itemId)))||houseAccessible)?'pointer':undefined}} onClick={()=>{if(!handleRefineryBagClick(index)&&!handleTecelariaBagClick(index))handleHouseBagClick(index);}} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
 {item?<><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b><button type="button" className="bag-discard-button" style={{position:'absolute',top:2,right:2,width:18,height:18,padding:0,lineHeight:'16px',borderRadius:999,background:'#632f35',color:'#fff',border:'1px solid #d98b8b',fontSize:14}} onClick={event=>{event.stopPropagation();discardBagItem(index);}} aria-label={`Descartar ${item.itemId} x${item.quantity} da mochila`} title="Descartar item">×</button></>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
 </div></section>
 {state.cart.stage==='built'&&cartAccessible&&<section><h3>Carrinho <small>{state.cart.inventory.length}/{CONFIG.cart.capacitySlots}</small></h3><div className="quick-slot-grid cart">
@@ -6620,7 +6666,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   <header className="refinery-panel-heading">
     <h3>Refinaria</h3>
     <span className={`refinery-panel-status is-${refineryVisualState}`} role="status">
-      {refineryVisualState === 'empty' ? 'Vazia' : refineryVisualState === 'waiting-stones' ? 'Aguardando 5 pedras' : refineryVisualState === 'waiting-wood' ? 'Sem lenha' : 'Refinando'}
+      {refineryVisualState === 'empty' ? 'Vazia' : refineryVisualState === 'waiting-stones' ? 'Aguardando 5 pedras' : refineryVisualState === 'waiting-wood' ? 'Sem lenha' : refineryVisualState === 'blocked' ? 'Saída cheia' : 'Refinando'}
     </span>
   </header>
   <div className="refinery-flow">
@@ -6642,7 +6688,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       </div>
     </div>
     <div className="refinery-furnace-group">
-      <div className="refinery-furnace" aria-label={refineryVisualState === 'empty' ? 'Forno parado' : refineryVisualState === 'waiting-stones' ? 'Forno aguardando cinco pedras' : refineryVisualState === 'waiting-wood' ? 'Forno aguardando lenha' : 'Forno refinando'}>
+      <div className="refinery-furnace" aria-label={refineryVisualState === 'empty' ? 'Forno parado' : refineryVisualState === 'waiting-stones' ? 'Forno aguardando cinco pedras' : refineryVisualState === 'waiting-wood' ? 'Forno aguardando lenha' : refineryVisualState === 'blocked' ? 'Saída cheia' : 'Forno refinando'}>
         <span className="refinery-furnace-chimney" />
         <span className="refinery-furnace-body">
           <span className="refinery-furnace-mouth">
@@ -6778,10 +6824,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 <button type="button" role="tab" aria-selected={houseStorageTab==='resources'} className={houseStorageTab==='resources'?'active':''} onClick={()=>setHouseStorageTab('resources')}>Itens</button>
 <button type="button" role="tab" aria-selected={houseStorageTab==='meals'} className={houseStorageTab==='meals'?'active':''} onClick={()=>setHouseStorageTab('meals')}>Refeições · {readyCookingMeals.length}</button>
 </nav>
-{houseStorageTab==='resources'?state.house.inventory.length>0?<div className="quick-slot-grid house-storage">
-{sortedMatchHouseItems.map(item=>{const itemName=itemLabel(item.itemId);const accessibleName=`${itemName}, ${item.quantity} guardadas`;return <div key={item.itemId} className="quick-slot filled house-storage-info-slot" title={accessibleName} aria-label={accessibleName}><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><b>×{item.quantity}</b></div>;})}
-</div>:<p className="house-storage-empty">Nada guardado ainda.</p>
-:<div className="house-meals-grid">
+{houseStorageTab==='resources'?<>
+{sortedMatchHouseItems.length>0?<div className="quick-slot-grid house-storage">
+{sortedMatchHouseItems.map(item=>{const itemName=itemLabel(item.itemId);return <div key={item.itemId} className="quick-slot filled refinery-mini-slot"><button type="button" className="inventory-transfer-slot refinery-output-transfer" onClick={event=>{event.stopPropagation();handleHouseWithdrawClick(item.itemId);}} aria-label={`Retirar ${itemName} ×${item.quantity} para a mochila`} title="Retirar para a mochila"><span className="refinery-slot-icon" style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><b>×{item.quantity}</b></button></div>;})}
+</div>:<p className="house-storage-empty">Nenhum material guardado.</p>}
+{hiddenMatchHouseItemTypes>0&&<p className="house-storage-hidden">+{hiddenMatchHouseItemTypes} tipos só no lobby</p>}
+<p className="house-storage-warning">Itens na mochila se perdem se você morrer. Guarde no Baú.</p>
+{houseFeedback&&<p className="refinery-panel-feedback" role="status">{houseFeedback}</p>}
+</>:<div className="house-meals-grid">
 {!cookingOnline&&<p className="house-storage-empty" role="status">Sem conexão: cozinhar exige internet.</p>}
 {readyCookingMeals.length?readyCookingMeals.map(meal=>{const slotOccupied=state.activeMeals.some(active=>active.slot===meal.slot);return <button key={meal.id} type="button" className="quick-slot filled house-meal-slot" disabled={!houseAccessible||!cookingOnline||lobbyChestStatus !== 'ready'||slotOccupied} onClick={event=>{event.stopPropagation();void consumeReadyCookingMeal(meal);}} title={!houseAccessible?'Aproxime-se do Baú para consumir':!cookingOnline?'Sem conexão: cozinhar exige internet.':slotOccupied?'Você já tem uma refeição deste tipo ativa':'Consumir refeição'}>
 <span style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span><small>{meal.name}</small><b>{meal.slot==='quick'?'Simples':'Elaborada'}</b><b>Consumir</b></button>;}) : <p className="house-storage-empty">Nenhuma refeição pronta no Baú.</p>}
