@@ -74,7 +74,7 @@ class FakeAudioContext {
   createPeriodicWave() { return {}; }
 }
 
-globalThis.window = { AudioContext: FakeAudioContext };
+globalThis.window = { AudioContext: FakeAudioContext, setTimeout, clearTimeout };
 globalThis.GainNode = FakeGainNode;
 globalThis.document = {
   hidden: false,
@@ -117,9 +117,17 @@ try {
   ambience.setActive(true);
   const daytimeAmbienceSource = context.lastBufferSource;
   assert.ok(daytimeAmbienceSource, 'A ambiência diurna deve iniciar uma fonte de áudio.');
+  audioManager.play({ type: 'dayNight', phase: 'dusk' });
+  assert.equal(daytimeAmbienceSource.stopAt, undefined,
+    'Dusk deve deixar as notas e o vento já iniciados terminarem naturalmente.');
+  audioManager.play({ type: 'dayNight', phase: 'day' });
   audioManager.play({ type: 'dayNight', phase: 'night' });
-  assert.ok(daytimeAmbienceSource.stopAt <= context.currentTime + 0.22,
-    'A transição para a noite deve encerrar rapidamente as fontes diurnas ainda ativas.');
+  assert.equal(daytimeAmbienceSource.stopAt, undefined,
+    'A noite não pode parar fontes antes de concluir a rampa de 0,4 s.');
+  await new Promise(resolve => setTimeout(resolve, 500));
+  assert.ok(daytimeAmbienceSource.stopAt > context.currentTime + 0.04
+    && daytimeAmbienceSource.stopAt <= context.currentTime + 0.11,
+    'Após a rampa do master, as fontes devem receber apenas uma parada curta e suave.');
 
   playStep(context, {
     sfxBus: new FakeGainNode(),
@@ -135,7 +143,7 @@ try {
     'O passa-baixa não pode cortar a frequência reforçada pela equalização.');
 
   ambience.setActive(false);
-  console.log('Áudio: desbloqueio, noite silenciosa e filtros das pisadas aprovados.');
+  console.log('Áudio: desbloqueio, dusk sem corte, fade noturno e filtros das pisadas aprovados.');
 } finally {
   await server.close();
 }
