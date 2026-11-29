@@ -17,7 +17,8 @@
     "cap:android:release-configure": "node tools/configure-android-release.mjs",
     "test:match-result-outbox": "node tools/match-result-outbox-smoke-test.mjs",
     "test:proficiency": "node tools/proficiency-smoke-test.mjs",
-    "test:duo-class-loadout": "node tools/duo-class-loadout-smoke-test.mjs"
+    "test:duo-class-loadout": "node tools/duo-class-loadout-smoke-test.mjs",
+    "test:cooking-effects": "node tools/cooking-effects-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",

@@ -4778,10 +4778,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setCookingFeedback(cause instanceof Error ? cause.message : 'Não foi possível consumir a refeição.');
     }
   };
-  const activatePendingCookingMeals = async (engine: GameEngine) => {
+  const loadPendingCookingMeals = async (): Promise<CookingMeal[]> => {
     if (!cookingOnline || !fibulaSupabase) {
-      window.alert('Sem conexão: cozinhar exige internet. A partida continuará sem refeições.');
-      return;
+      throw new Error('Sem conexão: não é possível confirmar as refeições pendentes. A partida não foi iniciada.');
     }
     try {
       const result = await takePendingCookingMeals(fibulaSupabase);
@@ -4789,11 +4788,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const offset = result.now_ms - receivedAt;
       setCookingClockOffset(offset);
       setCookingClock(receivedAt + offset);
-      engine.activateStartingMeals(result.meals);
       setPendingCookingMeals([]);
+      return result.meals;
     } catch (cause) {
-      window.alert((cause instanceof Error ? cause.message : 'Não foi possível carregar as refeições pendentes.')
-        + ' A partida continuará sem refeições; elas permanecem no servidor.');
+      throw new Error((cause instanceof Error ? cause.message : 'Não foi possível carregar as refeições pendentes.')
+        + ' A partida não foi iniciada; as refeições permanecem no servidor.');
     }
   };
 
@@ -4858,10 +4857,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (houseSyncInFlightRef.current && (await houseSyncInFlightRef.current) !== 'done') {
         throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
       }
+      const startingMeals = await loadPendingCookingMeals();
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
+      engine.activateStartingMeals(startingMeals);
       engine.start();
-      await activatePendingCookingMeals(engine);
       gameStartedRef.current = true;
       installGameBackGuard();
       setShowStart(false);
@@ -4996,10 +4996,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (houseSyncInFlightRef.current && (await houseSyncInFlightRef.current) !== 'done') {
           throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
         }
+        const startingMeals = await loadPendingCookingMeals();
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
-        engine.restart();
-        await activatePendingCookingMeals(engine);
+        engine.restart(startingMeals);
         gameStartedRef.current = true;
         installGameBackGuard();
         setShowStart(false);
@@ -5613,10 +5613,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (houseSyncInFlightRef.current && (await houseSyncInFlightRef.current) !== 'done') {
         throw new Error('Não foi possível confirmar todas as alterações do Baú. A partida não foi iniciada.');
       }
+      const startingMeals = await loadPendingCookingMeals();
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
-      engine.restart();
-      await activatePendingCookingMeals(engine);
+      engine.restart(startingMeals);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da nova partida.');
     } finally {
