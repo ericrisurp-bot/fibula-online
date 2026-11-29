@@ -7923,7 +7923,7 @@ sem backdrop ou caixa de modal. */
   align-items:center;
   gap:7px;
   padding:4px 7px;
-  border:1px solid #e5dfd3;
+  border:1px solid var(--lp-border-soft);
   border-radius:8px;
   background:#faf8f2;
   color:var(--lp-text);
@@ -7984,7 +7984,7 @@ sem backdrop ou caixa de modal. */
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   gap:7px;
   padding-top:7px;
-  border-top:1px solid var(--lp-border-soft);
+  border-top:1px solid #e5dfd3;
 }
 .side-page.ranking-page .ranking-player-position>div {
   display:flex;
