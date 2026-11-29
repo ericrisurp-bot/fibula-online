@@ -18,6 +18,7 @@ import { clearLocalGameProgress, fetchResetEpoch, readLocalResetEpoch, writeLoca
 import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealError, getCookingServerState, startCookingProduction, collectCookingMeal, queueCookingMeal, returnCookingMeal, discardCookingMeal, consumeReadyCookingMeal as consumeReadyCookingMealOnServer, takePendingCookingMeals, getQuickRecipe, isCookingIngredient, type CookingMeal, type CookingServerState } from './game/cooking';
 import { duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
+import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
 import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
 import { evaluateHouseSyncGuard, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
@@ -731,6 +732,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const houseOutboxStartupReadyRef = useRef(false);
   const houseNeedsReconcileRef = useRef(false);
   const houseMatchActiveRef = useRef(false);
+  const houseNeedsAuthoritativeRealignRef = useRef(false);
+  const houseBlockedSignatureRef = useRef('');
+  const houseBlockedFeedbackShownRef = useRef(false);
   const houseMatchClosedRef = useRef(false);
   const houseMatchFinalizeInFlightRef = useRef<Promise<boolean> | null>(null);
   const houseDeathFinalizeRef = useRef<Promise<boolean> | null>(null);
@@ -922,10 +926,32 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
     const baseline = JSON.parse(houseSyncBaselineRef.current || '[]') as HouseStorageStack[];
     const currentInventory = JSON.parse(houseInventoryJson) as HouseStorageStack[];
-    const delta = computeHouseDelta(baseline, currentInventory);
-    // Um inventário local vazio nunca deve ser interpretado como ordem automática
-    // para apagar todo o Baú. Exclusões intencionais usam a RPC explícita de descarte.
-    if (baseline.length > 0 && currentInventory.length === 0) {
+    const fullDelta = computeHouseDelta(baseline, currentInventory);
+    let delta = fullDelta;
+    let hadBlockedDelta = false;
+    if (houseMatchActiveRef.current && engineRef.current) {
+      const { allowed, blocked } = filterUnauthorizedHouseDelta(
+        fullDelta,
+        engineRef.current.getAuthorizedHouseWithdrawals(),
+      );
+      delta = allowed;
+      if (blocked.length > 0) {
+        hadBlockedDelta = true;
+        houseNeedsAuthoritativeRealignRef.current = true;
+        const signature = JSON.stringify(blocked);
+        if (signature !== houseBlockedSignatureRef.current) {
+          houseBlockedSignatureRef.current = signature;
+          console.warn('[Baú] Subtração automática bloqueada', blocked);
+        }
+        if (!houseBlockedFeedbackShownRef.current) {
+          houseBlockedFeedbackShownRef.current = true;
+          setCookingFeedback('Baú protegido: uma diferença suspeita foi ignorada. Os itens serão conferidos no servidor.');
+        }
+      }
+    }
+    // No lobby, mantém a proteção original contra snapshot local totalmente vazio.
+    // Durante a partida, retiradas autorizadas podem esvaziar o Baú normalmente.
+    if (!houseMatchActiveRef.current && baseline.length > 0 && currentInventory.length === 0) {
       console.warn('[Baú] Sincronização bloqueada: tentativa de esvaziar o Baú por diferença automática.');
       setCookingFeedback('O Baú foi protegido contra uma sincronização vazia. Reabra o Baú para confirmar o conteúdo do servidor.');
       return;
@@ -936,6 +962,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const batch = delta.slice(index, index + 100);
         if (!addHouseOutboxOperation(batch)) {
           if (queuedDelta.length > 0) {
+            engineRef.current?.acknowledgeHouseWithdrawals(queuedDelta);
             houseSyncBaselineRef.current = JSON.stringify(applyHouseDeltaLocally(baseline, queuedDelta));
           }
           setCookingFeedback('Não foi possível guardar a operação do Baú neste dispositivo. A alteração ainda não foi sincronizada.');
@@ -943,7 +970,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }
         queuedDelta.push(...batch);
       }
-      houseSyncBaselineRef.current = houseInventoryJson;
+      engineRef.current?.acknowledgeHouseWithdrawals(queuedDelta);
+      // Itens bloqueados permanecem na baseline até o realinhamento autoritativo.
+      houseSyncBaselineRef.current = hadBlockedDelta
+        ? JSON.stringify(applyHouseDeltaLocally(baseline, queuedDelta))
+        : houseInventoryJson;
+    } else if (!hadBlockedDelta) {
+      houseBlockedSignatureRef.current = '';
     }
 
     if (houseMatchActiveRef.current) return;
@@ -3885,6 +3918,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const confirmHouseSnapshotBeforeMatch = async (engine: GameEngine): Promise<void> => {
+    houseBlockedSignatureRef.current = '';
+    houseBlockedFeedbackShownRef.current = false;
     if (houseSyncInFlightRef.current) await houseSyncInFlightRef.current;
     const refreshed = await refreshLobbyChestFromCloud();
     if (!refreshed) {
@@ -3892,8 +3927,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     houseOutboxStartupReadyRef.current = true;
     const drainResult = await houseOutboxDrainRef.current();
-    if (drainResult !== 'done') {
+    if (drainResult !== 'done' || readHouseOutbox().length > 0) {
       throw new Error('Há alterações do Baú que ainda não foram confirmadas. A partida não foi iniciada.');
+    }
+    // Se houve bloqueio na partida anterior, confirma novamente após esvaziar o outbox.
+    if (houseNeedsAuthoritativeRealignRef.current) {
+      const realigned = await refreshLobbyChestFromCloud();
+      if (!realigned || readHouseOutbox().length > 0) {
+        throw new Error('Não foi possível realinhar o Baú com o servidor. A partida não foi iniciada.');
+      }
+      houseNeedsAuthoritativeRealignRef.current = false;
+      houseBlockedSignatureRef.current = '';
+      houseBlockedFeedbackShownRef.current = false;
     }
     const serverSnapshot = lastSyncedHouseInventoryRef.current;
     if (!serverSnapshot || JSON.stringify(engine.state.house.inventory) !== serverSnapshot) {
@@ -4157,6 +4202,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       houseSyncBaselineRef.current = confirmedSnapshot;
       engineRef.current?.setHouseInventory(confirmedInventory);
       houseMatchClosedRef.current = false;
+      if (houseNeedsAuthoritativeRealignRef.current && drainCompleted && readHouseOutbox().length === 0) {
+        const realigned = await refreshLobbyChestFromCloud();
+        if (realigned && readHouseOutbox().length === 0) {
+          houseNeedsAuthoritativeRealignRef.current = false;
+          houseBlockedSignatureRef.current = '';
+          houseBlockedFeedbackShownRef.current = false;
+        }
+      }
       return drainCompleted;
     })();
     houseMatchFinalizeInFlightRef.current = finalizePromise;
