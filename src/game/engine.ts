@@ -433,15 +433,13 @@ export class GameEngine {
 
   private recordProficiency(key: ProficiencyKey, amount = 1): void {
     if (!Number.isSafeInteger(amount) || amount <= 0) return;
-    if (['machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao', 'carroca_distancia'].includes(key)) {
-      const current = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
-      const next = current + amount;
-      if (Number.isSafeInteger(next)) {
-        this.proficiencyTotals[key] = next;
-        if (key === 'carroca_distancia') {
-          this.cartProficiencyTotal = next;
-          this.cartProficiencyLevel = getProficiencyProgression(key, next, this.proficiencyBaselines[key]).level;
-        }
+    const current = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
+    const next = current + amount;
+    if (Number.isSafeInteger(next)) {
+      this.proficiencyTotals[key] = next;
+      if (key === 'carroca_distancia') {
+        this.cartProficiencyTotal = next;
+        this.cartProficiencyLevel = getProficiencyProgression(key, next, this.proficiencyBaselines[key]).level;
       }
     }
     try {
@@ -481,7 +479,8 @@ export class GameEngine {
     total: number,
     baseline?: ProficiencyProgressionBaseline,
   ): void {
-    if (!['machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao', 'carroca_distancia'].includes(key)
+    if (!['espada', 'arco', 'cajado', 'bastao_natureza', 'golpes_recebidos',
+      'machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao', 'carroca_distancia'].includes(key)
       || !Number.isSafeInteger(total) || total < 0) return;
     this.proficiencyTotals[key] = total;
     if (baseline) this.proficiencyBaselines[key] = baseline;
@@ -613,6 +612,20 @@ export class GameEngine {
     return bonuses;
   }
 
+  private getProficiencyLevel(key: ProficiencyKey): number {
+    return getProficiencyProgression(key, this.proficiencyTotals[key] ?? 0, this.proficiencyBaselines[key]).level;
+  }
+
+  private getCombatDamageProficiencyMultiplier(): number {
+    const proficiencyByClass: Record<ClassId, ProficiencyKey> = {
+      guerreiro: 'espada',
+      mago: 'cajado',
+      arqueiro: 'arco',
+      druida: 'bastao_natureza',
+    };
+    return 1 + this.getProficiencyLevel(proficiencyByClass[this.state.classId]) / 100;
+  }
+
   private getCookingDamageMultiplier() {
     const weaponDamage = this.getWeaponBaseDamage();
     const bonuses = this.cookingBaseBonuses();
@@ -620,7 +633,8 @@ export class GameEngine {
       .reduce((sum, attribute) => sum + ATTRIBUTE_USAGE[this.state.classId][attribute] * bonuses[attribute], 0);
     // Atributos da arma entram no valor-base; cozinha continua somando antes do multiplicador.
     return getDamageMultiplier(this.state.classId, this.state.player.level, this.pointsPerLevel(), this.getWeaponAttributeBonuses())
-      * (1 + baseDamageBonus / weaponDamage);
+      * (1 + baseDamageBonus / weaponDamage)
+      * this.getCombatDamageProficiencyMultiplier();
   }
 
   setEquippedWeapon(weapon: EquippedWeapon | null): void {
@@ -3123,9 +3137,8 @@ export class GameEngine {
       if (Math.hypot(feet.x - animal.x, feet.y - animal.y) <= rules.radius + CONFIG.player.footRadius + 3) {
         animal.hitWait = CONFIG.wildlife.wolves.contactCooldown;
         animal.wolfRecoilRemaining = CONFIG.wildlife.wolves.recoilDuration;
-        const levelStats = this.getLevelStats();
         if (this.random() > this.getDodgeChance()) {
-          const damage = applyArmorToDamage(CONFIG.wildlife.wolves.contactDamage, CONFIG.player.armor + levelStats.armor + getDerivedArmor(this.state.classId, this.state.player.maxHp, this.state.nightNumber))
+          const damage = applyArmorToDamage(CONFIG.wildlife.wolves.contactDamage, this.getFinalArmor())
             * (1 - this.local.druidBlessingDamageReduction);
           if (damage > 0 && !this.state.dead && this.state.player.hp > 0) {
             this.recordProficiency('golpes_recebidos');
@@ -3567,9 +3580,15 @@ export class GameEngine {
 
   /** Armadura final da classe/equipamentos atuais; leitura pontual no encerramento da partida. */
   getFinalArmor(): number {
+    const armorPercentPerPoint = CONFIG.rulesV2.armorPercentPerPoint;
+    // Cada nível concede +1 ponto percentual de redução; a fórmula central mantém o teto global de 60%.
+    const proficiencyArmor = CONFIG.rulesV2.enabled && armorPercentPerPoint > 0
+      ? this.getProficiencyLevel('golpes_recebidos') / armorPercentPerPoint
+      : 0;
     return CONFIG.player.armor
       + this.getLevelStats().armor
-      + getDerivedArmor(this.state.classId, this.state.player.maxHp, this.state.nightNumber);
+      + getDerivedArmor(this.state.classId, this.state.player.maxHp, this.state.nightNumber)
+      + proficiencyArmor;
   }
 
   private getDodgeChance(): number {
@@ -3592,7 +3611,6 @@ export class GameEngine {
   private moveEnemies(dt: number) {
     const p = this.state.player;
     const feet = playerFeet(p);
-    const levelStats = this.getLevelStats();
     // A lista de desvio depende apenas do cenário e do estado da carroça neste frame.
     // Reutilizá-la evita reconstruir os obstáculos para cada slime.
     const cartActivelyFollowing = this.isCartActivelyFollowing();
@@ -3641,7 +3659,7 @@ export class GameEngine {
         if (this.random() > this.getDodgeChance()) {
           const waveDamage = CONFIG.enemy.contactDamage + Math.floor((this.state.wave - 1) / CONFIG.enemy.contactDamageEveryWaves) * CONFIG.enemy.contactDamageIncrease;
           const rawDamage = waveDamage * (this.getDayNightState().isNight ? 1 : 1.5);
-          const damage = applyArmorToDamage(rawDamage, CONFIG.player.armor + levelStats.armor + getDerivedArmor(this.state.classId, p.maxHp, this.state.nightNumber))
+          const damage = applyArmorToDamage(rawDamage, this.getFinalArmor())
             * (1 - this.local.druidBlessingDamageReduction);
           if (damage > 0 && !this.state.dead && p.hp > 0) {
             this.recordProficiency('golpes_recebidos');
