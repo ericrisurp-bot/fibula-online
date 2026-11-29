@@ -37,6 +37,9 @@ jobs:
       - name: Testes de efeitos das refeições
         run: npm run test:cooking-effects
 
+      - name: Testes de equipamentos e acessórios
+        run: npm run test:equipment-accessory-combat
+
       - name: Verificação TypeScript
         run: npx tsc -b
 
