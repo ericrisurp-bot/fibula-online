@@ -18,6 +18,7 @@ try {
   const bufferModule = await server.ssrLoadModule('/src/game/proficiencyBuffer.ts');
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const { applyArmorToDamage } = await server.ssrLoadModule('/src/game/attributes.ts');
 
   // Balanceamento versionado: tabelas e marcos exatos de levels-v2-extreme.
   const levelTables = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES;
@@ -485,6 +486,63 @@ try {
     headless: true,
     houseInventory: [],
   });
+
+  // Bônus de combate: cada nível concede exatamente +1% de dano na arma/classe correspondente.
+  const combatClassKeys = [
+    ['guerreiro', 'espada'],
+    ['mago', 'cajado'],
+    ['arqueiro', 'arco'],
+    ['druida', 'bastao_natureza'],
+  ];
+  const classBonusEngine = makeEngine();
+  for (const key of ['espada', 'arco', 'cajado', 'bastao_natureza']) {
+    classBonusEngine.setProficiencyTotal(key, expectedLevelTotals[key][50]);
+  }
+  for (const [classId, key] of combatClassKeys) {
+    classBonusEngine.setClass(classId);
+    assert.equal(classBonusEngine.getCombatDamageProficiencyMultiplier(), 1.5,
+      `${key}: nível 50 deve conceder exatamente +50% de dano`);
+  }
+  for (const [classId, key] of combatClassKeys) {
+    const engine = makeEngine();
+    engine.setClass(classId);
+    const baseMultiplier = engine.getCookingDamageMultiplier();
+    engine.setProficiencyTotal(key, expectedLevelTotals[key][150]);
+    assert.ok(Math.abs(engine.getCookingDamageMultiplier() / baseMultiplier - 2.5) < 1e-10,
+      `${key}: nível 150 deve multiplicar o dano por 2,5`);
+    engine.stop();
+  }
+  const dynamicCombatEngine = makeEngine();
+  const swordLevel50Total = expectedLevelTotals.espada[50];
+  dynamicCombatEngine.setProficiencyTotal('espada', swordLevel50Total - 1);
+  assert.equal(dynamicCombatEngine.getCombatDamageProficiencyMultiplier(), 1.49,
+    'o bônus deve refletir o nível atual antes de cruzar o próximo nível');
+  dynamicCombatEngine.recordProficiency('espada');
+  assert.equal(dynamicCombatEngine.getCombatDamageProficiencyMultiplier(), 1.5,
+    'um evento que sobe de nível deve atualizar o bônus durante a partida');
+
+  // Defesa: +1 ponto percentual por nível, respeitando o teto global de 60%.
+  const defenseEngine = makeEngine();
+  const armorBeforeProficiency = defenseEngine.getFinalArmor();
+  defenseEngine.setProficiencyTotal('golpes_recebidos', expectedLevelTotals.golpes_recebidos[50]);
+  assert.equal(
+    defenseEngine.getFinalArmor() - armorBeforeProficiency,
+    50 / CONFIG.rulesV2.armorPercentPerPoint,
+    'nível 50 de golpes recebidos deve adicionar 50 pontos percentuais de defesa',
+  );
+  const maximumDefenseEngine = makeEngine();
+  maximumDefenseEngine.setProficiencyTotal('golpes_recebidos', expectedLevelTotals.golpes_recebidos[150]);
+  assert.equal(
+    applyArmorToDamage(100, maximumDefenseEngine.getFinalArmor()),
+    Math.max(1, Math.round(100 * (1 - CONFIG.rulesV2.armorMaxReduction))),
+    'nível 150 não pode ultrapassar o teto global de redução de dano',
+  );
+  classBonusEngine.stop();
+  dynamicCombatEngine.stop();
+  defenseEngine.stop();
+  maximumDefenseEngine.stop();
+  passed.push('combate: +1% por nível para as quatro armas, atualização durante a partida e defesa limitada a 60%');
+
   const damageEngine = makeEngine();
   const damageEvents = [];
   damageEngine.onProficiencyEvent = event => damageEvents.push(event);
