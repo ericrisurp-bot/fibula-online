@@ -14017,3 +14017,13 @@ body:has(.side-page) {
 .side-page.status-page .status-page-history footer strong {
   color: #ffffff !important;
 }
+
+
+/* Status — o resumo do histórico usa texto escuro sobre o cartão claro. */
+.side-page.status-page .status-page-history footer {
+  background: transparent !important;
+  color: var(--rl-card-muted) !important;
+}
+.side-page.status-page .status-page-history footer strong {
+  color: var(--rl-card-fg) !important;
+}
