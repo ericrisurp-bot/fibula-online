@@ -1786,7 +1786,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => window.removeEventListener('popstate', syncGameRoute);
   }, []);
   const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
-  const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, houseSortMode);
+  const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, 'alphabetical');
   const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId)).reduce<HouseStorageStack[]>((items, stack) => {
     const existing = items.find(item => item.itemId === stack.itemId);
     if (existing) existing.quantity += stack.quantity;
@@ -6623,14 +6623,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         </div>}
         {chestOpen && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page bau-side">
           <div className="station-page-content side-page-content bau-side-content"><section className="side-page-panel bau-side-panel lobby-chest-modal lobby-chest-page">
-            <nav className="lobby-chest-tabs" role="tablist" aria-label="Conteúdo do Baú">
-              <button type="button" role="tab" aria-selected={chestTab === 'resources'} className={chestTab === 'resources' ? 'active' : ''} onClick={() => setChestTab('resources')}>Recursos</button>
-              <button type="button" role="tab" aria-selected={chestTab === 'meals'} className={chestTab === 'meals' ? 'active' : ''} onClick={() => setChestTab('meals')}>Refeições</button>
-            </nav>
-            {chestTab === 'resources' && <nav className="lobby-chest-tabs lobby-chest-sort-tabs" role="tablist" aria-label="Organização dos itens do Baú">
-              <button type="button" role="tab" aria-selected={houseSortMode === 'alphabetical'} className={houseSortMode === 'alphabetical' ? 'active' : ''} onClick={() => setHouseSortMode('alphabetical')}>Nome + raridade · A → Z</button>
-              <button type="button" role="tab" aria-selected={houseSortMode === 'rarity'} className={houseSortMode === 'rarity' ? 'active' : ''} onClick={() => setHouseSortMode('rarity')}>Raridade global · Normal → Lendário</button>
-            </nav>}
             {chestTab === 'resources' ? <div className="lobby-chest-grid bau-side-grid" aria-label="Itens guardados no Baú">
               {sortedLobbyChestItems.map(item => {
                 const isJabuticaba = item.itemId === 'jabuticaba';
@@ -6668,6 +6660,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             {jabuticabaFeedback && <p className="lobby-chest-feedback" role="status">{jabuticabaFeedback}</p>}
             {!cookingOnline && <p className="lobby-chest-feedback" role="status">Sem conexão: cozinhar exige internet.</p>}
             {cookingFeedback && <p className="lobby-chest-feedback" role="status">{cookingFeedback}</p>}
+            <nav className="lobby-chest-tabs" role="tablist" aria-label="Conteúdo do Baú">
+              <button type="button" role="tab" aria-selected={chestTab === 'resources'} className={chestTab === 'resources' ? 'active' : ''} onClick={() => setChestTab('resources')}>Recursos</button>
+              <button type="button" role="tab" aria-selected={chestTab === 'meals'} className={chestTab === 'meals' ? 'active' : ''} onClick={() => setChestTab('meals')}>Refeições</button>
+            </nav>
           </section></div>
           <SideNav current="bau" onLobby={closeGamePage} onOpenPage={openSidePage} />
         </PageFrame>}
