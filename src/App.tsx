@@ -6514,7 +6514,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                     const equippedName = equippedArmor ? ARSENAL_ARMOR_PIECE_LABELS[equippedArmor.piece] : weaponEquipped ? arsenalWeaponLabels[weaponEquipped.model] : equippedAccessory ? JEWELRY_ACCESSORY_TYPE_LABELS[equippedAccessory.type] : legacyEquipped ? cleanItemName(legacyEquipped.name) : undefined;
                     const rarity = equippedArmor?.rarity ?? weaponEquipped?.rarity ?? equippedAccessory?.rarity ?? legacyEquipped?.rarity;
                     const info = ARSENAL_SLOT_INFO[slot];
-                    return <button type="button" key={slot} className={`arsenal-equipment-slot ${equippedName ? 'equipped' : ''} ${weaponEquipped ? 'arsenal-weapon-equipped-slot' : ''} ${armorPiece ? 'arsenal-armor-equipment-slot' : ''}`} style={{ gridRow: row, gridColumn: column }} disabled={!equippedName} onClick={() => {
+                    return <button type="button" key={slot} className={`arsenal-equipment-slot ${equippedName ? 'equipped' : ''} ${weaponEquipped ? 'arsenal-weapon-equipped-slot' : ''} ${armorPiece ? 'arsenal-armor-equipment-slot' : ''}`} data-rarity={rarity === 'common' || rarity === 'uncommon' || rarity === 'rare' || rarity === 'legendary' ? rarity : 'normal'} style={{ gridRow: row, gridColumn: column }} disabled={!equippedName} onClick={() => {
                       if (equippedArmor) openArsenalArmorActions(equippedArmor);
                       else if (weaponEquipped) openArsenalWeaponActions(weaponEquipped, true);
                       else if (equippedAccessory) openArsenalAccessoryActions(equippedAccessory, true);
@@ -6549,13 +6549,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                     if (entry.kind === 'weapon') {
                       const weapon = entry.weapon;
                       const weaponName = arsenalWeaponLabels[weapon.model];
-                      return <button type="button" key={weapon.id} className={`arsenal-inventory-slot filled arsenal-weapon-item ${weapon.id === selectedArsenalItemId ? 'selected' : ''}`} onClick={() => openArsenalWeaponActions(weapon, false)} aria-label={`${weaponName}. Abrir ações.`}>
+                      return <button type="button" key={weapon.id} className={`arsenal-inventory-slot filled arsenal-weapon-item ${weapon.id === selectedArsenalItemId ? 'selected' : ''}`} data-rarity={weapon.rarity === 'common' || weapon.rarity === 'uncommon' || weapon.rarity === 'rare' || weapon.rarity === 'legendary' ? weapon.rarity : 'normal'} onClick={() => openArsenalWeaponActions(weapon, false)} aria-label={`${weaponName}. Abrir ações.`}>
                         <span style={rarityGlowStyle(weapon.rarity)}><img src={`/assets/weapons/${ARSENAL_WEAPON_SPRITES[weapon.model]}`} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', objectFit: 'contain', imageRendering: 'pixelated' }} /></span><small>{weaponName}</small>
                       </button>;
                     }
                     const item = entry.item;
                     const isEquipped = Object.values(equipmentLoadout).includes(item.id);
-                    return <button type="button" key={item.id} className={`arsenal-inventory-slot filled ${item.id === selectedArsenalItemId ? 'selected' : ''} ${isEquipped ? 'is-equipped' : ''}`} onClick={() => openArsenalEquipmentActions(item, isEquipped)} aria-label={`${cleanItemName(item.name)}${isEquipped ? ', equipado' : ''}. Abrir ações.`}>
+                    return <button type="button" key={item.id} className={`arsenal-inventory-slot filled ${item.id === selectedArsenalItemId ? 'selected' : ''} ${isEquipped ? 'is-equipped' : ''}`} data-rarity={item.rarity === 'common' || item.rarity === 'uncommon' || item.rarity === 'rare' || item.rarity === 'legendary' ? item.rarity : 'normal'} onClick={() => openArsenalEquipmentActions(item, isEquipped)} aria-label={`${cleanItemName(item.name)}${isEquipped ? ', equipado' : ''}. Abrir ações.`}>
                       <span style={rarityGlowStyle(item.rarity)}>{item.icon}</span><small>{cleanItemName(item.name)}</small>{isEquipped && <em>EQUIPADO</em>}
                     </button>;
                   })}
