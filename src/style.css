@@ -10007,15 +10007,8 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   background:var(--rl-card)!important;
   color:var(--rl-card-muted)!important;
 }
-.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.equipped {color:var(--rl-card-fg)!important}
-.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.equipped::after {
-  content:"";
-  position:absolute;
-  inset:4px;
-  z-index:0;
-  border:2px solid var(--rl-green);
-  border-radius:5px;
-  pointer-events:none;
+.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.equipped {
+  background:var(--rl-card)!important;
 }
 .side-page.arsenal-side .arsenal-empty-slot-label {
   display:block;
@@ -10183,21 +10176,16 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   line-height:1;
 }
 .side-page.arsenal-side .arsenal-inventory-slot em::before {content:"✓";font-size:11px;font-weight:1000}
-.side-page.arsenal-side .arsenal-inventory-slot.is-equipped::after {
-  content:"";
-  position:absolute;
-  inset:4px;
-  z-index:0;
-  border:2px solid var(--rl-green);
-  border-radius:5px;
-  pointer-events:none;
-}
+.side-page.arsenal-side .arsenal-inventory-slot.is-equipped {background:#dcf5e3!important}
 .side-page.arsenal-side .arsenal-inventory-slot.selected,
-.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.selected {background:#dbe8fa!important}
+.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.selected {background:#dce8fa!important}
+.side-page.arsenal-side .arsenal-inventory-slot.is-equipped.selected {background:#dcf5e3!important}
 .side-page.arsenal-side .arsenal-inventory-slot:hover,
 .side-page.arsenal-side .arsenal-inventory-slot:focus-visible,
+.side-page.arsenal-side .arsenal-inventory-slot.selected,
 .side-page.arsenal-side .arsenal-equipment-slot:hover,
 .side-page.arsenal-side .arsenal-equipment-slot:focus-visible,
+.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.selected,
 .side-page.arsenal-side .arsenal-character-tabs button:focus-visible,
 .side-page.arsenal-side button:focus-visible {
   outline:3px solid var(--rl-gold)!important;
