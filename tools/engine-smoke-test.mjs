@@ -10,7 +10,22 @@ const server = await createServer({
 
 try {
   const { evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
-  const { computeHouseDelta } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const { computeHouseDelta, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
+
+  assert.equal(
+    friendlyClassChoiceError('Perfil não encontrado.'),
+    'Não foi possível criar sua conta de jogador. Tente novamente em instantes.',
+  );
+  assert.equal(
+    friendlyClassChoiceError('Sessão não autorizada.'),
+    'Sua sessão expirou. Saia e entre pela Arena novamente.',
+  );
+  assert.equal(
+    friendlyClassChoiceError('As classes desta conta já foram escolhidas e são definitivas.'),
+    'As classes desta conta já foram escolhidas e são definitivas.',
+  );
+  assert.equal(friendlyClassChoiceError('Falha inesperada.'), 'Falha inesperada.');
+  assert.equal(friendlyClassChoiceError(''), '');
 
   // C2: snapshots autoritativos não podem gerar deltas contra o estado React anterior.
   const houseOldSnapshot = JSON.stringify([{ itemId: 'wolf_hide', quantity: 20 }]);

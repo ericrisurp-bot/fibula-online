@@ -1125,6 +1125,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [classChoice, setClassChoice] = useState<'loading' | 'needs-choice' | 'chosen' | 'unknown'>('loading');
   const [classChoiceUserId, setClassChoiceUserId] = useState<string | null>(null);
   const [classChoiceRetry, setClassChoiceRetry] = useState(0);
+  const profileProvisionedUsersRef = useRef(new Set<string>());
 
   useEffect(() => {
     const userId = session.user.sub;
@@ -1161,6 +1162,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
 
       if (choice === null) {
+        if (fibulaSupabase && !profileProvisionedUsersRef.current.has(userId)) {
+          profileProvisionedUsersRef.current.add(userId);
+          void fibulaSupabase.from('fibula_profiles')
+            .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+            .then(() => undefined, () => undefined);
+        }
         setCharacterPreferences([null, null]);
         setClassChoice('needs-choice');
         setClassChoiceUserId(userId);

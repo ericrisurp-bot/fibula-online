@@ -656,6 +656,19 @@ export async function fetchClassChoice(client: SupabaseClient): Promise<ClassCho
   }
 }
 
+export function friendlyClassChoiceError(message: string): string {
+  switch (message) {
+    case 'Perfil não encontrado.':
+      return 'Não foi possível criar sua conta de jogador. Tente novamente em instantes.';
+    case 'Sessão não autorizada.':
+      return 'Sua sessão expirou. Saia e entre pela Arena novamente.';
+    case 'As classes desta conta já foram escolhidas e são definitivas.':
+      return 'As classes desta conta já foram escolhidas e são definitivas.';
+    default:
+      return message;
+  }
+}
+
 export async function chooseClasses(
   client: SupabaseClient,
   primary: ClassId,
@@ -669,7 +682,7 @@ export async function chooseClasses(
       p_primary_class: primary,
       p_secondary_class: secondary,
     });
-    if (error) return { choice: null, error: error.message || 'O servidor não aceitou a escolha. Tente novamente.' };
+    if (error) return { choice: null, error: friendlyClassChoiceError(error.message) || 'O servidor não aceitou a escolha. Tente novamente.' };
     const choice = parseClassChoice(data);
     if (!choice) return { choice: null, error: 'O servidor retornou uma confirmação inválida. Tente novamente.' };
     return { choice, error: null };
