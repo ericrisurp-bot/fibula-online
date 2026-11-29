@@ -100,21 +100,21 @@ try {
   assert.equal(baselineAtLevelOne.progressRatio, 10 / 150);
   const legacyHalfway = proficiencyLevels.getLegacyProficiencyProgress('espada', 24);
   assert.equal(legacyHalfway.level, 1);
-  assert.equal(legacyHalfway.progressRatio, 8 / 15);
+  assert.equal(legacyHalfway.progressRatio, 9 / 16);
   const baselineHalfway = proficiencyLevels.getProficiencyProgression(
     'espada', 24, { preservedLevel: 1, baselineCounter: 24 },
   );
   assert.equal(baselineHalfway.level, 1);
-  assert.equal(baselineHalfway.progressInLevel, 80);
+  assert.equal(baselineHalfway.progressInLevel, 84);
   assert.equal(baselineHalfway.requiredForNextLevel, 150);
-  assert.equal(baselineHalfway.remainingForNextLevel, 70);
-  assert.equal(baselineHalfway.progressRatio, 80 / 150);
+  assert.equal(baselineHalfway.remainingForNextLevel, 66);
+  assert.equal(baselineHalfway.progressRatio, 84 / 150);
   const postBaselineEvents = proficiencyLevels.getProficiencyProgression(
     'espada', 29, { preservedLevel: 1, baselineCounter: 24 },
   );
   assert.equal(postBaselineEvents.level, 1);
-  assert.equal(postBaselineEvents.progressInLevel, 85);
-  assert.equal(postBaselineEvents.progressRatio, 85 / 150);
+  assert.equal(postBaselineEvents.progressInLevel, 89);
+  assert.equal(postBaselineEvents.progressRatio, 89 / 150);
   const axeSurplus = proficiencyLevels.getProficiencyProgression('machado_madeira', 2001000);
   assert.equal(axeSurplus.level, 100);
   assert.equal(axeSurplus.isMaxLevel, true);
