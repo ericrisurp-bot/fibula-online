@@ -1166,8 +1166,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           profileProvisionedUsersRef.current.add(userId);
           void fibulaSupabase.from('fibula_profiles')
             .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
-            .then(() => undefined)
-            .catch(() => undefined);
+            .then(() => undefined, () => undefined);
         }
         setCharacterPreferences([null, null]);
         setClassChoice('needs-choice');
