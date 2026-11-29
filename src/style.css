@@ -9750,6 +9750,12 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-meta>span {
   background:var(--rl-panel-soft)!important;
   color:var(--rl-text)!important;
 }
+body:has(.side-page.bau-side) .bau-action-dialog .core-detail-meta>span:nth-child(2) {
+  border:1px solid var(--rl-card-fg)!important;
+  border-radius:999px;
+  background:var(--rl-pill)!important;
+  color:var(--rl-text)!important;
+}
 body:has(.side-page.bau-side) .bau-action-dialog .core-detail-meta>strong {
   border-color:var(--rl-border)!important;
   background:var(--rl-gold)!important;
@@ -9765,11 +9771,14 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-attributes li>smal
 body:has(.side-page.bau-side) .bau-action-dialog .core-detail-note,
 body:has(.side-page.bau-side) .bau-action-dialog .core-detail-armor-column>strong {color:var(--rl-card-muted)!important}
 body:has(.side-page.bau-side) .bau-action-dialog .core-detail-attributes li.is-inactive,
-body:has(.side-page.bau-side) .bau-action-dialog .core-detail-attributes li.is-inactive>b {
-  color:var(--rl-card-muted)!important;
-  opacity:1;
+body:has(.side-page.bau-side) .bau-action-dialog .core-detail-attributes li.is-inactive>b,
+body:has(.side-page.bau-side) .bau-action-dialog .core-detail-attributes li.is-inactive>small {
+  color:var(--rl-card-fg)!important;
 }
-body:has(.side-page.bau-side) .bau-action-dialog .core-detail-attributes li.is-inactive {background:var(--rl-card)!important}
+body:has(.side-page.bau-side) .bau-action-dialog .core-detail-attributes li.is-inactive {
+  background:var(--rl-card)!important;
+  opacity:.7;
+}
 body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-attributes {grid-template-columns:minmax(0,1fr)}
 @media(max-width:380px) {
   .side-page.bau-side .bau-side-panel {gap:6px;padding:7px}
