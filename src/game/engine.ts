@@ -322,6 +322,7 @@ function normalizeSimulationSeed(seed?: number): number {
 }
 
 export class GameEngine {
+  private authorizedHouseWithdrawals: Record<string, number> = {};
   readonly world = CONFIG.map.size;
   state: GameSnapshot;
   readonly players: PlayerEntity[];
@@ -504,6 +505,7 @@ export class GameEngine {
     if (!Number.isSafeInteger(seed) || seed < 1) {
       throw new RangeError('A seed individual recebida do servidor é inválida.');
     }
+    this.authorizedHouseWithdrawals = {};
     this.seed = normalizeSimulationSeed(seed);
     this.randomState = this.seed;
     this.cooperativeOptions = cooperative;
@@ -511,6 +513,7 @@ export class GameEngine {
 
   /** Remove opções cooperativas ao iniciar uma nova partida Solo. */
   configureSoloMatch(): void {
+    this.authorizedHouseWithdrawals = {};
     this.cooperativeOptions = undefined;
     this.waitingForCooperativeNightRelease = false;
     this.appliedEquipmentHealth = this.getEquipmentHealthBonus();
@@ -733,6 +736,7 @@ export class GameEngine {
   }
 
   start() {
+    this.authorizedHouseWithdrawals = {};
     if (this.state.dead || this.headless) return;
     this.lastTime = performance.now();
     this.animation = requestAnimationFrame(this.loop);
@@ -1626,6 +1630,18 @@ export class GameEngine {
     persistHouseStorage(house.inventory);
     this.emit();
   }
+  getAuthorizedHouseWithdrawals(): Record<string, number> {
+    return { ...this.authorizedHouseWithdrawals };
+  }
+  /** Consome apenas autorizações correspondentes a subtrações efetivamente enfileiradas. */
+  acknowledgeHouseWithdrawals(applied: { itemId: string; quantity: number }[]): void {
+    for (const entry of applied) {
+      if (entry.quantity >= 0) continue;
+      const remaining = Math.max(0, (this.authorizedHouseWithdrawals[entry.itemId] ?? 0) + entry.quantity);
+      if (remaining > 0) this.authorizedHouseWithdrawals[entry.itemId] = remaining;
+      else delete this.authorizedHouseWithdrawals[entry.itemId];
+    }
+  }
   transferHouseToBag(itemId: string): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'notallowed' | 'empty' | 'full' } {
     if (this.state.dead) return { ok: false, moved: 0, reason: 'dead' };
     if (!this.state.house.built) return { ok: false, moved: 0, reason: 'notbuilt' };
@@ -1647,6 +1663,7 @@ export class GameEngine {
       const remaining = item.quantity - removed;
       return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
     });
+    this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + result.added;
     persistHouseStorage(house.inventory);
     this.emit();
     return { ok: true, moved: result.added };
@@ -1918,7 +1935,7 @@ export class GameEngine {
   toggleRange() { if (this.state.dead) return; this.state.showRange = !this.state.showRange; this.emit(); }
   restart() {
     const classId = this.state.classId;
-    this.stop(); this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
+    this.stop(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0;
     this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.start(); this.emit();
