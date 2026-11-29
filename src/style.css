@@ -7681,7 +7681,7 @@ sem backdrop ou caixa de modal. */
 .side-page.status-page .status-page-power-overview>header strong{color:var(--lp-text);font-size:clamp(23px,3.5dvh,30px);font-variant-numeric:tabular-nums;line-height:1}
 .side-page.status-page .status-page-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .side-page.status-page .status-page-duo:has(>article:only-child){grid-template-columns:minmax(0,1fr)}
-.side-page.status-page .status-page-class{--class-accent:#865e05;--class-soft:#f5ecd3;display:flex;min-width:0;flex-direction:column;gap:5px;padding:8px;border:1px solid color-mix(in srgb,var(--class-accent) 34%,var(--lp-border-soft));border-radius:10px;background:linear-gradient(160deg,var(--class-soft),var(--lp-panel) 78%)}
+.side-page.status-page .status-page-class{--class-accent:#865e05;--class-soft:#f5ecd3;display:flex;min-width:0;flex-direction:column;gap:5px;padding:8px;border:1px solid color-mix(in srgb,var(--class-accent) 34%,#e5dfd3);border-radius:10px;background:linear-gradient(160deg,var(--class-soft),var(--lp-panel) 78%)}
 .side-page.status-page .status-page-class.class-guerreiro{--class-accent:#a52d2d;--class-soft:#f3ddda}
 .side-page.status-page .status-page-class.class-mago{--class-accent:#7042a8;--class-soft:#ece3f7}
 .side-page.status-page .status-page-class.class-arqueiro{--class-accent:#865e05;--class-soft:#f5ecd3}
@@ -7836,7 +7836,7 @@ sem backdrop ou caixa de modal. */
   padding:5px 4px;
   border:1px solid var(--lp-border);
   border-radius:8px;
-  background:var(--lp-panel-soft);
+  background:#f8f5ee;
   color:var(--lp-label);
   font-size:11px;
   font-weight:950;
@@ -7894,7 +7894,7 @@ sem backdrop ou caixa de modal. */
   padding:5px 7px;
   border:1px solid var(--lp-border);
   border-radius:6px;
-  background:var(--lp-panel-soft);
+  background:#f8f5ee;
   color:var(--lp-label);
   font-size:11px;
   font-weight:950;
@@ -7923,9 +7923,9 @@ sem backdrop ou caixa de modal. */
   align-items:center;
   gap:7px;
   padding:4px 7px;
-  border:1px solid var(--lp-border-soft);
+  border:1px solid #e5dfd3;
   border-radius:8px;
-  background:var(--lp-panel-soft);
+  background:#faf8f2;
   color:var(--lp-text);
 }
 .side-page.ranking-page .ranking-entry.class-guerreiro {--ranking-accent:#a52d2d}
@@ -7994,7 +7994,7 @@ sem backdrop ou caixa de modal. */
   padding:7px 9px;
   border:1px solid var(--lp-border);
   border-radius:8px;
-  background:var(--lp-panel-soft);
+  background:#f8f5ee;
 }
 .side-page.ranking-page .ranking-player-position>div>span {
   color:var(--lp-muted);
@@ -9374,7 +9374,7 @@ sem backdrop ou caixa de modal. */
   min-height:34px;
   border:1px solid var(--lp-border-soft);
   border-radius:7px;
-  background:var(--lp-panel-soft);
+  background:#f1ece0;
   color:var(--lp-label);
   font-size:12px;
   font-weight:850;
@@ -9511,7 +9511,7 @@ sem backdrop ou caixa de modal. */
   flex:0 0 auto;
   margin:0;
   padding:0 1px 5px;
-  border-bottom:1px solid var(--lp-border-soft);
+  border-bottom:1px solid #e8e1d5;
 }
 .side-page.arsenal-side .arsenal-section-heading strong {
   color:var(--lp-text);
@@ -9546,7 +9546,7 @@ sem backdrop ou caixa de modal. */
   padding:4px 2px;
   border:1px solid var(--lp-border-soft);
   border-radius:8px;
-  background:var(--lp-panel-soft);
+  background:#f8f5ee;
   color:var(--lp-text);
 }
 .side-page.arsenal-side .arsenal-inventory-slot.filled {
@@ -9555,7 +9555,7 @@ sem backdrop ou caixa de modal. */
   cursor:pointer;
 }
 .side-page.arsenal-side .arsenal-inventory-slot.selected {
-  background:var(--lp-panel-soft);
+  background:#f1ece0;
   outline:1px solid var(--lp-accent);
 }
 .side-page.arsenal-side .arsenal-inventory-slot.is-equipped {border-style:double}
@@ -9640,7 +9640,7 @@ sem backdrop ou caixa de modal. */
   padding:0;
   border:1px solid var(--lp-border);
   border-radius:8px;
-  background:var(--lp-panel-soft);
+  background:#f1ece0;
   color:var(--lp-text);
   font-size:20px;
 }
@@ -9656,7 +9656,7 @@ sem backdrop ou caixa de modal. */
   padding:8px 10px;
   border:1px solid var(--lp-border-soft);
   border-radius:8px;
-  background:var(--lp-panel-soft);
+  background:#f1ece0;
   color:var(--lp-text);
   font-size:12px;
   font-weight:900;
@@ -9679,12 +9679,12 @@ sem backdrop ou caixa de modal. */
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog>.arsenal-action-button.danger {
   margin-top:4px;
   padding-top:8px;
-  border-top:1px solid var(--lp-border-soft);
+  border-top:1px solid #e8e1d5;
 }
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-dialog {width:min(240px,100%)}
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-dialog>p {margin:0;color:var(--lp-label);font-size:12px;line-height:1.4}
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions .arsenal-action-button:first-child {background:var(--lp-panel-soft);color:var(--lp-text)}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions .arsenal-action-button:first-child {background:#f1ece0;color:var(--lp-text)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-item-info-details {display:grid;gap:8px}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-item-info-details>div {display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--lp-border);font-size:12px}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-item-info-details span {color:var(--lp-label)}
@@ -9704,12 +9704,12 @@ sem backdrop ou caixa de modal. */
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card>header button {
   min-height:40px;
   border:1px solid var(--lp-border-soft);
-  background:var(--lp-panel-soft);
+  background:#f1ece0;
   color:var(--lp-text);
 }
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-damage {border-color:var(--lp-border);color:var(--lp-text)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card h3 {color:var(--lp-label)}
-.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li {border-color:var(--lp-border-soft)}
+.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li {border-color:#e8e1d5}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li span {color:var(--lp-label)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li b {color:var(--lp-text)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-stars {color:#756b5c}
