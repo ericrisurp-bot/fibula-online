@@ -7749,25 +7749,15 @@ sem backdrop ou caixa de modal. */
 @media(prefers-reduced-motion:reduce){.side-page.status-page .status-page-history-bars i{transition:none!important}}
 
 
-/* SP1 — Ranking no padrão das páginas laterais, com rolagem restrita à lista. */
+/* L4a — Ranking com a identidade compartilhada Royale. */
 .side-page.ranking-page {
-  --lp-bg:#f7f4ed;
-  --lp-panel:#fffdf8;
-  --lp-panel-soft:#f3efe6;
-  --lp-border:#e0d9ca;
-  --lp-border-soft:#e8e1d5;
-  --lp-text:#292720;
-  --lp-muted:#655c4f;
-  --lp-label:#514b40;
-  --lp-accent:#8a744c;
-  --lp-accent-contrast:#292720;
   display:flex;
   height:100dvh;
   min-height:0;
   flex-direction:column;
   overflow:hidden;
-  background:var(--lp-bg)!important;
-  color:var(--lp-text)!important;
+  background:var(--rl-bg)!important;
+  color:var(--rl-text)!important;
 }
 .side-page.ranking-page,
 .side-page.ranking-page * {box-sizing:border-box}
@@ -7783,8 +7773,8 @@ sem backdrop ou caixa de modal. */
   padding:max(8px,env(safe-area-inset-top)) 10px var(--back-button-clearance)!important;
   overflow:hidden;
   overscroll-behavior:contain;
-  background:var(--lp-bg)!important;
-  color:var(--lp-text)!important;
+  background:var(--rl-bg)!important;
+  color:var(--rl-text)!important;
 }
 .side-page.ranking-page .ranking-panel {
   display:flex;
@@ -7798,11 +7788,11 @@ sem backdrop ou caixa de modal. */
   margin:0 auto;
   padding:clamp(8px,1.35dvh,12px);
   overflow:hidden;
-  border:1px solid var(--lp-border)!important;
+  border:2px solid var(--rl-border)!important;
   border-radius:14px!important;
-  background:var(--lp-panel)!important;
-  color:var(--lp-text)!important;
-  box-shadow:0 5px 18px #44362014!important;
+  background:var(--rl-panel)!important;
+  color:var(--rl-text)!important;
+  box-shadow:none!important;
 }
 .side-page.ranking-page .ranking-mode-tabs {
   display:grid;
@@ -7810,27 +7800,27 @@ sem backdrop ou caixa de modal. */
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:5px;
   padding:3px;
-  border:1px solid var(--lp-border);
+  border:1px solid var(--rl-border);
   border-radius:9px;
-  background:var(--lp-panel-soft);
+  background:var(--rl-panel-soft);
 }
 .side-page.ranking-page .ranking-mode-tabs button {
   min-width:0;
   min-height:32px;
   padding:6px 10px;
-  border:1px solid transparent;
+  border:1px solid var(--rl-border);
   border-radius:7px;
-  background:transparent;
-  color:var(--lp-muted);
+  background:var(--rl-panel-soft);
+  color:var(--rl-text);
   font-size:11px;
   font-weight:950;
   letter-spacing:.1em;
 }
 .side-page.ranking-page .ranking-mode-tabs button.active {
-  border-color:#c9bea9;
-  background:var(--lp-panel);
-  color:var(--lp-text);
-  box-shadow:0 1px 3px #44362016;
+  border-color:var(--rl-gold);
+  background:var(--rl-gold);
+  color:var(--rl-gold-fg);
+  box-shadow:none;
 }
 .side-page.ranking-page .ranking-category-tabs {
   display:grid;
@@ -7846,20 +7836,20 @@ sem backdrop ou caixa de modal. */
   justify-content:center;
   gap:5px;
   padding:5px 4px;
-  border:1px solid var(--lp-border);
+  border:1px solid var(--rl-border);
   border-radius:8px;
-  background:#f8f5ee;
-  color:var(--lp-label);
+  background:var(--rl-panel-soft);
+  color:var(--rl-text);
   font-size:11px;
   font-weight:950;
   letter-spacing:.04em;
 }
 .side-page.ranking-page .ranking-category-tabs button>span:first-child {font-size:14px;line-height:1}
 .side-page.ranking-page .ranking-category-tabs button.active {
-  border-color:#b8a98f;
-  background:#eee7d8;
-  color:var(--lp-text);
-  box-shadow:inset 0 -2px var(--lp-accent);
+  border-color:var(--rl-gold);
+  background:var(--rl-gold);
+  color:var(--rl-gold-fg);
+  box-shadow:none;
 }
 .side-page.ranking-page .ranking-board {
   display:flex;
@@ -7870,10 +7860,10 @@ sem backdrop ou caixa de modal. */
   gap:6px;
   padding:8px;
   overflow:hidden;
-  border:1px solid var(--lp-border);
-  border-radius:10px;
-  background:var(--lp-panel);
-  color:var(--lp-text);
+  border:2px solid var(--rl-border);
+  border-radius:14px;
+  background:var(--rl-panel);
+  color:var(--rl-text);
 }
 .side-page.ranking-page .ranking-board-heading {
   display:flex;
@@ -7882,12 +7872,15 @@ sem backdrop ou caixa de modal. */
   align-items:center;
   justify-content:space-between;
   gap:8px;
-  padding:0 1px 7px;
-  border-bottom:1px solid var(--lp-border-soft);
+  padding:7px 8px;
+  border:0;
+  border-radius:8px;
+  background:var(--rl-head);
+  color:var(--rl-head-fg);
 }
 .side-page.ranking-page .ranking-board-heading>div {min-width:0}
 .side-page.ranking-page .ranking-board-heading>div>span {
-  color:#756b5c;
+  color:var(--rl-head-fg);
   font-size:11px;
   font-weight:950;
   letter-spacing:.12em;
@@ -7895,7 +7888,7 @@ sem backdrop ou caixa de modal. */
 .side-page.ranking-page .ranking-board-heading h3 {
   margin:2px 0 0;
   overflow:hidden;
-  color:var(--lp-text);
+  color:var(--rl-head-fg);
   font-size:clamp(13px,2dvh,16px);
   font-weight:900;
   text-overflow:ellipsis;
@@ -7904,10 +7897,10 @@ sem backdrop ou caixa de modal. */
 .side-page.ranking-page .ranking-board-heading>strong {
   flex:0 0 auto;
   padding:5px 7px;
-  border:1px solid var(--lp-border);
+  border:1px solid var(--rl-gold);
   border-radius:6px;
-  background:#f8f5ee;
-  color:var(--lp-label);
+  background:var(--rl-gold);
+  color:var(--rl-gold-fg);
   font-size:11px;
   font-weight:950;
   white-space:nowrap;
@@ -7923,10 +7916,10 @@ sem backdrop ou caixa de modal. */
   overflow-y:auto;
   overscroll-behavior:contain;
   scrollbar-width:thin;
-  scrollbar-color:#c9bea9 transparent;
+  scrollbar-color:var(--rl-border) transparent;
 }
 .side-page.ranking-page .ranking-entry {
-  --ranking-accent:#a52d2d;
+  --ranking-accent:var(--rl-class-guerreiro);
   display:grid;
   flex:0 0 auto;
   min-width:0;
@@ -7935,19 +7928,20 @@ sem backdrop ou caixa de modal. */
   align-items:center;
   gap:7px;
   padding:4px 7px;
-  border:1px solid var(--lp-border-soft);
+  border:2px solid var(--rl-border);
   border-radius:8px;
-  background:#faf8f2;
-  color:var(--lp-text);
+  background:var(--rl-card);
+  color:var(--rl-card-fg);
 }
-.side-page.ranking-page .ranking-entry.class-guerreiro {--ranking-accent:#a52d2d}
-.side-page.ranking-page .ranking-entry.class-mago {--ranking-accent:#7042a8}
-.side-page.ranking-page .ranking-entry.class-arqueiro {--ranking-accent:#865e05}
-.side-page.ranking-page .ranking-entry.class-druida {--ranking-accent:#236b3b}
+.side-page.ranking-page .ranking-entry.class-guerreiro {--ranking-accent:var(--rl-class-guerreiro)}
+.side-page.ranking-page .ranking-entry.class-mago {--ranking-accent:var(--rl-class-mago)}
+.side-page.ranking-page .ranking-entry.class-arqueiro {--ranking-accent:var(--rl-class-arqueiro)}
+.side-page.ranking-page .ranking-entry.class-druida {--ranking-accent:var(--rl-class-druida)}
 .side-page.ranking-page .ranking-entry.is-own {
-  border-color:var(--ranking-accent);
-  background:color-mix(in srgb,var(--ranking-accent) 10%,var(--lp-panel));
-  box-shadow:inset 3px 0 var(--ranking-accent),0 0 0 1px color-mix(in srgb,var(--ranking-accent) 12%,transparent);
+  border:2px solid var(--rl-green);
+  background:var(--rl-card);
+  color:var(--rl-card-fg);
+  box-shadow:inset 4px 0 var(--rl-green);
 }
 .side-page.ranking-page .ranking-entry-position {
   display:grid;
@@ -7955,7 +7949,8 @@ sem backdrop ou caixa de modal. */
   min-height:25px;
   place-items:center;
   border-radius:50%;
-  color:var(--lp-muted);
+  background:var(--rl-muted);
+  color:var(--rl-card-fg);
   font-size:11px;
   font-weight:950;
   font-variant-numeric:tabular-nums;
@@ -7970,12 +7965,12 @@ sem backdrop ou caixa de modal. */
   height:28px;
   border:2px solid var(--ranking-accent);
   border-radius:50%;
-  background:var(--lp-panel);
+  background:var(--rl-card);
 }
 .side-page.ranking-page .ranking-entry>strong {
   min-width:0;
   overflow:hidden;
-  color:var(--lp-text);
+  color:var(--rl-card-fg);
   font-size:12px;
   font-weight:850;
   text-overflow:ellipsis;
@@ -7983,8 +7978,8 @@ sem backdrop ou caixa de modal. */
 }
 .side-page.ranking-page .ranking-entry>b {
   min-width:0;
-  color:var(--lp-text);
-  font-size:12px;
+  color:var(--rl-card-fg);
+  font-size:14px;
   font-weight:950;
   font-variant-numeric:tabular-nums;
   text-align:right;
@@ -7996,7 +7991,7 @@ sem backdrop ou caixa de modal. */
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   gap:7px;
   padding-top:7px;
-  border-top:1px solid #e5dfd3;
+  border-top:1px solid var(--rl-border);
 }
 .side-page.ranking-page .ranking-player-position>div {
   display:flex;
@@ -8004,19 +7999,20 @@ sem backdrop ou caixa de modal. */
   flex-direction:column;
   gap:3px;
   padding:7px 9px;
-  border:1px solid var(--lp-border);
+  border:2px solid var(--rl-border);
   border-radius:8px;
-  background:#f8f5ee;
+  background:var(--rl-card);
 }
 .side-page.ranking-page .ranking-player-position>div>span {
-  color:var(--lp-muted);
-  font-size:11px;
+  color:var(--rl-card-muted);
+  font-size:10px;
   font-weight:950;
   letter-spacing:.08em;
+  text-transform:uppercase;
 }
 .side-page.ranking-page .ranking-player-position>div>strong {
   overflow:hidden;
-  color:var(--lp-text);
+  color:var(--rl-card-fg);
   font-size:clamp(14px,2.2dvh,18px);
   font-weight:950;
   font-variant-numeric:tabular-nums;
@@ -8032,13 +8028,17 @@ sem backdrop ou caixa de modal. */
   justify-content:center;
   gap:7px;
   padding:12px 8px;
+  border:2px solid var(--rl-border);
+  border-radius:10px;
+  background:var(--rl-card);
+  color:var(--rl-card-fg);
   text-align:center;
 }
 .side-page.ranking-page .ranking-empty>span {font-size:27px;line-height:1}
-.side-page.ranking-page .ranking-empty>strong {color:var(--lp-text);font-size:13px;font-weight:900}
-.side-page.ranking-page .ranking-empty p {max-width:380px;margin:0;color:var(--lp-label);font-size:11px;line-height:1.45}
-.side-page.ranking-page .ranking-empty small {max-width:380px;color:var(--lp-muted);font-size:11px;line-height:1.4}
-.side-page.ranking-page button:focus-visible {outline:2px solid var(--lp-accent);outline-offset:2px}
+.side-page.ranking-page .ranking-empty>strong {color:var(--rl-card-fg);font-size:18px;font-weight:900}
+.side-page.ranking-page .ranking-empty p {max-width:380px;margin:0;color:var(--rl-card-muted);font-size:11px;line-height:1.45}
+.side-page.ranking-page .ranking-empty small {max-width:380px;color:var(--rl-card-muted);font-size:11px;line-height:1.4}
+.side-page.ranking-page button:focus-visible {outline:2px solid var(--rl-gold);outline-offset:2px}
 
 @media(max-width:559px) and (orientation:portrait) {
   .side-page.ranking-page .station-page-content,
@@ -14214,3 +14214,42 @@ body:has(.side-page.arsenal-side) .arsenal-armor-details .arsenal-item-info-deta
 body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-better {color:#8fc99a!important}
 body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-worse {color:#e58b82!important}
 body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:var(--lp-muted)!important}
+
+
+/* L4a — Tokens compartilhados da identidade Royale.
+   Definidos na página lateral e no body para componentes em portais futuros. */
+.side-page,
+body:has(.side-page) {
+  --rl-bg:#344d77;
+  --rl-panel:#5d7fc8;
+  --rl-panel-soft:#4a68a8;
+  --rl-card:#eef5ff;
+  --rl-card-fg:#14305f;
+  --rl-card-muted:#4b628f;
+  --rl-border:#1f3a6e;
+  --rl-text:#ffffff;
+  --rl-muted:#dce8ff;
+  --rl-head:#8247ee;
+  --rl-head-fg:#ffffff;
+  --rl-gold:#f5b82e;
+  --rl-gold-fg:#3a2600;
+  --rl-green:#33c24d;
+  --rl-green-fg:#08280f;
+  --rl-cyan:#4eafff;
+  --rl-cyan-fg:#06264a;
+  --rl-pill:#14305f;
+  --rl-r-common:#5fe08f;
+  --rl-r-uncommon:#6db3ff;
+  --rl-r-rare:#c995ff;
+  --rl-r-legend:#ffaa4d;
+  --rl-f-common:#1a9a43;
+  --rl-f-uncommon:#2f7de0;
+  --rl-f-rare:#8a3fd1;
+  --rl-f-legend:#d9690a;
+  --rl-up:#17792f;
+  --rl-down:#c0392b;
+  --rl-class-guerreiro:#a52d2d;
+  --rl-class-mago:#7042a8;
+  --rl-class-arqueiro:#865e05;
+  --rl-class-druida:#236b3b;
+}
