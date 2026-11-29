@@ -9876,6 +9876,7 @@ body:has(.side-page.arsenal-side) {
   border-radius:14px!important;
   background:var(--rl-panel)!important;
   color:var(--rl-text)!important;
+  outline:1px solid #ffffff;
 }
 .side-page.arsenal-side .arsenal-equipment-section,
 .side-page.arsenal-side .arsenal-inventory-section {
@@ -9886,6 +9887,7 @@ body:has(.side-page.arsenal-side) {
   border-radius:14px;
   background:var(--rl-panel)!important;
   color:var(--rl-text)!important;
+  outline:1px solid #ffffff;
 }
 .side-page.arsenal-side .arsenal-equipment-section {
   flex:0 0 auto;
@@ -9908,6 +9910,8 @@ body:has(.side-page.arsenal-side) {
   color:var(--rl-text);
   font-size:12px;
   font-weight:850;
+  outline:1px solid #ffffff;
+  outline-offset:0;
 }
 .side-page.arsenal-side .arsenal-character-tabs button.active,
 .side-page.arsenal-side .arsenal-category-tabs button.active,
@@ -9915,6 +9919,7 @@ body:has(.side-page.arsenal-side) {
   border-color:var(--rl-gold);
   background:var(--rl-gold);
   color:var(--rl-gold-fg);
+  outline:none;
 }
 .side-page.arsenal-side .arsenal-character-tabs [data-class],
 .side-page.arsenal-side .arsenal-character-tabs .guerreiro,
@@ -9958,6 +9963,7 @@ body:has(.side-page.arsenal-side) {
   border:2px solid var(--rl-border);
   border-radius:12px;
   background:var(--rl-panel-soft);
+  outline:1px solid #ffffff;
 }
 .side-page.arsenal-side .arsenal-character-canvas {
   position:relative;
@@ -9987,6 +9993,7 @@ body:has(.side-page.arsenal-side) {
   border-radius:7px;
   background:var(--rl-head);
   color:var(--rl-head-fg);
+  outline:1px solid #ffffff;
   font-size:11px;
   font-weight:900;
 }
@@ -10170,6 +10177,7 @@ body:has(.side-page.arsenal-side) {
   border-radius:7px;
   background:var(--rl-pill)!important;
   color:var(--rl-gold)!important;
+  outline:1px solid #ffffff;
   font-size:10px!important;
   font-weight:950;
   line-height:1.1;
@@ -10404,6 +10412,7 @@ body:has(.side-page.arsenal-side) .arsenal-item-info-details>div:nth-child(2) b 
   border-radius:6px;
   background:var(--rl-pill)!important;
   color:var(--rl-text)!important;
+  outline:1px solid #ffffff;
 }
 body:has(.side-page.arsenal-side) .arsenal-action-button {
   width:100%;
@@ -10426,6 +10435,7 @@ body:has(.side-page.arsenal-side) .arsenal-action-button.danger {
   background:#a52d2d!important;
   color:#ffffff!important;
 }
+body:has(.side-page.arsenal-side) .arsenal-action-button.danger {outline:1px solid #ffffff}
 body:has(.side-page.arsenal-side) .arsenal-action-button:disabled {opacity:.65;cursor:not-allowed}
 body:has(.side-page.arsenal-side) .arsenal-confirm-actions {
   display:grid;
