@@ -2988,7 +2988,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           }
         }
         if (!engineActive || engineRef.current !== engine || engine.state.dead) return;
-        for (const key of ['machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao', 'carroca_distancia'] as const) {
+        for (const key of [
+          'espada', 'arco', 'cajado', 'bastao_natureza', 'golpes_recebidos',
+          'machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao', 'carroca_distancia',
+        ] as const) {
           engine.setProficiencyTotal(key, progress[key] ?? 0, serverBaselines[key]);
         }
       } catch {
