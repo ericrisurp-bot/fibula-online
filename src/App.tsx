@@ -4966,6 +4966,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const duoSelectedClass = characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro';
         engine.setClass(duoSelectedClass);
         await prepareEquippedWeaponForClass(engine, duoSelectedClass);
+        if (CONFIG.rulesV2.armorCraftingEnabled) engine.setEquippedArmors(equippedArmorsRef.current[duoSelectedClass] ?? {});
+        engine.setEquippedAccessories(accessoryListReady ? equippedAccessoriesRef.current[duoSelectedClass] ?? {} : {});
         engine.configureCooperativeMatch(playerSeed as number, {
           waitForNightRelease: true,
           hordeTargetForNight: night => night >= duoSoloFromNightRef.current
