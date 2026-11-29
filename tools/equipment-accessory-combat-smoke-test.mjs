@@ -13,7 +13,6 @@ try {
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const { computeArmorBonuses } = await server.ssrLoadModule('/src/game/armorEquipment.ts');
   const { getDamageMultiplier, getAttributeBaseValueEffect } = await server.ssrLoadModule('/src/game/attributes.ts');
-  const { WEAPON_CORE_POINTS_PER_VALUE } = await server.ssrLoadModule('/src/game/weapons.ts');
   const { accessoryEffectiveValue } = await server.ssrLoadModule('/src/game/accessoryCrafting.ts');
 
   const classes = [
