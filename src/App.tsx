@@ -4454,6 +4454,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       return;
     }
     if (weaponCraftLockRef.current || weaponCraftBusy) return;
+    if (lobbyChestStatus !== 'ready') {
+      setWeaponFeedback('Aguarde o Baú terminar de carregar.');
+      return;
+    }
     if (!selectedWeaponCoreId || !selectedWeaponCore || !selectedWeaponModel) {
       setWeaponFeedback('Selecione um núcleo revelado de arma.');
       return;
@@ -4494,8 +4498,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }
         setCraftedWeapons(refreshedWeapons);
       } catch (cause) {
-        setWeaponFeedback('Não foi possível atualizar a lista de armas: '
-          + (cause instanceof Error ? cause.message : 'erro ao carregar armas.'));
+        setWeaponFeedback(cause instanceof Error
+          ? cause.message
+          : 'Não foi possível atualizar a lista de armas.');
       }
     } catch (cause) {
       setForgeHammering(false);
