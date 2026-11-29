@@ -4349,7 +4349,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setTailorCraftBusy(true);
     setTailorFeedback('');
     setTailorProductionPreview(null);
+    let serverCallMade = false;
     try {
+      await prepareHouseBeforeCraft();
+      serverCallMade = true;
       const result = await craftArmor(fibulaSupabase, selectedTailorPiece, 'couro', tailorLiningSelection.lining, selectedTailorCoreId);
       applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
       setCraftedArmors(current => [result.armor, ...current.filter(item => item.id !== result.armor.id)].slice(0, 50));
@@ -4359,7 +4362,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setTailorLiningSelection(null);
     } catch (cause) {
       setTailorFeedback(cause instanceof Error ? cause.message : 'Não foi possível fabricar a armadura.');
-      if (!await refreshLobbyChestFromCloud()) {
+      if (serverCallMade && !await refreshLobbyChestFromCloud()) {
         setTailorFeedback(current => current + ' Não foi possível recarregar o Baú da nuvem.');
       }
     } finally {
@@ -4651,7 +4654,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     const previewSession = jewelryPreviewSessionRef.current;
     setJewelryActionBusy(true); setJewelryFeedback(''); setJewelryProductionPreview(null);
+    let serverCallMade = false;
     try {
+      await prepareHouseBeforeCraft();
+      serverCallMade = true;
       const result = await craftAccessory(fibulaSupabase, jewelryAccessoryLining, itemId);
       if (result.accessory.type !== parsed.core.equipmentType) throw new Error('O tipo do acessório retornado não corresponde ao núcleo selecionado.');
       const nextInventory = result.inventory as HouseStorageStack[];
@@ -4673,7 +4679,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Não foi possível fabricar o acessório.';
-      if (!await refreshLobbyChestFromCloud()) setJewelryFeedback(message + ' Não foi possível recarregar o Baú da nuvem.');
+      if (serverCallMade && !await refreshLobbyChestFromCloud()) setJewelryFeedback(message + ' Não foi possível recarregar o Baú da nuvem.');
       else setJewelryFeedback(message);
     } finally { setJewelryActionBusy(false); }
   };
