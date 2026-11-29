@@ -9211,6 +9211,8 @@ body:has(.side-page.bau-side) {
   background:var(--rl-panel)!important;
   color:var(--rl-text)!important;
   box-shadow:none!important;
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.bau-side .lobby-jabuticaba-progress {
   display:flex;
@@ -9227,6 +9229,8 @@ body:has(.side-page.bau-side) {
   color:var(--rl-head-fg)!important;
   font-size:11px;
   line-height:1.2;
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.bau-side .lobby-jabuticaba-progress strong,
 .side-page.bau-side .lobby-jabuticaba-progress span {
@@ -9261,6 +9265,8 @@ body:has(.side-page.bau-side) {
   font-weight:850;
   text-overflow:ellipsis;
   white-space:nowrap;
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.bau-side .lobby-chest-tabs button.active {
   border-color:var(--rl-border)!important;
@@ -9377,7 +9383,7 @@ body:has(.side-page.bau-side) {
   text-align:center;
   white-space:nowrap;
 }
-.side-page.bau-side .lobby-chest-slot-consumable {border-color:var(--rl-green)!important;cursor:pointer}
+.side-page.bau-side .lobby-chest-slot-consumable {border-color:var(--rl-green)!important;background:var(--rl-pill)!important;cursor:pointer}
 .side-page.bau-side .lobby-chest-slot:hover,
 .side-page.bau-side .lobby-chest-slot:focus-visible,
 .side-page.bau-side .lobby-chest-slot[aria-pressed="true"],
