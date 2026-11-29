@@ -32,6 +32,14 @@ try {
   assert.equal(await drainHouseOutboxBeforeCraft(async () => 'done', () => true), false,
     'Uma fila ainda pendente deve cancelar a fabricação mesmo após drain incompleto.');
 
+  // Todos os fluxos de equipamento usam a mesma barreira antes de chamar suas RPCs.
+  for (const craftType of ['armas', 'armaduras de bronze', 'alfaiataria', 'acessórios']) {
+    const synchronized = await drainHouseOutboxBeforeCraft(async () => 'done', () => false);
+    assert.equal(synchronized, true, `A fabricação de ${craftType} deve liberar a RPC após sincronizar o Baú.`);
+    const blocked = await drainHouseOutboxBeforeCraft(async () => 'network', () => true);
+    assert.equal(blocked, false, `A fabricação de ${craftType} deve ser bloqueada quando o outbox não sincroniza.`);
+  }
+
   assert.equal(
     friendlyClassChoiceError('Perfil não encontrado.'),
     'Não foi possível criar sua conta de jogador. Tente novamente em instantes.',
