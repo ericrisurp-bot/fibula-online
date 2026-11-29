@@ -1110,7 +1110,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [state.dead, state.kills, state.nightNumber, state.dayNight]);
   const [avatarCharacter, setAvatarCharacter] = useState<ClassId>('guerreiro');
   const [accountLevel, setAccountLevel] = useState(0);
-  const [jabuticabaProgress, setJabuticabaProgress] = useState(0);
   const [jabuticabaBusy, setJabuticabaBusy] = useState(false);
   const [jabuticabaFeedback, setJabuticabaFeedback] = useState('');
   const [characterPreferences, setCharacterPreferences] = useState<[ClassId | null, ClassId | null]>(() => {
@@ -2191,7 +2190,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (!active) return;
       const level = Math.max(0, Number(data.level) || 0);
       setAccountLevel(level);
-      setJabuticabaProgress(Math.max(0, Number(data.jabuticaba_progress) || 0));
       engineRef.current?.setAccountLevel(level);
     })().catch(() => undefined);
     return () => { active = false; };
@@ -4040,7 +4038,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         throw new Error('O servidor retornou um progresso inválido.');
       }
       setAccountLevel(level);
-      setJabuticabaProgress(progress);
       engineRef.current?.setAccountLevel(level);
       if (!await refreshLobbyChestFromCloud()) throw new Error('Não foi possível atualizar o Baú após consumir a jabuticaba.');
       setJabuticabaFeedback(result.leveled_up === true
@@ -4884,7 +4881,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const accountProfile = await loadAccountProgress();
       const currentAccountLevel = Math.max(0, Number(accountProfile.level) || 0);
       setAccountLevel(currentAccountLevel);
-      setJabuticabaProgress(Math.max(0, Number(accountProfile.jabuticaba_progress) || 0));
       engine.setAccountLevel(currentAccountLevel);
       engine.configureSoloMatch();
       matchSessionIdRef.current = sessionId;
@@ -5005,7 +5001,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const duoAccountProfile = await loadAccountProgress();
         const duoAccountLevel = Math.max(0, Number(duoAccountProfile.level) || 0);
         setAccountLevel(duoAccountLevel);
-        setJabuticabaProgress(Math.max(0, Number(duoAccountProfile.jabuticaba_progress) || 0));
         engine.setAccountLevel(duoAccountLevel);
         const duoSelectedClass = characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro';
         engine.setClass(duoSelectedClass);
