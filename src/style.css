@@ -14006,3 +14006,14 @@ body:has(.side-page) {
   --rl-class-arqueiro:#865e05;
   --rl-class-druida:#236b3b;
 }
+
+
+/* Status — reforça o contraste das informações do Histórico local. */
+.side-page.status-page .status-page-history > small,
+.side-page.status-page .status-page-history-bars small,
+.side-page.status-page .status-page-history footer {
+  color: #ffffff !important;
+}
+.side-page.status-page .status-page-history footer strong {
+  color: #ffffff !important;
+}
