@@ -79,6 +79,7 @@ export function ArmorInventoryCard({ armor, selected, onClick }: {
   return <button
     type="button"
     className={`arsenal-inventory-slot filled arsenal-armor-inventory-item${selected ? ' selected' : ''}`}
+    data-rarity={armor.rarity === 'common' || armor.rarity === 'uncommon' || armor.rarity === 'rare' || armor.rarity === 'legendary' ? armor.rarity : 'normal'}
     onClick={onClick}
     aria-label={`${PIECE_LABELS[armor.piece]}, ${RARITY_LABELS[armor.rarity]}, ${armor.stars} estrelas. Abrir ações.`}
   >
