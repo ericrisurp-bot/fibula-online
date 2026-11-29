@@ -10097,6 +10097,7 @@ body:has(.side-page.arsenal-side) {
   border-radius:9px;
   background:var(--rl-head);
   color:var(--rl-head-fg);
+  outline:1px solid #ffffff;
 }
 .side-page.arsenal-side .arsenal-section-heading strong,
 .side-page.arsenal-side .arsenal-section-heading>span {
@@ -10324,6 +10325,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-info-card {
   background:var(--rl-panel)!important;
   color:var(--rl-text)!important;
   box-shadow:none!important;
+  outline:1px solid #ffffff;
 }
 body:has(.side-page.arsenal-side) .arsenal-weapon-info-card>header,
 body:has(.side-page.arsenal-side) .arsenal-action-dialog>header,
