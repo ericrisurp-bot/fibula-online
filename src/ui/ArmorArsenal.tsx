@@ -52,6 +52,7 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: '#ff8a24',
 };
 const rarityColor = (rarity: CraftedArmor['rarity']) => RARITY_COLORS[rarity] ?? null;
+const arsenalRarityKey = (rarity: string): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' => rarity === 'common' || rarity === 'uncommon' || rarity === 'rare' || rarity === 'legendary' ? rarity : 'normal';
 const numberLabel = (value: number, maximumFractionDigits = 2) =>
   value.toLocaleString('pt-BR', { maximumFractionDigits });
 
@@ -79,6 +80,7 @@ export function ArmorInventoryCard({ armor, selected, onClick }: {
   return <button
     type="button"
     className={`arsenal-inventory-slot filled arsenal-armor-inventory-item${selected ? ' selected' : ''}`}
+    data-rarity={arsenalRarityKey(armor.rarity)}
     onClick={onClick}
     aria-label={`${PIECE_LABELS[armor.piece]}, ${RARITY_LABELS[armor.rarity]}, ${armor.stars} estrelas. Abrir ações.`}
   >
