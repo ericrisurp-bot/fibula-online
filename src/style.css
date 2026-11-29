@@ -9991,12 +9991,17 @@ body:has(.side-page.arsenal-side) {
   pointer-events:none;
   border:1px solid var(--rl-border);
   border-radius:7px;
-  background:var(--rl-head);
-  color:var(--rl-head-fg);
+  background:var(--rl-card);
+  color:var(--rl-card-fg);
   outline:1px solid #ffffff;
   font-size:11px;
   font-weight:900;
 }
+.side-page.arsenal-side .arsenal-power-label::before {content:"";display:none;flex:0 0 8px;width:8px;height:8px;margin-right:5px;border:2px solid var(--rl-card);border-radius:50%}
+.side-page.arsenal-side .arsenal-equipment-stage:has(.arsenal-character-canvas[aria-label*="Guerreiro"]) .arsenal-power-label::before {display:inline-block;background:var(--rl-class-guerreiro)}
+.side-page.arsenal-side .arsenal-equipment-stage:has(.arsenal-character-canvas[aria-label*="Mago"]) .arsenal-power-label::before {display:inline-block;background:var(--rl-class-mago)}
+.side-page.arsenal-side .arsenal-equipment-stage:has(.arsenal-character-canvas[aria-label*="Arqueiro"]) .arsenal-power-label::before {display:inline-block;background:var(--rl-class-arqueiro)}
+.side-page.arsenal-side .arsenal-equipment-stage:has(.arsenal-character-canvas[aria-label*="Druida"]) .arsenal-power-label::before {display:inline-block;background:var(--rl-class-druida)}
 .side-page.arsenal-side .arsenal-no-character,
 .side-page.arsenal-side .arsenal-empty-slot-label {color:var(--rl-card-muted);font-size:11px}
 .side-page.arsenal-side .arsenal-equipment-grid {
