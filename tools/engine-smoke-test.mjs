@@ -1528,7 +1528,102 @@ try {
       'Uma partida iniciada à noite não pode emitir o evento dusk.');
   } finally { startsAtNightEngine.stop(); }
 
-  console.log('OK: testes do motor, incluindo crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
+
+  // C3: proteção contra subtrações automáticas não autorizadas do Baú.
+  const { filterUnauthorizedHouseDelta } = await server.ssrLoadModule('/src/game/houseDeltaGuard.ts');
+  const sumByItem = (entries) => entries.reduce((sum, entry) => {
+    sum[entry.itemId] = (sum[entry.itemId] ?? 0) + entry.quantity;
+    return sum;
+  }, {});
+  assert.deepEqual(
+    filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: 4 }, { itemId: 'cotton', quantity: 2 }], {}),
+    { allowed: [{ itemId: 'wood', quantity: 4 }, { itemId: 'cotton', quantity: 2 }], blocked: [] },
+    'Delta somente positivo passa integralmente.',
+  );
+  assert.deepEqual(
+    filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -4 }], {}),
+    { allowed: [], blocked: [{ itemId: 'wood', quantity: -4 }] },
+    'Negativo sem autorização é bloqueado.',
+  );
+  assert.deepEqual(
+    filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -5 }], { wood: 5 }),
+    { allowed: [{ itemId: 'wood', quantity: -5 }], blocked: [] },
+    'Retirada exatamente autorizada passa.',
+  );
+  assert.deepEqual(
+    filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -8 }], { wood: 5 }),
+    { allowed: [{ itemId: 'wood', quantity: -5 }], blocked: [{ itemId: 'wood', quantity: -3 }] },
+    'Excedente é dividido entre permitido e bloqueado.',
+  );
+  assert.deepEqual(filterUnauthorizedHouseDelta([{ itemId: 'cotton', quantity: -2 }], { wood: 5 }).allowed, [],
+    'Autorização de wood não libera cotton.');
+  assert.deepEqual(filterUnauthorizedHouseDelta([{ itemId: 'wood:common', quantity: -2 }], { wood: 5 }).allowed, [],
+    'Raridades são ids exatos e distintos.');
+  const incidentBase = Array.from({ length: 23 }, (_, index) => ({
+    itemId: `item-${index}`,
+    quantity: index === 22 ? 17 : 9,
+  }));
+  assert.equal(incidentBase.reduce((total, item) => total + item.quantity, 0), 215);
+  const incidentDelta = computeHouseDelta(incidentBase, [
+    { itemId: 'item-0', quantity: 9 },
+    { itemId: 'wood', quantity: 3 },
+  ]);
+  const incidentFiltered = filterUnauthorizedHouseDelta(incidentDelta, {});
+  assert.deepEqual(incidentFiltered.allowed, [{ itemId: 'wood', quantity: 3 }],
+    'Na reprodução do incidente, somente o depósito positivo pode seguir ao outbox.');
+  assert.equal(incidentFiltered.allowed.some(entry => entry.quantity < 0), false);
+  const conservationInput = [
+    { itemId: 'wood', quantity: -7 },
+    { itemId: 'cotton', quantity: 2 },
+    { itemId: 'wood', quantity: -1 },
+  ];
+  const conservationResult = filterUnauthorizedHouseDelta(conservationInput, { wood: 5 });
+  assert.deepEqual(
+    sumByItem([...conservationResult.allowed, ...conservationResult.blocked]),
+    sumByItem(conservationInput),
+    'Allowed + blocked conserva exatamente o delta por item.',
+  );
+
+  const c3Engine = makeHouseTransferEngine(0xc3000001);
+  try {
+    c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {});
+    assert.deepEqual(c3Engine.transferHouseToBag('wood'), { ok: true, moved: 5 });
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 5 });
+    const authorizedCopy = c3Engine.getAuthorizedHouseWithdrawals();
+    authorizedCopy.wood = 0;
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 5 }, 'Getter retorna uma cópia.');
+    const firstWithdrawal = filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -5 }], c3Engine.getAuthorizedHouseWithdrawals());
+    assert.deepEqual(firstWithdrawal.allowed, [{ itemId: 'wood', quantity: -5 }]);
+    c3Engine.acknowledgeHouseWithdrawals(firstWithdrawal.allowed);
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {});
+    assert.deepEqual(filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -5 }], c3Engine.getAuthorizedHouseWithdrawals()).allowed, [],
+      'Uma segunda retirada sem novo movimento legítimo é bloqueada.');
+
+    c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
+    c3Engine.transferHouseToBag('wood');
+    c3Engine.acknowledgeHouseWithdrawals([{ itemId: 'wood', quantity: -99 }]);
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {}, 'Acknowledge não permite saldo negativo.');
+
+    c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
+    c3Engine.transferHouseToBag('wood');
+    c3Engine.configureSoloMatch();
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {}, 'configureSoloMatch zera autorizações.');
+    c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
+    c3Engine.transferHouseToBag('wood');
+    c3Engine.configureCooperativeMatch(0xc3000002, { waitForNightRelease: true });
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {}, 'configureCooperativeMatch zera autorizações.');
+    c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
+    c3Engine.transferHouseToBag('wood');
+    c3Engine.start();
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {}, 'start zera autorizações.');
+    c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
+    c3Engine.transferHouseToBag('wood');
+    c3Engine.restart();
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {}, 'restart zera autorizações.');
+  } finally { c3Engine.stop(); }
+
+  console.log('OK: testes do motor, incluindo proteção C3 do Baú, crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
   await server.close();
 }
