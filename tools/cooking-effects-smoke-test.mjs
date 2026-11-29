@@ -52,12 +52,15 @@ try {
   }
 
   // Movimento usa o mesmo efeito-base da cozinha, sem alterar a velocidade de classe.
-  const movementEngine = createEngine();
-  movementEngine.setClass('guerreiro');
-  const baseMoveSpeed = movementEngine.getPlayerMoveSpeed();
-  movementEngine.activateStartingMeals([meal('movement', { velocidadeMovimento: 2 })]);
-  assert.equal(movementEngine.getPlayerMoveSpeed(), baseMoveSpeed + 2 * CONFIG.attributes.effectPerPointGained.velocidadeMovimento);
-  movementEngine.stop();
+  for (const classId of ['guerreiro', 'mago', 'arqueiro', 'druida']) {
+    const movementEngine = createEngine();
+    movementEngine.setClass(classId);
+    const baseMoveSpeed = movementEngine.getPlayerMoveSpeed();
+    movementEngine.activateStartingMeals([meal('movement-' + classId, { velocidadeMovimento: 2 })]);
+    assert.equal(movementEngine.getPlayerMoveSpeed(), baseMoveSpeed + 2 * CONFIG.attributes.effectPerPointGained.velocidadeMovimento,
+      classId + ': refeição deve aumentar o deslocamento sem alterar a velocidade-base da classe');
+    movementEngine.stop();
+  }
 
   // Regeneração funciona durante o dia e permanece suspensa durante a noite.
   const healingEngine = createEngine();
@@ -75,25 +78,31 @@ try {
   healingEngine.stop();
 
   // Velocidade de ataque entra no intervalo real: 1 ponto reduz o intervalo em 4,5%.
-  const attackEngine = createEngine();
-  attackEngine.setClass('guerreiro');
-  attackEngine.state.enemies = [{
-    id: 90001,
-    x: attackEngine.state.player.x + 20,
-    y: attackEngine.state.player.y,
-    hp: 100,
-    hitWait: 0,
-    wobble: 0,
-  }];
-  attackEngine.local.attackTimer = 0.96;
-  attackEngine.autoAttack();
-  assert.equal(attackEngine.state.enemies[0].hp, 100,
-    'sem bônus, 0,96s ainda não deve alcançar o intervalo base de 1s');
-  attackEngine.activateStartingMeals([meal('attack-speed', { velocidadeAtaque: 1 })]);
-  attackEngine.autoAttack();
-  assert.ok(attackEngine.state.enemies[0].hp < 100,
-    'bônus de velocidade de ataque deve permitir o golpe antes do intervalo base');
-  attackEngine.stop();
+  for (const [index, classId] of ['guerreiro', 'mago', 'arqueiro', 'druida'].entries()) {
+    const attackEngine = createEngine(0xCAFE + index);
+    attackEngine.setClass(classId);
+    const weaponSpeed = CONFIG.weapons[attackEngine.state.weapon].attackSpeed;
+    const baseInterval = 1 / weaponSpeed;
+    const boostedInterval = 1 / (weaponSpeed * (1 + CONFIG.attributes.effectPerPointGained.velocidadeAtaque));
+    attackEngine.state.enemies = [{
+      id: 90001 + index,
+      x: attackEngine.state.player.x + 20,
+      y: attackEngine.state.player.y,
+      hp: 100,
+      hitWait: 0,
+      wobble: 0,
+    }];
+    attackEngine.local.attackTimer = (baseInterval + boostedInterval) / 2;
+    attackEngine.autoAttack();
+    assert.equal(attackEngine.state.shots.length, 0);
+    assert.equal(attackEngine.state.enemies[0].hp, 100,
+      classId + ': sem bônus, o ataque não deve antecipar o intervalo-base');
+    attackEngine.activateStartingMeals([meal('attack-speed-' + classId, { velocidadeAtaque: 1 })]);
+    attackEngine.autoAttack();
+    assert.ok(attackEngine.state.shots.length > 0 || attackEngine.state.enemies[0].hp < 100,
+      classId + ': velocidade de ataque deve reduzir o intervalo real');
+    attackEngine.stop();
+  }
 
   // Proteção estática: falha ao buscar refeições não pode permitir que o jogo comece sem elas.
   const appSource = await readFile('src/App.tsx', 'utf8');
