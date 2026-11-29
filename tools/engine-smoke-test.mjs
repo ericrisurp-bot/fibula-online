@@ -9,8 +9,28 @@ const server = await createServer({
 });
 
 try {
-  const { evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
+  const { drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
   const { computeHouseDelta, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
+
+  // A fabricação só pode começar depois de drenar o outbox inteiro.
+  const craftSyncOrder = [];
+  let craftPending = true;
+  const craftReady = await drainHouseOutboxBeforeCraft(async () => {
+    craftSyncOrder.push('drain');
+    craftPending = false;
+    return 'done';
+  }, () => {
+    craftSyncOrder.push('check');
+    return craftPending;
+  });
+  assert.equal(craftReady, true);
+  assert.deepEqual(craftSyncOrder, ['drain', 'check']);
+  assert.equal(await drainHouseOutboxBeforeCraft(async () => 'network', () => true), false,
+    'Falha de rede deve cancelar a fabricação e manter a fila pendente.');
+  assert.equal(await drainHouseOutboxBeforeCraft(async () => 'closed', () => false), false,
+    'Baú fechado para sincronização não pode liberar fabricação.');
+  assert.equal(await drainHouseOutboxBeforeCraft(async () => 'done', () => true), false,
+    'Uma fila ainda pendente deve cancelar a fabricação mesmo após drain incompleto.');
 
   assert.equal(
     friendlyClassChoiceError('Perfil não encontrado.'),
