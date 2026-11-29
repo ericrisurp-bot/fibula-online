@@ -4,12 +4,13 @@ const TYPE_LABELS: Record<CraftedAccessory['type'], string> = { colar: 'Colar', 
 const TYPE_ICONS: Record<CraftedAccessory['type'], string> = { colar: '📿', pulseira: '💠', cinto: '🪢' };
 const RARITY_LABELS: Record<CraftedAccessory['rarity'], string> = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' };
 const RARITY_COLORS: Partial<Record<CraftedAccessory['rarity'], string>> = { common: '#36d66f', uncommon: '#348cff', rare: '#a34be8', legendary: '#ff8a24' };
+const arsenalRarityKey = (rarity: string): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' => rarity === 'common' || rarity === 'uncommon' || rarity === 'rare' || rarity === 'legendary' ? rarity : 'normal';
 const ATTRIBUTE_LABELS: Record<AccessoryAttributeKey, string> = { forca: 'Força', inteligencia: 'Inteligência', destreza: 'Destreza', vida: 'Vida', armadura: 'Armadura', mobilidade: 'Mobilidade', esquiva: 'Esquiva' };
 const LINING_LABELS: Record<CraftedAccessory['lining'], string> = { linho: 'Linho', couro_refinado: 'Couro refinado' };
 const numberLabel = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 export function AccessoryInventoryCard({ accessory, selected, onClick }: { accessory: CraftedAccessory; selected: boolean; onClick: () => void }) {
   const color = RARITY_COLORS[accessory.rarity];
-  return <button type="button" className={`arsenal-inventory-slot filled arsenal-accessory-inventory-item${selected ? ' selected' : ''}`} onClick={onClick}
+  return <button type="button" className={`arsenal-inventory-slot filled arsenal-accessory-inventory-item${selected ? ' selected' : ''}`} data-rarity={arsenalRarityKey(accessory.rarity)} onClick={onClick}
     aria-label={`${TYPE_LABELS[accessory.type]}, ${RARITY_LABELS[accessory.rarity]}, ${accessory.stars} estrelas. Abrir ações.`}>
     <span className="arsenal-accessory-art" style={color ? { filter: `drop-shadow(0 0 5px ${color})` } : undefined}>{TYPE_ICONS[accessory.type]}</span>
     <small>{TYPE_LABELS[accessory.type]}</small><span className="arsenal-armor-stars">{'★'.repeat(accessory.stars)}</span>
