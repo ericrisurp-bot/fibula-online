@@ -495,13 +495,15 @@ try {
     ['druida', 'bastao_natureza'],
   ];
   const classBonusEngine = makeEngine();
+  const expectedClassLevels = { espada: 10, arco: 30, cajado: 50, bastao_natureza: 80 };
   for (const key of ['espada', 'arco', 'cajado', 'bastao_natureza']) {
-    classBonusEngine.setProficiencyTotal(key, expectedLevelTotals[key][50]);
+    classBonusEngine.setProficiencyTotal(key, expectedLevelTotals[key][expectedClassLevels[key]]);
   }
   for (const [classId, key] of combatClassKeys) {
     classBonusEngine.setClass(classId);
-    assert.equal(classBonusEngine.getCombatDamageProficiencyMultiplier(), 1.5,
-      `${key}: nível 50 deve conceder exatamente +50% de dano`);
+    const expectedMultiplier = 1 + expectedClassLevels[key] / 100;
+    assert.equal(classBonusEngine.getCombatDamageProficiencyMultiplier(), expectedMultiplier,
+      `${key}: deve aplicar somente o nível da proficiência correspondente à classe`);
   }
   for (const [classId, key] of combatClassKeys) {
     const engine = makeEngine();
