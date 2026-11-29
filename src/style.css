@@ -9507,14 +9507,14 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   min-height:34px;
   border:1px solid var(--lp-border-soft);
   border-radius:7px;
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   color:var(--lp-label);
   font-size:12px;
   font-weight:850;
 }
 .side-page.arsenal-side .arsenal-character-tabs button.active {
   border-color:var(--lp-accent);
-  background:#e9dfca;
+  background:var(--lp-accent);
   color:var(--lp-text);
   box-shadow:inset 0 -2px var(--lp-accent);
 }
@@ -9531,7 +9531,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   overflow:hidden;
   border:1px solid var(--lp-border);
   border-radius:9px;
-  background:radial-gradient(ellipse at 50% 45%,#f0ece2 0%,var(--lp-panel-soft) 68%,var(--lp-panel) 100%);
+  background:radial-gradient(ellipse at 50% 45%,var(--lp-slot-hover) 0%,var(--lp-panel-soft) 68%,var(--lp-panel) 100%);
 }
 .side-page.arsenal-side .arsenal-character-canvas {
   position:relative;
@@ -9591,7 +9591,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   margin:0;
   padding:2px;
   overflow:visible;
-  border:1px solid #d8d0c1;
+  border:1px solid var(--lp-border);
   border-radius:7px;
   background:var(--lp-bg);
   color:var(--lp-label);
@@ -9601,9 +9601,9 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot:disabled {
   opacity:1;
   cursor:default;
-  border:1px dashed #d8d0c1;
+  border:1px dashed var(--lp-border-soft);
   background:var(--lp-bg);
-  color:#6b6455;
+  color:var(--lp-label);
 }
 .side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.equipped {
   background:var(--lp-panel);
@@ -9612,7 +9612,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side .arsenal-empty-slot-label {
   display:block;
   max-width:100%;
-  color:#6b6455;
+  color:var(--lp-label);
   font-size:11px;
   font-weight:750;
   line-height:1.15;
@@ -9644,7 +9644,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   flex:0 0 auto;
   margin:0;
   padding:0 1px 5px;
-  border-bottom:1px solid #e8e1d5;
+  border-bottom:1px solid var(--lp-border-soft);
 }
 .side-page.arsenal-side .arsenal-section-heading strong {
   color:var(--lp-text);
@@ -9670,7 +9670,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   overflow-y:auto;
   overscroll-behavior:contain;
   scrollbar-width:thin;
-  scrollbar-color:#c9bea9 transparent;
+  scrollbar-color:var(--lp-border) transparent;
 }
 .side-page.arsenal-side .arsenal-inventory-slot {
   min-width:0;
@@ -9679,7 +9679,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   padding:4px 2px;
   border:1px solid var(--lp-border-soft);
   border-radius:8px;
-  background:#f8f5ee;
+  background:var(--lp-slot);
   color:var(--lp-text);
 }
 .side-page.arsenal-side .arsenal-inventory-slot.filled {
@@ -9688,7 +9688,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   cursor:pointer;
 }
 .side-page.arsenal-side .arsenal-inventory-slot.selected {
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   outline:1px solid var(--lp-accent);
 }
 .side-page.arsenal-side .arsenal-inventory-slot.is-equipped {border-style:double}
@@ -9703,7 +9703,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   white-space:normal;
 }
 .side-page.arsenal-side .arsenal-inventory-slot em {
-  color:#236b3b;
+  color:var(--lp-muted);
   font-size:11px;
   font-style:normal;
   font-weight:950;
@@ -9773,7 +9773,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   padding:0;
   border:1px solid var(--lp-border);
   border-radius:8px;
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   color:var(--lp-text);
   font-size:20px;
 }
@@ -9789,7 +9789,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   padding:8px 10px;
   border:1px solid var(--lp-border-soft);
   border-radius:8px;
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   color:var(--lp-text);
   font-size:12px;
   font-weight:900;
@@ -9797,27 +9797,27 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-button:disabled {opacity:1;cursor:not-allowed}
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-button.danger,
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions .arsenal-action-button.danger {
-  border-color:#a52d2d;
-  background:#a52d2d;
-  color:var(--lp-panel);
+  border-color:var(--lp-danger);
+  background:var(--lp-danger);
+  color:var(--lp-text);
 }
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-button.danger:hover,
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-button.danger:focus-visible,
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions .arsenal-action-button.danger:hover,
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions .arsenal-action-button.danger:focus-visible {
-  border-color:#8c2323;
-  background:#8c2323;
-  color:var(--lp-panel);
+  border-color:var(--lp-danger);
+  background:var(--lp-danger);
+  color:var(--lp-text);
 }
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog>.arsenal-action-button.danger {
   margin-top:4px;
   padding-top:8px;
-  border-top:1px solid #e8e1d5;
+  border-top:1px solid var(--lp-border-soft);
 }
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-dialog {width:min(240px,100%)}
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-dialog>p {margin:0;color:var(--lp-label);font-size:12px;line-height:1.4}
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions .arsenal-action-button:first-child {background:#f1ece0;color:var(--lp-text)}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-confirm-actions .arsenal-action-button:first-child {background:var(--lp-panel-soft);color:var(--lp-text)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-item-info-details {display:grid;gap:8px}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-item-info-details>div {display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--lp-border);font-size:12px}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-item-info-details span {color:var(--lp-label)}
@@ -9837,7 +9837,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card>header button {
   min-height:40px;
   border:1px solid var(--lp-border-soft);
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   color:var(--lp-text);
 }
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-damage {border-color:var(--lp-border);color:var(--lp-text)}
@@ -9845,9 +9845,9 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li {border-color:#e8e1d5}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li span {color:var(--lp-label)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li b {color:var(--lp-text)}
-.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-stars {color:#756b5c}
-.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-better {color:#176b35}
-.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-worse {color:#a52d2d}
+.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-stars {color:var(--lp-muted)}
+.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-better {color:#79ce91}
+.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-worse {color:#e58b82}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-equal {color:var(--lp-label)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card button:focus-visible,
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog button:focus-visible {outline:2px solid var(--lp-accent);outline-offset:2px}
@@ -10085,7 +10085,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 }
 .download-modal-previous{
   display:flex;align-items:center;gap:9px;min-height:48px;margin:14px 22px 20px;padding:10px 12px;
-  border:1px solid #d8d0be;border-radius:8px;background:#e9e4d6;color:#6b6455;
+  border:1px solid #d8d0be;border-radius:8px;background:#e9e4d6;color:var(--lp-label);
   font-size:12px;cursor:not-allowed;user-select:none;
 }
 .download-modal-lock{flex:0 0 auto;font-size:16px}
@@ -12389,16 +12389,16 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .arsenal-armor-inventory-item .arsenal-armor-art{width:34px;height:32px;flex:0 0 32px}
 .arsenal-armor-inventory-item .arsenal-armor-art img{max-width:32px;max-height:32px}
 .arsenal-armor-inventory-item .arsenal-armor-stars{font-size:8px}
-.arsenal-armor-bonus-summary{display:grid;min-width:0;gap:5px;margin-top:8px;padding:9px 10px;border:1px solid #d8d0c1;border-radius:9px;background:#f8f5ee;color:#292720}
+.arsenal-armor-bonus-summary{display:grid;min-width:0;gap:5px;margin-top:8px;padding:9px 10px;border:1px solid var(--lp-border);border-radius:9px;background:var(--lp-slot);color:#292720}
 .arsenal-armor-bonus-summary>strong{color:#514b40;font-size:10px;font-weight:950;letter-spacing:.04em;overflow-wrap:anywhere}
-.arsenal-armor-bonus-summary>div{display:flex;min-width:0;align-items:flex-start;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid #e8e1d5;font-size:10px}
+.arsenal-armor-bonus-summary>div{display:flex;min-width:0;align-items:flex-start;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--lp-border-soft);font-size:10px}
 .arsenal-armor-bonus-summary>div span{min-width:0;color:#625b4d}
 .arsenal-armor-bonus-summary>div b{min-width:0;color:#292720;font-size:10px;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .arsenal-armor-bonus-summary>p{margin:0;color:#514b40;font-size:11px}
 .arsenal-armor-bonus-summary>small{color:#80796c;font-size:9px;line-height:1.35}
 .arsenal-armor-details{max-height:min(82dvh,600px)}
 .arsenal-armor-details .arsenal-item-info-details{display:grid;gap:5px}
-.arsenal-armor-details .arsenal-item-info-details>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #e0d9ca;font-size:11px}
+.arsenal-armor-details .arsenal-item-info-details>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--lp-border-soft);font-size:11px}
 .arsenal-armor-details .arsenal-item-info-details span{color:#514b40}
 .arsenal-armor-details .arsenal-item-info-details b{color:#292720;text-align:right}
 .side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-armor-action-dialog .arsenal-action-button{min-height:44px}
@@ -13373,7 +13373,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 }
 .bau-action-dialog .core-detail-card .core-detail-meta>span{
   border-color:#cfc6b3;
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   color:#514b40;
 }
 .bau-action-dialog .core-detail-card .core-detail-meta>strong{
@@ -13410,7 +13410,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 }
 .arsenal-action-backdrop .arsenal-action-dialog>header button{
   border-color:#cfc6b3;
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   color:#292720;
 }
 .arsenal-action-backdrop .arsenal-action-dialog .arsenal-action-hint,
@@ -13419,7 +13419,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 }
 .arsenal-action-backdrop .arsenal-action-dialog .arsenal-action-button:not(.danger){
   border-color:#cfc6b3;
-  background:#f1ece0;
+  background:var(--lp-panel-soft);
   color:#292720;
 }
 
@@ -13907,30 +13907,6 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 
 
 /* L2b — Madeira escura exclusiva do Arsenal no lobby. Não altera regras compartilhadas. */
-.side-page.arsenal-side {
-  --lp-bg:#211c17;
-  --lp-panel:#2c2520;
-  --lp-panel-soft:#382f27;
-  --lp-border:#78604a;
-  --lp-border-soft:#4a3d31;
-  --lp-text:#f2e8d8;
-  --lp-muted:#c9b79c;
-  --lp-label:#b8a88e;
-  --lp-accent:#b88b62;
-  --lp-accent-contrast:#211c17;
-  --lp-slot:#211c17;
-  --lp-slot-filled:#332a22;
-  --lp-slot-hover:#403329;
-  --lp-danger:#a52d2d;
-  --lp-rarity-common:#36d66f;
-  --lp-rarity-uncommon:#4b9bff;
-  --lp-rarity-rare:#c77aff;
-  --lp-rarity-legendary:#ff8a24;
-  --lp-class-guerreiro:#e06b6b;
-  --lp-class-mago:#bd91f0;
-  --lp-class-arqueiro:#e3b95f;
-  --lp-class-druida:#79ce91;
-}
 .side-page.arsenal-side .arsenal-side-panel,
 .side-page.arsenal-side .arsenal-inventory-section {
   background:var(--lp-panel)!important;
