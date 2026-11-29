@@ -14017,3 +14017,13 @@ body:has(.side-page) {
 .side-page.status-page .status-page-history footer strong {
   color: #ffffff !important;
 }
+
+
+/* Status — mantém o resumo legível sobre o fundo claro do Histórico local. */
+.side-page.status-page .status-page-history footer {
+  background: transparent !important;
+  color: var(--rl-card-muted) !important;
+}
+.side-page.status-page .status-page-history footer strong {
+  color: var(--rl-card-fg) !important;
+}
