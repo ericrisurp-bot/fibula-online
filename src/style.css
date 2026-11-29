@@ -7938,8 +7938,8 @@ sem backdrop ou caixa de modal. */
 .side-page.ranking-page .ranking-entry.class-arqueiro {--ranking-accent:var(--rl-class-arqueiro)}
 .side-page.ranking-page .ranking-entry.class-druida {--ranking-accent:var(--rl-class-druida)}
 .side-page.ranking-page .ranking-entry.is-own {
-  border:2px solid var(--rl-green);
-  background:var(--rl-card);
+  border:2px solid var(--rl-border);
+  background:linear-gradient(90deg,var(--rl-border) 0 8px,var(--rl-card) 8px);
   color:var(--rl-card-fg);
   box-shadow:inset 4px 0 var(--rl-green);
 }
