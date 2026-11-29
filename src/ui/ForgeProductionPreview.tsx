@@ -75,7 +75,7 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
       </div>
       <div className="forge-production-result-copy">
         <strong>{name}</strong>
-        <span>{materialName} · {rarityLabels[rarity]}</span>
+        <span data-rarity={rarity}>{materialName} · {rarityLabels[rarity]}</span>
         <small>{stars !== null ? `${'★'.repeat(stars)}` : surp ? 'SURP' : 'Sem SURP'}{surp && stars !== null ? ' · SURP' : ''}</small>
       </div>
     </div>

@@ -14027,3 +14027,198 @@ body:has(.side-page) {
 .side-page.status-page .status-page-history footer strong {
   color: var(--rl-card-fg) !important;
 }
+
+
+/* B1-Royale — identidade clara da Bigorna, isolada das demais estações. */
+.forge-page {
+  --rl-bg:#344d77;
+  --rl-panel:#5d7fc8;
+  --rl-panel-soft:#4a68a8;
+  --rl-card:#eef5ff;
+  --rl-card-fg:#14305f;
+  --rl-card-muted:#4b628f;
+  --rl-border:#1f3a6e;
+  --rl-head:#8247ee;
+  --rl-head-fg:#ffffff;
+  --rl-gold:#f5b82e;
+  --rl-gold-fg:#3a2600;
+  --rl-green:#33c24d;
+  --rl-green-fg:#08280f;
+  --rl-cyan:#4eafff;
+  --rl-cyan-fg:#06264a;
+  --rl-pill:#14305f;
+  --rl-f-common:#1a9a43;
+  --rl-f-uncommon:#2f7de0;
+  --rl-f-rare:#8a3fd1;
+  --rl-f-legend:#d9690a;
+}
+.forge-page .station-page-content {
+  background:var(--rl-bg)!important;
+  color:var(--rl-card-fg)!important;
+}
+.forge-page .lobby-crafting-content {color:var(--rl-card-fg)}
+.forge-page .forge-scene {
+  border-color:var(--rl-border);
+  background-color:var(--rl-panel-soft);
+  box-shadow:inset 0 0 28px #080c1040,0 4px 12px #0003;
+}
+.forge-page .forge-scene-header h2 {
+  padding:5px 9px;
+  border:1px solid #ffffff55;
+  border-radius:7px;
+  background:var(--rl-head);
+  color:var(--rl-head-fg);
+  text-shadow:none;
+  box-shadow:0 2px 7px #101b3655;
+}
+.forge-page .forge-lower-panel {
+  border:1px solid var(--rl-border);
+  background:linear-gradient(155deg,#ffffff 0%,var(--rl-card) 68%,#dce9ff 100%);
+  box-shadow:inset 0 1px 0 #ffffff,0 6px 18px #14284a38;
+  color:var(--rl-card-fg);
+}
+.forge-page .forge-lower-panel > .forge-zone {
+  color:var(--rl-card-fg);
+}
+.forge-page .forge-lower-panel > .forge-selection-zone {
+  border-bottom:1px solid #1f3a6e35;
+}
+.forge-page .forge-panel-heading strong {color:var(--rl-card-fg)}
+.forge-page .forge-panel-heading span {color:var(--rl-card-muted)}
+.forge-page .forge-recipe-slot {
+  border-color:var(--rl-border);
+  background:linear-gradient(150deg,#ffffff,#e3edff);
+  color:var(--rl-card-fg);
+  box-shadow:inset 0 1px 0 #ffffff,0 2px 5px #18345a18;
+}
+.forge-page .forge-recipe-slot.filled {
+  border-color:var(--rl-border);
+  background:linear-gradient(145deg,#ffffff,#dceaff);
+  color:var(--rl-card-fg);
+}
+.forge-page .forge-recipe-slot > small {color:var(--rl-card-muted)}
+.forge-page .forge-material-item,
+.forge-page .forge-core-item {
+  border-color:var(--rl-border);
+  background:linear-gradient(150deg,#ffffff,#e3edff);
+  color:var(--rl-card-fg);
+  box-shadow:0 1px 4px #14284a18,inset 0 1px 0 #ffffff;
+}
+.forge-page .forge-material-item strong,
+.forge-page .forge-core-item strong {color:var(--rl-card-fg)}
+.forge-page .forge-material-item small,
+.forge-page .forge-core-item small {color:var(--rl-card-muted)}
+.forge-page .forge-material-item.selected,
+.forge-page .forge-core-item.selected,
+.forge-page .forge-core-item:active {
+  border-color:var(--rl-green);
+  background:linear-gradient(150deg,#f2fff4,#dff8e4);
+  box-shadow:0 0 0 1px #33c24d55,inset 0 1px 0 #ffffff;
+}
+.forge-page .forge-material-item.incompatible {opacity:.42;filter:saturate(.45)}
+.forge-page .forge-empty {color:var(--rl-card-muted)}
+.forge-page .forge-craft-button,
+.forge-page .forge-result button {
+  border:1px solid #a87300;
+  background:linear-gradient(180deg,#ffda65,var(--rl-gold));
+  color:var(--rl-gold-fg);
+  text-shadow:none;
+  box-shadow:0 3px 0 #946300,0 0 12px #f5b82e44;
+}
+.forge-page .forge-craft-button:disabled {
+  border-color:#9aa9c1;
+  background:#dbe5f4;
+  color:#71809a;
+  box-shadow:none;
+}
+.forge-page .forge-feedback,
+.forge-page .forge-offline {color:#963b34}
+.forge-page .forge-production-result {
+  border-color:var(--rl-border);
+  background:linear-gradient(150deg,#ffffff,var(--rl-card));
+  color:var(--rl-card-fg);
+  box-shadow:0 5px 18px #10264b40,inset 0 1px 0 #ffffff;
+}
+.forge-page .forge-production-result-copy > strong {color:var(--rl-card-fg)}
+.forge-page .forge-production-result-copy > span[data-rarity] {
+  align-self:flex-start;
+  max-width:100%;
+  padding:3px 7px;
+  border:1px solid var(--rl-border);
+  border-radius:999px;
+  background:var(--rl-pill);
+  color:#ffffff;
+  font-size:8px;
+  line-height:1.2;
+}
+.forge-page .forge-production-result-copy > small {color:#8b5c00}
+.forge-page .forge-production-details {border-top-color:#1f3a6e35}
+.forge-page .forge-production-details > summary {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:center;
+  margin-top:3px;
+  padding:4px 9px;
+  border:1px solid #2680c4;
+  border-radius:999px;
+  background:var(--rl-cyan);
+  color:var(--rl-cyan-fg);
+}
+.forge-page .forge-production-details-content > div {border-bottom-color:#1f3a6e20}
+.forge-page .forge-production-details-content > div span {color:var(--rl-card-muted)}
+.forge-page .forge-production-details-content > div strong {color:var(--rl-card-fg)}
+.forge-page .forge-production-result > p {color:var(--rl-card-muted)}
+
+/* A moldura usa a variante escura da raridade; o nome fica em etiqueta azul-marinho. */
+.forge-page .forge-material-item[data-rarity="common"],
+.forge-page .forge-core-item[data-rarity="common"],
+.forge-page .forge-recipe-slot[data-rarity="common"] {border-color:var(--rl-f-common)!important}
+.forge-page .forge-material-item[data-rarity="uncommon"],
+.forge-page .forge-core-item[data-rarity="uncommon"],
+.forge-page .forge-recipe-slot[data-rarity="uncommon"] {border-color:var(--rl-f-uncommon)!important}
+.forge-page .forge-material-item[data-rarity="rare"],
+.forge-page .forge-core-item[data-rarity="rare"],
+.forge-page .forge-recipe-slot[data-rarity="rare"] {border-color:var(--rl-f-rare)!important}
+.forge-page .forge-material-item[data-rarity="legendary"],
+.forge-page .forge-core-item[data-rarity="legendary"],
+.forge-page .forge-recipe-slot[data-rarity="legendary"] {border-color:var(--rl-f-legend)!important}
+.forge-page .forge-material-item[data-rarity="common"]::after,
+.forge-page .forge-core-item[data-rarity="common"]::after,
+.forge-page .forge-material-item[data-rarity="uncommon"]::after,
+.forge-page .forge-core-item[data-rarity="uncommon"]::after,
+.forge-page .forge-material-item[data-rarity="rare"]::after,
+.forge-page .forge-core-item[data-rarity="rare"]::after,
+.forge-page .forge-material-item[data-rarity="legendary"]::after,
+.forge-page .forge-core-item[data-rarity="legendary"]::after {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:12px;
+  padding:2px 6px;
+  border:1px solid #1f3a6e;
+  border-radius:999px;
+  background:var(--rl-pill);
+  color:#ffffff;
+  font-size:6px;
+  font-weight:900;
+  letter-spacing:.06em;
+  line-height:1;
+}
+.forge-page .forge-material-item[data-rarity="common"]::after,
+.forge-page .forge-core-item[data-rarity="common"]::after {content:"COMUM"}
+.forge-page .forge-material-item[data-rarity="uncommon"]::after,
+.forge-page .forge-core-item[data-rarity="uncommon"]::after {content:"INCOMUM"}
+.forge-page .forge-material-item[data-rarity="rare"]::after,
+.forge-page .forge-core-item[data-rarity="rare"]::after {content:"RARO"}
+.forge-page .forge-material-item[data-rarity="legendary"]::after,
+.forge-page .forge-core-item[data-rarity="legendary"]::after {content:"LENDÁRIO"}
+
+@media(max-width:430px) {
+  .forge-page .forge-material-item[data-rarity]::after,
+  .forge-page .forge-core-item[data-rarity]::after {
+    min-height:11px;
+    padding:1px 5px;
+    font-size:5px;
+  }
+}

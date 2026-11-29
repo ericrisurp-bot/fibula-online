@@ -6241,6 +6241,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           const order = row.slot === 'linen' ? -2 : row.slot === 'wood' ? -1 : 1;
                           return <button type="button" key={row.slot}
                             className={row.selection ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
+                            data-rarity={row.selection ? itemRarityKey(row.selection.itemId) : undefined}
                             style={{ order }}
                             onClick={() => clearForgeMaterial(row.slot)}
                             aria-label={row.selection ? 'Devolver ' + itemLabel(row.selection.itemId) + ' à grade' : 'Slot ' + partLabel}>
@@ -6250,6 +6251,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           </button>;
                         })}
                         <button type="button" className={selectedWeaponCore ? 'forge-recipe-slot forge-core-recipe-slot filled' : 'forge-recipe-slot forge-core-recipe-slot'}
+                          data-rarity={selectedWeaponCoreId ? itemRarityKey(selectedWeaponCoreId) : undefined}
                           style={{ order: 0 }}
                           onClick={() => { if (weaponCraftBusy) return; setSelectedWeaponCoreId(null); setSelectedWeaponMaterials([]); setForgeCraftResult(''); setWeaponFeedback(''); }}
                           aria-label={selectedWeaponCore ? 'Devolver núcleo à grade' : 'Slot vazio do núcleo'}>
@@ -6282,6 +6284,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                             && (parsedCore.core.category === 'weapon'
                               || (CONFIG.rulesV2.armorCraftingEnabled && parsedCore.core.category === 'armor' && !!parsedCore.core.equipmentType));
                           if (parsedCore.kind === 'closed') return <button type="button" className="forge-material-item forge-chest-item" key={item.itemId}
+                            data-rarity={itemRarityKey(item.itemId)}
                             onClick={() => openBauCoreActions(item, undefined, ['bronze'], true)}>
                             <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
                             <strong>{forgeChestItemLabel(item.itemId)}</strong>
@@ -6289,6 +6292,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           </button>;
                           return <button type="button" key={item.itemId}
                             className={'forge-material-item forge-core-item' + (selectedWeaponCoreId === item.itemId ? ' selected' : '')}
+                            data-rarity={itemRarityKey(item.itemId)}
                             aria-pressed={selectedWeaponCoreId === item.itemId}
                             onClick={() => openBauCoreActions(item, isCraftableCore ? () => selectForgeCore(item.itemId) : undefined, ['bronze'], !isCraftableCore || weaponCraftBusy || armorCraftBusy)}>
                             <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
@@ -6306,6 +6310,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           const compatible = rarity === selectedArmorCore.rarity && slotFree && (isBase || isLining);
                           return <button type="button" key={item.itemId}
                             className={'forge-material-item forge-chest-item' + (selected ? ' selected' : '') + (!compatible ? ' incompatible' : '')}
+                            data-rarity={itemRarityKey(item.itemId)}
                             disabled={armorCraftBusy || !compatible}
                             onClick={() => selectAnvilArmorMaterial(item)}>
                             <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
@@ -6320,6 +6325,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         const selected = selectedWeaponMaterials.find(selection => selection.slot === slot && selection.itemId === item.itemId);
                         return <button type="button" key={item.itemId}
                           className={'forge-material-item forge-chest-item' + (selected ? ' selected' : '') + (!canSelect ? ' incompatible' : '')}
+                          data-rarity={itemRarityKey(item.itemId)}
                           disabled={weaponCraftBusy || !canSelect}
                           onClick={() => recipeRow && selectForgeMaterial(slot, item.itemId, recipeRow.material.quantity, item.quantity)}>
                           <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
