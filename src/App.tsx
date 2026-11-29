@@ -21,7 +21,7 @@ import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
 import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
-import { evaluateHouseSyncGuard, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
+import { drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
 import { readAdventurerGuideEnabled, readGameZoom, writeAdventurerGuideEnabled, writeGameZoom } from './game/devicePreferences';
 import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/classUsage';
@@ -4179,6 +4179,16 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
   houseOutboxDrainRef.current = drainHouseOutbox;
 
+  const prepareHouseBeforeCraft = async (): Promise<void> => {
+    const synchronized = await drainHouseOutboxBeforeCraft(
+      () => drainHouseOutbox(),
+      () => readHouseOutbox().length > 0,
+    );
+    if (!synchronized) {
+      throw new Error('Não foi possível sincronizar todas as alterações do Baú. A fabricação foi cancelada para proteger seus materiais. Tente novamente.');
+    }
+  };
+
   const finalizeHouseAtMatchEnd = (timeoutMs: number): Promise<boolean> => {
     if (houseMatchFinalizeInFlightRef.current) return houseMatchFinalizeInFlightRef.current;
     const finalizePromise = (async () => {
@@ -4407,7 +4417,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setArmorCraftBusy(true);
     setAnvilArmorFeedback('');
     setForgeProductionPreview(null);
+    let serverCallMade = false;
     try {
+      await prepareHouseBeforeCraft();
+      serverCallMade = true;
       const result = await craftArmor(fibulaSupabase, selectedArmorPiece, 'bronze', anvilArmorLiningSelection.lining, selectedWeaponCoreId);
       applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
       setCraftedArmors(current => [result.armor, ...current.filter(item => item.id !== result.armor.id)].slice(0, 50));
@@ -4417,7 +4430,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setAnvilArmorLiningSelection(null);
     } catch (cause) {
       setAnvilArmorFeedback(cause instanceof Error ? cause.message : 'Não foi possível fabricar a armadura.');
-      if (!await refreshLobbyChestFromCloud()) setAnvilArmorFeedback(current => current + ' Não foi possível recarregar o Baú da nuvem.');
+      if (serverCallMade && !await refreshLobbyChestFromCloud()) setAnvilArmorFeedback(current => current + ' Não foi possível recarregar o Baú da nuvem.');
     } finally {
       anvilArmorCraftLockRef.current = false;
       setArmorCraftBusy(false);
@@ -4441,6 +4454,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       return;
     }
     if (weaponCraftLockRef.current || weaponCraftBusy) return;
+    if (lobbyChestStatus !== 'ready') {
+      setWeaponFeedback('Aguarde o Baú terminar de carregar.');
+      return;
+    }
     if (!selectedWeaponCoreId || !selectedWeaponCore || !selectedWeaponModel) {
       setWeaponFeedback('Selecione um núcleo revelado de arma.');
       return;
@@ -4460,6 +4477,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setWeaponFeedback('');
     let serverCallMade = false;
     try {
+      await prepareHouseBeforeCraft();
       serverCallMade = true;
       const result = await craftWeapon(fibulaSupabase, selectedWeaponModel, selectedWeaponTier, selectedWeaponCoreId);
       applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
@@ -4474,10 +4492,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setSelectedWeaponCoreId(null);
       setSelectedWeaponMaterials([]);
       try {
-        setCraftedWeapons(await listMyWeapons(fibulaSupabase));
+        const refreshedWeapons = await listMyWeapons(fibulaSupabase);
+        if (!refreshedWeapons.some(weapon => weapon.id === result.weapon.id)) {
+          throw new Error('A fabricação foi confirmada, mas a arma recém-criada não apareceu na lista do servidor. Não tente fabricá-la novamente; atualize o Arsenal e confira o inventário.');
+        }
+        setCraftedWeapons(refreshedWeapons);
       } catch (cause) {
-        setWeaponFeedback('Não foi possível atualizar a lista de armas: '
-          + (cause instanceof Error ? cause.message : 'erro ao carregar armas.'));
+        setWeaponFeedback(cause instanceof Error
+          ? cause.message
+          : 'Não foi possível atualizar a lista de armas.');
       }
     } catch (cause) {
       setForgeHammering(false);

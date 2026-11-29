@@ -23,3 +23,15 @@ export function evaluateHouseSyncGuard(
   }
   return { shouldSync: false, nextGuard: guard };
 }
+
+/**
+ * Só libera uma fabricação quando o drain confirmou todas as operações locais.
+ * O callback de drain também aguarda uma sincronização que já esteja em andamento.
+ */
+export async function drainHouseOutboxBeforeCraft(
+  drain: () => Promise<'done' | 'network' | 'closed'>,
+  hasPendingOperations: () => boolean,
+): Promise<boolean> {
+  const outcome = await drain();
+  return outcome === 'done' && !hasPendingOperations();
+}
