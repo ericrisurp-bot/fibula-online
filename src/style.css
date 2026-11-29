@@ -7911,7 +7911,7 @@ sem backdrop ou caixa de modal. */
   overflow-y:auto;
   overscroll-behavior:contain;
   scrollbar-width:thin;
-  scrollbar-color:var(--lp-border) transparent;
+  scrollbar-color:#c9bea9 transparent;
 }
 .side-page.ranking-page .ranking-entry {
   --ranking-accent:#a52d2d;
@@ -9185,7 +9185,7 @@ sem backdrop ou caixa de modal. */
 .side-page.bau-side .bau-side-grid{
  display:grid;flex:1 1 auto;width:100%;min-width:0;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));
  grid-auto-rows:min-content;align-content:start;gap:6px;margin:0;padding:2px 3px 2px 0;overflow-x:hidden;overflow-y:auto;
- overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c9bea9 transparent
+ overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--lp-border) transparent
 }
 .side-page.bau-side .lobby-chest-slot{
  display:flex;position:relative;min-width:0;min-height:104px;width:auto;height:auto;aspect-ratio:auto;flex-direction:column;
