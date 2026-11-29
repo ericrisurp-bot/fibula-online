@@ -1229,7 +1229,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const duoSoloFromNightRef = useRef(Number.MAX_SAFE_INTEGER);
   const [chestOpen, setChestOpen] = useState(false);
   const [chestTab, setChestTab] = useState<'resources' | 'meals'>('resources');
-  const [houseSortMode, setHouseSortMode] = useState<'rarity' | 'alphabetical'>('alphabetical');
+  const houseSortMode: 'rarity' | 'alphabetical' = 'alphabetical';
   const [houseStorageTab, setHouseStorageTab] = useState<'resources' | 'meals'>('resources');
   const [lobbyChestItems, setLobbyChestItems] = useState<HouseStorageStack[]>(readSavedHouseStorage);
   const [chestCloudReady, setChestCloudReady] = useState(false);
