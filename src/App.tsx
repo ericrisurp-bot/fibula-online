@@ -1110,7 +1110,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [state.dead, state.kills, state.nightNumber, state.dayNight]);
   const [avatarCharacter, setAvatarCharacter] = useState<ClassId>('guerreiro');
   const [accountLevel, setAccountLevel] = useState(0);
-  const [jabuticabaProgress, setJabuticabaProgress] = useState(0);
   const [jabuticabaBusy, setJabuticabaBusy] = useState(false);
   const [jabuticabaFeedback, setJabuticabaFeedback] = useState('');
   const [characterPreferences, setCharacterPreferences] = useState<[ClassId | null, ClassId | null]>(() => {
@@ -1230,7 +1229,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const duoSoloFromNightRef = useRef(Number.MAX_SAFE_INTEGER);
   const [chestOpen, setChestOpen] = useState(false);
   const [chestTab, setChestTab] = useState<'resources' | 'meals'>('resources');
-  const [houseSortMode, setHouseSortMode] = useState<'rarity' | 'alphabetical'>('alphabetical');
+  const houseSortMode: 'rarity' | 'alphabetical' = 'alphabetical';
   const [houseStorageTab, setHouseStorageTab] = useState<'resources' | 'meals'>('resources');
   const [lobbyChestItems, setLobbyChestItems] = useState<HouseStorageStack[]>(readSavedHouseStorage);
   const [chestCloudReady, setChestCloudReady] = useState(false);
@@ -1787,7 +1786,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => window.removeEventListener('popstate', syncGameRoute);
   }, []);
   const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
-  const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, houseSortMode);
+  const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, 'alphabetical');
   const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId)).reduce<HouseStorageStack[]>((items, stack) => {
     const existing = items.find(item => item.itemId === stack.itemId);
     if (existing) existing.quantity += stack.quantity;
@@ -2191,7 +2190,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (!active) return;
       const level = Math.max(0, Number(data.level) || 0);
       setAccountLevel(level);
-      setJabuticabaProgress(Math.max(0, Number(data.jabuticaba_progress) || 0));
       engineRef.current?.setAccountLevel(level);
     })().catch(() => undefined);
     return () => { active = false; };
@@ -4040,7 +4038,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         throw new Error('O servidor retornou um progresso inválido.');
       }
       setAccountLevel(level);
-      setJabuticabaProgress(progress);
       engineRef.current?.setAccountLevel(level);
       if (!await refreshLobbyChestFromCloud()) throw new Error('Não foi possível atualizar o Baú após consumir a jabuticaba.');
       setJabuticabaFeedback(result.leveled_up === true
@@ -4884,7 +4881,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const accountProfile = await loadAccountProgress();
       const currentAccountLevel = Math.max(0, Number(accountProfile.level) || 0);
       setAccountLevel(currentAccountLevel);
-      setJabuticabaProgress(Math.max(0, Number(accountProfile.jabuticaba_progress) || 0));
       engine.setAccountLevel(currentAccountLevel);
       engine.configureSoloMatch();
       matchSessionIdRef.current = sessionId;
@@ -5005,7 +5001,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const duoAccountProfile = await loadAccountProgress();
         const duoAccountLevel = Math.max(0, Number(duoAccountProfile.level) || 0);
         setAccountLevel(duoAccountLevel);
-        setJabuticabaProgress(Math.max(0, Number(duoAccountProfile.jabuticaba_progress) || 0));
         engine.setAccountLevel(duoAccountLevel);
         const duoSelectedClass = characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro';
         engine.setClass(duoSelectedClass);
@@ -6628,15 +6623,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         </div>}
         {chestOpen && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page bau-side">
           <div className="station-page-content side-page-content bau-side-content"><section className="side-page-panel bau-side-panel lobby-chest-modal lobby-chest-page">
-            <div className="lobby-jabuticaba-progress"><strong>NÍVEL GERAL {accountLevel}</strong><span>{jabuticabaProgress}/{jabuticabaLevelCost(accountLevel)} jabuticabas para o próximo nível</span></div>
-            <nav className="lobby-chest-tabs" role="tablist" aria-label="Conteúdo do Baú">
-              <button type="button" role="tab" aria-selected={chestTab === 'resources'} className={chestTab === 'resources' ? 'active' : ''} onClick={() => setChestTab('resources')}>Recursos</button>
-              <button type="button" role="tab" aria-selected={chestTab === 'meals'} className={chestTab === 'meals' ? 'active' : ''} onClick={() => setChestTab('meals')}>Refeições</button>
-            </nav>
-            {chestTab === 'resources' && <nav className="lobby-chest-tabs lobby-chest-sort-tabs" role="tablist" aria-label="Organização dos itens do Baú">
-              <button type="button" role="tab" aria-selected={houseSortMode === 'alphabetical'} className={houseSortMode === 'alphabetical' ? 'active' : ''} onClick={() => setHouseSortMode('alphabetical')}>Nome + raridade · A → Z</button>
-              <button type="button" role="tab" aria-selected={houseSortMode === 'rarity'} className={houseSortMode === 'rarity' ? 'active' : ''} onClick={() => setHouseSortMode('rarity')}>Raridade global · Normal → Lendário</button>
-            </nav>}
             {chestTab === 'resources' ? <div className="lobby-chest-grid bau-side-grid" aria-label="Itens guardados no Baú">
               {sortedLobbyChestItems.map(item => {
                 const isJabuticaba = item.itemId === 'jabuticaba';
@@ -6674,6 +6660,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             {jabuticabaFeedback && <p className="lobby-chest-feedback" role="status">{jabuticabaFeedback}</p>}
             {!cookingOnline && <p className="lobby-chest-feedback" role="status">Sem conexão: cozinhar exige internet.</p>}
             {cookingFeedback && <p className="lobby-chest-feedback" role="status">{cookingFeedback}</p>}
+            <nav className="lobby-chest-tabs" role="tablist" aria-label="Conteúdo do Baú">
+              <button type="button" role="tab" aria-selected={chestTab === 'resources'} className={chestTab === 'resources' ? 'active' : ''} onClick={() => setChestTab('resources')}>Recursos</button>
+              <button type="button" role="tab" aria-selected={chestTab === 'meals'} className={chestTab === 'meals' ? 'active' : ''} onClick={() => setChestTab('meals')}>Refeições</button>
+            </nav>
           </section></div>
           <SideNav current="bau" onLobby={closeGamePage} onOpenPage={openSidePage} />
         </PageFrame>}
