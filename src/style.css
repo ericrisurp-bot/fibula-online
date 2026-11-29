@@ -9446,10 +9446,10 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   --lp-rarity-uncommon:#4b9bff;
   --lp-rarity-rare:#c77aff;
   --lp-rarity-legendary:#ff8a24;
-  --lp-class-guerreiro:#e06b6b;
-  --lp-class-mago:#bd91f0;
-  --lp-class-arqueiro:#e3b95f;
-  --lp-class-druida:#79ce91;
+  --lp-class-guerreiro:#f28a8a;
+  --lp-class-mago:#d2a7ff;
+  --lp-class-arqueiro:#ffd16e;
+  --lp-class-druida:#8fe3a7;
   display:flex;
   height:100dvh;
   min-height:0;
@@ -9846,7 +9846,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li span {color:var(--lp-label)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li b {color:var(--lp-text)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-stars {color:var(--lp-muted)}
-.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-better {color:#79ce91}
+.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-better {color:#8fe3a7}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-worse {color:#e58b82}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-comparison .is-equal {color:var(--lp-label)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card button:focus-visible,
@@ -14097,6 +14097,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-info-backdrop [style*="#ff8a24
 .side-page.arsenal-side .arsenal-character-tabs [data-class="druida"],
 .side-page.arsenal-side .arsenal-character-tabs .druida,
 .side-page.arsenal-side .arsenal-character-tabs [style*="#236b3b"] {color:var(--lp-class-druida)!important;border-color:var(--lp-class-druida)!important}
+.side-page.arsenal-side .arsenal-character-tabs button.active {color:var(--lp-accent-contrast)!important}
 
 /* Os diálogos são portais fora da página: tokens definidos no body enquanto Arsenal está ativo. */
 body:has(.side-page.arsenal-side) {
@@ -14118,10 +14119,10 @@ body:has(.side-page.arsenal-side) {
   --lp-rarity-uncommon:#4b9bff;
   --lp-rarity-rare:#c77aff;
   --lp-rarity-legendary:#ff8a24;
-  --lp-class-guerreiro:#e06b6b;
-  --lp-class-mago:#bd91f0;
-  --lp-class-arqueiro:#e3b95f;
-  --lp-class-druida:#79ce91;
+  --lp-class-guerreiro:#f28a8a;
+  --lp-class-mago:#d2a7ff;
+  --lp-class-arqueiro:#ffd16e;
+  --lp-class-druida:#8fe3a7;
 }
 body:has(.side-page.arsenal-side) .arsenal-weapon-info-backdrop,
 body:has(.side-page.arsenal-side) .arsenal-action-backdrop {
