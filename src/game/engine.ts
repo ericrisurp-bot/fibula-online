@@ -3611,7 +3611,6 @@ export class GameEngine {
   private moveEnemies(dt: number) {
     const p = this.state.player;
     const feet = playerFeet(p);
-    const levelStats = this.getLevelStats();
     // A lista de desvio depende apenas do cenário e do estado da carroça neste frame.
     // Reutilizá-la evita reconstruir os obstáculos para cada slime.
     const cartActivelyFollowing = this.isCartActivelyFollowing();
