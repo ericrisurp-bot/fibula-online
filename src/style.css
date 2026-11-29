@@ -9950,7 +9950,18 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   font-size:11px;
   font-weight:900;
 }
-.side-page.arsenal-side .arsenal-no-character {color:var(--rl-card-muted);font-size:11px}
+.side-page.arsenal-side .arsenal-no-character {
+  display:grid;
+  min-width:0;
+  min-height:0;
+  place-items:center;
+  padding:8px;
+  border-radius:8px;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+  font-size:11px;
+  text-align:center;
+}
 .side-page.arsenal-side .arsenal-equipment-grid {
   display:grid;
   min-width:0;
@@ -10200,7 +10211,11 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   min-height:50px;
   place-items:center;
   margin:0;
-  color:var(--rl-muted)!important;
+  padding:10px;
+  border:1px solid var(--rl-border);
+  border-radius:9px;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
   font-size:12px;
   text-align:center;
 }
@@ -10209,7 +10224,11 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side .arsenal-footnote {
   flex:0 0 auto;
   margin:0;
-  color:var(--rl-muted)!important;
+  padding:6px 8px;
+  border:1px solid var(--rl-border);
+  border-radius:8px;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
   font-size:11px;
   line-height:1.3;
 }
@@ -10366,7 +10385,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   padding:2px 7px;
   border-radius:6px;
   background:var(--rl-pill)!important;
-  color:var(--rl-r-common)!important;
+  color:var(--rl-text)!important;
 }
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop {z-index:12002;background:rgba(10,20,45,.78)!important}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card {
