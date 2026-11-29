@@ -7751,16 +7751,20 @@ sem backdrop ou caixa de modal. */
 
 /* SP1 — Ranking no padrão das páginas laterais, com rolagem restrita à lista. */
 .side-page.ranking-page {
-  --lp-bg:#f7f4ed;
-  --lp-panel:#fffdf8;
-  --lp-panel-soft:#f3efe6;
-  --lp-border:#e0d9ca;
-  --lp-border-soft:#e8e1d5;
-  --lp-text:#292720;
-  --lp-muted:#655c4f;
-  --lp-label:#514b40;
-  --lp-accent:#8a744c;
-  --lp-accent-contrast:#292720;
+  --lp-bg:#26151a;
+  --lp-panel:#34202a;
+  --lp-panel-soft:#402733;
+  --lp-border:#a97868; /* ajustado para contraste >= 3:1 */
+  --lp-border-soft:#98717a; /* ajustado para contraste >= 3:1 */
+  --lp-text:#f3e6e8;
+  --lp-muted:#d0b8bd;
+  --lp-label:#b99ea5;
+  --lp-accent:#d9ad42;
+  --lp-accent-contrast:#26151a;
+  --lp-class-guerreiro:#f28a8a;
+  --lp-class-mago:#d2a7ff;
+  --lp-class-arqueiro:#ffd16e;
+  --lp-class-druida:#8fe3a7;
   display:flex;
   height:100dvh;
   min-height:0;
@@ -7802,7 +7806,7 @@ sem backdrop ou caixa de modal. */
   border-radius:14px!important;
   background:var(--lp-panel)!important;
   color:var(--lp-text)!important;
-  box-shadow:0 5px 18px #44362014!important;
+  box-shadow:none!important;
 }
 .side-page.ranking-page .ranking-mode-tabs {
   display:grid;
@@ -7827,7 +7831,7 @@ sem backdrop ou caixa de modal. */
   letter-spacing:.1em;
 }
 .side-page.ranking-page .ranking-mode-tabs button.active {
-  border-color:#c9bea9;
+  border-color:var(--lp-accent);
   background:var(--lp-panel);
   color:var(--lp-text);
   box-shadow:0 1px 3px #44362016;
@@ -7848,7 +7852,7 @@ sem backdrop ou caixa de modal. */
   padding:5px 4px;
   border:1px solid var(--lp-border);
   border-radius:8px;
-  background:#f8f5ee;
+  background:var(--lp-panel-soft);
   color:var(--lp-label);
   font-size:11px;
   font-weight:950;
@@ -7856,8 +7860,8 @@ sem backdrop ou caixa de modal. */
 }
 .side-page.ranking-page .ranking-category-tabs button>span:first-child {font-size:14px;line-height:1}
 .side-page.ranking-page .ranking-category-tabs button.active {
-  border-color:#b8a98f;
-  background:#eee7d8;
+  border-color:var(--lp-accent);
+  background:var(--lp-accent);
   color:var(--lp-text);
   box-shadow:inset 0 -2px var(--lp-accent);
 }
@@ -7887,7 +7891,7 @@ sem backdrop ou caixa de modal. */
 }
 .side-page.ranking-page .ranking-board-heading>div {min-width:0}
 .side-page.ranking-page .ranking-board-heading>div>span {
-  color:#756b5c;
+  color:var(--lp-label);
   font-size:11px;
   font-weight:950;
   letter-spacing:.12em;
@@ -7906,7 +7910,7 @@ sem backdrop ou caixa de modal. */
   padding:5px 7px;
   border:1px solid var(--lp-border);
   border-radius:6px;
-  background:#f8f5ee;
+  background:var(--lp-panel-soft);
   color:var(--lp-label);
   font-size:11px;
   font-weight:950;
@@ -7923,10 +7927,10 @@ sem backdrop ou caixa de modal. */
   overflow-y:auto;
   overscroll-behavior:contain;
   scrollbar-width:thin;
-  scrollbar-color:#c9bea9 transparent;
+  scrollbar-color:var(--lp-border) transparent;
 }
 .side-page.ranking-page .ranking-entry {
-  --ranking-accent:#a52d2d;
+  --ranking-accent:var(--lp-class-guerreiro);
   display:grid;
   flex:0 0 auto;
   min-width:0;
@@ -7937,13 +7941,13 @@ sem backdrop ou caixa de modal. */
   padding:4px 7px;
   border:1px solid var(--lp-border-soft);
   border-radius:8px;
-  background:#faf8f2;
+  background:var(--lp-panel-soft);
   color:var(--lp-text);
 }
-.side-page.ranking-page .ranking-entry.class-guerreiro {--ranking-accent:#a52d2d}
-.side-page.ranking-page .ranking-entry.class-mago {--ranking-accent:#7042a8}
-.side-page.ranking-page .ranking-entry.class-arqueiro {--ranking-accent:#865e05}
-.side-page.ranking-page .ranking-entry.class-druida {--ranking-accent:#236b3b}
+.side-page.ranking-page .ranking-entry.class-guerreiro {--ranking-accent:var(--lp-class-guerreiro)}
+.side-page.ranking-page .ranking-entry.class-mago {--ranking-accent:var(--lp-class-mago)}
+.side-page.ranking-page .ranking-entry.class-arqueiro {--ranking-accent:var(--lp-class-arqueiro)}
+.side-page.ranking-page .ranking-entry.class-druida {--ranking-accent:var(--lp-class-druida)}
 .side-page.ranking-page .ranking-entry.is-own {
   border-color:var(--ranking-accent);
   background:color-mix(in srgb,var(--ranking-accent) 10%,var(--lp-panel));
@@ -7996,7 +8000,7 @@ sem backdrop ou caixa de modal. */
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   gap:7px;
   padding-top:7px;
-  border-top:1px solid #e5dfd3;
+  border-top:1px solid var(--lp-border-soft);
 }
 .side-page.ranking-page .ranking-player-position>div {
   display:flex;
@@ -8006,7 +8010,7 @@ sem backdrop ou caixa de modal. */
   padding:7px 9px;
   border:1px solid var(--lp-border);
   border-radius:8px;
-  background:#f8f5ee;
+  background:var(--lp-panel-soft);
 }
 .side-page.ranking-page .ranking-player-position>div>span {
   color:var(--lp-muted);
