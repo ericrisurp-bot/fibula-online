@@ -6794,16 +6794,16 @@ sem backdrop ou caixa de modal. */
 
 /* S1.2 — Classes: tema claro, largura única e composição em uma tela. */
 .side-page.classes-page {
-  --lp-bg:var(--lp-bg);
-  --lp-panel:var(--lp-panel);
-  --lp-panel-soft:var(--lp-panel-soft);
-  --lp-border:var(--lp-border);
-  --lp-border-soft:var(--lp-border-soft);
-  --lp-text:var(--lp-text);
-  --lp-muted:var(--lp-label);
-  --lp-label:var(--lp-label);
-  --lp-accent:var(--lp-label);
-  --lp-accent-contrast:var(--lp-text);
+  --lp-bg:#f7f4ed;
+  --lp-panel:#fffdf8;
+  --lp-panel-soft:#f8f5ee;
+  --lp-border:#e0d9ca;
+  --lp-border-soft:#e5dfd3;
+  --lp-text:#292720;
+  --lp-muted:#514b40;
+  --lp-label:#514b40;
+  --lp-accent:#514b40;
+  --lp-accent-contrast:#292720;
   height:100dvh;
   min-height:0;
   overflow:hidden;
@@ -7620,16 +7620,16 @@ sem backdrop ou caixa de modal. */
 
 /* S361 — Status: mesma linguagem clara da página Classes, sem alterar os dados existentes. */
 .side-page.status-page {
-  --lp-bg:var(--lp-bg);
-  --lp-panel:var(--lp-panel);
-  --lp-panel-soft:var(--lp-panel-soft);
-  --lp-border:var(--lp-border);
-  --lp-border-soft:var(--lp-border-soft);
-  --lp-text:var(--lp-text);
-  --lp-muted:var(--lp-muted);
-  --lp-label:var(--lp-label);
-  --lp-accent:var(--lp-label);
-  --lp-accent-contrast:var(--lp-text);
+  --lp-bg:#f7f4ed;
+  --lp-panel:#fffdf8;
+  --lp-panel-soft:#f5f1e8;
+  --lp-border:#e0d9ca;
+  --lp-border-soft:#ded6c8;
+  --lp-text:#292720;
+  --lp-muted:#655c4f;
+  --lp-label:#514b40;
+  --lp-accent:#514b40;
+  --lp-accent-contrast:#292720;
   display:flex;
   height:100dvh;
   min-height:0;
@@ -7739,16 +7739,16 @@ sem backdrop ou caixa de modal. */
 
 /* SP1 — Ranking no padrão das páginas laterais, com rolagem restrita à lista. */
 .side-page.ranking-page {
-  --lp-bg:var(--lp-bg);
-  --lp-panel:var(--lp-panel);
-  --lp-panel-soft:var(--lp-panel-soft);
-  --lp-border:var(--lp-border);
-  --lp-border-soft:var(--lp-border-soft);
-  --lp-text:var(--lp-text);
-  --lp-muted:var(--lp-muted);
-  --lp-label:var(--lp-label);
-  --lp-accent:var(--lp-accent);
-  --lp-accent-contrast:var(--lp-text);
+  --lp-bg:#f7f4ed;
+  --lp-panel:#fffdf8;
+  --lp-panel-soft:#f3efe6;
+  --lp-border:#e0d9ca;
+  --lp-border-soft:#e8e1d5;
+  --lp-text:#292720;
+  --lp-muted:#655c4f;
+  --lp-label:#514b40;
+  --lp-accent:#8a744c;
+  --lp-accent-contrast:#292720;
   display:flex;
   height:100dvh;
   min-height:0;
@@ -9137,16 +9137,16 @@ sem backdrop ou caixa de modal. */
 
 /* SP4 — Baú em página lateral clara; regras antigas e outros usos preservados. */
 .side-page.bau-side{
-  --lp-bg:var(--lp-bg);
-  --lp-panel:var(--lp-panel);
-  --lp-panel-soft:var(--lp-panel-soft);
-  --lp-border:var(--lp-border);
-  --lp-border-soft:var(--lp-border-soft);
-  --lp-text:var(--lp-text);
-  --lp-muted:var(--lp-label);
-  --lp-label:var(--lp-label);
-  --lp-accent:var(--lp-accent);
-  --lp-accent-contrast:var(--lp-text);display:flex;height:100dvh;min-height:0;flex-direction:column;overflow:hidden;background:var(--lp-bg)!important;color:var(--lp-text)!important}
+  --lp-bg:#f7f4ed;
+  --lp-panel:#fffdf8;
+  --lp-panel-soft:#f1ece0;
+  --lp-border:#e0d9ca;
+  --lp-border-soft:#cfc6b3;
+  --lp-text:#292720;
+  --lp-muted:#514b40;
+  --lp-label:#514b40;
+  --lp-accent:#8a744c;
+  --lp-accent-contrast:#292720;display:flex;height:100dvh;min-height:0;flex-direction:column;overflow:hidden;background:var(--lp-bg)!important;color:var(--lp-text)!important}
 .side-page.bau-side,.side-page.bau-side *{box-sizing:border-box}
 .side-page.bau-side .station-page-content,.side-page.bau-side .side-page-content{
  display:flex;flex:1 1 auto;width:100%;min-width:0;min-height:0;flex-direction:column;gap:8px;
@@ -9307,16 +9307,16 @@ sem backdrop ou caixa de modal. */
 
 /* SP3.1 — Arsenal em página lateral clara; regras antigas preservadas. */
 .side-page.arsenal-side {
-  --lp-bg:var(--lp-bg);
-  --lp-panel:var(--lp-panel);
-  --lp-panel-soft:var(--lp-panel-soft);
-  --lp-border:var(--lp-border);
-  --lp-border-soft:var(--lp-border-soft);
-  --lp-text:var(--lp-text);
-  --lp-muted:var(--lp-label);
-  --lp-label:var(--lp-label);
-  --lp-accent:var(--lp-accent);
-  --lp-accent-contrast:var(--lp-text);
+  --lp-bg:#f7f4ed;
+  --lp-panel:#fffdf8;
+  --lp-panel-soft:#faf8f2;
+  --lp-border:#e0d9ca;
+  --lp-border-soft:#cfc6b3;
+  --lp-text:#292720;
+  --lp-muted:#514b40;
+  --lp-label:#514b40;
+  --lp-accent:#8a744c;
+  --lp-accent-contrast:#292720;
   display:flex;
   height:100dvh;
   min-height:0;
