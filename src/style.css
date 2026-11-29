@@ -9592,19 +9592,19 @@ body:has(.side-page.bau-side) {
   color:var(--rl-cyan-fg)!important;
 }
 .side-page.bau-side .lobby-chest-transfer button:disabled {opacity:.65}
-.side-page.bau-side .lobby-chest-feedback {
+.side-page.bau-side .lobby-chest-feedback,
+.side-page.bau-side .lobby-chest-note {
   flex:0 0 auto;
   margin:0;
-  padding:0 2px;
-  border:0;
-  border-radius:0;
-  background:transparent!important;
-  color:var(--rl-muted)!important;
+  padding:7px 8px;
+  border:1px solid var(--rl-border);
+  border-radius:8px;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-muted)!important;
   font-size:11px;
-  line-height:1.2;
+  line-height:1.25;
   overflow-wrap:anywhere;
 }
-.side-page.bau-side .lobby-chest-note {color:var(--rl-muted)!important}
 .side-page.bau-side button:focus-visible,
 .side-page.bau-side input:focus-visible {outline:2px solid var(--rl-gold)!important;outline-offset:2px}
 .side-page.bau-side .back-to-lobby-button {flex:0 0 auto;min-height:44px}
@@ -9690,10 +9690,18 @@ body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-confirm-actions .
 }
 body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog>p,
 body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-hint,
-body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-detail-section ul,
-body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-detail-section p,
 body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-quantity {
-  color:var(--rl-muted);
+  padding:8px;
+  border:1px solid var(--rl-border);
+  border-radius:8px;
+  background:var(--rl-card);
+  color:var(--rl-card-muted);
+  font-size:11px;
+  line-height:1.4;
+}
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-detail-section ul,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-detail-section p {
+  color:var(--rl-card-muted);
   font-size:11px;
   line-height:1.4;
 }
