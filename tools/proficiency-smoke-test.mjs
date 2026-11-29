@@ -93,10 +93,11 @@ try {
     'espada', 17, { preservedLevel: 1, baselineCounter: 16 },
   );
   assert.equal(baselineAtLevelOne.level, 1);
-  assert.equal(baselineAtLevelOne.progressInLevel, 1);
+  // O progresso legado (1/16 do nível antigo) é convertido à curva nova; soma-se o evento posterior ao baseline.
+  assert.equal(baselineAtLevelOne.progressInLevel, 10);
   assert.equal(baselineAtLevelOne.requiredForNextLevel, 150);
-  assert.equal(baselineAtLevelOne.remainingForNextLevel, 149);
-  assert.equal(baselineAtLevelOne.progressRatio, 1 / 150);
+  assert.equal(baselineAtLevelOne.remainingForNextLevel, 140);
+  assert.equal(baselineAtLevelOne.progressRatio, 10 / 150);
   const legacyHalfway = proficiencyLevels.getLegacyProficiencyProgress('espada', 24);
   assert.equal(legacyHalfway.level, 1);
   assert.equal(legacyHalfway.progressRatio, 8 / 15);
