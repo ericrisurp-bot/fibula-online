@@ -3137,7 +3137,6 @@ export class GameEngine {
       if (Math.hypot(feet.x - animal.x, feet.y - animal.y) <= rules.radius + CONFIG.player.footRadius + 3) {
         animal.hitWait = CONFIG.wildlife.wolves.contactCooldown;
         animal.wolfRecoilRemaining = CONFIG.wildlife.wolves.recoilDuration;
-        const levelStats = this.getLevelStats();
         if (this.random() > this.getDodgeChance()) {
           const damage = applyArmorToDamage(CONFIG.wildlife.wolves.contactDamage, this.getFinalArmor())
             * (1 - this.local.druidBlessingDamageReduction);
