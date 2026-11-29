@@ -10085,7 +10085,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 }
 .download-modal-previous{
   display:flex;align-items:center;gap:9px;min-height:48px;margin:14px 22px 20px;padding:10px 12px;
-  border:1px solid #d8d0be;border-radius:8px;background:#e9e4d6;color:var(--lp-label);
+  border:1px solid #d8d0be;border-radius:8px;background:#e9e4d6;color:#6b6455;
   font-size:12px;cursor:not-allowed;user-select:none;
 }
 .download-modal-lock{flex:0 0 auto;font-size:16px}
@@ -13373,7 +13373,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 }
 .bau-action-dialog .core-detail-card .core-detail-meta>span{
   border-color:#cfc6b3;
-  background:var(--lp-panel-soft);
+  background:#f1ece0;
   color:#514b40;
 }
 .bau-action-dialog .core-detail-card .core-detail-meta>strong{
