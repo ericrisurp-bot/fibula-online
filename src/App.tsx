@@ -501,6 +501,11 @@ const itemRarityGlow = (itemId: string): React.CSSProperties => {
   const rarity = parsedCore ? (parsedCore.kind === 'closed' ? parsedCore.rarity : parsedCore.core.rarity) : getItemRarity(itemId);
   return rarityGlowStyle(rarity);
 };
+const itemRarityKey = (itemId: string): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' => {
+  const parsedCore = parseCoreItemId(itemId);
+  const rarity = parsedCore ? (parsedCore.kind === 'closed' ? parsedCore.rarity : parsedCore.core.rarity) : getItemRarity(itemId);
+  return rarity === 'common' || rarity === 'uncommon' || rarity === 'rare' || rarity === 'legendary' ? rarity : 'normal';
+};
 
 const jabuticabaLevelCost = (level: number) => {
   let cost = 4;
@@ -6637,7 +6642,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 const isJabuticaba = item.itemId === 'jabuticaba';
                 return <div key={item.itemId} className="bau-resource-slot">
                   <button type="button" className={`quick-slot filled lobby-chest-slot${isJabuticaba ? ' lobby-chest-slot-consumable' : ''}`}
-                    aria-label={`${itemLabel(item.itemId)}: abrir ações`} onClick={() => openBauItemActions(item)}>
+                    data-rarity={itemRarityKey(item.itemId)} aria-label={`${itemLabel(item.itemId)}: abrir ações`} onClick={() => openBauItemActions(item)}>
                     <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b>
                   </button>
                 </div>;
