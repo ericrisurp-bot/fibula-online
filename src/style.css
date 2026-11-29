@@ -9228,7 +9228,7 @@ body:has(.side-page.bau-side) {
   gap:8px;
   margin:0;
   padding:7px 9px;
-  border:1px solid var(--rl-border)!important;
+  border:1px solid var(--rl-head-fg)!important;
   border-radius:8px;
   background:var(--rl-head)!important;
   color:var(--rl-head-fg)!important;
