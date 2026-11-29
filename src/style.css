@@ -7793,6 +7793,8 @@ sem backdrop ou caixa de modal. */
   background:var(--rl-panel)!important;
   color:var(--rl-text)!important;
   box-shadow:none!important;
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.ranking-page .ranking-mode-tabs {
   display:grid;
@@ -7803,6 +7805,8 @@ sem backdrop ou caixa de modal. */
   border:1px solid var(--rl-border);
   border-radius:9px;
   background:var(--rl-panel-soft);
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.ranking-page .ranking-mode-tabs button {
   min-width:0;
@@ -7815,6 +7819,8 @@ sem backdrop ou caixa de modal. */
   font-size:11px;
   font-weight:950;
   letter-spacing:.1em;
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.ranking-page .ranking-mode-tabs button.active {
   border-color:var(--rl-gold);
@@ -7843,6 +7849,8 @@ sem backdrop ou caixa de modal. */
   font-size:11px;
   font-weight:950;
   letter-spacing:.04em;
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.ranking-page .ranking-category-tabs button>span:first-child {font-size:14px;line-height:1}
 .side-page.ranking-page .ranking-category-tabs button.active {
@@ -7864,6 +7872,8 @@ sem backdrop ou caixa de modal. */
   border-radius:14px;
   background:var(--rl-panel);
   color:var(--rl-text);
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.ranking-page .ranking-board-heading {
   display:flex;
@@ -7877,6 +7887,8 @@ sem backdrop ou caixa de modal. */
   border-radius:8px;
   background:var(--rl-head);
   color:var(--rl-head-fg);
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.ranking-page .ranking-board-heading>div {min-width:0}
 .side-page.ranking-page .ranking-board-heading>div>span {
@@ -7904,6 +7916,8 @@ sem backdrop ou caixa de modal. */
   font-size:11px;
   font-weight:950;
   white-space:nowrap;
+  outline:1px solid var(--rl-text);
+  outline-offset:1px;
 }
 .side-page.ranking-page .ranking-list {
   display:flex;
