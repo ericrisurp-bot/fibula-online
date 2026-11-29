@@ -7832,9 +7832,9 @@ sem backdrop ou caixa de modal. */
 }
 .side-page.ranking-page .ranking-mode-tabs button.active {
   border-color:var(--lp-accent);
-  background:var(--lp-panel);
-  color:var(--lp-text);
-  box-shadow:0 1px 3px #44362016;
+  background:var(--lp-accent);
+  color:var(--lp-accent-contrast);
+  box-shadow:none;
 }
 .side-page.ranking-page .ranking-category-tabs {
   display:grid;
@@ -7862,7 +7862,7 @@ sem backdrop ou caixa de modal. */
 .side-page.ranking-page .ranking-category-tabs button.active {
   border-color:var(--lp-accent);
   background:var(--lp-accent);
-  color:var(--lp-text);
+  color:var(--lp-accent-contrast);
   box-shadow:inset 0 -2px var(--lp-accent);
 }
 .side-page.ranking-page .ranking-board {
