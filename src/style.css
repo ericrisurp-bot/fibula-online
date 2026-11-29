@@ -9996,10 +9996,15 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   background:var(--rl-card)!important;
   color:var(--rl-card-muted)!important;
 }
-.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.equipped {
-  outline:2px solid var(--rl-green)!important;
-  outline-offset:-6px;
-  color:var(--rl-card-fg)!important;
+.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.equipped {color:var(--rl-card-fg)!important}
+.side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.equipped::after {
+  content:"";
+  position:absolute;
+  inset:4px;
+  z-index:0;
+  border:2px solid var(--rl-green);
+  border-radius:5px;
+  pointer-events:none;
 }
 .side-page.arsenal-side .arsenal-empty-slot-label {
   display:block;
@@ -10167,7 +10172,15 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   line-height:1;
 }
 .side-page.arsenal-side .arsenal-inventory-slot em::before {content:"✓";font-size:11px;font-weight:1000}
-.side-page.arsenal-side .arsenal-inventory-slot.is-equipped {outline:2px solid var(--rl-green)!important;outline-offset:-5px}
+.side-page.arsenal-side .arsenal-inventory-slot.is-equipped::after {
+  content:"";
+  position:absolute;
+  inset:4px;
+  z-index:0;
+  border:2px solid var(--rl-green);
+  border-radius:5px;
+  pointer-events:none;
+}
 .side-page.arsenal-side .arsenal-inventory-slot.selected,
 .side-page.arsenal-side .arsenal-equipment-grid .arsenal-equipment-slot.selected {background:#dbe8fa!important}
 .side-page.arsenal-side .arsenal-inventory-slot:hover,
@@ -10355,7 +10368,6 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   background:var(--rl-pill)!important;
   color:var(--rl-r-common)!important;
 }
-.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-backdrop {}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop {z-index:12002;background:rgba(10,20,45,.78)!important}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card {
   width:min(340px,100%);
