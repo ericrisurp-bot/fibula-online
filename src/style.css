@@ -7969,9 +7969,9 @@ sem backdrop ou caixa de modal. */
   font-weight:950;
   font-variant-numeric:tabular-nums;
 }
-.side-page.ranking-page .ranking-entry-position.medal-1 {border:1px solid #b58b28;background:linear-gradient(145deg,#fff1b8,#d9ad42);color:#49340a}
-.side-page.ranking-page .ranking-entry-position.medal-2 {border:1px solid #9ca2a5;background:linear-gradient(145deg,#fff,#c7cdd0);color:#30383c}
-.side-page.ranking-page .ranking-entry-position.medal-3 {border:1px solid #a66b43;background:linear-gradient(145deg,#f4c39b,#b8754c);color:#432719}
+.side-page.ranking-page .ranking-entry-position.medal-1 {border:1px solid #0e1a3d;background:linear-gradient(145deg,#fff1b8,#d9ad42);color:#49340a}
+.side-page.ranking-page .ranking-entry-position.medal-2 {border:1px solid #0e1a3d;background:linear-gradient(145deg,#fff,#c7cdd0);color:#30383c}
+.side-page.ranking-page .ranking-entry-position.medal-3 {border:1px solid #0e1a3d;background:linear-gradient(145deg,#f4c39b,#b8754c);color:#432719}
 .side-page.ranking-page .ranking-entry-avatar {display:grid;min-width:0;place-items:center}
 .side-page.ranking-page .ranking-entry-avatar .class-face {
   display:block;
