@@ -9842,7 +9842,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 }
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-damage {border-color:var(--lp-border);color:var(--lp-text)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card h3 {color:var(--lp-label)}
-.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li {border-color:#e8e1d5}
+.side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li {border-color:var(--lp-border-soft)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li span {color:var(--lp-label)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-card li b {color:var(--lp-text)}
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-weapon-info-stars {color:var(--lp-muted)}
@@ -14047,6 +14047,18 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
 .side-page.arsenal-side .arsenal-actions button:focus-visible {
   outline:2px solid var(--lp-accent)!important;
   outline-offset:2px;
+}
+
+
+.side-page.arsenal-side .arsenal-equipped-item {
+  border-color:var(--lp-accent)!important;
+  background:var(--lp-accent)!important;
+  color:var(--lp-accent-contrast)!important;
+  box-shadow:none!important;
+}
+.side-page.arsenal-side .arsenal-armor-stars,
+body:has(.side-page.arsenal-side) .arsenal-armor-stars {
+  color:var(--lp-accent)!important;
 }
 
 /* Variantes de raridade: texto e borda, apenas nos itens do Arsenal do lobby. */
