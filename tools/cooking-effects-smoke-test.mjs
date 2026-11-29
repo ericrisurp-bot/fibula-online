@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'vite';
+
+const server = await createServer({
+  configFile: './vite.config.ts',
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'error',
+});
+
+try {
+  const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
+  const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const { ATTRIBUTE_USAGE } = await server.ssrLoadModule('/src/game/attributes.ts');
+
+  const createEngine = (seed = 0xC001) => new GameEngine(() => {}, {
+    seed,
+    headless: true,
+    houseInventory: [],
+  });
+  const meal = (id, effects, slot = 'quick') => ({
+    id, slot, name: 'Refeição de teste', icon: '🍲', rarity: 'common',
+    effects, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
+  });
+
+  // Refeições são aplicadas no motor antes de a reinicialização iniciar o mundo.
+  const restartEngine = createEngine();
+  restartEngine.restart([meal('restart-meal', { forca: 8, velocidadeMovimento: 2 })]);
+  assert.deepEqual(restartEngine.state.activeMeals.map(active => active.id), ['restart-meal']);
+  assert.equal(restartEngine.state.activeMeals[0].remainingSeconds, 60);
+  restartEngine.stop();
+
+  // Força, inteligência e destreza afetam o dano da classe que realmente usa o atributo.
+  const classMeals = [
+    ['guerreiro', 'forca'],
+    ['mago', 'inteligencia'],
+    ['arqueiro', 'destreza'],
+    ['druida', 'inteligencia'],
+  ];
+  for (const [classId, attribute] of classMeals) {
+    const engine = createEngine();
+    engine.setClass(classId);
+    const before = engine.getCookingDamageMultiplier();
+    engine.activateStartingMeals([meal('damage-' + classId, { [attribute]: 10 })]);
+    const after = engine.getCookingDamageMultiplier();
+    const weaponDamage = CONFIG.weapons[engine.state.weapon].damage;
+    const expected = 1 + ATTRIBUTE_USAGE[classId][attribute] * 10 / weaponDamage;
+    assert.ok(Math.abs(after / before - expected) < 1e-10,
+      classId + ': refeição de ' + attribute + ' deve aumentar o dano na proporção correta');
+    engine.stop();
+  }
+
+  // Movimento usa o mesmo efeito-base da cozinha, sem alterar a velocidade de classe.
+  const movementEngine = createEngine();
+  movementEngine.setClass('guerreiro');
+  const baseMoveSpeed = movementEngine.getPlayerMoveSpeed();
+  movementEngine.activateStartingMeals([meal('movement', { velocidadeMovimento: 2 })]);
+  assert.equal(movementEngine.getPlayerMoveSpeed(), baseMoveSpeed + 2 * CONFIG.attributes.effectPerPointGained.velocidadeMovimento);
+  movementEngine.stop();
+
+  // Regeneração funciona durante o dia e permanece suspensa durante a noite.
+  const healingEngine = createEngine();
+  healingEngine.state.player.hp = 50;
+  healingEngine.state.activeMeals = [{ ...meal('healing', { healingPerSecond: 2 }), remainingSeconds: 60 }];
+  healingEngine.phase = 'day';
+  healingEngine.step(0.04);
+  assert.ok(Math.abs(healingEngine.state.player.hp - 50.08) < 1e-8,
+    'refeição deve regenerar vida durante o dia');
+  healingEngine.phase = 'night';
+  healingEngine.state.player.hp = 50;
+  healingEngine.step(0.04);
+  assert.equal(healingEngine.state.player.hp, 50,
+    'regeneração de refeição não deve ocorrer durante a noite');
+  healingEngine.stop();
+
+  // Velocidade de ataque entra no intervalo real: 1 ponto reduz o intervalo em 4,5%.
+  const attackEngine = createEngine();
+  attackEngine.setClass('guerreiro');
+  attackEngine.state.enemies = [{
+    id: 90001,
+    x: attackEngine.state.player.x + 20,
+    y: attackEngine.state.player.y,
+    hp: 100,
+    hitWait: 0,
+    wobble: 0,
+  }];
+  attackEngine.local.attackTimer = 0.96;
+  attackEngine.autoAttack();
+  assert.equal(attackEngine.state.enemies[0].hp, 100,
+    'sem bônus, 0,96s ainda não deve alcançar o intervalo base de 1s');
+  attackEngine.activateStartingMeals([meal('attack-speed', { velocidadeAtaque: 1 })]);
+  attackEngine.autoAttack();
+  assert.ok(attackEngine.state.enemies[0].hp < 100,
+    'bônus de velocidade de ataque deve permitir o golpe antes do intervalo base');
+  attackEngine.stop();
+
+  // Proteção estática: falha ao buscar refeições não pode permitir que o jogo comece sem elas.
+  const appSource = await readFile('src/App.tsx', 'utf8');
+  assert.match(appSource, /const loadPendingCookingMeals = async \(\): Promise<CookingMeal\[\]>/);
+  assert.match(appSource, /const startingMeals = await loadPendingCookingMeals\(\);[\s\S]*?engine\.activateStartingMeals\(startingMeals\);[\s\S]*?engine\.start\(\);/);
+  assert.doesNotMatch(appSource, /A partida continuará sem refeições/);
+
+  console.log('Cooking effects smoke test passed: início Solo/Duo, dano por classe, movimento, regeneração e velocidade de ataque.');
+} finally {
+  await server.close();
+}
