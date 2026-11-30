@@ -67,6 +67,18 @@ export function computeHouseDelta(before: unknown, after: unknown): HouseDeltaEn
   return delta;
 }
 
+/** Aplica localmente um delta ao snapshot, preservando a ordem dos itens já existentes. */
+export function applyHouseDeltaLocally(before: PersistedHouseStack[], delta: HouseDeltaEntry[]): PersistedHouseStack[] {
+  const inventory = new Map<string, number>(before.map(item => [item.itemId, item.quantity] as const));
+  for (const entry of delta) {
+    const current = inventory.get(entry.itemId) ?? 0;
+    const next = current + entry.quantity;
+    if (next <= 0) inventory.delete(entry.itemId);
+    else if (inventory.has(entry.itemId) || inventory.size < 50) inventory.set(entry.itemId, next);
+  }
+  return Array.from(inventory, ([itemId, quantity]) => ({ itemId, quantity }));
+}
+
 export function readHouseOutbox(): HouseOutboxOperation[] {
   if (typeof window === 'undefined') return [];
   try {
