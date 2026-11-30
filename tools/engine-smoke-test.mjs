@@ -1702,14 +1702,24 @@ try {
 
     // Reprodução pré-correção: sem engine, o fallback React ainda contém A.
     // A baseline B comparada com A produz exatamente o depósito indevido.
+    const legacyGuard = evaluateHouseSyncGuard(JSON.stringify(b1A), {
+      snapshot: JSON.stringify(b1B), expiresAt: 5_000,
+    }, 25_000);
+    assert.equal(legacyGuard.shouldSync, true,
+      'Após 5 s, o guard permite o snapshot React antigo, reproduzindo a janela do incidente.');
     const legacyPositive = computeHouseDelta(b1B, b1A);
     assert.deepEqual(legacyPositive, [
       { itemId: 'wood', quantity: 5 },
       { itemId: 'stone', quantity: 10 },
       { itemId: 'rcore:normal:espada', quantity: 1 },
     ]);
-    assert.deepEqual(filterUnauthorizedHouseDelta(legacyPositive, {}).allowed, legacyPositive,
+    const legacyAllowed = filterUnauthorizedHouseDelta(legacyPositive, {}).allowed;
+    assert.deepEqual(legacyAllowed, legacyPositive,
       'O guard atual permite depósitos positivos; a prevenção deve ocorrer antes do delta.');
+    assert.ok(addHouseOutboxOperation(legacyAllowed));
+    assert.deepEqual(readHouseOutbox()[0]?.delta, legacyPositive,
+      'A simulação pré-correção enfileira o depósito positivo exato.');
+    b1Storage.delete('fibula-house-outbox');
 
     const refs = {
       reactState: { house: { inventory: b1A } },
@@ -1777,8 +1787,18 @@ try {
       ['segunda fabricação seguida', 27_000],
       ['Arsenal → estação → Baú', 28_000],
       ['app minimizado e retomado', 35_000],
-      ['retorno online após período offline', 36_000],
     ]) syncAt(eventName, now);
+
+    const previousNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    try {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: false } });
+      syncAt('fabricar e permanecer offline', 36_000);
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: true } });
+      syncAt('retornar online e drenar outbox', 37_000);
+    } finally {
+      if (previousNavigatorDescriptor) Object.defineProperty(globalThis, 'navigator', previousNavigatorDescriptor);
+      else delete globalThis.navigator;
+    }
 
     assert.deepEqual(refs.reactState.house.inventory, b1C);
     assert.deepEqual(refs.pendingCloud, b1C,
