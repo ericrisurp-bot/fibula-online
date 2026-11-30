@@ -15952,3 +15952,22 @@ body:has(.tailor-page) {
   grid-template-rows:auto auto!important;
   flex:0 0 auto!important;
 }
+
+
+/* E5c — o espaçamento externo da Alfaiataria acompanha o da Bigorna em cada faixa. */
+.tailor-page .tailor-forge-workspace {
+  gap:8px!important;
+  padding:8px!important;
+}
+@media(max-width:420px) {
+  .tailor-page .tailor-forge-workspace {gap:6px!important;padding:6px!important}
+}
+@media(min-width:700px) {
+  .tailor-page .tailor-forge-workspace {gap:10px!important;padding:10px!important}
+}
+@media(min-width:1200px) and (min-height:700px) {
+  .tailor-page .tailor-forge-workspace {
+    gap:10px!important;
+    padding:10px clamp(16px,2vw,32px) 14px!important;
+  }
+}
