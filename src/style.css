@@ -13075,7 +13075,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 /* E2 — Joalheria Royale: interface isolada, arte da cena preservada. */
 .jewelry-page, body:has(.jewelry-page) {
  --rl-bg:#344d77;--rl-panel:#5d7fc8;--rl-panel-soft:#4a68a8;--rl-card:#eef5ff;
- --rl-card-fg:#14305f;--rl-card-muted:#4b628f;--rl-border:#1f3a6e;--rl-text:#fff;--rl-muted:#dce8ff;
+ --rl-card-fg:#14305f;--rl-card-muted:#4b628f;--rl-border:#1f3a6e;--rl-text:#fff;--rl-muted:#e6efff;
  --rl-head:#8247ee;--rl-head-fg:#fff;--rl-gold:#f5b82e;--rl-gold-fg:#3a2600;
  --rl-green:#33c24d;--rl-green-fg:#08280f;--rl-cyan:#4eafff;--rl-cyan-fg:#06264a;--rl-pill:#14305f;
  --rl-r-common:#5fe08f;--rl-r-uncommon:#6db3ff;--rl-r-rare:#c995ff;--rl-r-legend:#ffaa4d;
