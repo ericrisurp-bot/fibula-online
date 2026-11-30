@@ -15664,7 +15664,7 @@ body:has(.tailor-page) {
   height:400px!important;
   min-height:400px!important;
   max-height:none!important;
-  overflow:visible!important;
+  overflow:hidden!important;
 }
 @media(min-width:381px) and (max-width:430px) {
   .jewelry-page .jewelry-stage.station-scene-overlay-anchor {height:420px!important}
