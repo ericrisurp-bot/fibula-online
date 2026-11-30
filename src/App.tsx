@@ -4299,8 +4299,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       if (remaining > 0) throw new Error('Não foi possível excluir toda a quantidade selecionada. O Baú será atualizado.');
       applyCookingInventory(nextInventory);
-      lastSyncedHouseInventoryRef.current = JSON.stringify(nextInventory);
-      pendingHouseInventoryRef.current = null;
       setBauAction(null);
       setCookingFeedback('Excluído: '+quantity+' × '+(virtualClosedRarity ? 'Núcleo fechado' : itemLabel(bauAction.item.itemId))+'.');
     } catch(cause){
@@ -4603,8 +4601,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const nextInventory = data.inventory as HouseStorageStack[];
       const revealedItemId = data.itemId as string;
       applyCookingInventory(nextInventory);
-      lastSyncedHouseInventoryRef.current = JSON.stringify(nextInventory);
-      pendingHouseInventoryRef.current = null;
       setSelectedJewelryCoreId(revealedItemId);
       setJewelryCottonSelection(0);
       setJewelryAccessoryBronzeSelection(0);
@@ -4672,8 +4668,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (result.accessory.type !== parsed.core.equipmentType) throw new Error('O tipo do acessório retornado não corresponde ao núcleo selecionado.');
       const nextInventory = result.inventory as HouseStorageStack[];
       applyCookingInventory(nextInventory);
-      lastSyncedHouseInventoryRef.current = JSON.stringify(nextInventory);
-      pendingHouseInventoryRef.current = null;
       setCraftedAccessories(current => [result.accessory, ...current.filter(item => item.id !== result.accessory.id)].slice(0, 50));
       if (jewelryPreviewSessionRef.current === previewSession) setJewelryProductionPreview({ kind: 'accessory', accessory: result.accessory });
       setSelectedJewelryCoreId(null); setJewelryResultCoreId(null);
