@@ -56,6 +56,7 @@ import JewelryScene from './ui/JewelryScene';
 import TailorScene from './ui/TailorScene';
 import TailorCraftSlots from './ui/TailorCraftSlots';
 import CoreDetail from './ui/CoreDetail';
+import CoreDetailOverlay from './ui/CoreDetailOverlay';
 import { ArmorActionDialogs, ArmorBonusSummary, ArmorInventoryCard, ArmorPieceIcon } from './ui/ArmorArsenal';
 import { AccessoryDetailsDialog, AccessoryInventoryCard } from './ui/AccessoryArsenal';
 import StationNav from './ui/StationNav';
