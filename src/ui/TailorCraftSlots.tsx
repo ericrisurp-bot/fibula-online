@@ -21,18 +21,20 @@ type ArmorCraftSlotsProps = {
   onClearBase: () => void;
   onClearLining: () => void;
   onCraft: () => void;
+  detailButton?: ReactNode;
 };
 
 export default function TailorCraftSlots({
   type, stationName, coreItemId, baseItemId, baseQuantity, baseRequired,
   liningItemId, liningQuantity, liningRequired, busy, disabled, feedback,
-  renderIcon, glowStyle, label, rarityKey, onClearCore, onClearBase, onClearLining, onCraft,
+  renderIcon, glowStyle, label, rarityKey, onClearCore, onClearBase, onClearLining, onCraft, detailButton,
 }: ArmorCraftSlotsProps) {
   const baseLabel = type === 'couro' ? 'Couro de lobo' : 'Barra de bronze';
   return <section className="forge-zone forge-selection-zone tailor-selection-zone" aria-label={'Materiais selecionados · ' + stationName}>
     <div className="forge-panel-heading">
       <strong>MATERIAIS SELECIONADOS</strong>
       <span>Núcleo e componentes da receita</span>
+      {detailButton}
     </div>
     <div className="forge-recipe-slots" aria-label="Slots da receita">
       <button type="button" className={coreItemId ? 'forge-recipe-slot forge-core-recipe-slot filled' : 'forge-recipe-slot forge-core-recipe-slot'}

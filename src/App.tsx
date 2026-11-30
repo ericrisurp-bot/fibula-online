@@ -56,6 +56,7 @@ import JewelryScene from './ui/JewelryScene';
 import TailorScene from './ui/TailorScene';
 import TailorCraftSlots from './ui/TailorCraftSlots';
 import CoreDetail from './ui/CoreDetail';
+import CoreDetailOverlay from './ui/CoreDetailOverlay';
 import { ArmorActionDialogs, ArmorBonusSummary, ArmorInventoryCard, ArmorPieceIcon } from './ui/ArmorArsenal';
 import { AccessoryDetailsDialog, AccessoryInventoryCard } from './ui/AccessoryArsenal';
 import StationNav from './ui/StationNav';
@@ -1389,6 +1390,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [cookingClock, setCookingClock] = useState(() => Date.now());
   const [selectedWeaponCoreId, setSelectedWeaponCoreId] = useState<string | null>(null);
   const [selectedTailorCoreId, setSelectedTailorCoreId] = useState<string | null>(null);
+  const [coreDetailOpen, setCoreDetailOpen] = useState(false);
   const [tailorHideSelection, setTailorHideSelection] = useState<{ itemId: string; quantity: number } | null>(null);
   const [tailorLiningSelection, setTailorLiningSelection] = useState<{ itemId: string; quantity: number; lining: ArmorLining } | null>(null);
   const [anvilArmorBaseSelection, setAnvilArmorBaseSelection] = useState<{ itemId: string; quantity: number } | null>(null);
@@ -1683,6 +1685,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   ];
   const arsenalInventoryCapacity = Math.max(ARSENAL_CAPACITY, arsenalInventoryEntries.length);
   const activeCraftingStation = LOBBY_CRAFTING_STATIONS.find(station => station.id === activeGameRoute.page) ?? null;
+  const activeCoreDetailId = activeGameRoute.page === 'costura' ? selectedTailorCoreId
+    : activeGameRoute.page === 'bigorna' ? selectedWeaponCoreId
+      : activeGameRoute.page === 'joalheria' && jewelrySlotCore?.kind === 'revealed' ? jewelrySlotCoreId : null;
+  useEffect(() => { setCoreDetailOpen(false); }, [activeGameRoute.page, activeCoreDetailId]);
   const openStation = (id: StationRouteId) => {
     if (bauAction && !bauDeleteBusy) setBauAction(null);
     if (activeGameRoute.page === 'bigorna' && id !== 'bigorna') {
@@ -5911,9 +5917,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'bigorna' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <div className="lobby-crafting-emblem" aria-hidden="true">{stationPresentation.icon}</div>}
               {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'bigorna' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <p>{stationPresentation.description}</p>}
               {activeCraftingStation.id === 'costura' && CONFIG.rulesV2.armorCraftingEnabled ? <div className="tailor-workspace tailor-forge-workspace" data-crafted-count={craftedArmors.length}>
-                    <TailorScene>
-                      {tailorProductionPreview?.kind === 'armor' && <ForgeProductionPreview {...tailorProductionPreview} />}
-                    </TailorScene>
+                    <div className="station-scene-overlay-anchor">
+                      <TailorScene>
+                        {tailorProductionPreview?.kind === 'armor' && <ForgeProductionPreview {...tailorProductionPreview} />}
+                      </TailorScene>
+                      {selectedTailorCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}><CoreDetail itemId={selectedTailorCoreId} armorTypes={['couro']}/></CoreDetailOverlay>}
+                    </div>
                     <div className="forge-lower-panel tailor-forge-lower">
                       <TailorCraftSlots
                         type="couro"
@@ -5935,8 +5944,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         onClearBase={() => setTailorHideSelection(null)}
                         onClearLining={() => setTailorLiningSelection(null)}
                         onCraft={() => void craftTailorArmor()}
+                        detailButton={selectedTailorCoreId ? <button type="button" className="core-detail-open-button" aria-label="Ver detalhes do núcleo" aria-expanded={coreDetailOpen} onClick={() => setCoreDetailOpen(true)}>ⓘ</button> : undefined}
                       />
-                      {selectedTailorCoreId && <CoreDetail itemId={selectedTailorCoreId} armorTypes={['couro']}/>}
                       <section className="forge-zone forge-chest-zone tailor-chest-zone" aria-label="Baú da Alfaiataria">
                         <div className="forge-panel-heading"><strong>BAÚ</strong><span>Núcleos revelados · Couro e forros</span></div>
                         <div className="forge-material-grid forge-chest-grid tailor-chest-grid" aria-label="Núcleos e materiais no Baú">
@@ -6002,18 +6011,20 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 </section>
                 <div className="tailor-action-area"><button type="button" className="tailor-sew-button" disabled>Costurar · Em breve</button></div>
               </div> : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">
-                <div className="jewelry-stage">
+                <div className="jewelry-stage station-scene-overlay-anchor">
                   <JewelryScene revealAnimating={jewelryRevealAnimating} />
                   <div className="jewelry-ui-layer">
                     <div className="jewelry-scene-header"><h2>JOALHERIA</h2></div>
                     {jewelryProductionPreview && <ForgeProductionPreview {...jewelryProductionPreview} />}
                   </div>
+                  {jewelrySlotCore?.kind === 'revealed' && jewelrySlotCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}><CoreDetail itemId={jewelrySlotCoreId} armorTypes={['couro','bronze']}/></CoreDetailOverlay>}
                 </div>
                 <div className="forge-lower-panel jewelry-forge-lower">
                   <section className="forge-zone forge-selection-zone jewelry-selection-zone" aria-label="Materiais selecionados">
                     <div className="forge-panel-heading">
                       <strong>MATERIAIS SELECIONADOS</strong>
                       <span>{jewelryAccessoryCore ? 'Núcleo e materiais para fabricação' : 'Núcleo e material para revelação'}</span>
+                      {jewelrySlotCore?.kind === 'revealed' && <button type="button" className="core-detail-open-button" aria-label="Ver detalhes do núcleo" aria-expanded={coreDetailOpen} onClick={() => setCoreDetailOpen(true)}>ⓘ</button>}
                     </div>
                     <div className="forge-recipe-slots" aria-label="Slots da Joalheria">
                       <button type="button"
@@ -6064,7 +6075,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         <small>{jewelryAccessoryLiningSelected}/{jewelryAccessoryLiningRequired}</small>
                       </button>}
                     </div>
-                    {jewelrySlotCore?.kind === 'revealed' && jewelrySlotCoreId && <CoreDetail itemId={jewelrySlotCoreId} armorTypes={['couro','bronze']}/>}
                     {jewelryAccessoryCore && <div className="jewelry-accessory-recipe">
                       <div className="forge-panel-heading"><strong>RECEITA DO ACESSÓRIO</strong></div>
                       <p>{jewelryAccessoryTypeLabel ?? 'Tipo inválido'} · {JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity}. O tipo da peça vem definido pelo núcleo.</p>
@@ -6205,9 +6215,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 </div>
               </div>: activeCraftingStation.id === 'bigorna' ? <>
                 <div className="forge-workspace">
-                  <ForgeScene intensity={forgeIntensity} hammering={forgeHammering}>
-                    {forgeProductionPreview && <ForgeProductionPreview {...forgeProductionPreview} />}
-                  </ForgeScene>
+                  <div className="station-scene-overlay-anchor">
+                    <ForgeScene intensity={forgeIntensity} hammering={forgeHammering}>
+                      {forgeProductionPreview && <ForgeProductionPreview {...forgeProductionPreview} />}
+                    </ForgeScene>
+                    {selectedWeaponCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}><CoreDetail itemId={selectedWeaponCoreId} armorTypes={['bronze']}/></CoreDetailOverlay>}
+                  </div>
                   <div className="forge-lower-panel">
                     {selectedArmorCore ? <TailorCraftSlots
                       type="bronze"
@@ -6237,10 +6250,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       onClearBase={() => setAnvilArmorBaseSelection(null)}
                       onClearLining={() => setAnvilArmorLiningSelection(null)}
                       onCraft={() => void craftAnvilArmor()}
+                      detailButton={selectedWeaponCoreId ? <button type="button" className="core-detail-open-button" aria-label="Ver detalhes do núcleo" aria-expanded={coreDetailOpen} onClick={() => setCoreDetailOpen(true)}>ⓘ</button> : undefined}
                     /> : <section className="forge-zone forge-selection-zone" aria-label="Materiais selecionados para fabricação">
                       <div className="forge-panel-heading">
                         <strong>MATERIAIS SELECIONADOS</strong>
                         <span>Núcleo e componentes da receita</span>
+                        {selectedWeaponCoreId && <button type="button" className="core-detail-open-button" aria-label="Ver detalhes do núcleo" aria-expanded={coreDetailOpen} onClick={() => setCoreDetailOpen(true)}>ⓘ</button>}
                       </div>
                       <div className="forge-recipe-slots" aria-label="Slots da receita">
                         {selectedWeaponCore && weaponRecipeRows.map(row => {
@@ -6281,7 +6296,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         {!cookingOnline && <small className="forge-offline">Sem conexão: fabricar exige internet.</small>}
                       </div>
                     </section>}
-                  {(selectedArmorCore || selectedWeaponCore) && selectedWeaponCoreId && <CoreDetail itemId={selectedWeaponCoreId} armorTypes={['bronze']}/>}
                   <section className="forge-zone forge-chest-zone" aria-label="Baú da Bigorna">
                     <div className="forge-panel-heading">
                       <strong>BAÚ</strong>
