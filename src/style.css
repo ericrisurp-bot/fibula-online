@@ -14730,3 +14730,12 @@ body:has(.tailor-page) .bau-action-backdrop .bau-action-button.danger{border-col
 @media(min-width:700px) {
   .tailor-page .forge-panel-heading span {max-width:55%; }
 }
+
+/* E1b: contraste AA do texto desabilitado sobre o painel suave. */
+.tailor-page .forge-craft-button:disabled {
+  color:#ffffff!important;
+}
+.tailor-page .tailor-chest-zone .tailor-subsection-label,
+.tailor-page .tailor-fabrics-zone .tailor-subsection-label {
+  color:#10254a!important;
+}
