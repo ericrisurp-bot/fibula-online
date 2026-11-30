@@ -13071,231 +13071,228 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .side-page.arsenal-side ~ .arsenal-weapon-info-backdrop .arsenal-accessory-details .arsenal-item-info-details{
   margin-top:8px;
 }
+
+/* E2 — Joalheria Royale: interface isolada, arte da cena preservada. */
+.jewelry-page, body:has(.jewelry-page) {
+ --rl-bg:#344d77;--rl-panel:#5d7fc8;--rl-panel-soft:#4a68a8;--rl-card:#eef5ff;
+ --rl-card-fg:#14305f;--rl-card-muted:#4b628f;--rl-border:#1f3a6e;--rl-text:#fff;--rl-muted:#dce8ff;
+ --rl-head:#8247ee;--rl-head-fg:#fff;--rl-gold:#f5b82e;--rl-gold-fg:#3a2600;
+ --rl-green:#33c24d;--rl-green-fg:#08280f;--rl-cyan:#4eafff;--rl-cyan-fg:#06264a;--rl-pill:#14305f;
+ --rl-r-common:#5fe08f;--rl-r-uncommon:#6db3ff;--rl-r-rare:#c995ff;--rl-r-legend:#ffaa4d;
+ --rl-f-common:#1a9a43;--rl-f-uncommon:#2f7de0;--rl-f-rare:#8a3fd1;--rl-f-legend:#d9690a;
+ --rl-up:#17792f;--rl-down:#c0392b;--rl-class-guerreiro:#a52d2d;--rl-class-mago:#7042a8;
+ --rl-class-arqueiro:#865e05;--rl-class-druida:#236b3b;--rl-slot-name-display:none;
+}
+body:has(.jewelry-page){background:var(--rl-bg)}
+.jewelry-page{background:var(--rl-bg);color:var(--rl-text)}
+.jewelry-page .station-page-content,.jewelry-page .lobby-crafting-content{background:var(--rl-bg)!important;color:var(--rl-text)!important}
+
+/* Painéis: o invólucro inferior é transparente; cada zona tem uma única borda. */
 .jewelry-page .jewelry-forge-lower{
-  display:flex;
-  min-width:0;
-  min-height:0;
-  flex-direction:column;
-  gap:6px;
-  overflow:hidden;
+ display:grid!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;
+ gap:8px!important;margin:0!important;padding:0!important;overflow:hidden!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
 }
-.jewelry-page .jewelry-selection-zone{
-  flex:0 0 auto;
-  gap:5px;
-  padding:6px 7px;
+.jewelry-page .jewelry-selection-zone,.jewelry-page .jewelry-chest-zone{
+ display:flex!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;
+ flex-direction:column!important;gap:8px!important;margin:0!important;padding:8px!important;
+ border:2px solid var(--rl-border)!important;border-radius:12px!important;
+ background:var(--rl-panel)!important;color:var(--rl-text)!important;box-shadow:none!important;overflow:visible!important;
 }
+.jewelry-page .jewelry-selection-zone{flex:0 0 auto!important}
+.jewelry-page .jewelry-chest-zone{
+ flex:1 1 auto!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+}
+
+/* Cabeçalhos em uma linha, 34px. O texto original em maiúsculas é preservado. */
+.jewelry-page .forge-panel-heading{
+ display:flex!important;flex:0 0 34px!important;width:100%!important;min-width:0!important;
+ height:34px!important;min-height:34px!important;max-height:36px!important;
+ align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;
+ gap:8px!important;margin:0!important;padding:4px 10px!important;overflow:hidden!important;
+ border-radius:9px!important;background:var(--rl-head)!important;color:var(--rl-head-fg)!important;white-space:nowrap!important;
+}
+.jewelry-page .forge-panel-heading strong{
+ flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;color:var(--rl-head-fg)!important;
+ font-size:15px!important;font-weight:800!important;line-height:1.1!important;letter-spacing:0!important;
+ text-align:left!important;text-transform:none!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+}
+.jewelry-page .forge-panel-heading span{
+ flex:0 1 auto!important;min-width:0!important;margin-left:auto!important;overflow:hidden!important;
+ color:var(--rl-head-fg)!important;font-size:12px!important;font-weight:600!important;line-height:1.1!important;
+ letter-spacing:0!important;text-align:right!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+}
+
+/* Receita compacta: slots quadrados com moldura por raridade. */
 .jewelry-page .jewelry-selection-zone .forge-recipe-slots{
-  display:flex;
-  width:100%;
-  min-width:0;
-  min-height:0;
-  align-items:stretch;
-  justify-content:center;
-  gap:clamp(4px,1.1vw,8px);
-  flex-wrap:wrap;
+ display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;
+ align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:6px!important;overflow:visible!important;
 }
 .jewelry-page .jewelry-selection-zone .forge-recipe-slot{
-  flex:1 1 110px;
-  min-width:0;
-  max-width:160px;
-  min-height:48px;
-  padding:4px;
+ position:relative!important;display:flex!important;flex:0 0 64px!important;width:64px!important;
+ min-width:64px!important;max-width:64px!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+ align-items:center!important;justify-content:center!important;gap:0!important;padding:3px!important;overflow:hidden!important;
+ border:3px solid var(--rl-border)!important;border-radius:10px!important;background:var(--rl-card)!important;
+ color:var(--rl-card-fg)!important;box-shadow:none!important;
 }
-.jewelry-page .jewelry-selection-zone .forge-recipe-slot.forge-core-recipe-slot{
-  flex:0 0 clamp(58px,16vw,72px);
-  max-width:76px;
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot:not(.filled){border-style:dashed!important}
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot[data-rarity="normal"]{border-color:var(--rl-border)!important}
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot[data-rarity="common"]{border-color:var(--rl-f-common)!important}
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot[data-rarity="uncommon"]{border-color:var(--rl-f-uncommon)!important}
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot[data-rarity="rare"]{border-color:var(--rl-f-rare)!important}
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot[data-rarity="legendary"]{border-color:var(--rl-f-legend)!important}
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot>span{
+ display:grid!important;flex:0 0 64%!important;width:64%!important;height:64%!important;min-height:0!important;
+ margin:0!important;place-items:center!important;font-size:22px!important;line-height:1!important;
+}
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot>span img,
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot>span svg{
+ display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;
 }
 .jewelry-page .jewelry-selection-zone .forge-recipe-slot>strong{
-  white-space:normal;
-  overflow-wrap:anywhere;
-  text-align:center;
-  font-size:clamp(7px,1.8vw,9px);
-  line-height:1.12;
+ position:absolute!important;left:2px!important;right:2px!important;bottom:4px!important;max-width:calc(100% - 4px)!important;
+ margin:0!important;color:var(--rl-card-muted)!important;font-size:11px!important;font-weight:800!important;
+ line-height:1!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
+.jewelry-page .jewelry-selection-zone .forge-recipe-slot.filled>strong{display:none!important}
 .jewelry-page .jewelry-selection-zone .forge-recipe-slot>small{
-  font-size:8px;
+ position:absolute!important;right:2px!important;bottom:2px!important;margin:0!important;padding:2px 4px!important;
+ border-radius:999px!important;background:var(--rl-pill)!important;color:#fff!important;
+ font-size:10px!important;font-weight:900!important;line-height:1!important;font-variant-numeric:tabular-nums!important;
 }
-.jewelry-page .jewelry-attributes-card{
-  width:100%;
-  max-height:88px;
-  overflow:auto;
-  padding:5px 8px;
-  border:1px solid #9a8058;
-  border-radius:8px;
-  background:linear-gradient(145deg,#292923,#1c201e);
-  color:#f0e5d1;
+
+/* Baú: grade única; só a zona externa rola. */
+.jewelry-page .jewelry-chest-grid,
+.jewelry-page .jewelry-chest-grid .forge-material-grid,
+.jewelry-page .jewelry-chest-grid .forge-core-grid{
+ display:grid!important;grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important;
+ grid-auto-rows:auto!important;grid-auto-flow:row!important;align-items:stretch!important;align-content:start!important;
+ min-width:0!important;min-height:0!important;width:100%!important;height:auto!important;max-height:none!important;
+ flex:0 0 auto!important;gap:6px!important;margin:0!important;padding:0!important;overflow:visible!important;overscroll-behavior:auto!important;
 }
-.jewelry-page .jewelry-attributes-card>strong{
-  display:block;
-  margin-bottom:3px;
-  color:#d9bd8b;
-  font-size:8px;
-  letter-spacing:.1em;
+.jewelry-page .jewelry-chest-grid .forge-material-item,.jewelry-page .jewelry-chest-grid .forge-core-item{
+ position:relative!important;display:flex!important;box-sizing:border-box!important;width:100%!important;height:auto!important;
+ min-width:0!important;min-height:0!important;max-height:none!important;aspect-ratio:1/1!important;flex:initial!important;
+ flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;border:3px solid var(--rl-border)!important;
+ border-radius:10px!important;background:var(--rl-card)!important;color:var(--rl-card-fg)!important;box-shadow:none!important;text-align:center!important;
 }
-.jewelry-page .jewelry-attributes-card ul{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:2px 10px;
-  margin:0;
-  padding:0;
-  list-style:none;
+.jewelry-page .jewelry-chest-grid .forge-material-item::before,.jewelry-page .jewelry-chest-grid .forge-material-item::after,
+.jewelry-page .jewelry-chest-grid .forge-core-item::before,.jewelry-page .jewelry-chest-grid .forge-core-item::after{
+ content:none!important;display:none!important;background:none!important;
 }
-.jewelry-page .jewelry-attributes-card li{
-  display:flex;
-  min-width:0;
-  justify-content:space-between;
-  gap:5px;
-  font-size:8px;
-  line-height:1.25;
+.jewelry-page .jewelry-chest-grid [data-rarity="normal"]{border-color:var(--rl-border)!important}
+.jewelry-page .jewelry-chest-grid [data-rarity="common"]{border-color:var(--rl-f-common)!important}
+.jewelry-page .jewelry-chest-grid [data-rarity="uncommon"]{border-color:var(--rl-f-uncommon)!important}
+.jewelry-page .jewelry-chest-grid [data-rarity="rare"]{border-color:var(--rl-f-rare)!important}
+.jewelry-page .jewelry-chest-grid [data-rarity="legendary"]{border-color:var(--rl-f-legend)!important}
+.jewelry-page .jewelry-chest-grid .forge-material-item>span,.jewelry-page .jewelry-chest-grid .forge-core-item>span{
+ display:grid!important;flex:0 0 64%!important;width:64%!important;height:64%!important;min-height:0!important;
+ margin:0!important;place-items:center!important;font-size:clamp(22px,5vw,34px)!important;line-height:1!important;
 }
-.jewelry-page .jewelry-attributes-card li span{
-  overflow:hidden;
-  text-overflow:ellipsis;
+.jewelry-page .jewelry-chest-grid .forge-material-item>span img,.jewelry-page .jewelry-chest-grid .forge-core-item>span img,
+.jewelry-page .jewelry-chest-grid .forge-material-item>span svg,.jewelry-page .jewelry-chest-grid .forge-core-item>span svg{
+ display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+ object-fit:contain!important;image-rendering:pixelated!important;
 }
-.jewelry-page .jewelry-attributes-card li b{
-  flex:0 0 auto;
-  color:#e5c58b;
+.jewelry-page .jewelry-chest-grid .forge-material-item strong,.jewelry-page .jewelry-chest-grid .forge-core-item strong{
+ display:var(--rl-slot-name-display,none)!important;
 }
+.jewelry-page .jewelry-chest-grid .forge-material-item small,.jewelry-page .jewelry-chest-grid .forge-core-item small{
+ position:absolute!important;right:2px!important;bottom:2px!important;display:block!important;max-width:calc(100% - 4px)!important;
+ margin:0!important;padding:2px 4px!important;overflow:hidden!important;border:0!important;border-radius:999px!important;
+ background:var(--rl-pill)!important;color:#fff!important;font-size:10px!important;font-weight:900!important;
+ line-height:1.1!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+}
+.jewelry-page .jewelry-chest-grid .forge-core-item small:not(:last-child){display:none!important}
+.jewelry-page .jewelry-chest-grid button.selected,.jewelry-page .jewelry-chest-grid button[aria-pressed="true"],
+.jewelry-page .jewelry-chest-grid button:focus-visible,.jewelry-page .jewelry-selection-zone .forge-recipe-slot:focus-visible{
+ outline:3px solid var(--rl-gold)!important;outline-offset:2px!important;box-shadow:none!important;
+}
+.jewelry-page .jewelry-chest-grid .forge-material-item:disabled,.jewelry-page .jewelry-chest-grid .forge-core-item:disabled,
+.jewelry-page .jewelry-chest-grid .forge-material-item.is-inert{opacity:.45!important;filter:none!important}
+.jewelry-page .jewelry-chest-grid button:active:not(:disabled){background:#dce6f5!important}
+
+/* Receita do acessório sem painel duplicado; seletor secundário ciano. */
 .jewelry-page .jewelry-accessory-recipe{
-  display:flex;
-  min-width:0;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-  padding:5px 7px;
-  border:1px solid #ffffff20;
-  border-radius:7px;
-  background:#171a18a8;
+ display:flex!important;min-width:0!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--rl-card-fg)!important;
 }
-.jewelry-page .jewelry-accessory-recipe .forge-panel-heading{
-  flex:1 1 100%;
-}
-.jewelry-page .jewelry-accessory-recipe p{
-  flex:1 1 auto;
-  margin:0;
-  color:#d5c6ad;
-  font-size:9px;
-}
-.jewelry-page .jewelry-accessory-recipe .forge-craft-button{
-  min-width:130px;
-  min-height:30px;
-  padding:5px 12px;
-}
-.jewelry-page .jewelry-lining-options{
-  display:flex;
-  flex:0 1 auto;
-  align-items:center;
-  gap:5px;
-  flex-wrap:wrap;
-}
+.jewelry-page .jewelry-accessory-recipe .forge-panel-heading{flex:1 1 100%!important;height:28px!important;min-height:28px!important;max-height:28px!important;padding:3px 8px!important}
+.jewelry-page .jewelry-accessory-recipe p{flex:1 1 auto!important;margin:0!important;color:var(--rl-card-fg)!important;font-size:11px!important}
+.jewelry-page .jewelry-lining-options{display:flex!important;flex:0 1 auto!important;align-items:center!important;gap:5px!important;flex-wrap:wrap!important}
 .jewelry-page .jewelry-lining-choice{
-  min-height:28px;
-  padding:4px 9px;
-  border:1px solid #78694f;
-  border-radius:6px;
-  background:#252723;
-  color:#e8ddc8;
-  font:inherit;
-  font-size:8px;
-  font-weight:800;
-  cursor:pointer;
+ min-height:32px!important;padding:5px 10px!important;border:2px solid var(--rl-border)!important;border-radius:8px!important;
+ background:var(--rl-cyan)!important;color:var(--rl-cyan-fg)!important;font:inherit!important;font-size:12px!important;font-weight:800!important;
 }
-.jewelry-page .jewelry-lining-choice.selected{
-  border-color:#d0a76c;
-  background:#423726;
-  color:#f4dba7;
+.jewelry-page .jewelry-lining-choice.selected{background:var(--rl-cyan)!important;color:var(--rl-cyan-fg)!important;outline:2px solid var(--rl-gold)!important;outline-offset:1px!important}
+.jewelry-page .jewelry-lining-choice:disabled{background:var(--rl-panel-soft)!important;color:var(--rl-muted)!important;opacity:1!important}
+
+/* Detalhes e preview de produção: cartão claro. */
+.jewelry-page .core-detail-card{
+ min-width:0!important;padding:8px!important;border:2px solid var(--rl-border)!important;border-radius:10px!important;
+ background:var(--rl-card)!important;color:var(--rl-card-fg)!important;box-shadow:none!important;
 }
-.jewelry-page .jewelry-lining-choice:disabled{
-  opacity:.55;
-  cursor:not-allowed;
+.jewelry-page .core-detail-heading{background:transparent!important;color:var(--rl-card-fg)!important}
+.jewelry-page .core-detail-meta>span,.jewelry-page .core-detail-meta>strong{
+ border-color:var(--rl-border)!important;background:var(--rl-pill)!important;color:#fff!important;
 }
-.jewelry-page .jewelry-selection-zone .forge-selection-action{
-  width:100%;
-  min-height:32px;
-  flex-wrap:wrap;
-  justify-content:center;
+.jewelry-page .core-detail-attributes li{border-color:var(--rl-border)!important;background:var(--rl-card)!important;color:var(--rl-card-fg)!important}
+.jewelry-page .core-detail-attributes li>b{color:var(--rl-card-fg)!important}
+.jewelry-page .forge-production-result{
+ border:2px solid var(--rl-border)!important;border-radius:12px!important;background:var(--rl-card)!important;
+ color:var(--rl-card-fg)!important;box-shadow:none!important;backdrop-filter:none!important;
 }
-.jewelry-page .jewelry-selection-zone .forge-feedback{
-  margin:0;
-  text-align:center;
-  font-size:9px;
+.jewelry-page .forge-production-result-main,.jewelry-page .forge-production-result-copy,
+.jewelry-page .forge-production-result-copy>strong,.jewelry-page .forge-production-details-content>div strong{color:var(--rl-card-fg)!important}
+.jewelry-page .forge-production-result-copy>span,.jewelry-page .forge-production-result>p,
+.jewelry-page .forge-production-details-content>div span{color:var(--rl-card-muted)!important}
+.jewelry-page .forge-production-result-copy>small{
+ display:inline-block!important;width:max-content!important;max-width:100%!important;padding:3px 7px!important;
+ border-radius:999px!important;background:var(--rl-pill)!important;color:#fff!important;
 }
-.jewelry-page .jewelry-chest-zone{
-  display:flex;
-  flex:1 1 auto;
-  min-width:0;
-  min-height:0;
-  flex-direction:column;
-  gap:5px;
-  overflow:hidden;
-  padding:6px 7px;
+.jewelry-page .forge-production-details{border-top:1px solid var(--rl-border)!important}
+.jewelry-page .forge-production-details>summary{color:var(--rl-card-fg)!important}
+.jewelry-page .forge-production-details-content>div{border-bottom:1px solid #b8c9e3!important}
+
+/* Ação principal 44px; feedback claro. */
+.jewelry-page .forge-selection-action{
+ display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;
+ width:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0 0 2px!important;overflow:visible!important;
 }
-.jewelry-page .jewelry-chest-grid{
-  display:grid;
-  flex:1 1 auto;
-  min-width:0;
-  min-height:0;
-  grid-template-columns:repeat(auto-fill,minmax(68px,1fr));
-  grid-auto-rows:minmax(54px,auto);
-  align-content:start;
-  gap:5px;
-  overflow-x:hidden;
-  overflow-y:auto;
-  overscroll-behavior:contain;
+.jewelry-page .forge-selection-action .forge-craft-button,.jewelry-page .forge-craft-button{
+ display:block!important;flex:0 0 44px!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;
+ max-height:none!important;margin:0!important;padding:0 12px!important;overflow:visible!important;border:2px solid var(--rl-border)!important;
+ border-radius:10px!important;background:var(--rl-gold)!important;color:var(--rl-gold-fg)!important;font-size:15px!important;
+ font-weight:800!important;letter-spacing:0!important;text-shadow:none!important;box-shadow:none!important;
 }
-.jewelry-page .jewelry-chest-grid .forge-material-item{
-  min-width:0;
-  min-height:54px;
-  padding:4px 3px;
+.jewelry-page .forge-craft-button:disabled{background:var(--rl-panel-soft)!important;color:var(--rl-muted)!important;opacity:1!important}
+.jewelry-page .jewelry-danger,.jewelry-page .forge-craft-button.is-danger{border-color:#a52d2d!important;background:#a52d2d!important;color:#fff!important}
+.jewelry-page .forge-feedback{
+ flex:0 0 auto!important;width:100%!important;margin:0!important;padding:6px 8px!important;border:1px solid var(--rl-up)!important;
+ border-radius:8px!important;background:var(--rl-card)!important;color:var(--rl-card-fg)!important;font-size:12px!important;
+ line-height:1.2!important;text-align:left!important;text-shadow:none!important;
 }
-.jewelry-page .jewelry-chest-grid .forge-material-item img{
-  max-width:27px;
-  max-height:27px;
-  object-fit:contain;
-  image-rendering:pixelated;
+.jewelry-page .forge-feedback[role="alert"],.jewelry-page .forge-feedback[aria-live="assertive"]{border-color:#c0392b!important}
+.jewelry-page .forge-feedback:empty{display:none!important}
+.jewelry-page .forge-offline{color:var(--rl-card-fg)!important;font-size:11px!important}
+
+/* Somente a cor dos títulos dos modais; fundo, borda e corpo não são alterados. */
+body:has(.jewelry-page) .bau-action-backdrop .bau-action-dialog>header strong,
+body:has(.jewelry-page) .bau-action-backdrop .bau-action-dialog h1,
+body:has(.jewelry-page) .bau-action-backdrop .bau-action-dialog h2,
+body:has(.jewelry-page) .bau-action-backdrop .bau-action-dialog h3,
+body:has(.jewelry-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading,
+body:has(.jewelry-page) .bau-action-backdrop .bau-action-dialog .core-detail-title{color:var(--rl-card-fg)!important}
+
+@media(max-width:360px){
+ .jewelry-page .forge-panel-heading span{display:none!important}
+ .jewelry-page .jewelry-selection-zone .forge-recipe-slot{flex-basis:56px!important;width:56px!important;min-width:56px!important;max-width:56px!important;height:56px!important;min-height:56px!important;max-height:56px!important}
+ .jewelry-page .jewelry-chest-grid,.jewelry-page .jewelry-chest-grid .forge-material-grid,.jewelry-page .jewelry-chest-grid .forge-core-grid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important}
 }
-.jewelry-page .jewelry-chest-grid .forge-material-item strong{
-  font-size:8px;
-  line-height:1.1;
-  overflow-wrap:anywhere;
-}
-.jewelry-page .jewelry-chest-grid .forge-material-item small{
-  font-size:7px;
-  line-height:1.1;
-}
-.jewelry-page .jewelry-chest-grid .forge-material-item.is-inert{
-  opacity:.58;
-}
-.jewelry-page .jewelry-chest-grid button:focus-visible,
-.jewelry-page .jewelry-selection-zone button:focus-visible{
-  outline:2px solid #e5c58b;
-  outline-offset:2px;
-}
-@media(max-width:430px){
-  .jewelry-page .jewelry-workspace{
-    gap:5px;
-    padding:5px 6px calc(5px + env(safe-area-inset-bottom))!important;
-  }
-  .jewelry-page .jewelry-forge-lower{gap:4px;padding:5px}
-  .jewelry-page .jewelry-selection-zone{padding:5px;gap:4px}
-  .jewelry-page .jewelry-chest-zone{padding:5px;gap:4px}
-  .jewelry-page .jewelry-chest-grid{
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    grid-auto-rows:minmax(48px,auto);
-    gap:4px;
-  }
-  .jewelry-page .jewelry-chest-grid .forge-material-item{min-height:48px;padding:3px 2px}
-  .jewelry-page .jewelry-attributes-card{max-height:76px}
-}
-@media(orientation:landscape) and (max-height:520px){
-  .jewelry-page .jewelry-workspace{gap:4px;padding:4px 6px!important}
-  .jewelry-page .jewelry-forge-lower{gap:3px;padding:4px}
-  .jewelry-page .jewelry-selection-zone{padding:4px;gap:3px}
-  .jewelry-page .jewelry-selection-zone .forge-recipe-slot{min-height:38px}
-  .jewelry-page .jewelry-chest-zone{padding:4px;gap:3px}
-  .jewelry-page .jewelry-chest-grid{grid-auto-rows:minmax(42px,auto);gap:3px}
-  .jewelry-page .jewelry-chest-grid .forge-material-item{min-height:42px}
-}
+@media(min-width:361px) and (max-width:699px){.jewelry-page .forge-panel-heading span{max-width:48%}}
+@media(min-width:700px){.jewelry-page .forge-panel-heading span{max-width:55%}}
 
 
 /* J1b — a cena é um único SVG; preserveAspectRatio evita deformação em qualquer viewport. */
