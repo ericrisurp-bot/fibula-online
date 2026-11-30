@@ -15587,6 +15587,37 @@ body:has(.tailor-page) {
 }
 .core-detail-open-button:focus-visible,.core-detail-overlay-close:focus-visible{outline:3px solid #f5b82e;outline-offset:2px}
 
+/* Alinhamento do botão i: círculo e letra centralizados no mesmo alvo clicável. */
+.forge-page .forge-panel-heading:has(>.core-detail-open-button),
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button),
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button){
+  align-items:center!important;
+}
+.forge-page .forge-panel-heading>.core-detail-open-button,
+.tailor-page .forge-panel-heading>.core-detail-open-button,
+.jewelry-page .forge-panel-heading>.core-detail-open-button{
+  position:relative!important;display:grid!important;flex:0 0 36px!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  max-width:36px!important;max-height:36px!important;align-self:center!important;
+  margin:0 0 0 4px!important;padding:0!important;place-items:center!important;
+  box-sizing:border-box!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;line-height:1!important;overflow:visible!important;
+}
+.forge-page .forge-panel-heading>.core-detail-open-button::before,
+.tailor-page .forge-panel-heading>.core-detail-open-button::before,
+.jewelry-page .forge-panel-heading>.core-detail-open-button::before{
+  position:absolute!important;top:50%!important;left:50%!important;
+  width:30px!important;height:30px!important;transform:translate(-50%,-50%)!important;
+  border:2px solid #14305f!important;border-radius:50%!important;background:#fff!important;content:""!important;
+}
+.forge-page .forge-panel-heading>.core-detail-open-button>span,
+.tailor-page .forge-panel-heading>.core-detail-open-button>span,
+.jewelry-page .forge-panel-heading>.core-detail-open-button>span{
+  position:absolute!important;inset:0!important;display:grid!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;
+  place-items:center!important;transform:none!important;color:#14305f!important;
+  font-size:19px!important;font-weight:900!important;line-height:1!important;text-align:center!important;
+}
 /* Detalhes do núcleo: modal independente da cena, acima de toda a interface. */
 .core-detail-overlay{
   position:fixed!important;z-index:2147483647!important;inset:0!important;display:flex!important;
@@ -15795,3 +15826,97 @@ body:has(.tailor-page) {
   display:flex!important;
 }
 
+
+
+/* Correção específica: Alfaiataria e Joalheria.
+   Mantém o botão como item flex indivisível e centraliza o i no círculo,
+   sem depender do alinhamento herdado do cabeçalho. */
+.tailor-page .core-detail-open-button,
+.jewelry-page .core-detail-open-button{
+  position:relative!important;display:flex!important;flex:0 0 40px!important;
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  max-width:40px!important;max-height:40px!important;align-items:center!important;justify-content:center!important;
+  align-self:center!important;float:none!important;transform:none!important;
+  margin:0 0 0 auto!important;padding:0!important;box-sizing:border-box!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+  line-height:1!important;overflow:visible!important;
+}
+.tailor-page .core-detail-open-button::before,
+.jewelry-page .core-detail-open-button::before{
+  position:absolute!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+  margin:0!important;transform:translate(-50%,-50%)!important;
+  border:2px solid #14305f!important;border-radius:50%!important;background:#fff!important;content:""!important;
+}
+.tailor-page .core-detail-open-button>span,
+.jewelry-page .core-detail-open-button>span{
+  position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;transform:none!important;
+  color:#14305f!important;font-size:19px!important;font-weight:900!important;
+  line-height:1!important;text-align:center!important;
+}
+.tailor-page .forge-panel-heading:has(.core-detail-open-button),
+.jewelry-page .forge-panel-heading:has(.core-detail-open-button){
+  align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;
+}
+
+
+/* Posição única do botão de informações nas três estações.
+   A Bigorna é a referência: o botão fica ancorado no canto direito do
+   cabeçalho, centralizado verticalmente, sem participar do fluxo do título. */
+.forge-page .forge-panel-heading:has(>.core-detail-open-button),
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button),
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button){
+  position:relative!important;
+  display:flex!important;
+  min-height:44px!important;height:44px!important;max-height:44px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;
+  padding:4px 52px 4px 8px!important;
+  overflow:hidden!important;
+}
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button{
+  position:absolute!important;top:50%!important;right:8px!important;left:auto!important;bottom:auto!important;
+  display:grid!important;flex:none!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  max-width:36px!important;max-height:36px!important;
+  margin:0!important;padding:0!important;transform:translateY(-50%)!important;
+  box-sizing:border-box!important;place-items:center!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+}
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button::before,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button::before,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button::before{
+  position:absolute!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  width:30px!important;height:30px!important;margin:0!important;
+  transform:translate(-50%,-50%)!important;
+  border:2px solid #14305f!important;border-radius:50%!important;
+  background:#fff!important;content:""!important;
+}
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span{
+  position:absolute!important;inset:0!important;display:grid!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;transform:none!important;place-items:center!important;
+  color:#14305f!important;font-size:19px!important;font-weight:900!important;
+  line-height:1!important;text-align:center!important;
+}
+
+
+/* Ajuste final — centraliza opticamente a letra i dentro do círculo do botão. */
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span{
+  position:absolute!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+  margin:0!important;padding:0 0 1px!important;transform:translate(-50%,-50%)!important;
+  box-sizing:border-box!important;font-family:Arial,sans-serif!important;font-size:19px!important;
+  font-weight:900!important;line-height:30px!important;letter-spacing:0!important;text-indent:0!important;
+  text-align:center!important;
+}
