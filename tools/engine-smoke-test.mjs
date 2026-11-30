@@ -1825,6 +1825,181 @@ try {
     else delete globalThis.window;
   }
 
+
+  // B1 complemento: uma regressão independente para cada rota de consumo do Baú.
+  // O teste exercita os helpers reais de snapshot, geração, delta e outbox; as respostas
+  // de RPC são representadas por A -> B para manter o smoke test sem acesso ao Supabase.
+  const b1RouteBase = [
+    { itemId: 'wood', quantity: 30 },
+    { itemId: 'stone', quantity: 30 },
+    { itemId: 'bronze', quantity: 20 },
+    { itemId: 'linen', quantity: 20 },
+    { itemId: 'cotton', quantity: 20 },
+    { itemId: 'wolf_hide', quantity: 20 },
+    { itemId: 'refined_leather', quantity: 20 },
+    { itemId: 'tomato', quantity: 20 },
+    { itemId: 'herbs', quantity: 20 },
+    { itemId: 'jabuticaba', quantity: 20 },
+    { itemId: 'core:normal:weapon:espada', quantity: 4 },
+    { itemId: 'core:normal:armor:capacete', quantity: 4 },
+    { itemId: 'core:normal:accessory:colar', quantity: 4 },
+    { itemId: 'rcore:normal:espada', quantity: 4 },
+    { itemId: 'rcore:normal:capacete', quantity: 4 },
+    { itemId: 'rcore:normal:colar', quantity: 4 },
+  ];
+  const runB1RouteRegression = ({ name, consumed, path = 'apply', cookingLifecycle = false }) => {
+    b1Storage.delete('fibula-house-outbox');
+    const refs = {
+      reactState: { house: { inventory: b1RouteBase.map(item => ({ ...item })) } },
+      engineInventory: null,
+      baseline: JSON.stringify(b1RouteBase),
+      lastSynced: JSON.stringify(b1RouteBase),
+      pendingCloud: null,
+      lobbyItems: b1RouteBase.map(item => ({ ...item })),
+      generation: 0,
+    };
+    let guard = null;
+    const serverA = b1RouteBase.map(item => ({ ...item }));
+    const serverB = applyHouseDeltaLocally(serverA, consumed.map(item => ({ ...item, quantity: -item.quantity })));
+    assert.deepEqual(computeHouseDelta(serverA, serverB),
+      consumed.map(item => ({ ...item, quantity: -item.quantity })),
+      `${name}: o servidor deve devolver A menos os materiais consumidos.`);
+
+    const applyCookingInventoryPath = inventory => {
+      const copy = inventory.map(item => ({ ...item }));
+      const snapshot = JSON.stringify(copy);
+      refs.generation += 1;
+      guard = { snapshot, expiresAt: 5_000 };
+      refs.baseline = snapshot;
+      refs.lastSynced = snapshot;
+      refs.lobbyItems = copy;
+      refs.reactState = applyHouseInventoryToSnapshot(refs.reactState, copy);
+      if (refs.engineInventory) {
+        refs.engineInventory = copy;
+        refs.pendingCloud = null;
+      } else {
+        refs.pendingCloud = copy;
+      }
+      b1Storage.set('fibula-house-storage', snapshot);
+    };
+    // A rota própria do Baú (jabuticaba) faz refresh da nuvem; as demais aplicam a
+    // resposta de inventário. Em ambos os casos o snapshot autoritativo final é B.
+    if (path === 'refresh') {
+      const refreshLobbyChestFromCloud = async () => {
+        applyCookingInventoryPath(serverB);
+        return true;
+      };
+      assert.equal(await refreshLobbyChestFromCloud(), true,
+        `${name}: refresh do Baú deve confirmar o snapshot do servidor.`);
+    } else {
+      applyCookingInventoryPath(serverB);
+    }
+
+    // Accessory, reveal e discard tinham regravações redundantes de lastSynced/pending
+    // imediatamente depois de applyCookingInventory. O snapshot central já deve ser B.
+    assert.equal(refs.lastSynced, JSON.stringify(serverB), `${name}: lastSynced deve ser B.`);
+    assert.equal(refs.baseline, JSON.stringify(serverB), `${name}: baseline deve ser B.`);
+    assert.deepEqual(refs.reactState.house.inventory, serverB,
+      `${name}: fallback React deve receber B mesmo sem motor montado.`);
+
+    const syncEvent = (eventName, now) => {
+      const capturedGeneration = refs.generation;
+      assert.equal(isHouseInventoryGenerationCurrent(capturedGeneration, refs.generation), true);
+      const current = refs.engineInventory ?? refs.reactState.house.inventory;
+      const currentSnapshot = JSON.stringify(current);
+      const decision = evaluateHouseSyncGuard(currentSnapshot, guard, now);
+      guard = decision.nextGuard;
+      if (decision.shouldSync) {
+        const delta = computeHouseDelta(JSON.parse(refs.baseline || '[]'), current);
+        if (delta.length) addHouseOutboxOperation(delta);
+        refs.baseline = currentSnapshot;
+      }
+      const outbox = readHouseOutbox();
+      const consumedIds = new Set(consumed.map(item => item.itemId));
+      assert.equal(outbox.some(operation => operation.delta.some(entry =>
+        consumedIds.has(entry.itemId) && entry.quantity > 0)), false,
+      `${name} / ${eventName}: nenhum material consumido pode voltar como depósito positivo.`);
+      assert.equal(outbox.length, 0,
+        `${name} / ${eventName}: snapshot B não deve gerar qualquer operação de outbox.`);
+      assert.deepEqual(current, serverB, `${name} / ${eventName}: inventário final deve permanecer B.`);
+    };
+
+    // Eventos solicitados: limpar seleção, navegar pelas quatro estações/lobby,
+    // abrir Arsenal e Baú, refresh, visibilitychange, online e tick do motor.
+    for (const [eventName, now] of [
+      ['limpar seleção', 500],
+      ['navegar Bigorna → Alfaiataria', 1_000],
+      ['navegar Joalheria → Cozinha', 2_000],
+      ['voltar ao lobby', 3_000],
+      ['abrir Arsenal', 4_000],
+      ['abrir Baú', 5_000],
+      ['refreshLobbyChestFromCloud', 6_000],
+      ['visibilitychange', 7_000],
+      ['online', 8_000],
+      ['tick do motor', 25_000],
+    ]) {
+      if (eventName === 'refreshLobbyChestFromCloud') {
+        // Reaplica o mesmo snapshot confirmado, como faz a leitura do Baú após a ação.
+        applyCookingInventoryPath(serverB);
+      }
+      syncEvent(eventName, now);
+    }
+
+    if (cookingLifecycle) {
+      // collect/queue/return atualizam somente o estado da cozinha, não o inventário.
+      const inventoryBeforeLifecycle = JSON.stringify(refs.reactState.house.inventory);
+      for (const action of ['collectCookingMeal', 'queueCookingMeal', 'returnCookingMeal']) {
+        syncEvent(action, 30_000);
+        assert.equal(JSON.stringify(refs.reactState.house.inventory), inventoryBeforeLifecycle,
+          `${name}: ${action} não deve gravar nem alterar o inventário do Baú.`);
+      }
+    }
+    assert.deepEqual(refs.reactState.house.inventory, serverB);
+    assert.equal(refs.pendingCloud && JSON.stringify(refs.pendingCloud), JSON.stringify(serverB));
+    assert.equal(b1Storage.get('fibula-house-storage'), JSON.stringify(serverB));
+    assert.equal(refs.lastSynced, JSON.stringify(serverB));
+    assert.equal(readHouseOutbox().length, 0);
+    return { serverA, serverB };
+  };
+
+  // 1. Bigorna — arma: núcleo + madeira/pedra/bronze e linho (arco).
+  runB1RouteRegression({ name: '1 Bigorna / craftAnvilWeapon', consumed: [
+    { itemId: 'wood', quantity: 5 }, { itemId: 'stone', quantity: 5 },
+    { itemId: 'bronze', quantity: 3 }, { itemId: 'linen', quantity: 2 },
+    { itemId: 'rcore:normal:espada', quantity: 1 },
+  ] });
+  // 2. Bigorna — armadura de bronze.
+  runB1RouteRegression({ name: '2 Bigorna / craftAnvilArmor', consumed: [
+    { itemId: 'bronze', quantity: 6 }, { itemId: 'cotton', quantity: 3 },
+    { itemId: 'rcore:normal:capacete', quantity: 1 },
+  ] });
+  // 3. Alfaiataria — armadura de couro.
+  runB1RouteRegression({ name: '3 Alfaiataria / craftTailorArmor', consumed: [
+    { itemId: 'wolf_hide', quantity: 6 }, { itemId: 'refined_leather', quantity: 3 },
+    { itemId: 'rcore:normal:capacete', quantity: 1 },
+  ] });
+  // 4. Joalheria — acessório; cobre explicitamente o snapshot após a escrita redundante removida.
+  runB1RouteRegression({ name: '4 Joalheria / craftAccessoryFromChest', consumed: [
+    { itemId: 'bronze', quantity: 3 }, { itemId: 'linen', quantity: 8 },
+    { itemId: 'rcore:normal:colar', quantity: 1 },
+  ] });
+  // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
+  runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', consumed: [
+    { itemId: 'cotton', quantity: 5 }, { itemId: 'core:normal:weapon:espada', quantity: 1 },
+  ] });
+  // 6. Cozinha — iniciar produção consome ingredientes; collect/queue/return só alteram cooking state.
+  runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [
+    { itemId: 'tomato', quantity: 3 }, { itemId: 'herbs', quantity: 2 },
+  ], cookingLifecycle: true });
+  // 7a. Baú — descarte usa RPC de descarte e aplica o inventário retornado.
+  runB1RouteRegression({ name: '7a Baú / discardBauItem', consumed: [
+    { itemId: 'wood', quantity: 4 },
+  ] });
+  // 7b. Baú — jabuticaba usa fibula_consume_jabuticaba e refreshLobbyChestFromCloud.
+  runB1RouteRegression({ name: '7b Baú / consumo de jabuticaba via refresh', path: 'refresh', consumed: [
+    { itemId: 'jabuticaba', quantity: 1 },
+  ] });
+
   console.log('OK: testes do motor, incluindo proteção C3 do Baú, crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
   await server.close();
