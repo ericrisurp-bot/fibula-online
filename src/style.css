@@ -5122,6 +5122,7 @@ body:has(.station-page-no-header .cooking-kitchen) {
   overflow:hidden!important;
 }
 .station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-pot-heading strong,
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-heading strong,
 .station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-oven-heading-title strong {
   flex:0 1 auto!important;
   min-width:0!important;
@@ -5137,7 +5138,8 @@ body:has(.station-page-no-header .cooking-kitchen) {
   white-space:nowrap!important;
   text-overflow:ellipsis!important;
 }
-.station-page-no-header:has(.cooking-kitchen) .cooking-pot-heading>span {
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-pot-heading>span,
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-heading>span {
   flex:0 1 auto!important;
   min-width:0!important;
   margin-left:auto!important;
