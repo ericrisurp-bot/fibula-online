@@ -14735,7 +14735,3 @@ body:has(.tailor-page) .bau-action-backdrop .bau-action-button.danger{border-col
 .tailor-page .forge-craft-button:disabled {
   color:#ffffff!important;
 }
-.tailor-page .tailor-chest-zone .tailor-subsection-label,
-.tailor-page .tailor-fabrics-zone .tailor-subsection-label {
-  color:#10254a!important;
-}
