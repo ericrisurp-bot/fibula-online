@@ -9,8 +9,8 @@ const server = await createServer({
 });
 
 try {
-  const { drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
-  const { computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
+  const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
 
   // A fabricação só pode começar depois de drenar o outbox inteiro.
   const craftSyncOrder = [];
@@ -1667,8 +1667,7 @@ try {
   } finally { c3Engine.stop(); }
 
 
-  // B1 (reprodução pré-correção): fabricar numa estação sem motor deixa o snapshot React antigo.
-  // Este cenário deve falhar enquanto applyCookingInventory não atualizar state.house.inventory.
+  // B1: reproduz o delta positivo do snapshot antigo e valida a correção no fallback React.
   const b1Storage = new Map();
   const previousWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
   let b1OperationId = 0;
@@ -1694,15 +1693,6 @@ try {
       { itemId: 'stone', quantity: -10 },
       { itemId: 'rcore:normal:espada', quantity: -1 },
     ];
-    const applyHouseDeltaLocally = (before, delta) => {
-      const inventory = new Map(before.map(item => [item.itemId, item.quantity]));
-      for (const entry of delta) {
-        const next = (inventory.get(entry.itemId) ?? 0) + entry.quantity;
-        if (next <= 0) inventory.delete(entry.itemId);
-        else if (inventory.has(entry.itemId) || inventory.size < 50) inventory.set(entry.itemId, next);
-      }
-      return Array.from(inventory, ([itemId, quantity]) => ({ itemId, quantity }));
-    };
     const b1B = applyHouseDeltaLocally(b1A, b1Spent);
     assert.deepEqual(b1B, [
       { itemId: 'wood', quantity: 89 },
@@ -1710,47 +1700,93 @@ try {
       { itemId: 'rcore:normal:espada', quantity: 6 },
     ]);
 
-    // Equivale a applyCookingInventory atual: refs, lista e localStorage recebem B,
-    // mas sem engineRef não existe escrita em state.house.inventory.
-    const b1Refs = {
-      reactState: { house: { inventory: b1A } },
-      engineInventory: null,
-      baseline: JSON.stringify(b1A),
-      lastSynced: JSON.stringify(b1A),
-      lobbyItems: b1A,
-    };
-    const applyCookingInventoryAsImplemented = next => {
-      const snapshot = JSON.stringify(next);
-      b1Refs.baseline = snapshot;
-      b1Refs.lastSynced = snapshot;
-      b1Refs.lobbyItems = next;
-      b1Storage.set('fibula-house-storage', snapshot);
-      if (b1Refs.engineInventory !== null) b1Refs.engineInventory = next;
-    };
-    applyCookingInventoryAsImplemented(b1B);
-    assert.equal(b1Storage.get('fibula-house-storage'), JSON.stringify(b1B));
-    assert.equal(b1Refs.baseline, JSON.stringify(b1B));
-    assert.equal(b1Refs.lastSynced, JSON.stringify(b1B));
-
-    // Abertura/navegação/visibility/online depois de 5 s permite ao guard expirar.
-    // Como o motor está desmontado, houseInventoryJson cai no snapshot React A.
-    const b1Guard = { snapshot: JSON.stringify(b1B), expiresAt: 5_000 };
-    const currentB1 = b1Refs.engineInventory ?? b1Refs.reactState.house.inventory;
-    const b1Decision = evaluateHouseSyncGuard(JSON.stringify(currentB1), b1Guard, 25_000);
-    assert.equal(b1Decision.shouldSync, true);
-    const b1Delta = computeHouseDelta(b1B, currentB1);
-    const b1Filtered = filterUnauthorizedHouseDelta(b1Delta, {});
-    assert.deepEqual(b1Filtered.allowed, [
+    // Reprodução pré-correção: sem engine, o fallback React ainda contém A.
+    // A baseline B comparada com A produz exatamente o depósito indevido.
+    const legacyPositive = computeHouseDelta(b1B, b1A);
+    assert.deepEqual(legacyPositive, [
       { itemId: 'wood', quantity: 5 },
       { itemId: 'stone', quantity: 10 },
       { itemId: 'rcore:normal:espada', quantity: 1 },
     ]);
-    assert.deepEqual(b1Filtered.blocked, []);
-    assert.ok(addHouseOutboxOperation(b1Filtered.allowed));
-    assert.deepEqual(readHouseOutbox()[0]?.delta, b1Spent.map(entry => ({ ...entry, quantity: -entry.quantity })),
-      'A reprodução deve revelar o depósito positivo exato dos itens consumidos.');
-    assert.equal(readHouseOutbox().length, 0,
-      'B1: fabricação não pode enfileirar depósito positivo dos materiais consumidos.');
+    assert.deepEqual(filterUnauthorizedHouseDelta(legacyPositive, {}).allowed, legacyPositive,
+      'O guard atual permite depósitos positivos; a prevenção deve ocorrer antes do delta.');
+
+    const refs = {
+      reactState: { house: { inventory: b1A } },
+      engineInventory: null,
+      baseline: JSON.stringify(b1A),
+      lastSynced: JSON.stringify(b1A),
+      pendingCloud: null,
+      lobbyItems: b1A,
+    };
+    let guard = null;
+    const applyServerSnapshot = (inventory) => {
+      const copy = inventory.map(item => ({ ...item }));
+      const snapshot = JSON.stringify(copy);
+      guard = { snapshot, expiresAt: 5_000 };
+      refs.baseline = snapshot;
+      refs.lastSynced = snapshot;
+      refs.lobbyItems = copy;
+      refs.reactState = applyHouseInventoryToSnapshot(refs.reactState, copy);
+      if (refs.engineInventory) {
+        refs.engineInventory = copy;
+        refs.pendingCloud = null;
+      } else {
+        refs.pendingCloud = copy;
+      }
+      b1Storage.set('fibula-house-storage', snapshot);
+    };
+    applyServerSnapshot(b1B);
+    const syncAt = (eventName, now) => {
+      const current = refs.engineInventory ?? refs.reactState.house.inventory;
+      const currentSnapshot = JSON.stringify(current);
+      const decision = evaluateHouseSyncGuard(currentSnapshot, guard, now);
+      guard = decision.nextGuard;
+      if (decision.shouldSync) {
+        const baseline = JSON.parse(refs.baseline || '[]');
+        const delta = computeHouseDelta(baseline, current);
+        const { allowed } = filterUnauthorizedHouseDelta(delta, {});
+        if (allowed.length > 0) assert.ok(addHouseOutboxOperation(allowed), `${eventName}: não conseguiu enfileirar delta`);
+        refs.baseline = currentSnapshot;
+      }
+      assert.equal(readHouseOutbox().length, 0,
+        `${eventName}: não pode enfileirar depósito positivo dos itens consumidos.`);
+      assert.equal(currentSnapshot, refs.lastSynced,
+        `${eventName}: snapshot React/motor deve continuar igual ao servidor.`);
+    };
+
+    // Seleção, navegação, refresh, visibilitychange, online, tick e abertura do Baú.
+    for (const [eventName, now] of [
+      ['limpar seleção de materiais', 500],
+      ['navegar para Arsenal', 1_000],
+      ['abrir Baú e atualizar da nuvem', 2_000],
+      ['visibilitychange', 6_000],
+      ['online', 7_000],
+      ['tick do motor com estação aberta', 8_000],
+      ['reabrir o Baú', 25_000],
+      ['drenar outbox', 26_000],
+    ]) {
+      if (eventName === 'abrir Baú e atualizar da nuvem') applyServerSnapshot(b1B);
+      syncAt(eventName, now);
+    }
+
+    // Segunda fabricação consecutiva: a nova resposta do servidor substitui todas as cópias.
+    const b1C = applyHouseDeltaLocally(b1B, b1Spent);
+    applyServerSnapshot(b1C);
+    for (const [eventName, now] of [
+      ['segunda fabricação seguida', 27_000],
+      ['Arsenal → estação → Baú', 28_000],
+      ['app minimizado e retomado', 35_000],
+      ['retorno online após período offline', 36_000],
+    ]) syncAt(eventName, now);
+
+    assert.deepEqual(refs.reactState.house.inventory, b1C);
+    assert.deepEqual(refs.pendingCloud, b1C,
+      'Sem motor montado, o pending cloud deve conter o snapshot mais recente, nunca o anterior.');
+    assert.equal(b1Storage.get('fibula-house-storage'), JSON.stringify(b1C));
+    assert.equal(refs.baseline, JSON.stringify(b1C));
+    assert.equal(refs.lastSynced, JSON.stringify(b1C));
+    assert.equal(readHouseOutbox().length, 0);
   } finally {
     if (previousWindowDescriptor) Object.defineProperty(globalThis, 'window', previousWindowDescriptor);
     else delete globalThis.window;
