@@ -14187,7 +14187,7 @@ body:has(.tailor-page){background:var(--rl-bg)}
 .tailor-page .forge-chest-grid .forge-material-item strong,
 .tailor-page .forge-material-grid .forge-material-item strong,
 .tailor-page .forge-core-grid .forge-core-item strong,
-.tailor-page .tailor-fabric-grid .tailor-fabric-item strong{display:none!important}
+.tailor-page .tailor-fabric-grid .tailor-fabric-item strong{display:var(--rl-slot-name-display,none)!important}
 .tailor-page .tailor-chest-grid .forge-material-item small,
 .tailor-page .forge-chest-grid .forge-material-item small,
 .tailor-page .forge-material-grid .forge-material-item small,
