@@ -14,6 +14,7 @@ type ArmorCraftSlotsProps = {
   expectedLiningItemIds: string[];
   busy: boolean;
   disabled: boolean;
+  disabledReason: string;
   feedback: string;
   renderIcon: (itemId: string) => ReactNode;
   glowStyle: (itemId: string) => CSSProperties;
@@ -39,7 +40,7 @@ const RARITY_LABELS: Record<string, string> = {
 export default function TailorCraftSlots({
   type, stationName, coreItemId, baseItemId, baseQuantity, baseRequired,
   liningItemId, liningQuantity, liningRequired, expectedBaseItemIds, expectedLiningItemIds,
-  busy, disabled, feedback, renderIcon, glowStyle, label, rarityKey,
+  busy, disabled, disabledReason, feedback, renderIcon, glowStyle, label, rarityKey,
   onClearCore, onClearBase, onClearLining, onCraft,
   showCoreDetail = false, coreDetailOpen = false, onShowCoreDetail,
 }: ArmorCraftSlotsProps) {
@@ -98,9 +99,11 @@ export default function TailorCraftSlots({
     </div>
     <div className="forge-action-area forge-selection-action">
       <button type="button" className="forge-craft-button" onClick={onCraft} disabled={disabled || busy}
-        title={disabled ? 'Selecione o núcleo e os materiais necessários no Baú para fabricar.' : undefined}>
+        aria-describedby={disabled || busy ? 'station-craft-disabled-reason' : undefined}
+        title={disabled || busy ? disabledReason : undefined}>
         {busy ? 'Fabricando…' : 'Fabricar'}
       </button>
+      {(disabled || busy) && <span id="station-craft-disabled-reason" className="sr-only">{disabledReason}</span>
       {feedback && <p className={'forge-feedback' + (feedback.startsWith('Faltam') ? ' sr-only' : '')} role="alert">{feedback}</p>}
     </div>
   </section>;
