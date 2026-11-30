@@ -14151,6 +14151,17 @@ body:has(.tailor-page){background:var(--rl-bg)}
 .tailor-page [data-rarity="uncommon"]{border-color:var(--rl-f-uncommon)}
 .tailor-page [data-rarity="rare"]{border-color:var(--rl-f-rare)}
 .tailor-page [data-rarity="legendary"]{border-color:var(--rl-f-legend)}
+.tailor-page [data-rarity="common"]::after,
+.tailor-page [data-rarity="uncommon"]::after,
+.tailor-page [data-rarity="rare"]::after,
+.tailor-page [data-rarity="legendary"]::after{
+  content:"";position:absolute;top:3px;left:3px;width:9px;height:9px;border:2px solid var(--rl-r-common);
+  border-radius:999px;background:var(--rl-pill);
+}
+.tailor-page [data-rarity="uncommon"]::after{border-color:var(--rl-r-uncommon)}
+.tailor-page [data-rarity="rare"]::after{border-color:var(--rl-r-rare)}
+.tailor-page [data-rarity="legendary"]::after{border-color:var(--rl-r-legend)}
+.tailor-page [data-rarity="normal"]::after{display:none}
 .tailor-page .tailor-chest-grid .forge-material-item>span,
 .tailor-page .forge-chest-grid .forge-material-item>span,
 .tailor-page .forge-material-grid .forge-material-item>span,
