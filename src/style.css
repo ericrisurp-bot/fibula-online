@@ -14861,3 +14861,75 @@ body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog>header but
 .tailor-page .forge-panel-heading span {
   color:#ffffff!important;
 }
+
+/* E3b — restaurar a cena visível através dos slots de produção. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slots {
+  position:relative!important;
+  z-index:1!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot {
+  position:relative!important;
+  box-sizing:border-box!important;
+  height:clamp(72px,13vh,104px)!important;
+  min-height:0!important;
+  padding:6px 3px 3px!important;
+  border:2px solid rgba(255,255,255,.55)!important;
+  border-radius:12px!important;
+  background:transparent!important;
+  color:#ffffff!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  filter:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot:not(.cooking-in-progress):not(.cooking-ready) {
+  border-style:dashed!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot>strong,
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot>b,
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot>small {
+  display:inline-flex!important;
+  max-width:100%!important;
+  align-items:center!important;
+  justify-content:center!important;
+  margin:0!important;
+  padding:2px 6px!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:rgba(20,10,5,.62)!important;
+  color:#ffffff!important;
+  font-weight:800!important;
+  line-height:1.15!important;
+  text-align:center!important;
+  text-shadow:none!important;
+  overflow-wrap:anywhere!important;
+  white-space:normal!important;
+  box-shadow:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot>strong {
+  flex:0 1 auto!important;
+  font-size:clamp(8px,.75vw,10px)!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot>b {
+  font-size:clamp(9px,.8vw,11px)!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot>small {
+  font-size:clamp(10px,.9vw,12px)!important;
+  font-weight:900!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot.cooking-in-progress,
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot.cooking-ready {
+  outline:3px solid var(--rl-gold)!important;
+  outline-offset:2px!important;
+}
+@media(max-width:520px) {
+  .station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot {
+    height:clamp(66px,11vh,88px)!important;
+    padding:6px 2px 2px!important;
+  }
+}
+
