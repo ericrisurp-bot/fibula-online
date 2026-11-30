@@ -6092,9 +6092,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         className={jewelryAccessoryLiningSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
                         data-rarity={itemRarityKey(jewelryAccessoryLiningItemId)}
                         onClick={() => { if (!jewelryActionBusy) { setJewelryAccessoryLiningSelection(0); setJewelryFeedback(''); } }}
-                        aria-label={(jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired}
-                        title={(jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired}>
-                        <span className={jewelryAccessoryLiningSelected > 0 ? undefined : 'recipe-expected-single'} style={{ ...itemRarityGlow(jewelryAccessoryLiningItemId), opacity: jewelryAccessoryLiningSelected > 0 ? 1 : 0.55 }}>{inventoryItemIcon(jewelryAccessoryLiningItemId)}</span>
+                        aria-label={jewelryAccessoryLiningSelected > 0
+                          ? (jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired
+                          : 'Alça: Linho ou Couro refinado ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', 0 de ' + jewelryAccessoryLiningRequired}
+                        title={jewelryAccessoryLiningSelected > 0
+                          ? (jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired
+                          : 'Alça: Linho ou Couro refinado'}>
+                        {jewelryAccessoryLiningSelected > 0
+                          ? <span style={itemRarityGlow(jewelryAccessoryLiningItemId)}>{inventoryItemIcon(jewelryAccessoryLiningItemId)}</span>
+                          : <span className="recipe-expected-icons" aria-hidden="true">
+                              {[weaponMaterialItemId('linen', jewelryAccessoryCore.rarity), weaponMaterialItemId('refined_leather', jewelryAccessoryCore.rarity)].map(itemId => <span key={itemId} style={{ ...itemRarityGlow(itemId), opacity: 0.55 }}>{inventoryItemIcon(itemId)}</span>)}
+                            </span>}
                         <small>{jewelryAccessoryLiningSelected}/{jewelryAccessoryLiningRequired}</small>
                       </button>}
                     </div>
