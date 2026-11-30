@@ -14759,3 +14759,19 @@ body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog>header button {
   background:var(--rl-panel-soft)!important;
   color:var(--rl-text)!important;
 }
+
+
+/* E1b follow-up — corrigir contraste dos títulos no modal de detalhes/propriedades.
+   O CoreDetail é renderizado em portal, fora de .tailor-page. */
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog>header,
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog>header strong {
+  color:var(--rl-card-fg)!important;
+}
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading {
+  background:transparent!important;
+  color:var(--rl-card-fg)!important;
+}
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading strong,
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading span {
+  color:var(--rl-card-fg)!important;
+}
