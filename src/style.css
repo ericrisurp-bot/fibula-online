@@ -14027,3 +14027,44 @@ body:has(.side-page) {
 .side-page.status-page .status-page-history footer strong {
   color: var(--rl-card-fg) !important;
 }
+
+/* Núcleo de armadura: materiais e atributos em fluxo vertical, sem comprimir os dados. */
+.core-detail-card:has(.core-detail-armor-columns) {
+  max-height:min(60dvh,480px);
+  flex:0 1 auto;
+}
+.core-detail-card .core-detail-armor-columns {
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+}
+.core-detail-card .core-detail-armor-column {
+  min-width:0;
+  gap:6px;
+}
+.core-detail-card .core-detail-armor-column>strong {
+  font-size:10px;
+  line-height:1.3;
+}
+.core-detail-card .core-detail-armor-column .core-detail-attributes {
+  grid-template-columns:minmax(0,1fr);
+  gap:5px;
+}
+.core-detail-card .core-detail-armor-column .core-detail-attributes li {
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:4px 10px;
+  padding:7px 8px;
+  font-size:10px;
+  line-height:1.35;
+}
+.core-detail-card .core-detail-armor-column .core-detail-attributes li>b {
+  font-size:11px;
+}
+
+/* Centraliza visualmente o X nos botões de fechar dos modais do Baú. */
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog>header button {
+  display:grid;
+  place-items:center;
+  line-height:1;
+  text-align:center;
+  font-family:Arial,sans-serif;
+}
