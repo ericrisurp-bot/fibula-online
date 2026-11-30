@@ -1409,9 +1409,6 @@ button, button * {
   background:rgba(9,14,16,.055);
   font-weight:500;
 }
-@media(max-width:650px){
-  .lobby-screen .lobby-ranking-trigger {top:calc(37% + 5px)!important}
-}
 @media(min-width:651px){
   .lobby-coordinate-grid{display:none}
 }
@@ -14347,6 +14344,9 @@ body:has(.tailor-page) {
   .lobby-screen .lobby-workshop-trigger span:not(.lobby-workshop-icon),.lobby-screen .lobby-social-trigger span:not(.lobby-top-emoji),.lobby-screen .lobby-arsenal-trigger span:not(.lobby-top-emoji),.lobby-screen .lobby-chest-trigger span:not(.lobby-top-emoji) {font-size:10px!important}
   .lobby-screen .lobby-play-trigger {width:112px!important;height:68px!important;min-width:112px!important;min-height:68px!important;font-size:18px!important}
   .lobby-screen .lobby-ranking-trigger {width:56px!important;height:60px!important;min-width:56px!important;min-height:60px!important;max-width:56px!important;max-height:60px!important}
+}
+@media(max-width:650px){
+  .lobby-screen .lobby-ranking-trigger {top:calc(37% + 5px)!important}
 }
 @media(min-width:651px){
   .lobby-screen .lobby-workshop,.lobby-screen .lobby-social,.lobby-screen .lobby-arsenal-trigger,.lobby-screen .lobby-chest-trigger {bottom:calc(10% - 34px)!important}
