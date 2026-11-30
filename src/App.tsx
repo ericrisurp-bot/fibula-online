@@ -987,7 +987,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     void syncLatestHouseInventory();
     window.addEventListener('online', syncLatestHouseInventory);
     return () => window.removeEventListener('online', syncLatestHouseInventory);
-  }, [houseInventoryJson, session.user.sub, houseLoadReady, lobbyChestStatus]);
+  }, [houseInventoryJson, houseInventoryGenerationAtRender, session.user.sub, houseLoadReady, lobbyChestStatus]);
 
   const drainSoloMatchResults = async (): Promise<number> => {
     if (!fibulaSupabase || !session.user.sub) return 0;
