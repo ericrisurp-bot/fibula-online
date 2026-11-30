@@ -15860,3 +15860,49 @@ body:has(.tailor-page) {
 .jewelry-page .forge-panel-heading:has(.core-detail-open-button){
   align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;
 }
+
+
+/* Posição única do botão de informações nas três estações.
+   A Bigorna é a referência: o botão fica ancorado no canto direito do
+   cabeçalho, centralizado verticalmente, sem participar do fluxo do título. */
+.forge-page .forge-panel-heading:has(>.core-detail-open-button),
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button),
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button){
+  position:relative!important;
+  display:flex!important;
+  min-height:44px!important;height:44px!important;max-height:44px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;
+  padding:4px 52px 4px 8px!important;
+  overflow:hidden!important;
+}
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button{
+  position:absolute!important;top:50%!important;right:8px!important;left:auto!important;bottom:auto!important;
+  display:grid!important;flex:none!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  max-width:36px!important;max-height:36px!important;
+  margin:0!important;padding:0!important;transform:translateY(-50%)!important;
+  box-sizing:border-box!important;place-items:center!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+}
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button::before,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button::before,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button::before{
+  position:absolute!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  width:30px!important;height:30px!important;margin:0!important;
+  transform:translate(-50%,-50%)!important;
+  border:2px solid #14305f!important;border-radius:50%!important;
+  background:#fff!important;content:""!important;
+}
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span{
+  position:absolute!important;inset:0!important;display:grid!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;transform:none!important;place-items:center!important;
+  color:#14305f!important;font-size:19px!important;font-weight:900!important;
+  line-height:1!important;text-align:center!important;
+}
