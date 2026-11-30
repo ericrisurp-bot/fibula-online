@@ -6018,6 +6018,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                     <div className="forge-recipe-slots" aria-label="Slots da Joalheria">
                       <button type="button"
                         className={jewelrySlotCoreId ? 'forge-recipe-slot forge-core-recipe-slot filled' : 'forge-recipe-slot forge-core-recipe-slot'}
+                        data-rarity={jewelrySlotCoreId ? itemRarityKey(jewelrySlotCoreId) : 'normal'}
                         onClick={() => {
                           if (jewelryActionBusy) return;
                           setSelectedJewelryCoreId(null);
@@ -6037,6 +6038,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       </button>
                       {jewelrySlotCore?.kind === 'closed' && jewelryCottonItemId && <button type="button"
                         className={jewelryCottonSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
+                        data-rarity={itemRarityKey(jewelryCottonItemId)}
                         onClick={() => { if (!jewelryActionBusy) { setJewelryCottonSelection(0); setJewelryFeedback(''); } }}
                         aria-label="Limpar seleção de algodão">
                         <span style={itemRarityGlow(jewelryCottonItemId)}>{inventoryItemIcon(jewelryCottonItemId)}</span>
@@ -6045,6 +6047,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       </button>}
                       {jewelryAccessoryCore && jewelryAccessoryBronzeItemId && <button type="button"
                         className={jewelryAccessoryBronzeSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
+                        data-rarity={itemRarityKey(jewelryAccessoryBronzeItemId)}
                         onClick={() => { if (!jewelryActionBusy) { setJewelryAccessoryBronzeSelection(0); setJewelryFeedback(''); } }}
                         aria-label="Limpar seleção de barras de bronze">
                         <span style={itemRarityGlow(jewelryAccessoryBronzeItemId)}>{inventoryItemIcon(jewelryAccessoryBronzeItemId)}</span>
@@ -6053,6 +6056,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       </button>}
                       {jewelryAccessoryCore && jewelryAccessoryLiningItemId && <button type="button"
                         className={jewelryAccessoryLiningSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
+                        data-rarity={itemRarityKey(jewelryAccessoryLiningItemId)}
                         onClick={() => { if (!jewelryActionBusy) { setJewelryAccessoryLiningSelection(0); setJewelryFeedback(''); } }}
                         aria-label="Limpar seleção da alça">
                         <span style={itemRarityGlow(jewelryAccessoryLiningItemId)}>{inventoryItemIcon(jewelryAccessoryLiningItemId)}</span>
@@ -6111,6 +6115,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           const selected = selectedJewelryCoreId === item.itemId;
                           return <button type="button" key={item.itemId}
                             className={'forge-material-item forge-chest-item forge-core-item' + (selected ? ' selected' : '')}
+                            data-rarity={itemRarityKey(item.itemId)}
                             aria-pressed={selected}
                             onClick={() => openBauCoreActions(item, () => {
                               if (jewelryActionBusy) return;
@@ -6138,6 +6143,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           </>;
                           return <button type="button" key={item.itemId}
                             className={'forge-material-item forge-chest-item forge-core-item' + (selected ? ' selected' : '')}
+                            data-rarity={itemRarityKey(item.itemId)}
                             aria-pressed={selected}
                             onClick={() => openBauCoreActions(item, accessory ? () => {
                               if (jewelryActionBusy) return;
@@ -6171,6 +6177,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         return compatibleCotton || compatibleAccessoryBronze || compatibleAccessoryLining
                           ? <button type="button" key={item.itemId}
                             className={'forge-material-item forge-chest-item' + (selectedQuantity > 0 ? ' selected' : '')}
+                            data-rarity={itemRarityKey(item.itemId)}
                             disabled={jewelryActionBusy}
                             onClick={() => {
                               if (jewelryActionBusy) return;
@@ -6190,7 +6197,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                                 setJewelryFeedback(missing > 0 ? `Faltam ${missing} unidades de ${liningName} ${JEWELRY_RARITY_LABELS[jewelryAccessoryCore?.rarity ?? 'normal']}.` : '');
                               }
                             }}>{content}</button>
-                          : <div className="forge-material-item forge-chest-item is-inert" key={item.itemId}>{content}</div>;
+                          : <div className="forge-material-item forge-chest-item is-inert" key={item.itemId} data-rarity={itemRarityKey(item.itemId)}>{content}</div>;
                       })}
                       {jewelryChestVisibleStacks.length === 0 && <p className="forge-empty">O Baú está vazio.</p>}
                     </div>
