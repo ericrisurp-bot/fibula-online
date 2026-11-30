@@ -15023,7 +15023,7 @@ body:has(.tailor-page) {
 /* N1 — navegação Royale consolidada: somente StationNav e SideNav. */
 .station-nav,
 .side-nav {
-  --nav-bar:#1f3a6e;
+  --rl-border:#1f3a6e;
   --nav-bar-border:#14305f;
   position:fixed;
   display:grid;
@@ -15036,7 +15036,7 @@ body:has(.tailor-page) {
   border:1px solid var(--nav-bar-border);
   border-top:2px solid var(--nav-bar-border);
   border-radius:14px;
-  background:var(--nav-bar);
+  background:var(--rl-border);
   box-shadow:none;
   backdrop-filter:none;
 }
