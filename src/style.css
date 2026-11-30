@@ -15768,3 +15768,15 @@ body:has(.tailor-page) {
   background:var(--rl-pill)!important;color:#fff!important;font-size:12px!important;font-weight:900!important;
   line-height:1.2!important;white-space:nowrap!important;
 }
+
+/* E5d fix — preserva os ícones esperados dentro dos slots vazios.
+   A regra anterior escondia qualquer span direto, inclusive os wrappers dos ícones. */
+.forge-page .forge-recipe-slot:not(.filled)>.recipe-expected-single,
+.tailor-page .forge-recipe-slot:not(.filled)>.recipe-expected-single,
+.jewelry-page .forge-recipe-slot:not(.filled)>.recipe-expected-single,
+.forge-page .forge-recipe-slot:not(.filled)>.recipe-expected-icons,
+.tailor-page .forge-recipe-slot:not(.filled)>.recipe-expected-icons,
+.jewelry-page .forge-recipe-slot:not(.filled)>.recipe-expected-icons {
+  display:flex!important;
+}
+
