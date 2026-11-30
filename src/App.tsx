@@ -5940,6 +5940,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         coreDetailOpen={coreDetailOpen}
                         onShowCoreDetail={() => setCoreDetailOpen(true)}
                         baseItemId={tailorHideSelection?.itemId ?? null}
+                        expectedBaseItemIds={selectedTailorCore && selectedTailorPiece ? [armorMaterialItemIds('couro', selectedTailorPiece, 'algodao', selectedTailorCore.rarity).base.itemId] : []}
+                        expectedLiningItemIds={selectedTailorCore && selectedTailorPiece ? (['algodao', 'linho', 'couro_refinado'] as const).map(lining => armorMaterialItemIds('couro', selectedTailorPiece, lining, selectedTailorCore.rarity).lining.itemId) : []}
                         baseQuantity={tailorHideSelection?.quantity ?? 0}
                         baseRequired={tailorHideRequired}
                         liningItemId={tailorLiningSelection?.itemId ?? null}
@@ -6035,7 +6037,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                   <section className="forge-zone forge-selection-zone jewelry-selection-zone" aria-label="Materiais selecionados">
                     <div className="forge-panel-heading">
                       <strong>MATERIAIS SELECIONADOS</strong>
-                      <span>{jewelryAccessoryCore ? 'Núcleo e materiais para fabricação' : 'Núcleo e material para revelação'}</span>
+                      {jewelryAccessoryCore
+                        ? <span className="jewelry-recipe-pill"
+                            title="O tipo da peça vem definido pelo núcleo."
+                            aria-label={'Receita do acessório: ' + (jewelryAccessoryTypeLabel ?? 'Tipo inválido') + ' · ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + '. O tipo da peça vem definido pelo núcleo.'}>
+                            {(jewelryAccessoryTypeLabel ?? 'Tipo inválido') + ' · ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity)}
+                          </span>
+                        : <span>Núcleo e material para revelação</span>}
                       {jewelrySlotCore?.kind === 'revealed' && jewelrySlotCoreId && <button type="button" className="core-detail-open-button" aria-label="Ver detalhes do núcleo" aria-expanded={coreDetailOpen} onClick={() => setCoreDetailOpen(true)}><span aria-hidden="true">i</span></button>}
                     </div>
                     <div className="forge-recipe-slots" aria-label="Slots da Joalheria">
@@ -6052,44 +6060,45 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           setJewelryResultCoreId(null);
                           setJewelryFeedback('');
                         }}
-                        aria-label={jewelrySlotCoreId ? 'Remover núcleo da bancada' : 'Slot vazio: Núcleo 0/1'}>
+                        aria-label={jewelrySlotCoreId
+                          ? 'Núcleo ' + itemLabel(jewelrySlotCoreId) + ' ' + (jewelrySlotCore?.kind === 'closed' ? (JEWELRY_RARITY_LABELS[jewelrySlotCore.rarity] ?? jewelrySlotCore.rarity) : jewelrySlotCore?.kind === 'revealed' ? (JEWELRY_RARITY_LABELS[jewelrySlotCore.core.rarity] ?? jewelrySlotCore.core.rarity) : '') + ', 1 de 1'
+                          : 'Núcleo, 0 de 1'}
+                        title={jewelrySlotCoreId ? 'Núcleo ' + itemLabel(jewelrySlotCoreId) : 'Núcleo vazio'}>
                         <span style={jewelrySlotCoreId ? itemRarityGlow(jewelrySlotCoreId) : undefined}>
                           {jewelrySlotCoreId ? inventoryItemIcon(jewelrySlotCoreId) : '＋'}
                         </span>
-                        <strong>{jewelrySlotCore?.kind === 'closed' ? 'Núcleo fechado' : jewelrySlotCore?.kind === 'revealed' ? itemLabel(jewelrySlotCoreId!) : 'Núcleo'}</strong>
+                        {!jewelrySlotCoreId && <strong>Núcleo</strong>}
                         <small>{jewelrySlotCoreId ? '1/1' : '0/1'}</small>
                       </button>
                       {jewelrySlotCore?.kind === 'closed' && jewelryCottonItemId && <button type="button"
                         className={jewelryCottonSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
                         data-rarity={itemRarityKey(jewelryCottonItemId)}
                         onClick={() => { if (!jewelryActionBusy) { setJewelryCottonSelection(0); setJewelryFeedback(''); } }}
-                        aria-label="Limpar seleção de algodão">
-                        <span style={itemRarityGlow(jewelryCottonItemId)}>{inventoryItemIcon(jewelryCottonItemId)}</span>
-                        <strong>Algodão ×{JEWELRY_POLISH_COTTON_COST}</strong>
+                        aria-label={'Algodão ' + (JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? 'normal'] ?? 'Normal') + ', ' + jewelryCottonSelected + ' de ' + JEWELRY_POLISH_COTTON_COST}
+                        title={'Algodão ' + (JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? 'normal'] ?? 'Normal') + ', ' + jewelryCottonSelected + ' de ' + JEWELRY_POLISH_COTTON_COST}>
+                        <span className={jewelryCottonSelected > 0 ? undefined : 'recipe-expected-single'} style={{ ...itemRarityGlow(jewelryCottonItemId), opacity: jewelryCottonSelected > 0 ? 1 : 0.55 }}>{inventoryItemIcon(jewelryCottonItemId)}</span>
                         <small>{jewelryCottonSelected}/{JEWELRY_POLISH_COTTON_COST}</small>
                       </button>}
                       {jewelryAccessoryCore && jewelryAccessoryBronzeItemId && <button type="button"
                         className={jewelryAccessoryBronzeSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
                         data-rarity={itemRarityKey(jewelryAccessoryBronzeItemId)}
                         onClick={() => { if (!jewelryActionBusy) { setJewelryAccessoryBronzeSelection(0); setJewelryFeedback(''); } }}
-                        aria-label="Limpar seleção de barras de bronze">
-                        <span style={itemRarityGlow(jewelryAccessoryBronzeItemId)}>{inventoryItemIcon(jewelryAccessoryBronzeItemId)}</span>
-                        <strong>Bronze ×{jewelryAccessoryBronzeRequired}</strong>
+                        aria-label={'Bronze ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryBronzeSelected + ' de ' + jewelryAccessoryBronzeRequired}
+                        title={'Bronze ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryBronzeSelected + ' de ' + jewelryAccessoryBronzeRequired}>
+                        <span className={jewelryAccessoryBronzeSelected > 0 ? undefined : 'recipe-expected-single'} style={{ ...itemRarityGlow(jewelryAccessoryBronzeItemId), opacity: jewelryAccessoryBronzeSelected > 0 ? 1 : 0.55 }}>{inventoryItemIcon(jewelryAccessoryBronzeItemId)}</span>
                         <small>{jewelryAccessoryBronzeSelected}/{jewelryAccessoryBronzeRequired}</small>
                       </button>}
                       {jewelryAccessoryCore && jewelryAccessoryLiningItemId && <button type="button"
                         className={jewelryAccessoryLiningSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
                         data-rarity={itemRarityKey(jewelryAccessoryLiningItemId)}
                         onClick={() => { if (!jewelryActionBusy) { setJewelryAccessoryLiningSelection(0); setJewelryFeedback(''); } }}
-                        aria-label="Limpar seleção da alça">
-                        <span style={itemRarityGlow(jewelryAccessoryLiningItemId)}>{inventoryItemIcon(jewelryAccessoryLiningItemId)}</span>
-                        <strong>{jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro'} ×{jewelryAccessoryLiningRequired}</strong>
+                        aria-label={(jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired}
+                        title={(jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired}>
+                        <span className={jewelryAccessoryLiningSelected > 0 ? undefined : 'recipe-expected-single'} style={{ ...itemRarityGlow(jewelryAccessoryLiningItemId), opacity: jewelryAccessoryLiningSelected > 0 ? 1 : 0.55 }}>{inventoryItemIcon(jewelryAccessoryLiningItemId)}</span>
                         <small>{jewelryAccessoryLiningSelected}/{jewelryAccessoryLiningRequired}</small>
                       </button>}
                     </div>
-                    {jewelryAccessoryCore && <div className="jewelry-accessory-recipe">
-                      <div className="forge-panel-heading"><strong>RECEITA DO ACESSÓRIO</strong></div>
-                      <p>{jewelryAccessoryTypeLabel ?? 'Tipo inválido'} · {JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity}. O tipo da peça vem definido pelo núcleo.</p>
+                    {jewelryAccessoryCore && <div className="jewelry-accessory-recipe" title="O tipo da peça vem definido pelo núcleo.">
                       <div className="jewelry-lining-options" aria-label="Material da alça">
                         <button type="button" className={jewelryAccessoryLining === 'linho' ? 'jewelry-lining-choice selected' : 'jewelry-lining-choice'}
                           aria-pressed={jewelryAccessoryLining === 'linho'} disabled={jewelryActionBusy}
@@ -6108,16 +6117,16 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         }}>
                         {jewelryActionBusy ? (jewelryAccessoryCore ? 'Fabricando…' : 'Salvando a revelação…') : jewelryAccessoryCore ? 'Fabricar' : jewelryActionIsClosed ? 'Revelar' : 'Selecione um núcleo'}
                       </button>
-                      {jewelryFeedback && <p className="forge-feedback" role="status">{jewelryFeedback}</p>}
-                      {jewelryActionIsClosed && jewelryCottonAvailable < JEWELRY_POLISH_COTTON_COST && <p className="forge-feedback" role="status">
+                      {jewelryFeedback && <p className={'forge-feedback' + (jewelryFeedback.startsWith('Faltam') ? ' sr-only' : '')} role="status">{jewelryFeedback}</p>}
+                      {jewelryActionIsClosed && jewelryCottonAvailable < JEWELRY_POLISH_COTTON_COST && <p className="forge-feedback sr-only" role="status">
                         Faltam {JEWELRY_POLISH_COTTON_COST - jewelryCottonAvailable} algodões {JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? ''] ?? selectedJewelryRarity}.
                       </p>}
-                      {jewelryAccessoryCore && jewelryAccessoryBronzeSelected < jewelryAccessoryBronzeRequired && <p className="forge-feedback" role="status">
+                      {jewelryAccessoryCore && jewelryAccessoryBronzeSelected < jewelryAccessoryBronzeRequired && <p className={'forge-feedback' + (jewelryAccessoryBronzeAvailable < jewelryAccessoryBronzeRequired ? ' sr-only' : '')} role="status">
                         {jewelryAccessoryBronzeAvailable < jewelryAccessoryBronzeRequired
                           ? `Faltam ${jewelryAccessoryBronzeRequired - jewelryAccessoryBronzeAvailable} barras de bronze ${JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity]}.`
                           : `Selecione ${jewelryAccessoryBronzeRequired} barras de bronze ${JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity]}.`}
                       </p>}
-                      {jewelryAccessoryCore && jewelryAccessoryLiningSelected < jewelryAccessoryLiningRequired && <p className="forge-feedback" role="status">
+                      {jewelryAccessoryCore && jewelryAccessoryLiningSelected < jewelryAccessoryLiningRequired && <p className={'forge-feedback' + (jewelryAccessoryLiningAvailable < jewelryAccessoryLiningRequired ? ' sr-only' : '')} role="status">
                         {jewelryAccessoryLiningAvailable < jewelryAccessoryLiningRequired
                           ? `Faltam ${jewelryAccessoryLiningRequired - jewelryAccessoryLiningAvailable} unidades de ${jewelryAccessoryLining === 'linho' ? 'linho' : 'couro refinado'}.`
                           : `Selecione ${jewelryAccessoryLiningRequired} unidades de ${jewelryAccessoryLining === 'linho' ? 'linho' : 'couro refinado'}.`}
@@ -6244,6 +6253,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       coreDetailOpen={coreDetailOpen}
                       onShowCoreDetail={() => setCoreDetailOpen(true)}
                       baseItemId={anvilArmorBaseSelection?.itemId ?? null}
+                      expectedBaseItemIds={selectedArmorCore && selectedArmorPiece ? [armorMaterialItemIds('bronze', selectedArmorPiece, 'algodao', selectedArmorCore.rarity).base.itemId] : []}
+                      expectedLiningItemIds={selectedArmorCore && selectedArmorPiece ? (['algodao', 'linho', 'couro_refinado'] as const).map(lining => armorMaterialItemIds('bronze', selectedArmorPiece, lining, selectedArmorCore.rarity).lining.itemId) : []}
                       baseQuantity={anvilArmorBaseSelection?.quantity ?? 0}
                       baseRequired={anvilArmorBaseRequired}
                       liningItemId={anvilArmorLiningSelection?.itemId ?? null}
@@ -6279,16 +6290,25 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                             ? selectedWeaponModel === 'espada' ? 'Lâmina' : 'Ponta'
                             : row.slot === 'linen' ? 'Corda'
                               : row.slot === 'wood' ? selectedWeaponModel === 'arco' ? 'Haste' : 'Cabo' : row.slot;
-                          const materialLabel = row.slot === 'mineral' ? 'Minério' : row.slot === 'wood' ? 'Madeira' : 'Linho';
+                          const expectedItemIds = (row.slot === 'mineral' ? ['stone', 'bronze'] : [row.material.base])
+                            .map(base => weaponMaterialItemId(base, selectedWeaponCore.rarity));
+                          const rarityLabel = JEWELRY_RARITY_LABELS[selectedWeaponCore.rarity] ?? selectedWeaponCore.rarity;
+                          const expectedDescription = expectedItemIds.map(itemId => itemLabel(itemId) + ' ' + rarityLabel).join(' ou ');
+                          const slotDescription = row.selection
+                            ? itemLabel(row.selection.itemId) + ' ' + rarityLabel + ', ' + row.selection.quantity + ' de ' + row.material.quantity
+                            : partLabel + ': ' + expectedDescription + ', 0 de ' + row.material.quantity;
                           const order = row.slot === 'linen' ? -2 : row.slot === 'wood' ? -1 : 1;
                           return <button type="button" key={row.slot}
                             className={row.selection ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
-                            data-rarity={row.selection ? itemRarityKey(row.selection.itemId) : 'normal'}
+                            data-rarity={row.selection ? itemRarityKey(row.selection.itemId) : itemRarityKey(expectedItemIds[0])}
                             style={{ order }}
                             onClick={() => clearForgeMaterial(row.slot)}
-                            aria-label={row.selection ? 'Devolver ' + itemLabel(row.selection.itemId) + ' à grade' : 'Slot ' + partLabel}>
-                            <span style={row.selection ? itemRarityGlow(row.selection.itemId) : undefined}>{row.selection ? inventoryItemIcon(row.selection.itemId) : '＋'}</span>
-                            <strong>{partLabel} · {materialLabel} ×{row.material.quantity}</strong>
+                            aria-label={slotDescription} title={slotDescription}>
+                            {row.selection
+                              ? <span style={itemRarityGlow(row.selection.itemId)}>{inventoryItemIcon(row.selection.itemId)}</span>
+                              : expectedItemIds.length > 1
+                                ? <span className="recipe-expected-icons" aria-hidden="true">{expectedItemIds.map(itemId => <span key={itemId} style={{ ...itemRarityGlow(itemId), opacity: 0.55 }}>{inventoryItemIcon(itemId)}</span>)}</span>
+                                : <span className="recipe-expected-single" style={{ ...itemRarityGlow(expectedItemIds[0]), opacity: 0.55 }} aria-hidden="true">{inventoryItemIcon(expectedItemIds[0])}</span>}
                             <small>{row.selection?.quantity ?? 0}/{row.material.quantity}</small>
                           </button>;
                         })}
@@ -6296,10 +6316,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           data-rarity={selectedWeaponCoreId ? itemRarityKey(selectedWeaponCoreId) : 'normal'}
                           style={{ order: 0 }}
                           onClick={() => { if (weaponCraftBusy) return; setSelectedWeaponCoreId(null); setSelectedWeaponMaterials([]); setForgeCraftResult(''); setWeaponFeedback(''); }}
-                          aria-label={selectedWeaponCore ? 'Devolver núcleo à grade' : 'Slot vazio do núcleo'}>
+                          aria-label={selectedWeaponCore
+                            ? 'Núcleo ' + itemLabel(selectedWeaponCoreId!) + ' ' + (JEWELRY_RARITY_LABELS[selectedWeaponCore.rarity] ?? selectedWeaponCore.rarity) + ', 1 de 1'
+                            : 'Núcleo, 0 de 1'}
+                          title={selectedWeaponCoreId ? 'Núcleo ' + itemLabel(selectedWeaponCoreId) : 'Núcleo vazio'}>
                           <span style={selectedWeaponCoreId ? itemRarityGlow(selectedWeaponCoreId) : undefined}>{selectedWeaponCoreId ? inventoryItemIcon(selectedWeaponCoreId) : '＋'}</span>
-                          <strong>{selectedWeaponCoreId ? itemLabel(selectedWeaponCoreId) : 'Núcleo'}</strong>
-                          {!selectedWeaponCore && <small>0/1</small>}
+                          {!selectedWeaponCore && <strong>Núcleo</strong>}
+                          <small>{selectedWeaponCore ? '1/1' : '0/1'}</small>
                         </button>
                       </div>
                       <div className="forge-action-area forge-selection-action">
