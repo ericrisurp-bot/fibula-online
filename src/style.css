@@ -15651,16 +15651,29 @@ body:has(.tailor-page) {
   overscroll-behavior:auto!important;
 }
 .jewelry-page .jewelry-workspace {
-  display:flex!important;
+  display:grid!important;
+  grid-template-rows:auto auto!important;
+  flex:0 0 auto!important;
   height:auto!important;
-  min-height:max-content!important;
+  min-height:0!important;
   max-height:none!important;
-  flex-direction:column!important;
   overflow:visible!important;
 }
 .jewelry-page .jewelry-stage.station-scene-overlay-anchor {
   position:relative!important;
+  height:400px!important;
+  min-height:400px!important;
+  max-height:none!important;
   overflow:visible!important;
+}
+@media(min-width:381px) and (max-width:430px) {
+  .jewelry-page .jewelry-stage.station-scene-overlay-anchor {height:420px!important}
+}
+@media(min-width:431px) {
+  .jewelry-page .jewelry-stage.station-scene-overlay-anchor {height:440px!important}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .jewelry-page .jewelry-stage.station-scene-overlay-anchor {height:340px!important;min-height:300px!important}
 }
 
 /* Camada de detalhes sobre a cena: a área externa fecha; conteúdo e controles não bloqueiam a página. */
