@@ -15130,7 +15130,7 @@ body:has(.station-page-no-header .cooking-kitchen) {
   width:100%!important;
   height:100%!important;
   object-fit:contain!important;
-  image-rendering:pixelated;
+  image-rendering:pixelated!important;
 }
 .station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot>strong,
 .station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot>small {
@@ -15226,7 +15226,7 @@ body:has(.station-page-no-header .cooking-kitchen) {
   max-width:none!important;
   max-height:none!important;
   object-fit:contain!important;
-  image-rendering:pixelated;
+  image-rendering:pixelated!important;
 }
 .station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot>small {
   display:var(--rl-slot-name-display,none)!important;
