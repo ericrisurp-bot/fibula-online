@@ -15684,8 +15684,8 @@ body:has(.tailor-page) {
   z-index:30!important;
   inset:0!important;
   display:flex!important;
-  align-items:stretch!important;
-  justify-content:stretch!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
   padding:8px!important;
   pointer-events:none!important;
 }
@@ -15707,9 +15707,13 @@ body:has(.tailor-page) {
   position:relative!important;
   z-index:1!important;
   display:flex!important;
-  width:100%!important;
+  width:calc(100% - 16px)!important;
   min-width:0!important;
   min-height:0!important;
+  max-height:calc(100% - 16px)!important;
+  flex:0 0 auto!important;
+  align-self:flex-start!important;
+  margin:8px!important;
   flex-direction:column!important;
   align-items:stretch!important;
   justify-content:flex-start!important;
@@ -15767,8 +15771,8 @@ body:has(.tailor-page) {
 .jewelry-page .core-detail-overlay-close {
   position:absolute!important;
   z-index:3!important;
-  top:8px!important;
-  right:8px!important;
+  top:-8px!important;
+  right:0!important;
   display:flex!important;
   width:44px!important;
   height:44px!important;
