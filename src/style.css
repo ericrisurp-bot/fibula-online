@@ -15214,6 +15214,9 @@ body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-headi
 body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading strong,
 body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading span,
 body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-title,
-body:has(.forge-page) .armor-action-dialog h1,
-body:has(.forge-page) .armor-action-dialog h2,
-body:has(.forge-page) .armor-action-dialog h3 {color:var(--rl-card-fg)!important}
+.forge-page .core-detail-card .core-detail-heading,
+.forge-page .core-detail-card .core-detail-title,
+body:has(.forge-page) .arsenal-action-dialog > header strong,
+body:has(.forge-page) .arsenal-action-dialog h1,
+body:has(.forge-page) .arsenal-action-dialog h2,
+body:has(.forge-page) .arsenal-action-dialog h3 {color:var(--rl-card-fg)!important}
