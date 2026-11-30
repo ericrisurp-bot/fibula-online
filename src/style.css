@@ -14091,6 +14091,12 @@ body:has(.tailor-page){background:var(--rl-bg)}
 }
 .tailor-page .tailor-forge-lower>.tailor-selection-zone,
 .tailor-page .tailor-forge-lower>.tailor-chest-zone{display:flex;min-width:0;min-height:0;flex-direction:column;overflow:hidden}
+.tailor-page .tailor-forge-lower>.tailor-selection-zone{grid-column:1;grid-row:1}
+.tailor-page .tailor-forge-lower>.tailor-chest-zone{grid-column:2;grid-row:1}
+.tailor-page .tailor-forge-lower>.core-detail-card{grid-column:1;grid-row:2;max-height:min(25dvh,170px)}
+.tailor-page .tailor-forge-lower:has(>.core-detail-card){grid-template-rows:minmax(0,1fr) auto}
+.tailor-page .tailor-forge-lower:has(>.core-detail-card)>.tailor-chest-zone{grid-row:1 / span 2}
+.tailor-page .tailor-workspace:not(.tailor-forge-workspace){grid-template-rows:minmax(0,1fr) auto auto!important}
 .tailor-page .tailor-selection-zone .forge-recipe-slots{
   display:flex;flex:0 0 auto;width:100%;min-width:0;min-height:0;align-items:stretch;justify-content:center;gap:6px;flex-wrap:wrap;
 }
@@ -14277,6 +14283,11 @@ body:has(.tailor-page) .bau-action-backdrop .bau-action-button.danger{border-col
   .tailor-page .tailor-forge-workspace{gap:5px;padding:5px 6px calc(6px + env(safe-area-inset-bottom))!important}
   .tailor-page .tailor-forge-lower,
   .tailor-page .forge-lower-panel{gap:4px;padding:5px}
+  .tailor-page .tailor-forge-lower>.tailor-selection-zone{grid-column:1;grid-row:1}
+  .tailor-page .tailor-forge-lower>.tailor-chest-zone{grid-column:1;grid-row:2}
+  .tailor-page .tailor-forge-lower>.core-detail-card{grid-column:1;grid-row:2;max-height:min(20dvh,100px)}
+  .tailor-page .tailor-forge-lower:has(>.core-detail-card){grid-template-rows:minmax(0,.8fr) auto minmax(0,1.2fr)}
+  .tailor-page .tailor-forge-lower:has(>.core-detail-card)>.tailor-chest-zone{grid-row:3}
   .tailor-page .forge-zone,
   .tailor-page .forge-chest-zone,
   .tailor-page .tailor-selection-zone{gap:4px;padding:5px}
