@@ -15929,3 +15929,26 @@ body:has(.tailor-page) {
   z-index:2!important;
   margin:0!important;
 }
+
+
+/* E5c — manter a altura de referência definida e deixar o excesso fluir até a rolagem externa. */
+.forge-page .lobby-crafting-content,
+.tailor-page .lobby-crafting-content,
+.jewelry-page .lobby-crafting-content {
+  height:100%!important;
+  min-height:100%!important;
+  flex:1 0 auto!important;
+}
+.forge-page .forge-workspace,
+.tailor-page .tailor-forge-workspace,
+.jewelry-page .jewelry-workspace {
+  height:100%!important;
+  min-height:100%!important;
+  max-height:none!important;
+  flex:1 0 auto!important;
+  overflow:visible!important;
+}
+.jewelry-page .jewelry-forge-lower {
+  grid-template-rows:auto auto!important;
+  flex:0 0 auto!important;
+}
