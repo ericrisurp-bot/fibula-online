@@ -10821,7 +10821,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 @media (min-width:1025px) {
   /* Os quatro atalhos formam uma única faixa simétrica ao redor de Jogar. */
   .lobby-screen .lobby-workshop {
-    left:calc(50% - 244px)!important;
+    left:calc(50% - 208px)!important;
     right:auto!important;
     width:76px!important;
   }
@@ -14334,12 +14334,12 @@ body:has(.tailor-page) {
 }
 @media(max-width:390px){
   .lobby-screen .lobby-workshop,.lobby-screen .lobby-social {bottom:calc(10% - 28px)!important}
-  .lobby-screen .lobby-workshop {left:max(4px,env(safe-area-inset-left))!important;width:52px!important}
-  .lobby-screen .lobby-social {left:calc(max(4px,env(safe-area-inset-left)) + 60px)!important;width:52px!important;height:56px!important}
-  .lobby-screen .lobby-arsenal-trigger,.lobby-screen .lobby-chest-trigger {bottom:calc(10% - 28px)!important;width:52px!important;height:56px!important;min-width:52px!important;min-height:56px!important}
+  .lobby-screen .lobby-workshop {left:max(4px,env(safe-area-inset-left))!important;width:56px!important}
+  .lobby-screen .lobby-social {left:calc(max(4px,env(safe-area-inset-left)) + 60px)!important;width:56px!important;height:60px!important}
+  .lobby-screen .lobby-arsenal-trigger,.lobby-screen .lobby-chest-trigger {bottom:calc(10% - 28px)!important;width:56px!important;height:60px!important;min-width:56px!important;min-height:60px!important}
   .lobby-screen .lobby-arsenal-trigger {right:calc(max(4px,env(safe-area-inset-right)) + 60px)!important}
   .lobby-screen .lobby-chest-trigger {right:max(4px,env(safe-area-inset-right))!important}
-  .lobby-screen .lobby-workshop-trigger,.lobby-screen .lobby-social-trigger,.lobby-screen .lobby-arsenal-trigger,.lobby-screen .lobby-chest-trigger {width:52px!important;height:56px!important;min-width:52px!important;min-height:56px!important;font-size:10px!important}
+  .lobby-screen .lobby-workshop-trigger,.lobby-screen .lobby-social-trigger,.lobby-screen .lobby-arsenal-trigger,.lobby-screen .lobby-chest-trigger {width:56px!important;height:60px!important;min-width:56px!important;min-height:60px!important;font-size:10px!important}
   .lobby-screen .lobby-workshop-icon,.lobby-screen .lobby-social-trigger .lobby-top-emoji,.lobby-screen .lobby-arsenal-trigger .lobby-top-emoji,.lobby-screen .lobby-chest-trigger .lobby-top-emoji {flex-basis:28px!important;width:28px!important;height:28px!important;font-size:19px!important}
   .lobby-screen .lobby-workshop-trigger span:not(.lobby-workshop-icon),.lobby-screen .lobby-social-trigger span:not(.lobby-top-emoji),.lobby-screen .lobby-arsenal-trigger span:not(.lobby-top-emoji),.lobby-screen .lobby-chest-trigger span:not(.lobby-top-emoji) {font-size:10px!important}
   .lobby-screen .lobby-play-trigger {width:112px!important;height:68px!important;min-width:112px!important;min-height:68px!important;font-size:18px!important}
@@ -14361,7 +14361,7 @@ body:has(.tailor-page) {
 }
 @media(min-width:1025px){
   .lobby-screen .lobby-workshop {left:calc(50% - 244px)!important}
-  .lobby-screen .lobby-social {left:calc(50% - 168px)!important}
+  .lobby-screen .lobby-social {left:calc(50% - 132px)!important}
   .lobby-screen .lobby-arsenal-trigger {left:calc(50% + 64px)!important;right:auto!important}
   .lobby-screen .lobby-chest-trigger {left:calc(50% + 140px)!important;right:auto!important}
 }
