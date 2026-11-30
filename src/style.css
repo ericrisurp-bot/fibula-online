@@ -15168,3 +15168,28 @@ body:has(.tailor-page) {
 .lobby-screen .lobby-ranking-trigger:active {
   background: #315a83 !important;
 }
+
+
+/* Botão Jogar: ciclo noturno azul/amarelo com transição contínua de 30s. */
+@keyframes lobby-play-night-cycle {
+  0%, 100% {
+    background: linear-gradient(145deg, #315a83 0%, #244667 100%);
+    border-color: #6f91b4;
+    box-shadow: 0 0 12px rgba(49,90,131,.38), inset 0 1px 4px rgba(255,255,255,.16);
+  }
+  50% {
+    background: linear-gradient(145deg, #a88736 0%, #735b25 100%);
+    border-color: #c5a95d;
+    box-shadow: 0 0 12px rgba(168,135,54,.34), inset 0 1px 4px rgba(255,255,255,.16);
+  }
+}
+.lobby-screen .lobby-play-trigger {
+  animation: lobby-play-night-cycle 30s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-screen .lobby-play-trigger {
+    animation: none;
+    background: linear-gradient(145deg, #315a83 0%, #244667 100%);
+    border-color: #6f91b4;
+  }
+}
