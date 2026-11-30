@@ -103,7 +103,7 @@ export default function TailorCraftSlots({
         title={disabled || busy ? disabledReason : undefined}>
         {busy ? 'Fabricando…' : 'Fabricar'}
       </button>
-      {(disabled || busy) && <span id="station-craft-disabled-reason" className="sr-only">{disabledReason}</span>
+      {(disabled || busy) && <span id="station-craft-disabled-reason" className="sr-only">{disabledReason}</span>}
       {feedback && <p className={'forge-feedback' + (feedback.startsWith('Faltam') ? ' sr-only' : '')} role="alert">{feedback}</p>}
     </div>
   </section>;
