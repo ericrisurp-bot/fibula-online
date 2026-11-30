@@ -6120,15 +6120,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                     <div className="forge-action-area forge-selection-action">
                       <button type="button" className="forge-craft-button"
                         disabled={lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)}
-                        aria-describedby={lobbyChestStatus !== 'ready' || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal) ? 'jewelry-craft-disabled-reason' : undefined}
-                        title={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.'}
+                        aria-describedby={lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal) ? 'jewelry-craft-disabled-reason' : undefined}
+                        title={lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)
+                          ? (lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.')
+                          : undefined}
                         onClick={() => {
                           if (jewelryAccessoryCore && jewelrySlotCoreId) void craftAccessoryFromChest(jewelrySlotCoreId);
                           else if (jewelryActionIsClosed && jewelrySlotCoreId) void revealCoreFromChest(jewelrySlotCoreId);
                         }}>
                         {jewelryActionBusy ? (jewelryAccessoryCore ? 'Fabricando…' : 'Salvando a revelação…') : jewelryAccessoryCore ? 'Fabricar' : jewelryActionIsClosed ? 'Revelar' : 'Selecione um núcleo'}
                       </button>
-                      {(lobbyChestStatus !== 'ready' || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)) && <span id="jewelry-craft-disabled-reason" className="sr-only">
+                      {(lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)) && <span id="jewelry-craft-disabled-reason" className="sr-only">
                         {lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.'}
                       </span>}
                       {jewelryFeedback && <p className={'forge-feedback' + (jewelryFeedback.startsWith('Faltam') ? ' sr-only' : '')} role="status">{jewelryFeedback}</p>}
@@ -6345,7 +6347,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         <button type="button" className="forge-craft-button" onClick={() => void craftAnvilWeapon()}
                           disabled={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline || weaponCraftBusy}
                           aria-describedby={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline ? 'forge-weapon-craft-disabled-reason' : undefined}
-                          title={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.')}>
+                          title={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline || weaponCraftBusy
+                            ? (lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.'))
+                            : undefined}>
                           {weaponCraftBusy ? 'Fabricando…' : 'Fabricar'}
                         </button>
                         {(lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline) && <span id="forge-weapon-craft-disabled-reason" className="sr-only">
