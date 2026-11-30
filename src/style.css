@@ -15725,3 +15725,46 @@ body:has(.tailor-page) {
   .forge-page .forge-lower-panel,.tailor-page .tailor-forge-lower,.tailor-page .forge-lower-panel,
   .jewelry-page .jewelry-forge-lower{grid-column:2;grid-row:1}
 }
+
+
+/* E5d — slots da receita por imagem, com descrição acessível e sem rótulos visíveis. */
+.forge-page .recipe-expected-single,.tailor-page .recipe-expected-single,.jewelry-page .recipe-expected-single{
+  display:flex!important;width:64%!important;height:64%!important;min-width:0!important;min-height:0!important;
+  align-items:center!important;justify-content:center!important;transform:translateY(-4px);
+}
+.forge-page .recipe-expected-single img,.forge-page .recipe-expected-single svg,
+.tailor-page .recipe-expected-single img,.tailor-page .recipe-expected-single svg,
+.jewelry-page .recipe-expected-single img,.jewelry-page .recipe-expected-single svg{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;
+}
+.forge-page .recipe-expected-icons,.tailor-page .recipe-expected-icons,.jewelry-page .recipe-expected-icons{
+  display:flex!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  align-items:center!important;justify-content:center!important;gap:1px!important;
+}
+.forge-page .recipe-expected-icons>span,.tailor-page .recipe-expected-icons>span,.jewelry-page .recipe-expected-icons>span{
+  display:flex!important;flex:0 1 24px!important;width:24px!important;height:24px!important;min-width:0!important;min-height:0!important;
+  align-items:center!important;justify-content:center!important;
+}
+.forge-page .recipe-expected-icons img,.forge-page .recipe-expected-icons svg,
+.tailor-page .recipe-expected-icons img,.tailor-page .recipe-expected-icons svg,
+.jewelry-page .recipe-expected-icons img,.jewelry-page .recipe-expected-icons svg{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;
+}
+.forge-page .forge-recipe-slot>small,.tailor-page .forge-recipe-slot>small,.jewelry-page .forge-recipe-slot>small{
+  position:absolute!important;z-index:2!important;right:2px!important;bottom:2px!important;
+  margin:0!important;padding:2px 4px!important;border:0!important;border-radius:999px!important;
+  background:var(--rl-pill)!important;color:#fff!important;font-size:11px!important;font-weight:900!important;
+  line-height:1.1!important;font-variant-numeric:tabular-nums!important;
+}
+.forge-page .sr-only,.tailor-page .sr-only,.jewelry-page .sr-only{
+  position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+  overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
+.jewelry-page .jewelry-recipe-pill{
+  display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+  max-width:100%!important;padding:4px 8px!important;border-radius:999px!important;
+  background:var(--rl-pill)!important;color:#fff!important;font-size:12px!important;font-weight:900!important;
+  line-height:1.2!important;white-space:nowrap!important;
+}
