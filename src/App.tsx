@@ -21,7 +21,7 @@ import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
 import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
-import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
+import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
 import { readAdventurerGuideEnabled, readGameZoom, writeAdventurerGuideEnabled, writeGameZoom } from './game/devicePreferences';
 import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/classUsage';
@@ -795,6 +795,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [lobbyChestStatus, setLobbyChestStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // O motor é a fonte imediata do inventário; o snapshot do React pode estar um render atrás.
   const houseInventoryJson = JSON.stringify(engineRef.current?.state.house.inventory ?? state.house.inventory);
+  const houseInventoryGenerationAtRender = houseInventoryGenerationRef.current;
 
   useEffect(() => {
     engineRef.current?.setPermanentCamp({
@@ -902,6 +903,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   useEffect(() => {
     const userId = session.user.sub;
     if (!fibulaSupabase || !userId) return;
+    if (!isHouseInventoryGenerationCurrent(houseInventoryGenerationAtRender, houseInventoryGenerationRef.current)) return;
     if (!houseLoadReadyRef.current) {
       if (houseInventoryJson !== initialHouseInventoryRef.current) houseChangedDuringLoadRef.current = true;
       return;
