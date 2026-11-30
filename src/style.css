@@ -14825,3 +14825,500 @@ body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog>header but
 .tailor-page .forge-panel-heading span {
   color:#ffffff!important;
 }
+
+
+/* E3 — Cozinha Royale. Escopo estrutural: o PageFrame do Fogão não recebe
+   classe própria; :has(.cooking-kitchen) identifica somente esta estação.
+   O forno, a boca, o fogo, o vapor e as animações permanecem intocados. */
+.station-page-no-header:has(.cooking-kitchen),
+body:has(.station-page-no-header .cooking-kitchen) {
+  --rl-bg:#344d77;
+  --rl-panel:#5d7fc8;
+  --rl-panel-soft:#4a68a8;
+  --rl-card:#eef5ff;
+  --rl-card-fg:#14305f;
+  --rl-card-muted:#4b628f;
+  --rl-border:#1f3a6e;
+  --rl-text:#ffffff;
+  --rl-muted:#e6efff;
+  --rl-head:#9a5a24;
+  --rl-head-fg:#ffffff;
+  --rl-gold:#f5b82e;
+  --rl-gold-fg:#3a2600;
+  --rl-green:#33c24d;
+  --rl-green-fg:#08280f;
+  --rl-cyan:#4eafff;
+  --rl-cyan-fg:#06264a;
+  --rl-pill:#14305f;
+  --rl-r-common:#5fe08f;
+  --rl-r-uncommon:#6db3ff;
+  --rl-r-rare:#c995ff;
+  --rl-r-legend:#ffaa4d;
+  --rl-f-common:#1a9a43;
+  --rl-f-uncommon:#2f7de0;
+  --rl-f-rare:#8a3fd1;
+  --rl-f-legend:#d9690a;
+  --rl-up:#17792f;
+  --rl-down:#c0392b;
+  --rl-class-guerreiro:#a52d2d;
+  --rl-class-mago:#7042a8;
+  --rl-class-arqueiro:#865e05;
+  --rl-class-druida:#236b3b;
+  --rl-slot-name-display:none;
+}
+body:has(.station-page-no-header .cooking-kitchen) {
+  background:var(--rl-bg)!important;
+}
+.station-page-no-header:has(.cooking-kitchen) {
+  background:var(--rl-bg)!important;
+  color:var(--rl-text)!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .station-page-content,
+.station-page-no-header:has(.cooking-kitchen) .lobby-crafting-content {
+  background:var(--rl-bg)!important;
+  color:var(--rl-text)!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .lobby-crafting-content {
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+
+/* Um único scroll externo; as grades internas crescem sem criar scroll aninhado. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-kitchen {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(250px,.9fr) auto!important;
+  align-items:stretch!important;
+  gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:100%!important;
+  max-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding:8px!important;
+  scrollbar-width:thin;
+  scrollbar-color:var(--rl-border) var(--rl-panel);
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench {
+  display:flex!important;
+  flex:0 0 auto!important;
+  min-width:0!important;
+  min-height:340px!important;
+  height:auto!important;
+  max-height:none!important;
+  flex-direction:column!important;
+  gap:8px!important;
+  margin:0!important;
+  padding:8px!important;
+  overflow:visible!important;
+  border:2px solid var(--rl-border)!important;
+  border-radius:12px!important;
+  background:var(--rl-panel)!important;
+  color:var(--rl-text)!important;
+  box-shadow:none!important;
+}
+
+/* Cabeçalhos: faixa única de 34px, título à esquerda e informação à direita. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-pot-heading,
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-heading {
+  display:flex!important;
+  flex:0 0 34px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:34px!important;
+  height:34px!important;
+  max-height:36px!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  flex-wrap:nowrap!important;
+  gap:8px!important;
+  margin:0!important;
+  padding:4px 10px!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:9px!important;
+  background:var(--rl-head)!important;
+  color:var(--rl-head-fg)!important;
+  white-space:nowrap!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-heading-title {
+  display:flex!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  align-items:center!important;
+  overflow:hidden!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-pot-heading strong,
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-heading-title strong {
+  flex:0 1 auto!important;
+  min-width:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  color:var(--rl-head-fg)!important;
+  font-size:15px!important;
+  font-weight:800!important;
+  line-height:1.1!important;
+  letter-spacing:0!important;
+  text-align:left!important;
+  text-transform:none!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-pot-heading>span {
+  flex:0 1 auto!important;
+  min-width:0!important;
+  margin-left:auto!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:0!important;
+  background:transparent!important;
+  color:var(--rl-head-fg)!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:1.1!important;
+  text-align:right!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+}
+
+/* Os cartões de produção ficam sobre a cena; nenhuma regra altera a arte do forno. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slots {
+  gap:6px!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot {
+  display:flex!important;
+  min-width:0!important;
+  min-height:0!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  padding:5px!important;
+  overflow:hidden!important;
+  border:2px solid var(--rl-border)!important;
+  border-radius:10px!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+  text-align:center!important;
+  box-shadow:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot>strong {
+  color:var(--rl-card-muted)!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  line-height:1.1!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot>b {
+  max-width:100%!important;
+  color:var(--rl-card-fg)!important;
+  font-size:13px!important;
+  font-weight:800!important;
+  line-height:1.15!important;
+  overflow-wrap:anywhere!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot>small {
+  color:var(--rl-card-fg)!important;
+  font-size:15px!important;
+  font-weight:900!important;
+  line-height:1.1!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot>button,
+.station-page-no-header:has(.cooking-kitchen) .cooking-prepare-button {
+  display:flex!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:44px!important;
+  height:auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  margin:0!important;
+  padding:6px 8px!important;
+  overflow:visible!important;
+  border:2px solid var(--rl-border)!important;
+  border-radius:9px!important;
+  background:var(--rl-gold)!important;
+  color:var(--rl-gold-fg)!important;
+  font-size:13px!important;
+  font-weight:850!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  text-align:center!important;
+  white-space:normal!important;
+  box-shadow:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-prepare-button:disabled,
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot>button:disabled {
+  border-color:var(--rl-border)!important;
+  background:var(--rl-panel-soft)!important;
+  color:var(--rl-muted)!important;
+  opacity:1!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-prepare-button.secondary,
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot>button.secondary {
+  background:var(--rl-cyan)!important;
+  color:var(--rl-cyan-fg)!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-prepare-button.danger,
+.station-page-no-header:has(.cooking-kitchen) .cooking-production-slot>button.danger {
+  border-color:#a52d2d!important;
+  background:#a52d2d!important;
+  color:#ffffff!important;
+}
+
+/* Panela: até quatro slots quadrados, mesma moldura e etiqueta de quantidade. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slots {
+  display:flex!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex-wrap:nowrap!important;
+  gap:6px!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot {
+  position:relative!important;
+  display:flex!important;
+  box-sizing:border-box!important;
+  flex:0 0 64px!important;
+  width:64px!important;
+  min-width:64px!important;
+  max-width:64px!important;
+  height:64px!important;
+  min-height:64px!important;
+  max-height:64px!important;
+  aspect-ratio:1/1!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:3px solid var(--rl-border)!important;
+  border-radius:10px!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+  box-shadow:none!important;
+  cursor:pointer;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot:not(.filled) {
+  border-style:dashed!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot>span {
+  display:grid!important;
+  flex:0 0 66%!important;
+  width:66%!important;
+  height:66%!important;
+  min-height:0!important;
+  place-items:center!important;
+  font-size:22px!important;
+  line-height:1!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot>span img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  image-rendering:pixelated;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot>strong,
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot>small {
+  display:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot>b {
+  position:absolute!important;
+  right:2px!important;
+  bottom:2px!important;
+  display:block!important;
+  max-width:calc(100% - 4px)!important;
+  margin:0!important;
+  padding:2px 4px!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:var(--rl-pill)!important;
+  color:#ffffff!important;
+  font-size:11px!important;
+  font-weight:900!important;
+  line-height:1.1!important;
+  font-variant-numeric:tabular-nums!important;
+  white-space:nowrap!important;
+}
+
+/* Baú de ingredientes: grade fluida, sem sub-scroll nem linhas de altura fixa. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient-grid {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important;
+  grid-auto-rows:auto!important;
+  grid-auto-flow:row!important;
+  align-content:start!important;
+  align-items:stretch!important;
+  min-width:0!important;
+  min-height:0!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  flex:0 0 auto!important;
+  gap:6px!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot {
+  position:relative!important;
+  display:flex!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:1/1!important;
+  flex:initial!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:3px solid var(--rl-border)!important;
+  border-radius:10px!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+  box-shadow:none!important;
+  text-align:center!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot::before,
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot::after {
+  content:none!important;
+  display:none!important;
+  background:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot>span {
+  display:grid!important;
+  flex:0 0 66%!important;
+  width:66%!important;
+  height:66%!important;
+  min-height:0!important;
+  margin:0!important;
+  place-items:center!important;
+  font-size:24px!important;
+  line-height:1!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot>span img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  image-rendering:pixelated;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot>small {
+  display:var(--rl-slot-name-display,none)!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-ingredient.lobby-chest-slot>b {
+  position:absolute!important;
+  right:2px!important;
+  bottom:2px!important;
+  display:block!important;
+  max-width:calc(100% - 4px)!important;
+  margin:0!important;
+  padding:2px 4px!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:var(--rl-pill)!important;
+  color:#ffffff!important;
+  font-size:11px!important;
+  font-weight:900!important;
+  line-height:1.1!important;
+  font-variant-numeric:tabular-nums!important;
+  white-space:nowrap!important;
+}
+
+/* A raridade usa somente a moldura; não há ponto no canto do slot. */
+.station-page-no-header:has(.cooking-kitchen) [data-rarity="normal"] {border-color:var(--rl-border)!important}
+.station-page-no-header:has(.cooking-kitchen) [data-rarity="common"] {border-color:var(--rl-f-common)!important}
+.station-page-no-header:has(.cooking-kitchen) [data-rarity="uncommon"] {border-color:var(--rl-f-uncommon)!important}
+.station-page-no-header:has(.cooking-kitchen) [data-rarity="rare"] {border-color:var(--rl-f-rare)!important}
+.station-page-no-header:has(.cooking-kitchen) [data-rarity="legendary"] {border-color:var(--rl-f-legend)!important}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient.lobby-chest-slot.selected,
+.station-page-no-header:has(.cooking-kitchen) .cooking-pot-slot.selected,
+.station-page-no-header:has(.cooking-kitchen) [aria-pressed="true"],
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient:focus-visible,
+.station-page-no-header:has(.cooking-kitchen) .cooking-pot-slot:focus-visible {
+  outline:3px solid var(--rl-gold)!important;
+  outline-offset:2px!important;
+  box-shadow:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient:disabled,
+.station-page-no-header:has(.cooking-kitchen) .cooking-pot-slot:disabled {
+  opacity:.45!important;
+  filter:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-ingredient:active,
+.station-page-no-header:has(.cooking-kitchen) .cooking-pot-slot:active {
+  background:#dce8ff!important;
+}
+
+/* Mensagens e feedback: cartão claro, sem sombras. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-feedback,
+.station-page-no-header:has(.cooking-kitchen) .forge-feedback {
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  margin:0!important;
+  padding:7px 9px!important;
+  border:2px solid var(--rl-green)!important;
+  border-radius:9px!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+  font-size:13px!important;
+  line-height:1.25!important;
+  box-shadow:none!important;
+}
+.station-page-no-header:has(.cooking-kitchen) .cooking-feedback:empty,
+.station-page-no-header:has(.cooking-kitchen) .forge-feedback:empty {display:none!important}
+.station-page-no-header:has(.cooking-kitchen) .cooking-feedback[role="alert"],
+.station-page-no-header:has(.cooking-kitchen) .cooking-feedback.is-error,
+.station-page-no-header:has(.cooking-kitchen) .forge-feedback[role="alert"],
+.station-page-no-header:has(.cooking-kitchen) .forge-feedback.is-error {
+  border-color:#c0392b!important;
+}
+
+/* Modais portal: somente a cor dos títulos muda; corpo e superfícies permanecem brancos. */
+body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-action-dialog>header strong,
+body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-action-dialog h1,
+body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-action-dialog h2,
+body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-action-dialog h3,
+body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-action-dialog .core-detail-heading,
+body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-action-dialog .core-detail-heading strong,
+body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-action-dialog .core-detail-heading span {
+  color:var(--rl-card-fg)!important;
+}
+
+@media(max-width:360px) {
+  .station-page-no-header:has(.cooking-kitchen) .cooking-pot-heading>span {display:none!important}
+  .station-page-no-header:has(.cooking-kitchen) .cooking-ingredient-workbench .cooking-pot-slot {
+    flex-basis:56px!important;
+    width:56px!important;
+    min-width:56px!important;
+    max-width:56px!important;
+    height:56px!important;
+    min-height:56px!important;
+    max-height:56px!important;
+  }
+}
