@@ -15587,58 +15587,73 @@ body:has(.tailor-page) {
 }
 .core-detail-open-button:focus-visible,.core-detail-overlay-close:focus-visible{outline:3px solid #f5b82e;outline-offset:2px}
 
-/* Superfície branca translúcida sobre a cena; o cartão interno não bloqueia o restante da estação. */
+/* Detalhes do núcleo: modal independente da cena, acima de toda a interface. */
 .core-detail-overlay{
-  position:absolute;z-index:20;inset:8px;min-width:0;min-height:0;overflow:hidden;
-  border:2px solid #1f3a6e;border-radius:12px;background:rgba(255,255,255,.92);pointer-events:none;
+  position:fixed!important;z-index:2147483647!important;inset:0!important;display:flex!important;
+  align-items:center!important;justify-content:center!important;min-width:0;min-height:0;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  overflow:hidden;border:0;border-radius:0;background:rgba(255,255,255,.34);pointer-events:auto;
 }
 .core-detail-overlay-dismiss{
   position:absolute;z-index:0;inset:0;width:100%;height:100%;margin:0;padding:0;
-  border:0;border-radius:10px;background:transparent;pointer-events:auto;
+  border:0;border-radius:0;background:rgba(12,18,30,.42);pointer-events:auto;
 }
 .core-detail-overlay-card{
-  position:absolute;z-index:1;inset:8px 8px auto;display:flex;width:auto;height:max-content;max-height:calc(100% - 16px);
-  min-width:0;min-height:0;flex-direction:column;gap:4px;padding:32px 2px 2px;overflow:auto;
-  overscroll-behavior:contain;border:0;border-radius:0;background:transparent;color:#14305f;pointer-events:auto;
+  position:relative;z-index:1;display:flex;width:min(520px,100%);max-width:100%;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);
+  min-width:0;min-height:0;flex-direction:column;gap:8px;margin:auto;padding:56px 14px 14px;
+  overflow-y:auto;overscroll-behavior:contain;border:2px solid #1f3a6e;border-radius:14px;
+  background:rgba(255,255,255,.97);color:#14305f;box-shadow:0 16px 44px rgba(0,0,0,.35);
+  pointer-events:auto;
 }
 .core-detail-overlay-close{
-  position:absolute;z-index:2;top:4px;right:4px;display:grid;width:44px;height:44px;min-width:44px;min-height:44px;
+  position:absolute;z-index:2;top:7px;right:7px;display:grid;width:42px;height:42px;min-width:42px;min-height:42px;
   padding:0;place-items:center;border:2px solid #14305f;border-radius:50%;background:#fff;color:#14305f;
   font-size:25px;font-weight:700;line-height:1;box-shadow:none;
 }
 .core-detail-overlay-card .core-detail-card{
   display:flex!important;width:100%!important;min-width:0!important;max-height:none!important;flex:0 0 auto!important;
-  flex-direction:column!important;gap:6px!important;margin:0!important;padding:0!important;overflow:visible!important;
+  flex-direction:column!important;gap:8px!important;margin:0!important;padding:0!important;overflow:visible!important;
   border:0!important;border-radius:0!important;background:transparent!important;color:#14305f!important;box-shadow:none!important;
 }
-.core-detail-overlay-card .core-detail-heading{flex:0 0 auto;margin:0;color:#14305f!important;font-size:14px!important;line-height:1.2;text-align:left!important}
-.core-detail-overlay-card .core-detail-meta{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:5px!important;text-align:left!important}
+.core-detail-overlay-card .core-detail-heading{flex:0 0 auto;margin:0;color:#14305f!important;font-size:16px!important;line-height:1.2;text-align:left!important}
+.core-detail-overlay-card .core-detail-meta{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:6px!important;text-align:left!important}
 .core-detail-overlay-card .core-detail-meta>span{
-  padding:3px 7px!important;border:1px solid #14305f!important;border-radius:999px!important;background:#14305f!important;
-  color:#fff!important;font-size:11px!important;line-height:1.2!important;
+  padding:4px 8px!important;border:1px solid #14305f!important;border-radius:999px!important;background:#14305f!important;
+  color:#fff!important;font-size:12px!important;line-height:1.2!important;
 }
 .core-detail-overlay-card .core-detail-meta>strong{
-  padding:3px 7px!important;border:1px solid #f5b82e!important;border-radius:999px!important;background:#f5b82e!important;
-  color:#3a2600!important;font-size:11px!important;line-height:1.2!important;
+  padding:4px 8px!important;border:1px solid #f5b82e!important;border-radius:999px!important;background:#f5b82e!important;
+  color:#3a2600!important;font-size:12px!important;line-height:1.2!important;
 }
 .core-detail-overlay-card .core-detail-attributes{
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important;
-  gap:4px!important;margin:0!important;padding:0!important;list-style:none!important;
+  gap:5px!important;margin:0!important;padding:0!important;list-style:none!important;
 }
 .core-detail-overlay-card .core-detail-attributes li{
-  display:flex!important;width:100%!important;min-width:0!important;align-items:baseline!important;justify-content:space-between!important;
-  gap:8px!important;padding:4px 6px!important;border:1px solid #1f3a6e33!important;border-radius:7px!important;
-  background:rgba(255,255,255,.56)!important;color:#14305f!important;font-size:11px!important;line-height:1.25!important;text-align:left!important;
+  display:flex!important;width:100%!important;min-width:0!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;padding:6px 8px!important;border:1px solid #1f3a6e33!important;border-radius:7px!important;
+  background:rgba(255,255,255,.72)!important;color:#14305f!important;font-size:12px!important;line-height:1.25!important;text-align:left!important;
 }
-.core-detail-overlay-card .core-detail-attributes li>span{min-width:0!important;color:#14305f!important;font-size:11px!important;overflow-wrap:anywhere}
-.core-detail-overlay-card .core-detail-attributes li>b{flex:0 0 auto;color:#17792f!important;font-size:12px!important;line-height:1.2!important;text-align:right!important}
+.core-detail-overlay-card .core-detail-attributes li>span{min-width:0!important;color:#14305f!important;font-size:12px!important;overflow-wrap:anywhere}
+.core-detail-overlay-card .core-detail-attributes li>b{flex:0 0 auto;color:#17792f!important;font-size:13px!important;line-height:1.2!important;text-align:right!important}
 .core-detail-overlay-card .core-detail-attributes li.is-inactive,.core-detail-overlay-card .core-detail-attributes li.is-inactive>b{color:#4b628f!important}
 .core-detail-overlay-card .core-detail-attributes li>small,.core-detail-overlay-card .core-detail-note{color:#4b628f!important;font-size:11px!important;line-height:1.3!important}
-.core-detail-overlay-card .core-detail-armor-columns{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:6px!important}
+.core-detail-overlay-card .core-detail-armor-columns{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:8px!important}
 .core-detail-overlay-card .core-detail-armor-column{min-width:0!important;text-align:left!important}
-.core-detail-overlay-card .core-detail-armor-column>strong{display:block;margin:0 0 4px;color:#14305f!important;font-size:12px!important;text-align:left!important}
+.core-detail-overlay-card .core-detail-armor-column>strong{display:block;margin:0 0 5px;color:#14305f!important;font-size:13px!important;text-align:left!important}
 .core-detail-overlay-card .core-detail-note{margin:0!important;color:#4b628f!important;font-size:11px!important}
-@media(min-width:700px){.core-detail-overlay-card .core-detail-armor-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(min-width:700px){
+  .core-detail-overlay-card{width:min(620px,calc(100% - 32px));padding:58px 18px 18px}
+  .core-detail-overlay-card .core-detail-attributes{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .core-detail-overlay-card .core-detail-armor-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-height:560px){
+  .core-detail-overlay-card{max-height:calc(100dvh - 16px);padding-top:50px;gap:5px}
+  .core-detail-overlay-card .core-detail-attributes{gap:3px!important}
+  .core-detail-overlay-card .core-detail-attributes li{padding:4px 6px!important}
+}
 
 /* Slots vazios: rótulo completo no topo, até três linhas, sem +; contador no canto inferior direito. */
 .forge-page .forge-recipe-slot:not(.filled),.tailor-page .forge-recipe-slot:not(.filled),.jewelry-page .forge-recipe-slot:not(.filled){
