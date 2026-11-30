@@ -5949,6 +5949,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         liningRequired={tailorLiningRequired}
                         busy={tailorCraftBusy}
                         disabled={lobbyChestStatus !== 'ready' || !cookingOnline || !fibulaSupabase || !tailorMaterialsReady}
+                        disabledReason={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline || !fibulaSupabase ? 'Conecte-se para fabricar a armadura.' : 'Selecione o núcleo e todos os materiais indicados nos slots.'}
                         feedback={tailorFeedback}
                         renderIcon={inventoryItemIcon}
                         glowStyle={itemRarityGlow}
@@ -6119,12 +6120,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                     <div className="forge-action-area forge-selection-action">
                       <button type="button" className="forge-craft-button"
                         disabled={lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)}
+                        aria-describedby={lobbyChestStatus !== 'ready' || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal) ? 'jewelry-craft-disabled-reason' : undefined}
+                        title={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.'}
                         onClick={() => {
                           if (jewelryAccessoryCore && jewelrySlotCoreId) void craftAccessoryFromChest(jewelrySlotCoreId);
                           else if (jewelryActionIsClosed && jewelrySlotCoreId) void revealCoreFromChest(jewelrySlotCoreId);
                         }}>
                         {jewelryActionBusy ? (jewelryAccessoryCore ? 'Fabricando…' : 'Salvando a revelação…') : jewelryAccessoryCore ? 'Fabricar' : jewelryActionIsClosed ? 'Revelar' : 'Selecione um núcleo'}
                       </button>
+                      {(lobbyChestStatus !== 'ready' || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)) && <span id="jewelry-craft-disabled-reason" className="sr-only">
+                        {lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.'}
+                      </span>}
                       {jewelryFeedback && <p className={'forge-feedback' + (jewelryFeedback.startsWith('Faltam') ? ' sr-only' : '')} role="status">{jewelryFeedback}</p>}
                       {jewelryActionIsClosed && jewelryCottonAvailable < JEWELRY_POLISH_COTTON_COST && <p className="forge-feedback sr-only" role="status">
                         Faltam {JEWELRY_POLISH_COTTON_COST - jewelryCottonAvailable} algodões {JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? ''] ?? selectedJewelryRarity}.
@@ -6270,6 +6276,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       liningRequired={anvilArmorLiningRequired}
                       busy={armorCraftBusy}
                       disabled={lobbyChestStatus !== 'ready' || !cookingOnline || !fibulaSupabase || !anvilArmorMaterialsReady}
+                      disabledReason={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline || !fibulaSupabase ? 'Conecte-se para fabricar a armadura.' : 'Selecione o núcleo e todos os materiais indicados nos slots.'}
                       feedback={anvilArmorFeedback}
                       renderIcon={inventoryItemIcon}
                       glowStyle={itemRarityGlow}
@@ -6336,9 +6343,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       <div className="forge-action-area forge-selection-action">
                         {forgeCraftResult && <div className="forge-result" role="status"><strong>{forgeCraftResult}</strong></div>}
                         <button type="button" className="forge-craft-button" onClick={() => void craftAnvilWeapon()}
-                          disabled={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline || weaponCraftBusy}>
+                          disabled={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline || weaponCraftBusy}
+                          aria-describedby={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline ? 'forge-weapon-craft-disabled-reason' : undefined}
+                          title={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.')}>
                           {weaponCraftBusy ? 'Fabricando…' : 'Fabricar'}
                         </button>
+                        {(lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline) && <span id="forge-weapon-craft-disabled-reason" className="sr-only">
+                          {lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.')}
+                        </span>}
                         {weaponFeedback && !forgeCraftResult && <p className="forge-feedback" role="alert">{weaponFeedback}</p>}
                         {!cookingOnline && <small className="forge-offline">Sem conexão: fabricar exige internet.</small>}
                       </div>
