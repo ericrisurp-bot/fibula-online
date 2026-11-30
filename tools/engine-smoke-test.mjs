@@ -9,8 +9,8 @@ const server = await createServer({
 });
 
 try {
-  const { drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
-  const { computeHouseDelta, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
+  const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
 
   // A fabricação só pode começar depois de drenar o outbox inteiro.
   const craftSyncOrder = [];
@@ -1665,6 +1665,165 @@ try {
     c3Engine.restart();
     assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {}, 'restart zera autorizações.');
   } finally { c3Engine.stop(); }
+
+
+  // B1: reproduz o delta positivo do snapshot antigo e valida a correção no fallback React.
+  const b1Storage = new Map();
+  const previousWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let b1OperationId = 0;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: key => b1Storage.has(key) ? b1Storage.get(key) : null,
+        setItem: (key, value) => b1Storage.set(key, String(value)),
+        removeItem: key => b1Storage.delete(key),
+      },
+      crypto: { randomUUID: () => `b1-op-${++b1OperationId}` },
+    },
+  });
+  try {
+    const b1A = [
+      { itemId: 'wood', quantity: 94 },
+      { itemId: 'stone', quantity: 229 },
+      { itemId: 'rcore:normal:espada', quantity: 7 },
+    ];
+    const b1Spent = [
+      { itemId: 'wood', quantity: -5 },
+      { itemId: 'stone', quantity: -10 },
+      { itemId: 'rcore:normal:espada', quantity: -1 },
+    ];
+    const b1B = applyHouseDeltaLocally(b1A, b1Spent);
+    assert.deepEqual(b1B, [
+      { itemId: 'wood', quantity: 89 },
+      { itemId: 'stone', quantity: 219 },
+      { itemId: 'rcore:normal:espada', quantity: 6 },
+    ]);
+
+    // Reprodução pré-correção: sem engine, o fallback React ainda contém A.
+    // A baseline B comparada com A produz exatamente o depósito indevido.
+    const legacyGuard = evaluateHouseSyncGuard(JSON.stringify(b1A), {
+      snapshot: JSON.stringify(b1B), expiresAt: 5_000,
+    }, 25_000);
+    assert.equal(legacyGuard.shouldSync, true,
+      'Após 5 s, o guard permite o snapshot React antigo, reproduzindo a janela do incidente.');
+    const legacyPositive = computeHouseDelta(b1B, b1A);
+    assert.deepEqual(legacyPositive, [
+      { itemId: 'wood', quantity: 5 },
+      { itemId: 'stone', quantity: 10 },
+      { itemId: 'rcore:normal:espada', quantity: 1 },
+    ]);
+    const legacyAllowed = filterUnauthorizedHouseDelta(legacyPositive, {}).allowed;
+    assert.deepEqual(legacyAllowed, legacyPositive,
+      'O guard atual permite depósitos positivos; a prevenção deve ocorrer antes do delta.');
+    assert.ok(addHouseOutboxOperation(legacyAllowed));
+    assert.deepEqual(readHouseOutbox()[0]?.delta, legacyPositive,
+      'A simulação pré-correção enfileira o depósito positivo exato.');
+    b1Storage.delete('fibula-house-outbox');
+
+    const refs = {
+      reactState: { house: { inventory: b1A } },
+      engineInventory: null,
+      baseline: JSON.stringify(b1A),
+      lastSynced: JSON.stringify(b1A),
+      pendingCloud: null,
+      lobbyItems: b1A,
+      generation: 0,
+    };
+    const staleEffectGeneration = refs.generation;
+    let guard = null;
+    const applyServerSnapshot = (inventory) => {
+      const copy = inventory.map(item => ({ ...item }));
+      const snapshot = JSON.stringify(copy);
+      refs.generation += 1;
+      guard = { snapshot, expiresAt: 5_000 };
+      refs.baseline = snapshot;
+      refs.lastSynced = snapshot;
+      refs.lobbyItems = copy;
+      refs.reactState = applyHouseInventoryToSnapshot(refs.reactState, copy);
+      if (refs.engineInventory) {
+        refs.engineInventory = copy;
+        refs.pendingCloud = null;
+      } else {
+        refs.pendingCloud = copy;
+      }
+      b1Storage.set('fibula-house-storage', snapshot);
+    };
+    applyServerSnapshot(b1B);
+    assert.equal(isHouseInventoryGenerationCurrent(staleEffectGeneration, refs.generation), false,
+      'Um efeito criado antes da aplicação do snapshot B precisa ser invalidado.');
+    const syncAt = (eventName, now, capturedGeneration = refs.generation) => {
+      if (!isHouseInventoryGenerationCurrent(capturedGeneration, refs.generation)) {
+        assert.equal(readHouseOutbox().length, 0,
+          `${eventName}: closure de geração antiga deve ser descartada antes do outbox.`);
+        return;
+      }
+      const current = refs.engineInventory ?? refs.reactState.house.inventory;
+      const currentSnapshot = JSON.stringify(current);
+      const decision = evaluateHouseSyncGuard(currentSnapshot, guard, now);
+      guard = decision.nextGuard;
+      if (decision.shouldSync) {
+        const baseline = JSON.parse(refs.baseline || '[]');
+        const delta = computeHouseDelta(baseline, current);
+        const { allowed } = filterUnauthorizedHouseDelta(delta, {});
+        if (allowed.length > 0) assert.ok(addHouseOutboxOperation(allowed), `${eventName}: não conseguiu enfileirar delta`);
+        refs.baseline = currentSnapshot;
+      }
+      assert.equal(readHouseOutbox().length, 0,
+        `${eventName}: não pode enfileirar depósito positivo dos itens consumidos.`);
+      assert.equal(currentSnapshot, refs.lastSynced,
+        `${eventName}: snapshot React/motor deve continuar igual ao servidor.`);
+    };
+
+    // Uma closure criada antes da fabricação não pode enfileirar o snapshot A depois da resposta B.
+    syncAt('closure antiga após fabricação', 400, staleEffectGeneration);
+
+    // Seleção, navegação, refresh, visibilitychange, online, tick e abertura do Baú.
+    for (const [eventName, now] of [
+      ['limpar seleção de materiais', 500],
+      ['navegar para Arsenal', 1_000],
+      ['abrir Baú e atualizar da nuvem', 2_000],
+      ['visibilitychange', 6_000],
+      ['online', 7_000],
+      ['tick do motor com estação aberta', 8_000],
+      ['reabrir o Baú', 25_000],
+      ['drenar outbox', 26_000],
+    ]) {
+      if (eventName === 'abrir Baú e atualizar da nuvem') applyServerSnapshot(b1B);
+      syncAt(eventName, now);
+    }
+
+    // Segunda fabricação consecutiva: a nova resposta do servidor substitui todas as cópias.
+    const b1C = applyHouseDeltaLocally(b1B, b1Spent);
+    applyServerSnapshot(b1C);
+    for (const [eventName, now] of [
+      ['segunda fabricação seguida', 27_000],
+      ['Arsenal → estação → Baú', 28_000],
+      ['app minimizado e retomado', 35_000],
+    ]) syncAt(eventName, now);
+
+    const previousNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    try {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: false } });
+      syncAt('fabricar e permanecer offline', 36_000);
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: true } });
+      syncAt('retornar online e drenar outbox', 37_000);
+    } finally {
+      if (previousNavigatorDescriptor) Object.defineProperty(globalThis, 'navigator', previousNavigatorDescriptor);
+      else delete globalThis.navigator;
+    }
+
+    assert.deepEqual(refs.reactState.house.inventory, b1C);
+    assert.deepEqual(refs.pendingCloud, b1C,
+      'Sem motor montado, o pending cloud deve conter o snapshot mais recente, nunca o anterior.');
+    assert.equal(b1Storage.get('fibula-house-storage'), JSON.stringify(b1C));
+    assert.equal(refs.baseline, JSON.stringify(b1C));
+    assert.equal(refs.lastSynced, JSON.stringify(b1C));
+    assert.equal(readHouseOutbox().length, 0);
+  } finally {
+    if (previousWindowDescriptor) Object.defineProperty(globalThis, 'window', previousWindowDescriptor);
+    else delete globalThis.window;
+  }
 
   console.log('OK: testes do motor, incluindo proteção C3 do Baú, crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
