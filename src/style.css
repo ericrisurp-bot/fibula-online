@@ -15098,7 +15098,7 @@ body:has(.forge-page) {
 .forge-page .forge-material-item[data-rarity="uncommon"],.forge-page .forge-core-item[data-rarity="uncommon"],.forge-page .forge-chest-item[data-rarity="uncommon"]{border-color:var(--rl-f-uncommon)!important}
 .forge-page .forge-material-item[data-rarity="rare"],.forge-page .forge-core-item[data-rarity="rare"],.forge-page .forge-chest-item[data-rarity="rare"]{border-color:var(--rl-f-rare)!important}
 .forge-page .forge-material-item[data-rarity="legendary"],.forge-page .forge-core-item[data-rarity="legendary"],.forge-page .forge-chest-item[data-rarity="legendary"]{border-color:var(--rl-f-legend)!important}
-.forge-page .forge-material-item::after,.forge-page .forge-core-item::after,.forge-page .forge-chest-item::after{content:none!important;display:none!important}
+.forge-page .forge-material-item::before,.forge-page .forge-material-item::after,.forge-page .forge-core-item::before,.forge-page .forge-core-item::after,.forge-page .forge-chest-item::before,.forge-page .forge-chest-item::after{content:none!important;display:none!important;background:none!important}
 .forge-page .forge-material-item>span,.forge-page .forge-core-item>span,.forge-page .forge-chest-item>span {
   display:flex!important;width:100%!important;height:100%!important;min-height:0!important;
   align-items:center;justify-content:center;background:transparent!important;font-size:24px;line-height:1;
