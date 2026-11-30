@@ -11384,7 +11384,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 
 /* Navegação inferior do lobby — cinco acessos, sem alterar o cenário. */
 .lobby-screen .lobby-workshop,
-.lobby-screen .lobby-friends-trigger,
+.lobby-screen .lobby-social-trigger,
 .lobby-screen .lobby-arsenal-trigger,
 .lobby-screen .lobby-chest-trigger,
 .lobby-screen .lobby-play-trigger {
@@ -11399,7 +11399,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   width: 64px;
 }
 .lobby-screen .lobby-workshop-trigger,
-.lobby-screen .lobby-friends-trigger,
+.lobby-screen .lobby-social-trigger,
 .lobby-screen .lobby-arsenal-trigger,
 .lobby-screen .lobby-chest-trigger {
   display: flex;
@@ -11428,21 +11428,21 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 }
 .lobby-screen .lobby-workshop-trigger { cursor: pointer; }
 .lobby-screen .lobby-workshop-icon,
-.lobby-screen .lobby-friends-trigger .lobby-top-emoji,
+.lobby-screen .lobby-social-trigger .lobby-top-emoji,
 .lobby-screen .lobby-arsenal-trigger .lobby-top-emoji,
 .lobby-screen .lobby-chest-trigger .lobby-top-emoji {
   font-size: 22px;
   line-height: 1;
 }
 .lobby-screen .lobby-workshop-trigger:active,
-.lobby-screen .lobby-friends-trigger:active,
+.lobby-screen .lobby-social-trigger:active,
 .lobby-screen .lobby-arsenal-trigger:active,
 .lobby-screen .lobby-chest-trigger:active {
   background: rgba(62,65,62,.94);
   transform: scale(.96);
 }
 .lobby-screen .lobby-workshop-trigger:focus-visible,
-.lobby-screen .lobby-friends-trigger:focus-visible,
+.lobby-screen .lobby-social-trigger:focus-visible,
 .lobby-screen .lobby-arsenal-trigger:focus-visible,
 .lobby-screen .lobby-chest-trigger:focus-visible {
   outline: 2px solid #e8e8e8;
@@ -11478,7 +11478,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   text-align: left;
 }
 .lobby-screen .lobby-workshop-menu button span:first-child { font-size: 19px; }
-.lobby-screen .lobby-friends-trigger { left: calc(max(12px, env(safe-area-inset-left)) + 68px); }
+.lobby-screen .lobby-social-trigger { left: calc(max(12px, env(safe-area-inset-left)) + 68px); }
 .lobby-screen .lobby-arsenal-trigger { left: auto; right: calc(max(12px, env(safe-area-inset-right)) + 68px); }
 .lobby-screen .lobby-chest-trigger { left: auto; right: max(12px, env(safe-area-inset-right)); }
 .lobby-screen .lobby-play-trigger {
@@ -11497,26 +11497,26 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .lobby-screen .lobby-play-trigger:active { transform: translateX(-50%) scale(.96); }
 @media (max-width: 390px) {
   .lobby-screen .lobby-workshop,
-  .lobby-screen .lobby-friends-trigger,
+  .lobby-screen .lobby-social-trigger,
   .lobby-screen .lobby-arsenal-trigger,
   .lobby-screen .lobby-chest-trigger { bottom: calc(10% - 43px); }
   .lobby-screen .lobby-workshop-trigger,
-  .lobby-screen .lobby-friends-trigger,
+  .lobby-screen .lobby-social-trigger,
   .lobby-screen .lobby-arsenal-trigger,
   .lobby-screen .lobby-chest-trigger { width: 52px; height: 52px; min-width: 52px; min-height: 52px; }
   .lobby-screen .lobby-workshop { width: 56px; }
-  .lobby-screen .lobby-friends-trigger { left: calc(max(8px, env(safe-area-inset-left)) + 58px); }
+  .lobby-screen .lobby-social-trigger { left: calc(max(8px, env(safe-area-inset-left)) + 58px); }
   .lobby-screen .lobby-arsenal-trigger { right: calc(max(8px, env(safe-area-inset-right)) + 58px); }
   .lobby-screen .lobby-chest-trigger { right: max(8px, env(safe-area-inset-right)); }
   .lobby-screen .lobby-play-trigger { bottom: calc(10% - 55px); width: 76px; height: 76px; min-width: 76px; min-height: 76px; }
 }
 @media (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
   .lobby-screen .lobby-workshop,
-  .lobby-screen .lobby-friends-trigger,
+  .lobby-screen .lobby-social-trigger,
   .lobby-screen .lobby-arsenal-trigger,
   .lobby-screen .lobby-chest-trigger { bottom: max(10px, env(safe-area-inset-bottom)); }
   .lobby-screen .lobby-workshop { left: max(12px, env(safe-area-inset-left)); }
-  .lobby-screen .lobby-friends-trigger { left: calc(max(12px, env(safe-area-inset-left)) + 68px); }
+  .lobby-screen .lobby-social-trigger { left: calc(max(12px, env(safe-area-inset-left)) + 68px); }
   .lobby-screen .lobby-arsenal-trigger { right: calc(max(12px, env(safe-area-inset-right)) + 68px); }
   .lobby-screen .lobby-chest-trigger { right: max(12px, env(safe-area-inset-right)); }
   .lobby-screen .lobby-play-trigger { bottom: max(10px, env(safe-area-inset-bottom)); }
@@ -11532,7 +11532,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   width: 64px;
   box-sizing: border-box;
 }
-.lobby-screen .lobby-friends-trigger {
+.lobby-screen .lobby-social-trigger {
   position: relative;
   inset: auto;
 }
@@ -11593,7 +11593,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   }
 }
 
-.lobby-screen .lobby-social .lobby-friends-trigger {
+.lobby-screen .lobby-social .lobby-social-trigger {
   position: relative;
   top: auto;
   right: auto;
@@ -11729,7 +11729,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     width:68px!important;
     height:68px!important;
   }
-  .lobby-screen .lobby-social .lobby-friends-trigger {
+  .lobby-screen .lobby-social .lobby-social-trigger {
     position:relative!important;
     inset:auto!important;
     display:flex!important;
@@ -11747,7 +11747,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     right:max(12px,env(safe-area-inset-right))!important;
   }
   .lobby-screen .lobby-workshop-trigger,
-  .lobby-screen .lobby-friends-trigger {
+  .lobby-screen .lobby-social-trigger {
     position:relative!important;
     inset:auto!important;
     display:flex!important;
@@ -11775,7 +11775,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     font-size:10px!important;
   }
   .lobby-screen .lobby-workshop-icon,
-  .lobby-screen .lobby-friends-trigger .lobby-top-emoji,
+  .lobby-screen .lobby-social-trigger .lobby-top-emoji,
   .lobby-screen .lobby-arsenal-trigger .lobby-top-emoji,
   .lobby-screen .lobby-chest-trigger .lobby-top-emoji {font-size:25px!important}
   .lobby-screen .lobby-play-trigger {
@@ -11820,7 +11820,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     right:auto!important;
   }
   .lobby-screen .lobby-workshop-trigger,
-  .lobby-screen .lobby-friends-trigger,
+  .lobby-screen .lobby-social-trigger,
   .lobby-screen .lobby-arsenal-trigger,
   .lobby-screen .lobby-chest-trigger {
     width:76px!important;height:76px!important;
@@ -11828,7 +11828,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     font-size:11px!important;
   }
   .lobby-screen .lobby-workshop-icon,
-  .lobby-screen .lobby-friends-trigger .lobby-top-emoji,
+  .lobby-screen .lobby-social-trigger .lobby-top-emoji,
   .lobby-screen .lobby-arsenal-trigger .lobby-top-emoji,
   .lobby-screen .lobby-chest-trigger .lobby-top-emoji {font-size:28px!important}
   .lobby-screen .lobby-play-trigger {
@@ -12036,7 +12036,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     bottom: calc(10% - 30px) !important;
   }
   .lobby-screen .lobby-workshop-trigger,
-  .lobby-screen .lobby-friends-trigger,
+  .lobby-screen .lobby-social-trigger,
   .lobby-screen .lobby-arsenal-trigger,
   .lobby-screen .lobby-chest-trigger {
     width: 60px !important;
@@ -12051,7 +12051,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     letter-spacing: .01em !important;
   }
   .lobby-screen .lobby-workshop-trigger span:not(.lobby-workshop-icon),
-  .lobby-screen .lobby-friends-trigger span:not(.lobby-top-emoji),
+  .lobby-screen .lobby-social-trigger span:not(.lobby-top-emoji),
   .lobby-screen .lobby-arsenal-trigger span:not(.lobby-top-emoji),
   .lobby-screen .lobby-chest-trigger span:not(.lobby-top-emoji) {
     font-family: inherit !important;
@@ -12060,7 +12060,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
     line-height: 1 !important;
   }
   .lobby-screen .lobby-workshop-icon,
-  .lobby-screen .lobby-friends-trigger .lobby-top-emoji,
+  .lobby-screen .lobby-social-trigger .lobby-top-emoji,
   .lobby-screen .lobby-arsenal-trigger .lobby-top-emoji,
   .lobby-screen .lobby-chest-trigger .lobby-top-emoji {
     font-size: 22px !important;
@@ -15150,7 +15150,7 @@ body:has(.tailor-page) {
   .side-nav-button { transition:none; }
 }
 
-/* L5-B — somente a cor de fundo dos botões translúcidos do lobby. */
+/* L5-B — botões do lobby em azul Royale claro, vivo e opaco. */
 .lobby-screen .lobby-workshop-trigger,
 .lobby-screen .lobby-social-trigger,
 .lobby-screen .lobby-arsenal-trigger,
