@@ -14971,11 +14971,12 @@ body:has(.station-page-no-header .cooking-kitchen) {
   flex:0 1 auto!important;
   min-width:0!important;
   margin-left:auto!important;
-  padding:0!important;
+  padding:3px 7px!important;
   overflow:hidden!important;
   border:0!important;
-  background:transparent!important;
-  color:var(--rl-head-fg)!important;
+  border-radius:999px!important;
+  background:var(--rl-pill)!important;
+  color:#ffffff!important;
   font-size:12px!important;
   font-weight:700!important;
   line-height:1.1!important;
