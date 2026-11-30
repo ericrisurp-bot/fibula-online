@@ -66,7 +66,7 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
       : accessory!.metal === 'bronze' ? 'Bronze' : 'Ferro';
   const signature = isWeapon ? props.weapon.craftedBy : isArmor ? props.armor.craftedBy : accessory!.craftedBy;
 
-  return <section className="forge-production-result" data-rarity={rarity} aria-label="Equipamento recém-fabricado">
+  return <section className="forge-production-result" aria-label="Equipamento recém-fabricado">
     <div className="forge-production-result-main">
       <div className="forge-production-result-art">
         {isWeapon
