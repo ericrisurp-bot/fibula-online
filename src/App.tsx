@@ -19,9 +19,9 @@ import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealE
 import { duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
-import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
+import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
-import { drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
+import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
 import { readAdventurerGuideEnabled, readGameZoom, writeAdventurerGuideEnabled, writeGameZoom } from './game/devicePreferences';
 import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/classUsage';
@@ -451,17 +451,6 @@ const bauMealEffects = (meal: CookingMeal) => {
 };
 const bauIngredientName = (itemId: string) => itemLabel(itemId).replace(/ · (Comum|Incomum|Raro|Lendário)$/,'');
 
-function applyHouseDeltaLocally(before: HouseStorageStack[], delta: HouseDeltaEntry[]): HouseStorageStack[] {
-  const inventory = new Map<string, number>(before.map(item => [item.itemId, item.quantity] as const));
-  for (const entry of delta) {
-    const current = inventory.get(entry.itemId) ?? 0;
-    const next = current + entry.quantity;
-    if (next <= 0) inventory.delete(entry.itemId);
-    else if (inventory.has(entry.itemId) || inventory.size < 50) inventory.set(entry.itemId, next);
-  }
-  return Array.from(inventory, ([itemId, quantity]) => ({ itemId, quantity }));
-}
-
 const arsenalWeaponLabels: Record<WeaponModel, string> = { espada: 'Sword Stone', arco: 'Arch Stone', cajado: 'Staff Stone', bastao: 'Rod Nature' };
 const ARSENAL_WEAPON_SPRITES: Record<WeaponModel, string> = { espada: 'sword-stone.png', arco: 'arch-stone.png', cajado: 'staff-stone.png', bastao: 'rod-nature.png' };
 type EquippedWeaponSelections = Partial<Record<ClassId, string>>;
@@ -726,6 +715,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const initialHouseInventoryRef = useRef(JSON.stringify(readLocalHouseInventory()));
   const lastSyncedHouseInventoryRef = useRef(JSON.stringify(readConfirmedHouseInventory()));
   const houseSyncBaselineRef = useRef(JSON.stringify(readConfirmedHouseInventory()));
+  // Invalida respostas de leitura iniciadas antes de uma mutação confirmada pelo servidor.
+  const houseInventoryGenerationRef = useRef(0);
   const houseServerSnapshotGuardRef = useRef<HouseServerSnapshotGuard | null>(null);
   const guardHouseServerSnapshot = (snapshot: string) => {
     houseServerSnapshotGuardRef.current = { snapshot, expiresAt: Date.now() + 5000 };
@@ -866,9 +857,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const userId = session.user.sub;
     if (!fibulaSupabase || !userId) return;
     const chestRefreshVersion = lobbyChestRefreshRequestRef.current;
+    const generationAtLoadStart = houseInventoryGenerationRef.current;
     let cancelled = false;
     void loadHouseInventory(fibulaSupabase, userId).then(({ inventory, source }) => {
       if (cancelled) return;
+      if (generationAtLoadStart !== houseInventoryGenerationRef.current) {
+        const latestInventory = JSON.parse(lastSyncedHouseInventoryRef.current || '[]') as HouseStorageStack[];
+        applyCookingInventory(latestInventory, { advanceGeneration: false });
+        houseLoadReadyRef.current = true;
+        setHouseLoadReady(true);
+        return;
+      }
       if (houseMatchActiveRef.current) {
         houseLoadReadyRef.current = true;
         setHouseLoadReady(true);
@@ -885,13 +884,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         && (!changedWhileLoading || currentHouseInventory?.length === 0 || !engineRef.current);
       if (shouldApplyCloudInventory) {
         cloudChestLoadedRef.current = true;
-        const serverSnapshot = JSON.stringify(inventory);
-        if (engineRef.current) {
-          guardHouseServerSnapshot(serverSnapshot);
-          engineRef.current.setHouseInventory(inventory);
-        } else pendingCloudHouseInventoryRef.current = inventory;
-        lastSyncedHouseInventoryRef.current = serverSnapshot;
-        houseSyncBaselineRef.current = JSON.stringify(inventory);
+        applyCookingInventory(inventory);
       } else {
         lastSyncedHouseInventoryRef.current = '';
       }
@@ -3897,6 +3890,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (houseMatchActiveRef.current) return false;
     const userId = session.user.sub;
     const requestId = ++lobbyChestRefreshRequestRef.current;
+    const generationAtRequestStart = houseInventoryGenerationRef.current;
     cloudChestLoadedRef.current = false;
     setLobbyChestStatus('loading');
     setChestCloudReady(false);
@@ -3908,14 +3902,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const inventory = await loadCloudHouseInventory(fibulaSupabase, userId);
       if (requestId !== lobbyChestRefreshRequestRef.current || session.user.sub !== userId
         || houseMatchActiveRef.current) return false;
-      const serverSnapshot = JSON.stringify(inventory);
-      if (engineRef.current) guardHouseServerSnapshot(serverSnapshot);
-      lastSyncedHouseInventoryRef.current = serverSnapshot;
-      houseSyncBaselineRef.current = serverSnapshot;
-      pendingHouseInventoryRef.current = null;
-      if (engineRef.current) engineRef.current.setHouseInventory(inventory);
-      else pendingCloudHouseInventoryRef.current = inventory;
-      setLobbyChestItems(inventory);
+      if (generationAtRequestStart !== houseInventoryGenerationRef.current) {
+        const latestInventory = JSON.parse(lastSyncedHouseInventoryRef.current || '[]') as HouseStorageStack[];
+        applyCookingInventory(latestInventory, { advanceGeneration: false });
+        cloudChestLoadedRef.current = true;
+        setLobbyChestStatus('ready');
+        setChestCloudReady(true);
+        return true;
+      }
+      applyCookingInventory(inventory);
       cloudChestLoadedRef.current = true;
       setLobbyChestStatus('ready');
       setChestCloudReady(true);
@@ -4080,13 +4075,27 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setViewedProfileUserId(null);
   };
 
-  const applyCookingInventory = (nextInventory: HouseStorageStack[]) => {
-    const serverSnapshot = JSON.stringify(nextInventory);
+  const applyCookingInventory = (
+    nextInventory: HouseStorageStack[],
+    options: { advanceGeneration?: boolean } = {},
+  ) => {
+    const inventory = nextInventory.map(item => ({ ...item }));
+    const serverSnapshot = JSON.stringify(inventory);
+    if (options.advanceGeneration !== false) houseInventoryGenerationRef.current += 1;
     guardHouseServerSnapshot(serverSnapshot);
     houseSyncBaselineRef.current = serverSnapshot;
     lastSyncedHouseInventoryRef.current = serverSnapshot;
-    setLobbyChestItems(nextInventory);
-    engineRef.current?.setHouseInventory(nextInventory);
+    pendingHouseInventoryRef.current = null;
+    setLobbyChestItems(inventory);
+    // O motor não existe nas páginas de estação/Arsenal/Baú; atualize também o fallback React.
+    setState(current => applyHouseInventoryToSnapshot(current, inventory));
+    if (engineRef.current) {
+      pendingCloudHouseInventoryRef.current = null;
+      engineRef.current.setHouseInventory(inventory);
+    } else {
+      // Se havia uma leitura de nuvem pendente, substitua-a pelo snapshot mais novo.
+      pendingCloudHouseInventoryRef.current = inventory;
+    }
     try { window.localStorage.setItem(HOUSE_STORAGE_KEY, serverSnapshot); } catch { /* Armazenamento local indisponível. */ }
   };
 
@@ -4217,12 +4226,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
 
       if (!drainCompleted || readHouseOutbox().length > 0) houseNeedsReconcileRef.current = true;
-      pendingHouseInventoryRef.current = null;
       const confirmedSnapshot = lastSyncedHouseInventoryRef.current || JSON.stringify(readConfirmedHouseInventory());
       const confirmedInventory = JSON.parse(confirmedSnapshot) as HouseStorageStack[];
-      guardHouseServerSnapshot(confirmedSnapshot);
-      houseSyncBaselineRef.current = confirmedSnapshot;
-      engineRef.current?.setHouseInventory(confirmedInventory);
+      applyCookingInventory(confirmedInventory);
       houseMatchClosedRef.current = false;
       if (houseNeedsAuthoritativeRealignRef.current && drainCompleted && readHouseOutbox().length === 0) {
         const realigned = await refreshLobbyChestFromCloud();
