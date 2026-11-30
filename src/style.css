@@ -8069,7 +8069,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 .lobby-screen .lobby-profile-trigger,
 .lobby-screen .lobby-status-trigger,
 .lobby-screen .lobby-arsenal-trigger,
-.lobby-screen .lobby-friends-trigger,
+.lobby-screen .lobby-social-trigger,
 .lobby-screen .lobby-chest-trigger,
 .lobby-screen .lobby-ranking-trigger{
   box-sizing:border-box;
@@ -8097,7 +8097,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 .lobby-screen .lobby-profile-trigger span:not(.lobby-top-emoji),
 .lobby-screen .lobby-status-trigger span:not(.lobby-top-emoji),
 .lobby-screen .lobby-arsenal-trigger span:not(.lobby-top-emoji),
-.lobby-screen .lobby-friends-trigger span:not(.lobby-top-emoji),
+.lobby-screen .lobby-social-trigger span:not(.lobby-top-emoji),
 .lobby-screen .lobby-chest-trigger span:not(.lobby-top-emoji),
 .lobby-screen .lobby-ranking-trigger>span:not(.lobby-ranking-spark){
   color:#f6efe0;
@@ -8115,13 +8115,13 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 .lobby-screen .lobby-profile-trigger:hover,
 .lobby-screen .lobby-status-trigger:hover,
 .lobby-screen .lobby-arsenal-trigger:hover,
-.lobby-screen .lobby-friends-trigger:hover,
+.lobby-screen .lobby-social-trigger:hover,
 .lobby-screen .lobby-chest-trigger:hover,
 .lobby-screen .lobby-ranking-trigger:hover,
 .lobby-screen .lobby-profile-trigger:active,
 .lobby-screen .lobby-status-trigger:active,
 .lobby-screen .lobby-arsenal-trigger:active,
-.lobby-screen .lobby-friends-trigger:active,
+.lobby-screen .lobby-social-trigger:active,
 .lobby-screen .lobby-chest-trigger:active,
 .lobby-screen .lobby-ranking-trigger:active{
   background:rgba(24,21,17,.68);
@@ -8134,7 +8134,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 .lobby-screen .lobby-profile-trigger:focus-visible,
 .lobby-screen .lobby-status-trigger:focus-visible,
 .lobby-screen .lobby-arsenal-trigger:focus-visible,
-.lobby-screen .lobby-friends-trigger:focus-visible,
+.lobby-screen .lobby-social-trigger:focus-visible,
 .lobby-screen .lobby-chest-trigger:focus-visible,
 .lobby-screen .lobby-ranking-trigger:focus-visible,
 .lobby-screen .lobby-duo-invite:focus-visible{
@@ -8255,7 +8255,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   .lobby-screen .lobby-profile-trigger,
   .lobby-screen .lobby-status-trigger,
   .lobby-screen .lobby-arsenal-trigger,
-  .lobby-screen .lobby-friends-trigger,
+  .lobby-screen .lobby-social-trigger,
   .lobby-screen .lobby-chest-trigger,
   .lobby-screen .lobby-ranking-trigger{
     box-sizing:border-box;
@@ -8288,7 +8288,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   .lobby-screen .lobby-profile-trigger,
   .lobby-screen .lobby-status-trigger,
   .lobby-screen .lobby-arsenal-trigger,
-  .lobby-screen .lobby-friends-trigger,
+  .lobby-screen .lobby-social-trigger,
   .lobby-screen .lobby-chest-trigger{
     width:48px;
     min-width:48px;
@@ -8301,7 +8301,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   .lobby-screen .lobby-profile-trigger{right:max(10px,env(safe-area-inset-right))}
   .lobby-screen .lobby-status-trigger{right:calc(max(10px,env(safe-area-inset-right)) + 54px)}
   .lobby-screen .lobby-arsenal-trigger{right:calc(max(10px,env(safe-area-inset-right)) + 108px)}
-  .lobby-screen .lobby-friends-trigger{right:calc(max(10px,env(safe-area-inset-right)) + 162px)}
+  .lobby-screen .lobby-social-trigger{right:calc(max(10px,env(safe-area-inset-right)) + 162px)}
   .lobby-screen .lobby-chest-trigger{right:calc(max(10px,env(safe-area-inset-right)) + 216px)}
   .lobby-screen .lobby-ranking-trigger{
     left:max(12px,env(safe-area-inset-left));
@@ -15152,17 +15152,17 @@ body:has(.tailor-page) {
 
 /* L5-B — somente a cor de fundo dos botões translúcidos do lobby. */
 .lobby-screen .lobby-workshop-trigger,
-.lobby-screen .lobby-friends-trigger,
+.lobby-screen .lobby-social-trigger,
 .lobby-screen .lobby-arsenal-trigger,
 .lobby-screen .lobby-chest-trigger,
 .lobby-screen .lobby-ranking-trigger,
 .lobby-screen .lobby-workshop-trigger:hover,
-.lobby-screen .lobby-friends-trigger:hover,
+.lobby-screen .lobby-social-trigger:hover,
 .lobby-screen .lobby-arsenal-trigger:hover,
 .lobby-screen .lobby-chest-trigger:hover,
 .lobby-screen .lobby-ranking-trigger:hover,
 .lobby-screen .lobby-workshop-trigger:active,
-.lobby-screen .lobby-friends-trigger:active,
+.lobby-screen .lobby-social-trigger:active,
 .lobby-screen .lobby-arsenal-trigger:active,
 .lobby-screen .lobby-chest-trigger:active,
 .lobby-screen .lobby-ranking-trigger:active {
