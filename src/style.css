@@ -14735,3 +14735,27 @@ body:has(.tailor-page) .bau-action-backdrop .bau-action-button.danger{border-col
 .tailor-page .forge-craft-button:disabled {
   color:#ffffff!important;
 }
+
+/* E1b follow-up — remove o fundo verde dos cabeçalhos da Alfaiataria,
+   incluindo o título do modal portal de detalhes/propriedades. */
+.tailor-page .forge-panel-heading,
+.tailor-page .core-detail-heading {
+  background:transparent!important;
+  color:var(--rl-text)!important;
+}
+.tailor-page .forge-panel-heading strong,
+.tailor-page .forge-panel-heading span {
+  color:var(--rl-text)!important;
+}
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog>header {
+  background:transparent!important;
+  color:var(--rl-text)!important;
+}
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog>header strong {
+  color:var(--rl-text)!important;
+}
+body:has(.tailor-page) .bau-action-backdrop .bau-action-dialog>header button {
+  border-color:var(--rl-border)!important;
+  background:var(--rl-panel-soft)!important;
+  color:var(--rl-text)!important;
+}
