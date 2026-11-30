@@ -1847,7 +1847,7 @@ try {
     { itemId: 'rcore:normal:capacete', quantity: 4 },
     { itemId: 'rcore:normal:colar', quantity: 4 },
   ];
-  const runB1RouteRegression = ({ name, consumed, path = 'apply', cookingLifecycle = false }) => {
+  const runB1RouteRegression = async ({ name, consumed, path = 'apply', cookingLifecycle = false }) => {
     b1Storage.delete('fibula-house-outbox');
     const refs = {
       reactState: { house: { inventory: b1RouteBase.map(item => ({ ...item })) } },
@@ -1963,40 +1963,40 @@ try {
   };
 
   // 1. Bigorna — arma: núcleo + madeira/pedra/bronze e linho (arco).
-  runB1RouteRegression({ name: '1 Bigorna / craftAnvilWeapon', consumed: [
+  await runB1RouteRegression({ name: '1 Bigorna / craftAnvilWeapon', consumed: [
     { itemId: 'wood', quantity: 5 }, { itemId: 'stone', quantity: 5 },
     { itemId: 'bronze', quantity: 3 }, { itemId: 'linen', quantity: 2 },
     { itemId: 'rcore:normal:espada', quantity: 1 },
   ] });
   // 2. Bigorna — armadura de bronze.
-  runB1RouteRegression({ name: '2 Bigorna / craftAnvilArmor', consumed: [
+  await runB1RouteRegression({ name: '2 Bigorna / craftAnvilArmor', consumed: [
     { itemId: 'bronze', quantity: 6 }, { itemId: 'cotton', quantity: 3 },
     { itemId: 'rcore:normal:capacete', quantity: 1 },
   ] });
   // 3. Alfaiataria — armadura de couro.
-  runB1RouteRegression({ name: '3 Alfaiataria / craftTailorArmor', consumed: [
+  await runB1RouteRegression({ name: '3 Alfaiataria / craftTailorArmor', consumed: [
     { itemId: 'wolf_hide', quantity: 6 }, { itemId: 'refined_leather', quantity: 3 },
     { itemId: 'rcore:normal:capacete', quantity: 1 },
   ] });
   // 4. Joalheria — acessório; cobre explicitamente o snapshot após a escrita redundante removida.
-  runB1RouteRegression({ name: '4 Joalheria / craftAccessoryFromChest', consumed: [
+  await runB1RouteRegression({ name: '4 Joalheria / craftAccessoryFromChest', consumed: [
     { itemId: 'bronze', quantity: 3 }, { itemId: 'linen', quantity: 8 },
     { itemId: 'rcore:normal:colar', quantity: 1 },
   ] });
   // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
-  runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', consumed: [
+  await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', consumed: [
     { itemId: 'cotton', quantity: 5 }, { itemId: 'core:normal:weapon:espada', quantity: 1 },
   ] });
   // 6. Cozinha — iniciar produção consome ingredientes; collect/queue/return só alteram cooking state.
-  runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [
+  await runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [
     { itemId: 'tomato', quantity: 3 }, { itemId: 'herbs', quantity: 2 },
   ], cookingLifecycle: true });
   // 7a. Baú — descarte usa RPC de descarte e aplica o inventário retornado.
-  runB1RouteRegression({ name: '7a Baú / discardBauItem', consumed: [
+  await runB1RouteRegression({ name: '7a Baú / discardBauItem', consumed: [
     { itemId: 'wood', quantity: 4 },
   ] });
   // 7b. Baú — jabuticaba usa fibula_consume_jabuticaba e refreshLobbyChestFromCloud.
-  runB1RouteRegression({ name: '7b Baú / consumo de jabuticaba via refresh', path: 'refresh', consumed: [
+  await runB1RouteRegression({ name: '7b Baú / consumo de jabuticaba via refresh', path: 'refresh', consumed: [
     { itemId: 'jabuticaba', quantity: 1 },
   ] });
 
