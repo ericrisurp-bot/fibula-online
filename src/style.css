@@ -15587,6 +15587,37 @@ body:has(.tailor-page) {
 }
 .core-detail-open-button:focus-visible,.core-detail-overlay-close:focus-visible{outline:3px solid #f5b82e;outline-offset:2px}
 
+/* Alinhamento do botão i: círculo e letra centralizados no mesmo alvo clicável. */
+.forge-page .forge-panel-heading:has(>.core-detail-open-button),
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button),
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button){
+  align-items:center!important;
+}
+.forge-page .forge-panel-heading>.core-detail-open-button,
+.tailor-page .forge-panel-heading>.core-detail-open-button,
+.jewelry-page .forge-panel-heading>.core-detail-open-button{
+  position:relative!important;display:grid!important;flex:0 0 36px!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  max-width:36px!important;max-height:36px!important;align-self:center!important;
+  margin:0 0 0 4px!important;padding:0!important;place-items:center!important;
+  box-sizing:border-box!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;line-height:1!important;overflow:visible!important;
+}
+.forge-page .forge-panel-heading>.core-detail-open-button::before,
+.tailor-page .forge-panel-heading>.core-detail-open-button::before,
+.jewelry-page .forge-panel-heading>.core-detail-open-button::before{
+  position:absolute!important;top:50%!important;left:50%!important;
+  width:30px!important;height:30px!important;transform:translate(-50%,-50%)!important;
+  border:2px solid #14305f!important;border-radius:50%!important;background:#fff!important;content:""!important;
+}
+.forge-page .forge-panel-heading>.core-detail-open-button>span,
+.tailor-page .forge-panel-heading>.core-detail-open-button>span,
+.jewelry-page .forge-panel-heading>.core-detail-open-button>span{
+  position:absolute!important;inset:0!important;display:grid!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;
+  place-items:center!important;transform:none!important;color:#14305f!important;
+  font-size:19px!important;font-weight:900!important;line-height:1!important;text-align:center!important;
+}
 /* Detalhes do núcleo: modal independente da cena, acima de toda a interface. */
 .core-detail-overlay{
   position:fixed!important;z-index:2147483647!important;inset:0!important;display:flex!important;
