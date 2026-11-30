@@ -35,3 +35,15 @@ export async function drainHouseOutboxBeforeCraft(
   const outcome = await drain();
   return outcome === 'done' && !hasPendingOperations();
 }
+
+
+/** Atualiza o snapshot React usado quando o motor está desmontado. */
+export function applyHouseInventoryToSnapshot<T extends { house: { inventory: Array<{ itemId: string; quantity: number }> } }>(
+  snapshot: T,
+  inventory: Array<{ itemId: string; quantity: number }>,
+): T {
+  return {
+    ...snapshot,
+    house: { ...snapshot.house, inventory: inventory.map(item => ({ ...item })) },
+  } as T;
+}
