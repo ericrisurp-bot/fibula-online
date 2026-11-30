@@ -15906,3 +15906,17 @@ body:has(.tailor-page) {
   color:#14305f!important;font-size:19px!important;font-weight:900!important;
   line-height:1!important;text-align:center!important;
 }
+
+
+/* Ajuste final — centraliza opticamente a letra i dentro do círculo do botão. */
+.forge-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.tailor-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span,
+.jewelry-page .forge-panel-heading:has(>.core-detail-open-button)>.core-detail-open-button>span{
+  position:absolute!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+  margin:0!important;padding:0 0 1px!important;transform:translate(-50%,-50%)!important;
+  box-sizing:border-box!important;font-family:Arial,sans-serif!important;font-size:19px!important;
+  font-weight:900!important;line-height:30px!important;letter-spacing:0!important;text-indent:0!important;
+  text-align:center!important;
+}
