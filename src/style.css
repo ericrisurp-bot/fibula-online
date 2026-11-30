@@ -15534,3 +15534,304 @@ body:has(.tailor-page) {
 }
 .forge-page .forge-lower-panel,
 .jewelry-page .jewelry-forge-lower {overflow:visible!important}
+
+
+/* E5c — cena compartilhada, camada de detalhes e rolagem única das estações.
+   A arte e os estilos internos das cenas permanecem intocados. */
+.forge-page,
+.tailor-page {
+  --station-scene-height:clamp(118px,calc((100dvh - var(--side-nav-clearance,68px) - 18px)*.31),240px);
+}
+.forge-page .station-page-content,
+.tailor-page .station-page-content,
+.jewelry-page .station-page-content {
+  display:block!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  padding:0 0 var(--side-nav-clearance,68px)!important;
+}
+.forge-page .lobby-crafting-content,
+.tailor-page .lobby-crafting-content,
+.jewelry-page .lobby-crafting-content {
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:max-content!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.forge-page .forge-workspace {
+  display:grid!important;
+  grid-template-rows:var(--station-scene-height) auto!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  gap:7px!important;
+}
+.forge-page .forge-workspace>.station-scene-overlay-anchor,
+.tailor-page .tailor-forge-workspace>.station-scene-overlay-anchor {
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  height:var(--station-scene-height)!important;
+  min-width:0!important;
+  min-height:var(--station-scene-height)!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.forge-page .forge-workspace>.station-scene-overlay-anchor>.forge-scene {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+}
+.tailor-page .tailor-forge-workspace {
+  display:grid!important;
+  grid-template-rows:var(--station-scene-height) auto!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  gap:7px!important;
+  padding:7px 8px!important;
+}
+.tailor-page .tailor-forge-workspace>.station-scene-overlay-anchor>.tailor-scene {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  overflow:visible!important;
+  object-fit:initial!important;
+  transform:none!important;
+}
+.tailor-page .tailor-forge-lower,
+.tailor-page .forge-lower-panel,
+.forge-page .forge-lower-panel,
+.jewelry-page .jewelry-forge-lower {
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-direction:column!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:none!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.forge-page .forge-chest-zone,
+.tailor-page .tailor-chest-zone,
+.jewelry-page .jewelry-forge-lower>.forge-zone {
+  flex:0 0 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.forge-page .forge-chest-grid,
+.tailor-page .tailor-chest-grid,
+.jewelry-page .forge-chest-grid {
+  flex:0 0 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  overscroll-behavior:auto!important;
+}
+.jewelry-page .jewelry-workspace {
+  display:flex!important;
+  height:auto!important;
+  min-height:max-content!important;
+  max-height:none!important;
+  flex-direction:column!important;
+  overflow:visible!important;
+}
+.jewelry-page .jewelry-stage.station-scene-overlay-anchor {
+  position:relative!important;
+  overflow:visible!important;
+}
+
+/* Camada de detalhes sobre a cena: a área externa fecha; conteúdo e controles não bloqueiam a página. */
+.forge-page .core-detail-overlay,
+.tailor-page .core-detail-overlay,
+.jewelry-page .core-detail-overlay {
+  position:absolute!important;
+  z-index:30!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  padding:8px!important;
+  pointer-events:none!important;
+}
+.forge-page .core-detail-overlay::before,
+.tailor-page .core-detail-overlay::before,
+.jewelry-page .core-detail-overlay::before {
+  position:absolute!important;
+  z-index:0!important;
+  inset:8px!important;
+  border:2px solid #1f3a6e!important;
+  border-radius:12px!important;
+  background:rgba(255,255,255,.92)!important;
+  content:""!important;
+  pointer-events:auto!important;
+}
+.forge-page .core-detail-overlay-card,
+.tailor-page .core-detail-overlay-card,
+.jewelry-page .core-detail-overlay-card {
+  position:relative!important;
+  z-index:1!important;
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:4px!important;
+  padding:42px 8px 8px!important;
+  overflow:auto!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  pointer-events:auto!important;
+  overscroll-behavior:contain!important;
+}
+.forge-page .core-detail-overlay-card>.core-detail-card,
+.tailor-page .core-detail-overlay-card>.core-detail-card,
+.jewelry-page .core-detail-overlay-card>.core-detail-card {
+  display:flex!important;
+  width:100%!important;
+  max-height:none!important;
+  flex:0 0 auto!important;
+  gap:7px!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.forge-page .core-detail-overlay-card .core-detail-heading,
+.tailor-page .core-detail-overlay-card .core-detail-heading,
+.jewelry-page .core-detail-overlay-card .core-detail-heading,
+.forge-page .core-detail-overlay-card .core-detail-meta,
+.tailor-page .core-detail-overlay-card .core-detail-meta,
+.jewelry-page .core-detail-overlay-card .core-detail-meta,
+.forge-page .core-detail-overlay-card .core-detail-armor-column>strong,
+.tailor-page .core-detail-overlay-card .core-detail-armor-column>strong,
+.jewelry-page .core-detail-overlay-card .core-detail-armor-column>strong {
+  text-align:left!important;
+  align-self:stretch!important;
+}
+.forge-page .core-detail-overlay-card .core-detail-attributes,
+.tailor-page .core-detail-overlay-card .core-detail-attributes,
+.jewelry-page .core-detail-overlay-card .core-detail-attributes {
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;
+}
+.forge-page .core-detail-overlay-card .core-detail-attributes li,
+.tailor-page .core-detail-overlay-card .core-detail-attributes li,
+.jewelry-page .core-detail-overlay-card .core-detail-attributes li {
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+.forge-page .core-detail-overlay-close,
+.tailor-page .core-detail-overlay-close,
+.jewelry-page .core-detail-overlay-close {
+  position:absolute!important;
+  z-index:3!important;
+  top:8px!important;
+  right:8px!important;
+  display:flex!important;
+  width:44px!important;
+  height:44px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  border:2px solid #14305f!important;
+  border-radius:50%!important;
+  background:#ffffff!important;
+  color:#14305f!important;
+  font-size:28px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  cursor:pointer!important;
+  pointer-events:auto!important;
+}
+.forge-page .core-detail-open-button,
+.tailor-page .core-detail-open-button,
+.jewelry-page .core-detail-open-button {
+  display:inline-flex!important;
+  flex:0 0 44px!important;
+  width:44px!important;
+  height:44px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  margin-left:auto!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  color:#14305f!important;
+  font-size:0!important;
+  cursor:pointer!important;
+}
+.forge-page .core-detail-open-button::before,
+.tailor-page .core-detail-open-button::before,
+.jewelry-page .core-detail-open-button::before {
+  display:flex!important;
+  width:32px!important;
+  height:32px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border:2px solid #14305f!important;
+  border-radius:50%!important;
+  background:#ffffff!important;
+  color:#14305f!important;
+  content:"i"!important;
+  font-size:19px!important;
+  font-weight:900!important;
+  line-height:1!important;
+}
+.forge-page .core-detail-open-button:focus-visible,
+.tailor-page .core-detail-open-button:focus-visible,
+.jewelry-page .core-detail-open-button:focus-visible,
+.forge-page .core-detail-overlay-close:focus-visible,
+.tailor-page .core-detail-overlay-close:focus-visible,
+.jewelry-page .core-detail-overlay-close:focus-visible {
+  outline:3px solid #f5b82e!important;
+  outline-offset:2px!important;
+}
+.forge-page .core-detail-overlay-card .core-detail-attributes,
+.tailor-page .core-detail-overlay-card .core-detail-attributes,
+.jewelry-page .core-detail-overlay-card .core-detail-attributes {
+  grid-template-columns:minmax(0,1fr)!important;
+}
+@media(min-width:520px) {
+  .forge-page .core-detail-overlay-card .core-detail-attributes,
+  .tailor-page .core-detail-overlay-card .core-detail-attributes,
+  .jewelry-page .core-detail-overlay-card .core-detail-attributes {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:480px) {
+  .forge-page .core-detail-overlay-card .core-detail-attributes,
+  .tailor-page .core-detail-overlay-card .core-detail-attributes,
+  .jewelry-page .core-detail-overlay-card .core-detail-attributes {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
