@@ -15988,3 +15988,11 @@ body:has(.tailor-page) {
   background:transparent;
 }
 .core-detail-overlay-dismiss {border-radius:10px}
+
+
+/* O cartão ocupa somente a altura do conteúdo quando ele cabe; o restante da camada fecha ao toque. */
+.core-detail-overlay-card {
+  inset:8px 8px auto;
+  height:max-content;
+  max-height:calc(100% - 16px);
+}
