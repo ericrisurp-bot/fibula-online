@@ -15150,3 +15150,21 @@ body:has(.tailor-page) {
   .side-nav-button { transition:none; }
 }
 
+/* L5-B — botões do lobby em azul Royale noturno e opaco. */
+.lobby-screen .lobby-workshop-trigger,
+.lobby-screen .lobby-social-trigger,
+.lobby-screen .lobby-arsenal-trigger,
+.lobby-screen .lobby-chest-trigger,
+.lobby-screen .lobby-ranking-trigger,
+.lobby-screen .lobby-workshop-trigger:hover,
+.lobby-screen .lobby-social-trigger:hover,
+.lobby-screen .lobby-arsenal-trigger:hover,
+.lobby-screen .lobby-chest-trigger:hover,
+.lobby-screen .lobby-ranking-trigger:hover,
+.lobby-screen .lobby-workshop-trigger:active,
+.lobby-screen .lobby-social-trigger:active,
+.lobby-screen .lobby-arsenal-trigger:active,
+.lobby-screen .lobby-chest-trigger:active,
+.lobby-screen .lobby-ranking-trigger:active {
+  background: #315a83 !important;
+}
