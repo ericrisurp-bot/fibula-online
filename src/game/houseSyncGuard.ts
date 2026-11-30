@@ -47,3 +47,8 @@ export function applyHouseInventoryToSnapshot<T extends { house: { inventory: Ar
     house: { ...snapshot.house, inventory: inventory.map(item => ({ ...item })) },
   } as T;
 }
+
+/** Impede que um efeito/closure criado para uma geração anterior enfileire deltas. */
+export function isHouseInventoryGenerationCurrent(capturedGeneration: number, currentGeneration: number): boolean {
+  return capturedGeneration === currentGeneration;
+}
