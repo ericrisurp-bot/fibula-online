@@ -14360,7 +14360,7 @@ body:has(.tailor-page) {
   .lobby-screen .lobby-ranking-trigger {width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;max-width:68px!important;max-height:68px!important}
 }
 @media(min-width:1025px){
-  .lobby-screen .lobby-workshop {left:calc(50% - 244px)!important}
+  .lobby-screen .lobby-workshop {left:calc(50% - 208px)!important}
   .lobby-screen .lobby-social {left:calc(50% - 132px)!important}
   .lobby-screen .lobby-arsenal-trigger {left:calc(50% + 64px)!important;right:auto!important}
   .lobby-screen .lobby-chest-trigger {left:calc(50% + 140px)!important;right:auto!important}
