@@ -6225,6 +6225,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       renderIcon={inventoryItemIcon}
                       glowStyle={itemRarityGlow}
                       label={itemLabel}
+                      rarityKey={itemRarityKey}
                       onClearCore={() => {
                         if (!anvilArmorCraftLockRef.current) {
                           setSelectedWeaponCoreId(null);
@@ -6251,6 +6252,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           const order = row.slot === 'linen' ? -2 : row.slot === 'wood' ? -1 : 1;
                           return <button type="button" key={row.slot}
                             className={row.selection ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
+                            data-rarity={row.selection ? itemRarityKey(row.selection.itemId) : 'normal'}
                             style={{ order }}
                             onClick={() => clearForgeMaterial(row.slot)}
                             aria-label={row.selection ? 'Devolver ' + itemLabel(row.selection.itemId) + ' à grade' : 'Slot ' + partLabel}>
@@ -6260,6 +6262,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           </button>;
                         })}
                         <button type="button" className={selectedWeaponCore ? 'forge-recipe-slot forge-core-recipe-slot filled' : 'forge-recipe-slot forge-core-recipe-slot'}
+                          data-rarity={selectedWeaponCoreId ? itemRarityKey(selectedWeaponCoreId) : 'normal'}
                           style={{ order: 0 }}
                           onClick={() => { if (weaponCraftBusy) return; setSelectedWeaponCoreId(null); setSelectedWeaponMaterials([]); setForgeCraftResult(''); setWeaponFeedback(''); }}
                           aria-label={selectedWeaponCore ? 'Devolver núcleo à grade' : 'Slot vazio do núcleo'}>

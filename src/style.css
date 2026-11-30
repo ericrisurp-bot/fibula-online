@@ -15099,3 +15099,197 @@ body:has(.forge-page) .bau-action-dialog>header strong,
 body:has(.forge-page) .bau-action-dialog h1,
 body:has(.forge-page) .bau-action-dialog h2,
 body:has(.forge-page) .bau-action-dialog h3{color:var(--rl-card-fg)!important}
+
+
+/* E4 — Bigorna Royale. Overrides somente sob .forge-page.
+   ForgeScene (SVG, fundo, faíscas, brilhos, martelo, camadas e keyframes) fica intocada. */
+.forge-page,
+body:has(.forge-page) {
+  --rl-bg:#344d77;--rl-panel:#5d7fc8;--rl-panel-soft:#4a68a8;
+  --rl-card:#eef5ff;--rl-card-fg:#14305f;--rl-card-muted:#4b628f;
+  --rl-border:#1f3a6e;--rl-text:#ffffff;--rl-muted:#e6efff;
+  --rl-head:#475569;--rl-head-fg:#ffffff;
+  --rl-gold:#f5b82e;--rl-gold-fg:#3a2600;
+  --rl-green:#33c24d;--rl-green-fg:#08280f;--rl-up:#17792f;
+  --rl-cyan:#4eafff;--rl-cyan-fg:#06264a;--rl-pill:#14305f;
+  --rl-r-common:#5fe08f;--rl-r-uncommon:#6db3ff;--rl-r-rare:#c995ff;--rl-r-legend:#ffaa4d;
+  --rl-f-common:#1a9a43;--rl-f-uncommon:#2f7de0;--rl-f-rare:#8a3fd1;--rl-f-legend:#d9690a;
+  --rl-slot-name-display:none;
+}
+.forge-page,.forge-page .station-page-content,.forge-page .lobby-crafting-content {
+  background:var(--rl-bg)!important;color:var(--rl-text)!important;
+}
+.forge-page .forge-workspace {min-width:0;min-height:0;gap:8px;padding:8px!important}
+.forge-page .forge-lower-panel {
+  display:flex;min-width:0;min-height:0;flex-direction:column;gap:8px;
+  padding:0!important;overflow-x:hidden;overflow-y:auto;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+.forge-page .forge-lower-panel > .forge-zone {
+  display:flex;flex:0 0 auto;min-width:0;min-height:0;flex-direction:column;gap:8px;
+  padding:8px!important;overflow:visible!important;
+  border:2px solid var(--rl-border)!important;border-radius:12px!important;
+  background:var(--rl-panel)!important;box-shadow:none!important;color:var(--rl-text)!important;
+}
+.forge-page .forge-panel-heading {
+  display:flex;flex:0 0 34px;min-width:0;min-height:34px;
+  align-items:center;justify-content:space-between;gap:8px;padding:0 8px;overflow:hidden;
+  border-radius:8px;background:var(--rl-head)!important;
+}
+.forge-page .forge-panel-heading strong {
+  min-width:0;overflow:hidden;color:var(--rl-head-fg)!important;
+  font-size:14px!important;font-weight:800!important;letter-spacing:0!important;line-height:1.1;
+  text-overflow:ellipsis;text-transform:lowercase!important;white-space:nowrap;
+}
+.forge-page .forge-panel-heading span {
+  min-width:0;margin-left:auto;overflow:hidden;color:var(--rl-head-fg)!important;
+  font-size:12px!important;font-weight:500;line-height:1.1;text-align:right;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+@media(max-width:380px){.forge-page .forge-panel-heading span{display:none!important}}
+.forge-page .forge-chest-zone,.forge-page .forge-selection-zone {flex:0 0 auto;min-height:0}
+.forge-page .forge-chest-zone .forge-material-grid,
+.forge-page .forge-chest-zone .forge-chest-grid,
+.forge-page .forge-chest-zone .forge-core-grid,
+.forge-page .forge-material-grid,
+.forge-page .forge-core-grid {
+  display:grid!important;grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important;
+  grid-auto-rows:auto!important;align-content:start;align-items:stretch;gap:6px!important;
+  width:100%;min-width:0;min-height:0;height:auto!important;max-height:none!important;
+  flex:0 0 auto!important;padding:0!important;overflow:visible!important;overscroll-behavior:initial;
+}
+.forge-page .forge-material-item,.forge-page .forge-core-item,.forge-page .forge-chest-item {
+  position:relative!important;display:flex!important;width:100%!important;height:auto!important;
+  min-width:0!important;min-height:0!important;max-height:none!important;aspect-ratio:1/1!important;
+  flex:initial!important;flex-direction:column;align-items:center;justify-content:center;gap:0!important;
+  padding:0!important;overflow:hidden!important;border:3px solid var(--rl-border)!important;
+  border-radius:10px!important;background:var(--rl-card)!important;color:var(--rl-card-fg)!important;
+  box-shadow:none!important;text-align:center;animation:none;
+}
+.forge-page .forge-material-item[data-rarity="normal"],.forge-page .forge-core-item[data-rarity="normal"],.forge-page .forge-chest-item[data-rarity="normal"]{border-color:var(--rl-border)!important}
+.forge-page .forge-material-item[data-rarity="common"],.forge-page .forge-core-item[data-rarity="common"],.forge-page .forge-chest-item[data-rarity="common"]{border-color:var(--rl-f-common)!important}
+.forge-page .forge-material-item[data-rarity="uncommon"],.forge-page .forge-core-item[data-rarity="uncommon"],.forge-page .forge-chest-item[data-rarity="uncommon"]{border-color:var(--rl-f-uncommon)!important}
+.forge-page .forge-material-item[data-rarity="rare"],.forge-page .forge-core-item[data-rarity="rare"],.forge-page .forge-chest-item[data-rarity="rare"]{border-color:var(--rl-f-rare)!important}
+.forge-page .forge-material-item[data-rarity="legendary"],.forge-page .forge-core-item[data-rarity="legendary"],.forge-page .forge-chest-item[data-rarity="legendary"]{border-color:var(--rl-f-legend)!important}
+.forge-page .forge-material-item::before,.forge-page .forge-material-item::after,.forge-page .forge-core-item::before,.forge-page .forge-core-item::after,.forge-page .forge-chest-item::before,.forge-page .forge-chest-item::after{content:none!important;display:none!important;background:none!important}
+.forge-page .forge-material-item>span,.forge-page .forge-core-item>span,.forge-page .forge-chest-item>span {
+  display:flex!important;width:100%!important;height:100%!important;min-height:0!important;
+  align-items:center;justify-content:center;background:transparent!important;font-size:24px;line-height:1;
+}
+.forge-page .forge-material-item>span img,.forge-page .forge-core-item>span img,.forge-page .forge-chest-item>span img {
+  display:block;width:68%!important;height:68%!important;max-width:68%!important;max-height:68%!important;
+  object-fit:contain;image-rendering:pixelated;
+}
+.forge-page .forge-material-item strong,.forge-page .forge-core-item strong,.forge-page .forge-chest-item strong{display:none!important}
+.forge-page .forge-material-item small,.forge-page .forge-core-item small,.forge-page .forge-chest-item small {
+  position:absolute!important;right:2px!important;bottom:2px!important;z-index:2;display:block!important;
+  max-width:calc(100% - 4px);margin:0!important;padding:2px 4px!important;overflow:hidden;
+  border:0!important;border-radius:999px!important;background:var(--rl-pill)!important;color:#ffffff!important;
+  font-size:11px!important;font-weight:900!important;line-height:1.05!important;font-variant-numeric:tabular-nums;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+.forge-page .forge-material-item.selected,.forge-page .forge-core-item.selected,.forge-page .forge-chest-item.selected,
+.forge-page .forge-material-item:focus-visible,.forge-page .forge-core-item:focus-visible,.forge-page .forge-chest-item:focus-visible {
+  outline:3px solid var(--rl-gold)!important;outline-offset:2px!important;
+}
+.forge-page .forge-material-item.incompatible,.forge-page .forge-material-item:disabled,
+.forge-page .forge-core-item:disabled,.forge-page .forge-chest-item:disabled,.forge-page .forge-chest-item.is-inert{opacity:.45!important}
+.forge-page .forge-material-item:active,.forge-page .forge-core-item:active,.forge-page .forge-chest-item:active{background:#dbe5f4!important}
+.forge-page .forge-selection-zone .forge-recipe-slots {
+  display:flex!important;flex:0 0 auto;width:100%;min-width:0;min-height:0;align-items:center;
+  justify-content:center;gap:6px!important;overflow:visible!important;
+}
+.forge-page .forge-selection-zone .forge-recipe-slot {
+  position:relative!important;display:flex!important;width:64px!important;height:64px!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:1/1!important;
+  flex:0 1 64px!important;flex-direction:column;align-items:center;justify-content:center;gap:0!important;
+  padding:0!important;overflow:hidden!important;border:3px dashed var(--rl-border)!important;
+  border-radius:10px!important;background:var(--rl-card)!important;color:var(--rl-card-fg)!important;
+  box-shadow:none!important;text-align:center;animation:none!important;
+}
+.forge-page .forge-selection-zone .forge-recipe-slot.filled{border-style:solid!important}
+.forge-page .forge-selection-zone .forge-recipe-slot[data-rarity="common"]{border-color:var(--rl-f-common)!important}
+.forge-page .forge-selection-zone .forge-recipe-slot[data-rarity="uncommon"]{border-color:var(--rl-f-uncommon)!important}
+.forge-page .forge-selection-zone .forge-recipe-slot[data-rarity="rare"]{border-color:var(--rl-f-rare)!important}
+.forge-page .forge-selection-zone .forge-recipe-slot[data-rarity="legendary"]{border-color:var(--rl-f-legend)!important}
+.forge-page .forge-selection-zone .forge-recipe-slot>span {
+  display:flex!important;width:100%!important;height:100%!important;min-height:0!important;
+  align-items:center;justify-content:center;font-size:23px;
+}
+.forge-page .forge-selection-zone .forge-recipe-slot>span img {
+  width:68%!important;height:68%!important;max-width:68%!important;max-height:68%!important;
+  object-fit:contain;image-rendering:pixelated;
+}
+.forge-page .forge-selection-zone .forge-recipe-slot>strong {
+  display:block;max-width:calc(100% - 8px);overflow:hidden;color:var(--rl-card-fg)!important;
+  font-size:11px!important;font-weight:800;line-height:1.05;text-overflow:ellipsis;white-space:nowrap;
+}
+.forge-page .forge-selection-zone .forge-recipe-slot.filled>strong{display:none!important}
+.forge-page .forge-selection-zone .forge-recipe-slot>small {
+  position:absolute!important;right:2px!important;bottom:2px!important;z-index:2;display:block!important;
+  margin:0!important;padding:2px 4px!important;border-radius:999px!important;background:var(--rl-pill)!important;
+  color:#ffffff!important;font-size:10px!important;font-weight:900!important;line-height:1!important;font-variant-numeric:tabular-nums;
+}
+@media(max-width:360px){.forge-page .forge-selection-zone .forge-recipe-slot{width:56px!important;height:56px!important;flex-basis:56px!important}}
+.forge-page .forge-action-area,.forge-page .forge-selection-action {
+  display:flex;flex:0 0 auto;width:100%;min-width:0;min-height:44px;flex-direction:column;
+  align-items:stretch;justify-content:center;gap:6px;overflow:visible!important;
+}
+.forge-page .forge-craft-button,.forge-page .forge-result button {
+  display:block;width:100%!important;min-width:0!important;min-height:44px!important;padding:8px 12px!important;
+  border:2px solid var(--rl-gold)!important;border-radius:10px!important;background:var(--rl-gold)!important;
+  color:var(--rl-gold-fg)!important;box-shadow:none!important;font-size:14px!important;font-weight:900!important;
+  letter-spacing:0!important;text-shadow:none!important;
+}
+.forge-page .forge-craft-button:disabled,.forge-page .forge-result button:disabled {
+  border-color:var(--rl-panel-soft)!important;background:var(--rl-panel-soft)!important;color:var(--rl-muted)!important;opacity:1!important;
+}
+.forge-page .forge-action-area .forge-feedback,.forge-page .forge-selection-action .forge-feedback {
+  display:block;flex:0 0 auto;width:100%;margin:0!important;padding:8px 10px!important;
+  border:2px solid var(--rl-green)!important;border-radius:9px!important;background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;font-size:12px!important;line-height:1.25!important;text-align:left;
+  text-shadow:none!important;box-shadow:none!important;
+}
+.forge-page .forge-action-area .forge-feedback[role="alert"],.forge-page .forge-selection-action .forge-feedback[role="alert"],
+.forge-page .forge-action-area .forge-feedback.is-error,.forge-page .forge-selection-action .forge-feedback.is-error{border-color:#c0392b!important}
+.forge-page .forge-offline{color:var(--rl-card-fg)!important;font-size:11px!important;text-shadow:none!important}
+.forge-page .weapon-anvil-tabs {
+  flex:0 0 auto;min-height:40px;align-items:center;gap:6px;padding:0 8px;background:transparent!important;
+}
+.forge-page .weapon-anvil-tabs button {
+  min-width:0!important;min-height:40px!important;padding:7px 12px!important;
+  border:2px solid var(--rl-cyan)!important;border-radius:9px!important;background:var(--rl-cyan)!important;
+  color:var(--rl-cyan-fg)!important;box-shadow:none!important;font-size:12px!important;font-weight:800!important;letter-spacing:0!important;
+}
+.forge-page .weapon-anvil-tabs button.active{border-color:var(--rl-gold)!important;background:var(--rl-gold)!important;color:var(--rl-gold-fg)!important}
+.forge-page .forge-result{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;color:var(--rl-card-fg)!important}
+.forge-page .forge-result strong{color:var(--rl-card-fg)!important}
+.forge-page .forge-result small{color:var(--rl-card-muted)!important}
+.forge-page .forge-empty{margin:0;padding:8px;color:var(--rl-card-fg)!important;font-size:12px}
+@media(max-width:420px) {
+  .forge-page .forge-workspace{gap:6px;padding:6px!important}
+  .forge-page .forge-lower-panel{gap:6px}
+  .forge-page .forge-lower-panel>.forge-zone{gap:6px;padding:7px!important}
+  .forge-page .forge-panel-heading{flex-basis:34px;min-height:34px}
+  .forge-page .forge-selection-zone .forge-recipe-slots{gap:4px!important}
+}
+@media(min-width:700px) {
+  .forge-page .forge-workspace{gap:10px;padding:10px!important}
+  .forge-page .forge-lower-panel{gap:10px}
+}
+
+/* Portais de detalhes: somente cor dos títulos; superfícies e conteúdo dos modais não mudam. */
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog>header strong,
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog h1,
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog h2,
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog h3,
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading,
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading strong,
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading span,
+body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-title,
+.forge-page .core-detail-card .core-detail-heading,
+.forge-page .core-detail-card .core-detail-title,
+body:has(.forge-page) .arsenal-action-dialog > header strong,
+body:has(.forge-page) .arsenal-action-dialog h1,
+body:has(.forge-page) .arsenal-action-dialog h2,
+body:has(.forge-page) .arsenal-action-dialog h3 {color:var(--rl-card-fg)!important}
