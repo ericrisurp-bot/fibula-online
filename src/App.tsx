@@ -5944,6 +5944,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                             const parsed = parseCoreItemId(item.itemId);
                             if (parsed?.kind === 'closed') return <button type="button" key={item.itemId}
                               className="forge-material-item forge-core-item"
+                              data-rarity={itemRarityKey(item.itemId)}
                               onClick={() => openBauCoreActions(item, undefined, ['couro'], true)}>
                               <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
                               <strong>{itemLabel(item.itemId)}</strong><small>×{item.quantity}</small>
@@ -5953,6 +5954,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                               return <button type="button" key={item.itemId}
                                 className={'forge-material-item forge-core-item' + (selectedTailorCoreId === item.itemId ? ' selected' : '')}
                                 aria-pressed={selectedTailorCoreId === item.itemId}
+                                data-rarity={itemRarityKey(item.itemId)}
                                 onClick={() => openBauCoreActions(item, selectable ? () => selectTailorCore(item.itemId) : undefined, ['couro'], !selectable || tailorCraftBusy || tailorCraftLockRef.current)}>
                                 <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
                                 <strong>{itemLabel(item.itemId)}</strong><small>×{item.quantity}</small>
@@ -5967,6 +5969,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                             const compatible = !!selectedTailorCore && rarity === selectedTailorCore.rarity && slotFree && (isHide || isLining);
                             return <button type="button" key={item.itemId}
                               className={'forge-material-item forge-chest-item' + (selected ? ' selected' : '') + (!compatible ? ' incompatible' : '')}
+                              data-rarity={itemRarityKey(item.itemId)}
                               disabled={!compatible || tailorCraftBusy || tailorCraftLockRef.current}
                               onClick={() => selectTailorMaterial(item)}>
                               <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
@@ -5990,7 +5993,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <section className="forge-zone tailor-fabrics-zone" aria-label="Tecidos no Baú">
                   <div className="forge-panel-heading"><strong>TECIDOS</strong><span>Materiais disponíveis no Baú</span></div>
                   <div className="forge-material-grid tailor-fabric-grid" aria-label="Tecidos disponíveis no Baú">
-                    {tailorFabricStacks.map(item => <div className="forge-material-item tailor-fabric-item" key={item.itemId}>
+                    {tailorFabricStacks.map(item => <div className="forge-material-item tailor-fabric-item" key={item.itemId} data-rarity={itemRarityKey(item.itemId)}>
                       <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><strong>{itemLabel(item.itemId)}</strong><small>×{item.quantity}</small>
                     </div>)}
                     {tailorFabricStacks.length === 0 && <p className="forge-empty tailor-empty">Nenhum tecido no Baú.</p>}
