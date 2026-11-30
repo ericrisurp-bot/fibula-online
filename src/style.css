@@ -15096,8 +15096,8 @@ body:has(.tailor-page) {
   --nav-function-fg:#14305f;
 }
 .side-nav-button:nth-child(1) { --nav-function-bg:#8247ee; --nav-function-fg:#ffffff; }
-.side-nav-button:nth-child(2) { --nav-function-bg:#8a5a34; --nav-function-fg:#ffffff; }
-.side-nav-button:nth-child(3) { --nav-function-bg:#8247ee; --nav-function-fg:#ffffff; }
+.side-nav-button:nth-child(2) { --nav-function-bg:#f5c542; --nav-function-fg:#1f2937; }
+.side-nav-button:nth-child(3) { --nav-function-bg:#238636; --nav-function-fg:#ffffff; }
 .side-nav-button:nth-child(4) { --nav-function-bg:#8a5a34; --nav-function-fg:#ffffff; }
 .side-nav-button:nth-child(5) {
   --nav-function-bg:#eef5ff;
