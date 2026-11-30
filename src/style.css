@@ -15532,3 +15532,5 @@ body:has(.tailor-page) {
   overscroll-behavior-y:contain!important;
   padding-bottom:calc(72px + env(safe-area-inset-bottom))!important;
 }
+.forge-page .forge-lower-panel,
+.jewelry-page .jewelry-forge-lower {overflow:visible!important}
