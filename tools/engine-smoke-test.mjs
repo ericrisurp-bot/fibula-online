@@ -10,7 +10,7 @@ const server = await createServer({
 
 try {
   const { drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
-  const { computeHouseDelta, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const { computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
 
   // A fabricação só pode começar depois de drenar o outbox inteiro.
   const craftSyncOrder = [];
@@ -1665,6 +1665,96 @@ try {
     c3Engine.restart();
     assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {}, 'restart zera autorizações.');
   } finally { c3Engine.stop(); }
+
+
+  // B1 (reprodução pré-correção): fabricar numa estação sem motor deixa o snapshot React antigo.
+  // Este cenário deve falhar enquanto applyCookingInventory não atualizar state.house.inventory.
+  const b1Storage = new Map();
+  const previousWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let b1OperationId = 0;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: key => b1Storage.has(key) ? b1Storage.get(key) : null,
+        setItem: (key, value) => b1Storage.set(key, String(value)),
+        removeItem: key => b1Storage.delete(key),
+      },
+      crypto: { randomUUID: () => `b1-op-${++b1OperationId}` },
+    },
+  });
+  try {
+    const b1A = [
+      { itemId: 'wood', quantity: 94 },
+      { itemId: 'stone', quantity: 229 },
+      { itemId: 'rcore:normal:espada', quantity: 7 },
+    ];
+    const b1Spent = [
+      { itemId: 'wood', quantity: -5 },
+      { itemId: 'stone', quantity: -10 },
+      { itemId: 'rcore:normal:espada', quantity: -1 },
+    ];
+    const applyHouseDeltaLocally = (before, delta) => {
+      const inventory = new Map(before.map(item => [item.itemId, item.quantity]));
+      for (const entry of delta) {
+        const next = (inventory.get(entry.itemId) ?? 0) + entry.quantity;
+        if (next <= 0) inventory.delete(entry.itemId);
+        else if (inventory.has(entry.itemId) || inventory.size < 50) inventory.set(entry.itemId, next);
+      }
+      return Array.from(inventory, ([itemId, quantity]) => ({ itemId, quantity }));
+    };
+    const b1B = applyHouseDeltaLocally(b1A, b1Spent);
+    assert.deepEqual(b1B, [
+      { itemId: 'wood', quantity: 89 },
+      { itemId: 'stone', quantity: 219 },
+      { itemId: 'rcore:normal:espada', quantity: 6 },
+    ]);
+
+    // Equivale a applyCookingInventory atual: refs, lista e localStorage recebem B,
+    // mas sem engineRef não existe escrita em state.house.inventory.
+    const b1Refs = {
+      reactState: { house: { inventory: b1A } },
+      engineInventory: null,
+      baseline: JSON.stringify(b1A),
+      lastSynced: JSON.stringify(b1A),
+      lobbyItems: b1A,
+    };
+    const applyCookingInventoryAsImplemented = next => {
+      const snapshot = JSON.stringify(next);
+      b1Refs.baseline = snapshot;
+      b1Refs.lastSynced = snapshot;
+      b1Refs.lobbyItems = next;
+      b1Storage.set('fibula-house-storage', snapshot);
+      if (b1Refs.engineInventory !== null) b1Refs.engineInventory = next;
+    };
+    applyCookingInventoryAsImplemented(b1B);
+    assert.equal(b1Storage.get('fibula-house-storage'), JSON.stringify(b1B));
+    assert.equal(b1Refs.baseline, JSON.stringify(b1B));
+    assert.equal(b1Refs.lastSynced, JSON.stringify(b1B));
+
+    // Abertura/navegação/visibility/online depois de 5 s permite ao guard expirar.
+    // Como o motor está desmontado, houseInventoryJson cai no snapshot React A.
+    const b1Guard = { snapshot: JSON.stringify(b1B), expiresAt: 5_000 };
+    const currentB1 = b1Refs.engineInventory ?? b1Refs.reactState.house.inventory;
+    const b1Decision = evaluateHouseSyncGuard(JSON.stringify(currentB1), b1Guard, 25_000);
+    assert.equal(b1Decision.shouldSync, true);
+    const b1Delta = computeHouseDelta(b1B, currentB1);
+    const b1Filtered = filterUnauthorizedHouseDelta(b1Delta, {});
+    assert.deepEqual(b1Filtered.allowed, [
+      { itemId: 'wood', quantity: 5 },
+      { itemId: 'stone', quantity: 10 },
+      { itemId: 'rcore:normal:espada', quantity: 1 },
+    ]);
+    assert.deepEqual(b1Filtered.blocked, []);
+    assert.ok(addHouseOutboxOperation(b1Filtered.allowed));
+    assert.deepEqual(readHouseOutbox()[0]?.delta, b1Spent.map(entry => ({ ...entry, quantity: -entry.quantity })),
+      'A reprodução deve revelar o depósito positivo exato dos itens consumidos.');
+    assert.equal(readHouseOutbox().length, 0,
+      'B1: fabricação não pode enfileirar depósito positivo dos materiais consumidos.');
+  } finally {
+    if (previousWindowDescriptor) Object.defineProperty(globalThis, 'window', previousWindowDescriptor);
+    else delete globalThis.window;
+  }
 
   console.log('OK: testes do motor, incluindo proteção C3 do Baú, crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
