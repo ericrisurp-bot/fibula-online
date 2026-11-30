@@ -15293,3 +15293,29 @@ body:has(.forge-page) .arsenal-action-dialog > header strong,
 body:has(.forge-page) .arsenal-action-dialog h1,
 body:has(.forge-page) .arsenal-action-dialog h2,
 body:has(.forge-page) .arsenal-action-dialog h3 {color:var(--rl-card-fg)!important}
+
+
+/* E1c — identidade bege dos cabeçalhos da Alfaiataria. */
+.tailor-page,
+body:has(.tailor-page) {
+  --rl-head:#d8c49a;
+  --rl-head-fg:#3b2a0f;
+}
+.tailor-page .forge-panel-heading,
+.tailor-page .tailor-panel-heading {
+  background:var(--rl-head)!important;
+  color:var(--rl-head-fg)!important;
+}
+.tailor-page .forge-panel-heading strong,
+.tailor-page .forge-panel-heading span,
+.tailor-page .tailor-panel-heading strong,
+.tailor-page .tailor-panel-heading span {
+  color:var(--rl-head-fg)!important;
+  opacity:1!important;
+}
+.tailor-page .forge-panel-heading :is(small,.forge-panel-count,[data-count]),
+.tailor-page .tailor-panel-heading :is(small,.forge-panel-count,[data-count]) {
+  background:var(--rl-pill)!important;
+  color:#ffffff!important;
+  opacity:1!important;
+}
