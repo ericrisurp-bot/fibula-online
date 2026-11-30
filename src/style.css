@@ -15655,3 +15655,73 @@ body:has(.tailor-page) {
 .forge-page .forge-recipe-slot:not(.filled)>small,.tailor-page .forge-recipe-slot:not(.filled)>small,.jewelry-page .forge-recipe-slot:not(.filled)>small{
   position:absolute!important;right:2px!important;bottom:2px!important;z-index:2!important;margin:0!important;
 }
+
+
+/* E5c complemento — altura física garantida para as cenas e fluxo rolável único.
+   Valores derivados do mínimo já usado pela cena da Bigorna (118px mobile,
+   145px desktop e 150px em telas desktop amplas); não usar minmax() como height. */
+.forge-page,.tailor-page,.jewelry-page{--station-scene-height:118px}
+@media(min-width:700px){.forge-page,.tailor-page,.jewelry-page{--station-scene-height:145px}}
+@media(min-width:1200px) and (min-height:700px){.forge-page,.tailor-page,.jewelry-page{--station-scene-height:150px}}
+
+/* O conteúdo externo rola; wrappers internos não recortam a cena nem o Baú. */
+.forge-page .station-page-content,.tailor-page .station-page-content,.jewelry-page .station-page-content{
+  display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;
+  height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;padding-bottom:calc(var(--side-nav-clearance) + 12px)!important;
+}
+.forge-page .lobby-crafting-content,.tailor-page .lobby-crafting-content,.jewelry-page .lobby-crafting-content{
+  display:block!important;width:100%!important;height:auto!important;min-height:0!important;
+  flex:0 0 auto!important;overflow:visible!important;
+}
+.forge-page .forge-workspace,.tailor-page .tailor-forge-workspace,.jewelry-page .jewelry-workspace{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  flex:0 0 auto!important;grid-template-rows:none!important;overflow:visible!important;
+  gap:8px!important;
+}
+.forge-page .station-scene-frame,.tailor-page .station-scene-frame,
+.forge-page .forge-scene-frame,.tailor-page .tailor-scene-frame,.jewelry-page .jewelry-stage{
+  position:relative!important;display:block!important;box-sizing:border-box!important;
+  width:100%!important;height:var(--station-scene-height)!important;
+  min-height:var(--station-scene-height)!important;max-height:none!important;
+  flex:0 0 var(--station-scene-height)!important;min-width:0!important;overflow:hidden!important;
+}
+.forge-page .forge-scene-frame>.forge-scene,
+.tailor-page .tailor-scene-frame>.tailor-scene,
+.jewelry-page .jewelry-stage>.jewelry-scene{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  max-height:none!important;overflow:hidden!important;
+}
+.forge-page .forge-scene-frame>.forge-scene{border-radius:inherit}
+.tailor-page .tailor-scene-frame>.tailor-scene>.tailor-scene-backdrop,
+.jewelry-page .jewelry-stage>.jewelry-scene>.jewelry-scene-svg{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+}
+.forge-page .forge-lower-panel,.tailor-page .tailor-forge-lower,.tailor-page .forge-lower-panel,
+.jewelry-page .jewelry-forge-lower{
+  display:flex!important;flex-direction:column!important;width:100%!important;
+  height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;
+  grid-template-rows:none!important;overflow:visible!important;
+}
+.forge-page .forge-lower-panel,.tailor-page .tailor-forge-lower,.tailor-page .forge-lower-panel,
+.jewelry-page .jewelry-forge-lower,
+.forge-page .forge-chest-zone,.tailor-page .tailor-chest-zone,.jewelry-page .jewelry-chest-zone,
+.forge-page .forge-chest-grid,.tailor-page .tailor-chest-grid,.jewelry-page .jewelry-chest-grid{
+  height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+}
+
+/* Desktop mantém a composição em duas colunas sem impor altura ao conteúdo rolável. */
+@media(min-width:768px){
+  .forge-page .forge-workspace,.tailor-page .tailor-forge-workspace,.jewelry-page .jewelry-workspace{
+    display:grid!important;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)!important;
+    grid-template-rows:auto!important;align-items:start!important;gap:12px!important;
+  }
+  .forge-page .station-scene-frame,.tailor-page .station-scene-frame,
+  .forge-page .forge-scene-frame,.tailor-page .tailor-scene-frame,.jewelry-page .jewelry-stage{
+    grid-column:1;grid-row:1;
+  }
+  .forge-page .forge-lower-panel,.tailor-page .tailor-forge-lower,.tailor-page .forge-lower-panel,
+  .jewelry-page .jewelry-forge-lower{grid-column:2;grid-row:1}
+}
