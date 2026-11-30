@@ -9,7 +9,7 @@ const server = await createServer({
 });
 
 try {
-  const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
+  const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
   const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
 
   // A fabricação só pode começar depois de drenar o outbox inteiro.
@@ -1728,11 +1728,14 @@ try {
       lastSynced: JSON.stringify(b1A),
       pendingCloud: null,
       lobbyItems: b1A,
+      generation: 0,
     };
+    const staleEffectGeneration = refs.generation;
     let guard = null;
     const applyServerSnapshot = (inventory) => {
       const copy = inventory.map(item => ({ ...item }));
       const snapshot = JSON.stringify(copy);
+      refs.generation += 1;
       guard = { snapshot, expiresAt: 5_000 };
       refs.baseline = snapshot;
       refs.lastSynced = snapshot;
@@ -1747,7 +1750,14 @@ try {
       b1Storage.set('fibula-house-storage', snapshot);
     };
     applyServerSnapshot(b1B);
-    const syncAt = (eventName, now) => {
+    assert.equal(isHouseInventoryGenerationCurrent(staleEffectGeneration, refs.generation), false,
+      'Um efeito criado antes da aplicação do snapshot B precisa ser invalidado.');
+    const syncAt = (eventName, now, capturedGeneration = refs.generation) => {
+      if (!isHouseInventoryGenerationCurrent(capturedGeneration, refs.generation)) {
+        assert.equal(readHouseOutbox().length, 0,
+          `${eventName}: closure de geração antiga deve ser descartada antes do outbox.`);
+        return;
+      }
       const current = refs.engineInventory ?? refs.reactState.house.inventory;
       const currentSnapshot = JSON.stringify(current);
       const decision = evaluateHouseSyncGuard(currentSnapshot, guard, now);
@@ -1764,6 +1774,9 @@ try {
       assert.equal(currentSnapshot, refs.lastSynced,
         `${eventName}: snapshot React/motor deve continuar igual ao servidor.`);
     };
+
+    // Uma closure criada antes da fabricação não pode enfileirar o snapshot A depois da resposta B.
+    syncAt('closure antiga após fabricação', 400, staleEffectGeneration);
 
     // Seleção, navegação, refresh, visibilitychange, online, tick e abertura do Baú.
     for (const [eventName, now] of [
