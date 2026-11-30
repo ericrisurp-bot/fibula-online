@@ -14792,8 +14792,7 @@ body:has(.forge-page) {
 .forge-page .forge-chest-zone,.forge-page .forge-selection-zone{min-width:0}
 .forge-page .forge-lower-panel{overflow-y:auto;overflow-x:hidden}
 @media(max-width:360px){.forge-page .forge-recipe-slots{grid-template-columns:repeat(auto-fit,56px);grid-auto-rows:56px}.forge-page .forge-recipe-slot{width:56px;height:56px}}
-/* Modais portal: apenas a cor dos títulos muda; superfícies claras permanecem intactas. */
-body:has(.forge-page) .core-detail-card .core-detail-heading,
+/* Modais portal: apenas títulos dentro do diálogo recebem a cor de modal. */
 body:has(.forge-page) .bau-action-dialog>header strong,
 body:has(.forge-page) .bau-action-dialog h1,
 body:has(.forge-page) .bau-action-dialog h2,
