@@ -6358,7 +6358,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       {Array.from({ length: 3 }, (_, index) => {
                         const meal = preparedCookingMeals[index];
                         const remaining = meal ? Math.max(0, Math.ceil(((meal.productionReadyAt ?? 0) - cookingClock) / 1000)) : 0;
-                        return <div className={meal ? remaining > 0 ? 'cooking-production-slot cooking-in-progress' : 'cooking-production-slot cooking-ready' : 'cooking-production-slot'} key={meal?.id ?? 'production-' + index}>
+                        return <div className={meal ? remaining > 0 ? 'cooking-production-slot cooking-in-progress' : 'cooking-production-slot cooking-ready' : 'cooking-production-slot'} key={meal?.id ?? 'production-' + index} data-rarity={meal?.rarity ?? 'normal'}>
                           <strong>Produção {index + 1}</strong>
                           {meal ? <>
                             <span className="cooking-production-icon" style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span>
@@ -6383,6 +6383,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         const nextVarieties = panCookingSelections.length - (item.quantity === 1 ? 1 : 0);
                         const cannotRemove = nextTotal > getCookingCapacity(nextVarieties);
                         return <button type="button" className="cooking-pot-slot filled" key={item.itemId}
+                          data-rarity={itemRarityKey(item.itemId)}
                           aria-label={'Retirar uma unidade de ' + itemLabel(item.itemId)}
                           onClick={() => removeCookingIngredientUnit(item.itemId)} disabled={cannotRemove}>
                           <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><strong>{itemLabel(item.itemId)}</strong><b>×{item.quantity}</b>
@@ -6396,6 +6397,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                         const selected = panCookingSelections.find(selection => selection.itemId === item.itemId)?.quantity ?? 0;
                         const nextCapacity = getCookingCapacity(panCookingSelections.length + (selected === 0 ? 1 : 0));
                         return <button type="button" className={selected > 0 ? 'quick-slot filled lobby-chest-slot cooking-ingredient selected' : 'quick-slot filled lobby-chest-slot cooking-ingredient'} key={item.itemId}
+                          data-rarity={itemRarityKey(item.itemId)}
                           onClick={() => addCookingIngredientUnit(item.itemId)}
                           disabled={selected >= item.quantity || (selected === 0 && panCookingSelections.length >= 4)
                             || cookingSelectedTotal >= nextCapacity}>
