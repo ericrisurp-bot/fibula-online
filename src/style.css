@@ -14564,8 +14564,7 @@ body:has(.tailor-page) .bau-action-backdrop .bau-action-button.danger{border-col
 
 /* E1b follow-up — remove o fundo verde dos cabeçalhos da Alfaiataria,
    incluindo o título do modal portal de detalhes/propriedades. */
-.tailor-page .forge-panel-heading,
-.tailor-page .core-detail-heading {
+.tailor-page .forge-panel-heading {
   background:transparent!important;
   color:var(--rl-text)!important;
 }
@@ -14987,8 +14986,6 @@ body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-headi
 body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading strong,
 body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-heading span,
 body:has(.forge-page) .bau-action-backdrop .bau-action-dialog .core-detail-title,
-.forge-page .core-detail-card .core-detail-heading,
-.forge-page .core-detail-card .core-detail-title,
 body:has(.forge-page) .arsenal-action-dialog > header strong,
 body:has(.forge-page) .arsenal-action-dialog h1,
 body:has(.forge-page) .arsenal-action-dialog h2,
@@ -15175,4 +15172,364 @@ body:has(.tailor-page) {
   background: linear-gradient(145deg, #a88736 0%, #735b25 100%);
   border-color: #c5a95d;
   box-shadow: 0 0 12px rgba(168,135,54,.34), inset 0 1px 4px rgba(255,255,255,.16);
+}
+
+
+/* E5a — cartões inline, cabeçalhos e slots de receita nas três estações.
+   O conteúdo de diálogos/portais do Baú permanece fora deste escopo. */
+.forge-page .core-detail-card,
+.tailor-page .core-detail-card,
+.jewelry-page .core-detail-card {
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-direction:column!important;
+  gap:8px!important;
+  width:100%;
+  min-width:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding:8px 10px!important;
+  border:2px solid var(--rl-border)!important;
+  border-radius:12px!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+  box-shadow:none!important;
+}
+.forge-page .core-detail-heading,
+.tailor-page .core-detail-heading,
+.jewelry-page .core-detail-heading {
+  display:block!important;
+  flex:0 0 auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+  background:transparent!important;
+  color:var(--rl-card-fg)!important;
+  font-size:14px!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+  text-transform:lowercase!important;
+  white-space:nowrap!important;
+  text-overflow:clip!important;
+}
+.forge-page .core-detail-heading::first-letter,
+.tailor-page .core-detail-heading::first-letter,
+.jewelry-page .core-detail-heading::first-letter {text-transform:uppercase!important}
+.forge-page .core-detail-card .core-detail-meta,
+.tailor-page .core-detail-card .core-detail-meta,
+.jewelry-page .core-detail-card .core-detail-meta {
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:6px!important;
+}
+.forge-page .core-detail-card .core-detail-meta>span,
+.tailor-page .core-detail-card .core-detail-meta>span,
+.jewelry-page .core-detail-card .core-detail-meta>span {
+  display:inline-flex!important;
+  align-items:center!important;
+  min-height:0!important;
+  padding:3px 8px!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:var(--rl-pill)!important;
+  color:#ffffff!important;
+  font-size:12px!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+}
+.forge-page .core-detail-card .core-detail-meta>strong,
+.tailor-page .core-detail-card .core-detail-meta>strong,
+.jewelry-page .core-detail-card .core-detail-meta>strong {
+  display:inline-flex!important;
+  align-items:center!important;
+  padding:3px 8px!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:var(--rl-gold)!important;
+  color:var(--rl-gold-fg)!important;
+  font-size:12px!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+}
+.forge-page .core-detail-card .core-detail-attributes,
+.tailor-page .core-detail-card .core-detail-attributes,
+.jewelry-page .core-detail-card .core-detail-attributes {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important;
+  gap:6px!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  list-style:none!important;
+}
+.forge-page .core-detail-card .core-detail-attributes li,
+.tailor-page .core-detail-card .core-detail-attributes li,
+.jewelry-page .core-detail-card .core-detail-attributes li {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:4px 8px!important;
+  min-width:0!important;
+  padding:6px 8px!important;
+  border:1px solid #c5d3ea!important;
+  border-radius:8px!important;
+  background:#ffffff!important;
+  color:var(--rl-card-fg)!important;
+  font-size:12px!important;
+  line-height:1.3!important;
+}
+.forge-page .core-detail-card .core-detail-attributes li>span,
+.tailor-page .core-detail-card .core-detail-attributes li>span,
+.jewelry-page .core-detail-card .core-detail-attributes li>span {
+  min-width:0!important;
+  color:var(--rl-card-fg)!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+}
+.forge-page .core-detail-card .core-detail-attributes li>b,
+.tailor-page .core-detail-card .core-detail-attributes li>b,
+.jewelry-page .core-detail-card .core-detail-attributes li>b {
+  color:#17792f!important;
+  font-size:13px!important;
+  font-weight:900!important;
+  font-variant-numeric:tabular-nums!important;
+  line-height:1.2!important;
+  text-align:right!important;
+}
+.forge-page .core-detail-card .core-detail-attributes li.is-inactive,
+.forge-page .core-detail-card .core-detail-attributes li.is-inactive>b,
+.tailor-page .core-detail-card .core-detail-attributes li.is-inactive,
+.tailor-page .core-detail-card .core-detail-attributes li.is-inactive>b,
+.jewelry-page .core-detail-card .core-detail-attributes li.is-inactive,
+.jewelry-page .core-detail-card .core-detail-attributes li.is-inactive>b {
+  color:var(--rl-card-muted)!important;
+  text-decoration:line-through!important;
+  opacity:1!important;
+}
+.forge-page .core-detail-card .core-detail-attributes li>small,
+.tailor-page .core-detail-card .core-detail-attributes li>small,
+.jewelry-page .core-detail-card .core-detail-attributes li>small {
+  grid-column:1/-1!important;
+  color:#c0392b!important;
+  font-size:11px!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+  text-decoration:none!important;
+}
+.forge-page .core-detail-card .core-detail-attributes li.is-inactive>small,
+.tailor-page .core-detail-card .core-detail-attributes li.is-inactive>small,
+.jewelry-page .core-detail-card .core-detail-attributes li.is-inactive>small {
+  color:#c0392b!important;
+  text-decoration:none!important;
+}
+.forge-page .core-detail-card .core-detail-armor-columns,
+.tailor-page .core-detail-card .core-detail-armor-columns,
+.jewelry-page .core-detail-card .core-detail-armor-columns {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+.forge-page .core-detail-card .core-detail-armor-column,
+.tailor-page .core-detail-card .core-detail-armor-column,
+.jewelry-page .core-detail-card .core-detail-armor-column {
+  display:grid!important;
+  align-content:start!important;
+  gap:6px!important;
+  min-width:0!important;
+}
+.forge-page .core-detail-card .core-detail-armor-column>strong,
+.tailor-page .core-detail-card .core-detail-armor-column>strong,
+.jewelry-page .core-detail-card .core-detail-armor-column>strong {
+  color:var(--rl-card-fg)!important;
+  font-size:13px!important;
+  font-weight:900!important;
+  line-height:1.25!important;
+}
+.forge-page .core-detail-card .core-detail-armor-column .core-detail-attributes,
+.tailor-page .core-detail-card .core-detail-armor-column .core-detail-attributes,
+.jewelry-page .core-detail-card .core-detail-armor-column .core-detail-attributes {
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.forge-page .core-detail-card .core-detail-note,
+.tailor-page .core-detail-card .core-detail-note,
+.jewelry-page .core-detail-card .core-detail-note {
+  margin:0!important;
+  color:var(--rl-card-muted)!important;
+  font-size:12px!important;
+  font-weight:600!important;
+  line-height:1.35!important;
+}
+@media(max-width:360px) {
+  .forge-page .core-detail-card .core-detail-armor-columns,
+  .tailor-page .core-detail-card .core-detail-armor-columns,
+  .jewelry-page .core-detail-card .core-detail-armor-columns {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
+
+/* Cabeçalhos uniformes: título completo e subtítulo discreto. */
+.forge-page .forge-panel-heading,
+.tailor-page .forge-panel-heading,
+.jewelry-page .forge-panel-heading {
+  display:flex!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:34px!important;
+  height:auto!important;
+  max-height:none!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  flex-wrap:nowrap!important;
+  gap:8px!important;
+  padding:6px 8px!important;
+  overflow:visible!important;
+}
+.forge-page .forge-panel-heading>strong,
+.tailor-page .forge-panel-heading>strong,
+.jewelry-page .forge-panel-heading>strong {
+  display:block!important;
+  flex:0 0 auto!important;
+  min-width:max-content!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+  color:inherit!important;
+  font-size:15px!important;
+  font-weight:900!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  text-transform:lowercase!important;
+  text-overflow:clip!important;
+  white-space:nowrap!important;
+}
+.forge-page .forge-panel-heading>strong::first-letter,
+.tailor-page .forge-panel-heading>strong::first-letter,
+.jewelry-page .forge-panel-heading>strong::first-letter {text-transform:uppercase!important}
+.forge-page .forge-panel-heading>span,
+.tailor-page .forge-panel-heading>span,
+.jewelry-page .forge-panel-heading>span {
+  display:block!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:48%!important;
+  margin-left:auto!important;
+  overflow:hidden!important;
+  color:inherit!important;
+  font-size:12px!important;
+  font-weight:600!important;
+  line-height:1.2!important;
+  text-align:right!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+@media(max-width:480px) {
+  .forge-page .forge-panel-heading>span,
+  .tailor-page .forge-panel-heading>span,
+  .jewelry-page .forge-panel-heading>span {display:none!important}
+}
+
+/* Slots vazios: rótulo em duas linhas no topo, ícone no meio e contador no rodapé. */
+.forge-page .forge-recipe-slot,
+.tailor-page .forge-recipe-slot,
+.jewelry-page .forge-recipe-slot {
+  position:relative!important;
+  overflow:hidden!important;
+}
+.forge-page .forge-recipe-slot:not(.filled)>strong,
+.tailor-page .forge-recipe-slot:not(.filled)>strong,
+.jewelry-page .forge-recipe-slot:not(.filled)>strong {
+  position:absolute!important;
+  top:3px!important;
+  right:3px!important;
+  left:3px!important;
+  display:-webkit-box!important;
+  width:auto!important;
+  height:23px!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  color:var(--rl-card-fg)!important;
+  font-size:11px!important;
+  font-weight:900!important;
+  line-height:1.05!important;
+  text-align:center!important;
+  text-overflow:clip!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  line-clamp:2!important;
+}
+.forge-page .forge-recipe-slot:not(.filled)>span,
+.tailor-page .forge-recipe-slot:not(.filled)>span,
+.jewelry-page .forge-recipe-slot:not(.filled)>span {
+  position:absolute!important;
+  top:26px!important;
+  right:0!important;
+  bottom:17px!important;
+  left:0!important;
+  display:flex!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  font-size:17px!important;
+  line-height:1!important;
+}
+.forge-page .forge-recipe-slot:not(.filled)>span img,
+.tailor-page .forge-recipe-slot:not(.filled)>span img,
+.jewelry-page .forge-recipe-slot:not(.filled)>span img {
+  width:68%!important;
+  height:100%!important;
+  max-width:68%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+}
+.forge-page .forge-recipe-slot.filled>strong,
+.tailor-page .forge-recipe-slot.filled>strong,
+.jewelry-page .forge-recipe-slot.filled>strong {display:none!important}
+.forge-page .forge-recipe-slot>small,
+.tailor-page .forge-recipe-slot>small,
+.jewelry-page .forge-recipe-slot>small {
+  position:absolute!important;
+  right:2px!important;
+  bottom:2px!important;
+  z-index:3!important;
+  margin:0!important;
+  padding:2px 4px!important;
+  border-radius:999px!important;
+  background:var(--rl-pill)!important;
+  color:#ffffff!important;
+  font-size:11px!important;
+  font-weight:900!important;
+  line-height:1!important;
+  font-variant-numeric:tabular-nums!important;
+}
+@media(max-width:360px) {
+  .forge-page .core-detail-card,
+  .tailor-page .core-detail-card,
+  .jewelry-page .core-detail-card {width:100%!important}
+  .forge-page .core-detail-card .core-detail-armor-columns,
+  .tailor-page .core-detail-card .core-detail-armor-columns,
+  .jewelry-page .core-detail-card .core-detail-armor-columns {grid-template-columns:minmax(0,1fr)!important}
+}
+
+/* A rolagem da página reserva a área fixa da navegação inferior (44px botão + 8px padding + 2px borda + 6px base + 12px folga). */
+.forge-page .station-page-content,
+.tailor-page .station-page-content,
+.jewelry-page .station-page-content {
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom))!important;
 }
