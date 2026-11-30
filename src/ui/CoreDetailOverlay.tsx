@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 type CoreDetailOverlayProps = {
   open: boolean;
@@ -21,17 +22,20 @@ export default function CoreDetailOverlay({ open, onClose, children }: CoreDetai
 
   if (!open) return null;
 
-  return <div className="core-detail-overlay">
-    <button
-      type="button"
-      className="core-detail-overlay-dismiss"
-      aria-label="Fechar detalhes do núcleo"
-      tabIndex={-1}
-      onClick={onClose}
-    />
-    <section className="core-detail-overlay-card" role="dialog" aria-modal="false" aria-label="Detalhes do núcleo">
-      <button type="button" className="core-detail-overlay-close" aria-label="Fechar detalhes do núcleo" onClick={onClose}>×</button>
-      {children}
-    </section>
-  </div>;
+  return createPortal(
+    <div className="core-detail-overlay">
+      <button
+        type="button"
+        className="core-detail-overlay-dismiss"
+        aria-label="Fechar detalhes do núcleo"
+        tabIndex={-1}
+        onClick={onClose}
+      />
+      <section className="core-detail-overlay-card" role="dialog" aria-modal="true" aria-label="Detalhes do núcleo">
+        <button type="button" className="core-detail-overlay-close" aria-label="Fechar detalhes do núcleo" onClick={onClose}>×</button>
+        {children}
+      </section>
+    </div>,
+    document.body,
+  );
 }
