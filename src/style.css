@@ -15668,6 +15668,13 @@ body:has(.tailor-page) {
 .forge-page .forge-production-result-copy>small,.tailor-page .forge-production-result-copy>small,.jewelry-page .forge-production-result-copy>small{
   font-size:8px!important;line-height:1.15!important;
 }
+.forge-page .forge-production-result-summary,.tailor-page .forge-production-result-summary,.jewelry-page .forge-production-result-summary{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px!important;min-width:0!important;
+}
+.forge-page .forge-production-result-summary>span,.tailor-page .forge-production-result-summary>span,.jewelry-page .forge-production-result-summary>span{
+  display:block!important;min-width:0!important;color:#f1d9b7!important;font-size:8px!important;line-height:1.12!important;
+  overflow-wrap:anywhere!important;
+}
 .forge-page .forge-production-details,.tailor-page .forge-production-details,.jewelry-page .forge-production-details{padding-top:3px!important}
 .forge-page .forge-production-details>summary,.tailor-page .forge-production-details>summary,.jewelry-page .forge-production-details>summary{
   font-size:8px!important;line-height:1.15!important;
