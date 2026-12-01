@@ -13,7 +13,7 @@ try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const { ATTRIBUTE_USAGE } = await server.ssrLoadModule('/src/game/attributes.ts');
-  const { getQuickRecipe, getPanMeal, getPanMealError, normalizeCookingMealEffects, COOKING_DURATION_SECONDS, MAX_COOKING_EFFECT_PERCENT } = await server.ssrLoadModule('/src/game/cooking.ts');
+  const { getQuickRecipe, getPanMeal, getPanMealError, normalizeCookingMealEffects, COOKING_DURATION_SECONDS, MAX_COOKING_EFFECT_PERCENT, HEAL_DAILY_CAP } = await server.ssrLoadModule('/src/game/cooking.ts');
 
   const createEngine = (seed = 0xC001) => new GameEngine(() => {}, {
     seed,
@@ -22,7 +22,7 @@ try {
   });
   const meal = (id, effects, slot = 'quick') => ({
     id, slot, name: 'Refeição de teste', icon: '🍲', rarity: 'common',
-    effects, effectVersion: 3, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
+    effects, effectVersion: 4, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
   });
 
   // Refeições são aplicadas no motor antes de a reinicialização iniciar o mundo.
@@ -62,7 +62,7 @@ try {
   const healingEngine = createEngine();
   healingEngine.state.player.maxHp = 200;
   healingEngine.state.player.hp = 50;
-  healingEngine.state.activeMeals = [{ ...meal('healing', { healingPerSecond: 2 }), remainingSeconds: 60 }];
+  healingEngine.state.activeMeals = [{ ...meal('healing', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 60 }];
   healingEngine.phase = 'day';
   healingEngine.step(0.04);
   assert.ok(Math.abs(healingEngine.state.player.hp - 50.16) < 1e-8,
@@ -113,7 +113,14 @@ try {
   assert.deepEqual(getQuickRecipe('lambari', 10).effects, { velocidadeAtaque: 9 });
   assert.deepEqual(getQuickRecipe('tucunare', 10).effects, { velocidadeAtaque: 12 });
   assert.deepEqual(getQuickRecipe('cabbage', 10).effects, { velocidadeMovimento: 2 });
-  assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 2 });
+  assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 2, healingCapPerDay: 250 });
+  for (const [rarity, cap] of [['normal',250],['common',500],['uncommon',750],['rare',1000],['legendary',1250]]) {
+    const itemId = rarity === 'normal' ? 'tomato' : 'tomato:' + rarity;
+    assert.equal(getQuickRecipe(itemId, 10).effects.healingCapPerDay, cap, 'teto diário da raridade ' + rarity);
+  }
+  assert.deepEqual(HEAL_DAILY_CAP, { normal:250, common:500, uncommon:750, rare:1000, legendary:1250 });
+  assert.equal(getQuickRecipe('tomato', 5).effects.healingCapPerDay, 125);
+  assert.equal(getQuickRecipe('tomato', 20).effects.healingCapPerDay, 500);
 
   // Ervas potencializam cada efeito em pontos percentuais, sem dividir o bônus entre principais.
   const pan = (ingredients) => getPanMeal(ingredients);
@@ -123,6 +130,13 @@ try {
   assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).effects.healingPerSecond, 12);
   assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 5 }]).effects.healingPerSecond, 7);
   assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 1 }]).effects.healingPerSecond, 2.2);
+  const normalHerbTomato = pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 10 }]);
+  assert.equal(normalHerbTomato.effects.healingPerSecond, 4);
+  assert.equal(normalHerbTomato.effects.healingCapPerDay, 255);
+  assert.equal(normalHerbTomato.durationSeconds, 1836);
+  const legendaryHerbTomato = pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]);
+  assert.equal(legendaryHerbTomato.effects.healingCapPerDay, 275);
+  assert.equal(legendaryHerbTomato.durationSeconds, COOKING_DURATION_SECONDS * 1.1);
   const legendaryMeat = pan([{ itemId: 'wolf_meat:legendary', quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]);
   assert.deepEqual([legendaryMeat.effects.forca, legendaryMeat.effects.destreza, legendaryMeat.effects.inteligencia], [20, 20, 20]);
   assert.equal(MAX_COOKING_EFFECT_PERCENT, 20);
@@ -135,6 +149,8 @@ try {
   ]);
   assert.equal(mixed.effects.healingPerSecond, 11);
   assert.equal(mixed.effects.velocidadeMovimento, 11);
+  const mixedCap = pan([{ itemId: tomato, quantity: 10 }, { itemId: 'cabbage', quantity: 10 }]);
+  assert.equal(mixedCap.effects.healingCapPerDay, 125, 'a panela divide o teto do tomate pelo número de ingredientes principais');
 
   // Ervas primeiro na lista não definem a raridade dos ingredientes principais.
   const herbsFirst = pan([
@@ -144,9 +160,9 @@ try {
   assert.equal(herbsFirst.rarity, 'normal');
   assert.equal(herbsFirst.effects.healingPerSecond, 12);
 
-  // A duração é fixa com ou sem ervas.
+  // A duração base é 30 minutos; ervas multiplicam proporcionalmente.
   assert.equal(pan([{ itemId: tomato, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS);
-  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS);
+  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS * 1.1);
 
   // Refeições antigas com ervas ganham o bônus ao recalcular, preservando duração e demais campos.
   const legacyHerbMeal = {
@@ -160,7 +176,7 @@ try {
   assert.equal(normalizedLegacy.effects.healingPerSecond, 12);
   assert.equal(normalizedLegacy.durationSeconds, 86400);
   assert.equal(normalizedLegacy.customStoredField, 'preservar');
-  assert.equal(normalizedLegacy.effectVersion, 3);
+  assert.equal(normalizedLegacy.effectVersion, 4);
 
   // Se a receita antiga não puder ser recalculada, zera efeitos sem perder a duração.
   const invalidLegacy = {
@@ -187,12 +203,82 @@ try {
     { itemId: herbsLegendary, quantity: 11 },
   ]), null);
 
-  // Refeições persistidas antes da versão 3 são recalculadas, sem mudar durationSeconds.
+  // Refeições persistidas antes da versão 4 são recalculadas, sem mudar durationSeconds.
   const legacyMeal = meal('legacy-meal', { forca: 12, destreza: 12 });
   delete legacyMeal.effectVersion;
   assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
     { forca: 2, destreza: 2, inteligencia: 2 });
   assert.equal(normalizeCookingMealEffects(legacyMeal).durationSeconds, 60);
+  assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 4);
+
+  // Teto diário: vida cheia não consome o orçamento e a cura nunca ultrapassa o cap.
+  const cappedEngine = createEngine();
+  cappedEngine.state.player.maxHp = 200; cappedEngine.state.player.hp = 200;
+  cappedEngine.state.activeMeals = [{ ...meal('capped-tomato', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+  cappedEngine.phase = 'day'; cappedEngine.step(1);
+  assert.equal(cappedEngine.local.dailyMealHealed, 0, 'vida cheia não consome o teto');
+  let healed = 0;
+  for (let i=0;i<2000;i++) {
+    cappedEngine.phase = 'day'; cappedEngine.phaseElapsed = 0; cappedEngine.state.player.hp = 199;
+    const before = cappedEngine.state.player.hp; cappedEngine.step(0.04); healed += cappedEngine.state.player.hp - before;
+  }
+  assert.ok(healed <= 250 + 1e-8);
+  assert.ok(Math.abs(cappedEngine.local.dailyMealHealed - 250) < 1e-7, 'a cura deve parar ao esgotar o teto');
+  cappedEngine.phase = 'day'; cappedEngine.phaseElapsed = 0; cappedEngine.state.player.hp = 100; cappedEngine.step(1);
+  assert.equal(cappedEngine.state.player.hp, 100, 'não pode curar após esgotar o teto');
+  cappedEngine.stop();
+
+  // Fases sem regeneração e renovação ao entrar no novo dia.
+  const phaseEngine = createEngine(); phaseEngine.state.player.maxHp = 200; phaseEngine.state.player.hp = 50;
+  phaseEngine.state.activeMeals = [{ ...meal('phase-meal', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+  for (const phase of ['dawn','night']) {
+    phaseEngine.phase = phase; phaseEngine.phaseElapsed = 0; phaseEngine.state.player.hp = 50; phaseEngine.step(0.04);
+    assert.equal(phaseEngine.state.player.hp, 50, 'não deve curar na fase ' + phase);
+  }
+  phaseEngine.phase = 'day'; phaseEngine.phaseElapsed = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
+  phaseEngine.state.player.hp = 50; phaseEngine.step(0.04);
+  assert.equal(phaseEngine.state.player.hp, 50, 'não deve curar durante o período de dusk');
+  phaseEngine.local.dailyMealHealed = 200; phaseEngine.phase = 'dawn';
+  phaseEngine.phaseElapsed = CONFIG.dayNight.transitionDuration - 0.04; phaseEngine.state.player.hp = 50;
+  phaseEngine.step(0.04);
+  assert.equal(phaseEngine.phase, 'day'); assert.equal(phaseEngine.local.dailyMealHealed, 0);
+  phaseEngine.state.player.hp = 50; phaseEngine.phaseElapsed = 0; phaseEngine.step(0.04);
+  assert.ok(phaseEngine.state.player.hp > 50, 'o novo dia deve permitir cura novamente'); phaseEngine.stop();
+
+  // Dano no fim do dia consome somente o teto restante.
+  const lateDayEngine = createEngine(); lateDayEngine.state.player.maxHp = 200; lateDayEngine.state.player.hp = 50;
+  lateDayEngine.state.activeMeals = [{ ...meal('late-day', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+  lateDayEngine.local.dailyMealHealed = 249.9; lateDayEngine.phase = 'day'; lateDayEngine.phaseElapsed = 0; lateDayEngine.step(0.04);
+  assert.ok(Math.abs(lateDayEngine.state.player.hp - 50.1) < 1e-8); assert.equal(lateDayEngine.local.dailyMealHealed, 250); lateDayEngine.stop();
+
+  // Velocidade proporcional à vida máxima entre Guerreiro e Druida.
+  const classHealing = [];
+  for (const classId of ['guerreiro','druida']) {
+    const classEngine = createEngine(); classEngine.setClass(classId); classEngine.state.player.hp = classEngine.state.player.maxHp / 2;
+    const maxHp = classEngine.state.player.maxHp;
+    classEngine.state.activeMeals = [{ ...meal('class-' + classId, { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+    classEngine.phase = 'day'; classEngine.phaseElapsed = 0; const before = classEngine.state.player.hp; classEngine.step(0.04);
+    classHealing.push({ maxHp, healed: classEngine.state.player.hp - before }); classEngine.stop();
+  }
+  assert.ok(classHealing[0].maxHp > classHealing[1].maxHp, 'Guerreiro deve ter mais vida máxima que Druida');
+  assert.ok(Math.abs(classHealing[0].healed / classHealing[1].healed - classHealing[0].maxHp / classHealing[1].maxHp) < 1e-8);
+
+  // Duas refeições ativas somam velocidade e teto.
+  const stackedEngine = createEngine(); stackedEngine.state.player.maxHp = 200; stackedEngine.state.player.hp = 50;
+  stackedEngine.state.activeMeals = [
+    { ...meal('stack-a', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 },
+    { ...meal('stack-b', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 },
+  ];
+  stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0; const stackBefore = stackedEngine.state.player.hp; stackedEngine.step(0.04);
+  assert.ok(Math.abs(stackedEngine.state.player.hp - stackBefore - 0.32) < 1e-8);
+  stackedEngine.local.dailyMealHealed = 250; stackedEngine.state.player.hp = 50; stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0;
+  stackedEngine.step(0.04); assert.ok(Math.abs(stackedEngine.local.dailyMealHealed - 250.32) < 1e-8, 'os tetos das duas refeições devem somar 500 HP'); stackedEngine.stop();
+
+  // Reiniciar a partida também zera o contador diário local.
+  const resetMealEngine = createEngine(); resetMealEngine.local.dailyMealHealed = 123;
+  resetMealEngine.restart();
+  assert.equal(resetMealEngine.local.dailyMealHealed, 0, 'o contador deve zerar no início/reset da partida');
+  resetMealEngine.stop();
 
   // Frango reduz proporcionalmente o intervalo de coleta.
   const gatheringEngine = createEngine();
