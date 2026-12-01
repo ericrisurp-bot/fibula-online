@@ -2451,7 +2451,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const headTopY = originY + ladinoTopY(CONFIG.player.radius) * peerScale;
       const labelX = Math.max(8, Math.min(width - 8, width / 2 + offsetX));
       const nameY = Math.max(16, headTopY - 12);
-      const powerY = nameY - 17;
+      const powerY = nameY - 15;
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
