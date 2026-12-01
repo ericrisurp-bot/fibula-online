@@ -48,8 +48,8 @@ try {
         const actions = document.createElement('div');
         actions.className = 'lobby-duo-peer-actions lobby-duo-peer-actions-positioned';
         actions.innerHTML = role === 'host'
-          ? '<button type="button">Trocar</button><button type="button">Expulsar</button>'
-          : '<button type="button">Trocar</button><button type="button">Sair</button>';
+          ? '<button type="button" class="lobby-duo-trade-trigger">Trocar</button><button type="button" class="lobby-duo-peer-kick">Expulsar</button>'
+          : '<button type="button" class="lobby-duo-trade-trigger">Trocar</button><button type="button" class="lobby-duo-peer-leave">Sair</button>';
         screen.append(actions);
 
         const width = canvas.clientWidth;
@@ -118,6 +118,10 @@ try {
         )].filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
         const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         const buttons = [...actions.querySelectorAll('button')];
+        const buttonTops = buttons.map((button) => button.getBoundingClientRect().top);
+        const buttonHeights = buttons.map((button) => button.getBoundingClientRect().height);
+        const sameButtonTop = buttonTops.every((top) => Math.abs(top - buttonTops[0]) < 0.5);
+        const sameButtonHeight = buttonHeights.every((height) => Math.abs(height - buttonHeights[0]) < 0.5);
         const buttonChecks = buttons.map((button) => {
           const r = button.getBoundingClientRect();
           const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -148,6 +152,8 @@ try {
           if (!check.insideViewport) failures.push(`${check.label}: fora do viewport`);
           if (check.overlaps.length) failures.push(`${check.label}: sobreposição ${check.overlaps.join(',')}`);
         }
+        if (!sameButtonTop) failures.push('botões com topo diferente');
+        if (!sameButtonHeight) failures.push('botões com altura diferente');
         if (window.innerWidth === 360 && window.innerHeight === 640 && !peerInside) failures.push('parceiro ultrapassa viewport à direita');
         const playCenter = playRect ? { x: playRect.left + playRect.width / 2, y: playRect.top + playRect.height / 2 } : null;
 
@@ -169,6 +175,8 @@ try {
           buttonBackground: getComputedStyle(buttons[0]).backgroundColor,
           nameColor: '#f5b82e',
           buttonChecks,
+          sameButtonTop,
+          sameButtonHeight,
           distanceToPlay: playCenter ? Number(Math.hypot(actionRect.left + actionRect.width / 2 - playCenter.x, actionRect.top + actionRect.height / 2 - playCenter.y).toFixed(2)) : null,
           failures,
         };
