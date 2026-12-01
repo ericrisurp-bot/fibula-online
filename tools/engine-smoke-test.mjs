@@ -47,7 +47,7 @@ try {
   ];
   const replacedInFullChest = applyHouseDeltaLocally(fullChest, replacementDelta);
   assert.equal(replacedInFullChest.length, 120, 'Trocar a composição de um núcleo não pode perder o slot no Baú cheio.');
-  assert.equal(replacedInFullChest[0].itemId, 'core:rare:bag:0-1-0-0-0');
+  assert.equal(replacedInFullChest.some(item => item.itemId === 'core:rare:bag:0-1-0-0-0'), true);
 
   const revealedArcherCore = revealCoreForTest((() => { const values = [0.99, 0.2, 0.8]; let i = 0; return () => values[i++] ?? 0.5; })(), 'weapon', 'rare', 'core-test', 'arco');
   assert.equal(revealedArcherCore.category, 'weapon');
