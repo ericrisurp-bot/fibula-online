@@ -13451,8 +13451,6 @@ body:has(.jewelry-page) .bau-action-backdrop .bau-action-dialog .core-detail-tit
 .class-choice-gate-card{width:min(100%,430px);display:flex;flex-direction:column;align-items:center;gap:15px;padding:26px;border:1px solid #ffffff28;border-radius:14px;background:#202320e8;text-align:center;box-shadow:0 14px 45px #0007}
 .class-choice-gate-card h1{margin:0;color:#f4dfb2;font-size:24px}
 .class-choice-gate-card p{margin:0;color:#dedbd2;font-size:14px;line-height:1.6}
-.class-choice-spinner{width:28px;height:28px;border:3px solid #ffffff30;border-top-color:#e3c47d;border-radius:50%;animation:class-choice-spin .8s linear infinite}
-@keyframes class-choice-spin{to{transform:rotate(360deg)}}
 .class-choice-retry,.classes-choice-confirm{min-height:48px;padding:11px 22px;border:1px solid #c9a96b;border-radius:10px;background:#a98243;color:#171713;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .class-choice-retry:focus-visible,.classes-choice-confirm:focus-visible,.classes-choice-actions button:focus-visible{outline:3px solid #e7c77d;outline-offset:3px}
 .class-choice-retry:disabled,.classes-choice-confirm:disabled,.classes-choice-actions button:disabled{opacity:.45;cursor:not-allowed}
