@@ -289,6 +289,7 @@ A Joalheria usa uma única lista do Baú, sem abas ou faixa separada de núcleos
 ### 15.1 Revelação de núcleos fechados
 
 - Núcleos fechados são agrupados por raridade na lista do Baú e podem ser selecionados individualmente por grupo.
+- O núcleo fechado armazena somente a raridade. Categoria, modelo de arma, peça de equipamento, atributos, valores e SURP são definidos aleatoriamente pelo servidor no momento da revelação.
 - Ao selecionar um núcleo fechado, o slot **Núcleo fechado 1/1** é preenchido e aparece o slot **Algodão ×5**.
 - Somente algodão da mesma raridade do núcleo pode ser selecionado. O slot mostra a quantidade selecionada no formato X/5; clicar no slot devolve a seleção ao Baú.
 - A revelação exige cinco algodões da mesma raridade, Baú carregado e conexão ativa.
