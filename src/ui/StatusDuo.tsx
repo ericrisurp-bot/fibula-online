@@ -85,7 +85,7 @@ export default function StatusDuo({ preferences, powers, powerReady, weaponsLoad
           <div className="status-page-power"><span>PD ARMADO</span><strong>{power === undefined ? '—' : power}</strong></div>
         </article>;
       })}</div>
-      {!powerReady && (weaponsLoading ? <small className="status-page-loading" role="status"><LoadingSpinner size={18} /></small> : <small className="status-page-loading">Armas indisponíveis</small>)}
+      {!powerReady && (weaponsLoading ? <small className="status-page-loading"><LoadingSpinner size={18} /></small> : <small className="status-page-loading">Armas indisponíveis</small>)}
     </section>
     <section className="status-page-rankings" aria-label="Posição no ranking">
       <RankCard title="PODER" rank={rankings.power}/><RankCard title="DIAS" rank={rankings.days}/>
