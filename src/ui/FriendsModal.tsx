@@ -59,8 +59,6 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [onlineFriends, setOnlineFriends] = useState<string[]>([]);
-  const [pdRanks, setPdRanks] = useState<Record<string, number | null>>({});
-  const pdRanksRequestRef = useRef<{ key: string; promise: Promise<Record<string, number | null>> } | null>(null);
   const [lobbyInvite, setLobbyInvite] = useState<{ room_id: string; from: string; sender_name: string } | null>(null);
   const [activeDuo, setActiveDuo] = useState<DuoPeer | null>(null);
   const dismissedInvitesRef = useRef<Set<string>>(new Set());
@@ -161,41 +159,6 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const outgoing = useMemo(() => requests.filter(row => row.status === 'pending' && row.sender_id === userId), [requests, userId]);
   const friendIds = useMemo(() => [...new Set(accepted.map(row => row.sender_id === userId ? row.receiver_id : row.sender_id))], [accepted, userId]);
   const friendIdsKey = friendIds.join('|');
-
-  useEffect(() => {
-    let active = true;
-    setPdRanks({});
-    if (!friendIds.length) {
-      pdRanksRequestRef.current = null;
-      return () => { active = false; };
-    }
-
-    let request = pdRanksRequestRef.current;
-    if (!request || request.key !== friendIdsKey) {
-      const supabase = fibulaSupabase;
-      const friendIdSet = new Set(friendIds);
-      const promise: Promise<Record<string, number | null>> = (async () => {
-        if (!supabase) return {};
-        try {
-          const { data, error: rankError } = await supabase.rpc('fibula_pd_ranks', { p_user_ids: friendIds });
-          if (rankError || !Array.isArray(data)) return {};
-          const ranks: Record<string, number | null> = {};
-          for (const row of data) {
-            if (!row || typeof row !== 'object' || typeof row.user_id !== 'string' || !friendIdSet.has(row.user_id)) continue;
-            const rank = row.pd_rank;
-            if (rank === null || (Number.isSafeInteger(rank) && rank >= 1)) ranks[row.user_id] = rank;
-          }
-          return ranks;
-        } catch {
-          return {};
-        }
-      })();
-      request = { key: friendIdsKey, promise };
-      pdRanksRequestRef.current = request;
-    }
-    void request.promise.then(ranks => { if (active) setPdRanks(ranks); });
-    return () => { active = false; };
-  }, [friendIdsKey]);
 
   const notify = (message: string) => {
     setNotice(message);
@@ -822,23 +785,21 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const profile = profiles[otherId];
     const online = onlineFriends.includes(otherId);
     const classId = validClassId(profile?.main_character ?? profile?.avatar_character);
-    const rank = pdRanks[otherId];
     return <article className={`lobby-friend-card friends-side-card friends-side-card-${mode}`} key={request.id}>
       <div className="friends-side-card-main">
         <button type="button" className="lobby-friend-profile friends-side-profile" onClick={() => onOpenProfile(otherId)} aria-label={`Ver perfil de ${profile?.display_name || 'jogador'}`}>
-          <span className="lobby-friend-identity"><strong>{profile?.display_name || 'Jogador sem nome'}</strong></span>
+          <span className="lobby-friend-identity">
+            <strong>{profile?.display_name || 'Jogador sem nome'}</strong>
+            {mode === 'friend' && <small>Joga de {AVATARS[classId].label}</small>}
+          </span>
         </button>
+        {mode === 'friend' && <span className={`friends-side-status ${online ? 'online' : 'offline'}`}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span>}
         {mode === 'friend' && online && <div className="lobby-friend-actions friends-side-actions"><button type="button" disabled={Boolean(activeDuo)} onClick={() => void sendLobbyInvite(otherId)}>Convidar</button></div>}
         {mode === 'incoming' && <div className="lobby-friend-actions friends-side-actions">
           <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>{actingId === request.id ? <LoadingSpinner size={16} label="Aceitando convite" /> : 'Aceitar'}</button>
           <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>{actingId === request.id ? <LoadingSpinner size={16} label="Recusando convite" /> : 'Recusar'}</button>
         </div>}
       </div>
-      {mode === 'friend' && <div className="friends-side-meta">
-        <span className={`friends-side-status ${online ? 'online' : 'offline'}`}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span>
-        <span>{AVATARS[classId].label}</span>
-        <span>Rank PD {Number.isSafeInteger(rank) && (rank ?? 0) >= 1 ? `#${rank}` : '—'}</span>
-      </div>}
       {mode === 'incoming' && <p className="friends-side-request-copy">Enviou um convite</p>}
       {mode === 'outgoing' && <p className="friends-side-request-copy">Convite enviado · aguardando</p>}
     </article>;
@@ -846,7 +807,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
 
   const friendsPanel = <>
     {pageMode
-      ? <div className="friends-side-count">{accepted.length} amigos</div>
+      ? <div className="friends-side-count">{accepted.length} {accepted.length === 1 ? 'amigo' : 'amigos'}</div>
       : <header className="lobby-friends-header">
           <div><span>SUA COMUNIDADE</span><h2 id="lobby-friends-title">Amigos</h2></div>
           <div className="lobby-friends-count">{accepted.length} amigos</div>
