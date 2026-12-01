@@ -37,6 +37,18 @@ try {
     [{ itemId: 'core:rare:weapon:arco', quantity: 2 }],
     [{ itemId: 'core:rare:bag:0-2-0-0-0', quantity: 2 }],
   ), [], 'Normalizar IDs antigos não pode gerar depósitos ou retiradas falsas.');
+  const fullChest = [
+    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: 1 },
+    ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'material-' + index, quantity: 1 })),
+  ];
+  const replacementDelta = [
+    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: -1 },
+    { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
+  ];
+  const replacedInFullChest = applyHouseDeltaLocally(fullChest, replacementDelta);
+  assert.equal(replacedInFullChest.length, 120, 'Trocar a composição de um núcleo não pode perder o slot no Baú cheio.');
+  assert.equal(replacedInFullChest[0].itemId, 'core:rare:bag:0-1-0-0-0');
+
   const revealedArcherCore = revealCoreForTest((() => { const values = [0.99, 0.2, 0.8]; let i = 0; return () => values[i++] ?? 0.5; })(), 'weapon', 'rare', 'core-test', 'arco');
   assert.equal(revealedArcherCore.category, 'weapon');
   assert.equal(revealedArcherCore.weaponModel, 'arco');

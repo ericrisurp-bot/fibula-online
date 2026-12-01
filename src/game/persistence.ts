@@ -99,7 +99,7 @@ export function applyHouseDeltaLocally(before: PersistedHouseStack[], delta: Hou
     const current = inventory.get(entry.itemId) ?? 0;
     const next = current + entry.quantity;
     if (next <= 0) inventory.delete(entry.itemId);
-    else if (inventory.has(entry.itemId) || inventory.size < 50) inventory.set(entry.itemId, next);
+    else if (inventory.has(entry.itemId) || inventory.size < 120) inventory.set(entry.itemId, next);
   }
   return Array.from(inventory, ([itemId, quantity]) => ({ itemId, quantity }));
 }
