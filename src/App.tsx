@@ -4986,7 +4986,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               const chestSynced = await houseDeathFinalizeRef.current;
               if (!chestSynced) setCookingFeedback('Baú pendente: será enviado quando houver conexão.');
               setShowStart(true);
-              setShowLobbyTransition(true);
+    setShowLobbyTransition(true);
               gameStartedRef.current = false;
               engine.configureSoloMatch();
               duoStartedMatchIdRef.current = peer.matchId;

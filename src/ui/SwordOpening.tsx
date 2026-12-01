@@ -11,6 +11,11 @@ const SOUND_CUE_MS = Math.round(DURATION_MS * 0.52);
 export default function SwordOpening({ mode, onComplete }: SwordOpeningProps) {
   const [started, setStarted] = useState(mode === 'transition');
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -58,7 +63,7 @@ export default function SwordOpening({ mode, onComplete }: SwordOpeningProps) {
         // O navegador pode bloquear áudio; a transição visual continua normalmente.
       });
     }, SOUND_CUE_MS);
-    const completeTimer = window.setTimeout(onComplete, DURATION_MS);
+    const completeTimer = window.setTimeout(() => onCompleteRef.current(), DURATION_MS);
     return () => {
       window.clearTimeout(soundTimer);
       window.clearTimeout(completeTimer);
@@ -67,7 +72,7 @@ export default function SwordOpening({ mode, onComplete }: SwordOpeningProps) {
         audioRef.current.currentTime = 0;
       }
     };
-  }, [started, mode, onComplete]);
+  }, [started, mode]);
 
   const handleEntry = () => {
     if (started || mode !== 'entry') return;
