@@ -830,8 +830,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         </button>
         {mode === 'friend' && online && <div className="lobby-friend-actions friends-side-actions"><button type="button" disabled={Boolean(activeDuo)} onClick={() => void sendLobbyInvite(otherId)}>Convidar</button></div>}
         {mode === 'incoming' && <div className="lobby-friend-actions friends-side-actions">
-          <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>Aceitar</button>
-          <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>Recusar</button>
+          <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>{actingId === request.id ? <LoadingSpinner size={16} label="Aceitando convite" /> : 'Aceitar'}</button>
+          <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>{actingId === request.id ? <LoadingSpinner size={16} label="Recusando convite" /> : 'Recusar'}</button>
         </div>}
       </div>
       {mode === 'friend' && <div className="friends-side-meta">
