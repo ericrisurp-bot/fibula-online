@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>E6 · Fixture estático das estações</title>
+  <link rel="stylesheet" href="../src/style.css">
+  <style>
+    body{overflow:auto!important;background:#222322!important}
+    .fixture-intro{position:relative;z-index:20;margin:12px auto;max-width:900px;padding:10px 14px;color:#f3efe5;font:12px/1.5 system-ui}
+    .fixture-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;padding:12px;max-width:1100px;margin:auto}
+    .fixture-station{position:relative;min-height:560px;overflow:hidden;border:1px solid #626a64;border-radius:12px;background:#222322}
+    .fixture-station .station-page-content{height:560px!important}
+    .fixture-scene-art{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(145deg,#34414a,#182229)}
+    .fixture-scene-art:before{content:"";width:62%;height:34%;border:3px solid #bda47a;border-radius:10px;background:linear-gradient(#6f6656,#343b3a);box-shadow:0 20px 0 -8px #4a3428}
+    .fixture-jewelry .fixture-scene-art{background:linear-gradient(#263c4a,#14232d)}
+    .fixture-tailor .fixture-scene-art{background:linear-gradient(#e8dfc9,#b9ad8e)}
+    .fixture-tailor .fixture-scene-art:before{width:26%;height:50%;border-radius:45% 45% 10% 10%;background:linear-gradient(90deg,#a58f6d,#f0e4ca,#8e7e60)}
+    .fixture-jewelry .fixture-scene-art:before{width:55%;height:25%;background:linear-gradient(#bd8650,#68412d)}
+    .fixture-scene-label{position:absolute;z-index:6;top:8px;left:10px;color:#fff;font:900 11px/1.2 system-ui;letter-spacing:.12em}
+    .fixture-chest{margin-top:12px}
+    .fixture-chest .forge-material-item{min-height:55px}
+    .fixture-state-list{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+    .fixture-state-list span{padding:4px 7px;border:1px solid #7b8da8;border-radius:999px;background:#14305f;color:#fff;font-size:9px}
+  </style>
+</head>
+<body>
+  <header class="fixture-intro">
+    <strong>E6 — fixture visual estático (não é o aplicativo autenticado).</strong>
+    Carrega o <code>src/style.css</code> real e reproduz as classes estruturais encontradas em App.tsx, ForgeScene, TailorScene e JewelryScene.
+    Use os viewports 360×640, 360×800, 412×915 e 800×360 no DevTools. Arte central simplificada apenas para validar geometria; não substitui capturas do jogo.
+  </header>
+  <main class="fixture-grid">
+    <section class="station-page forge-page fixture-station">
+      <div class="station-page-content"><div class="lobby-crafting-content">
+        <div class="forge-workspace">
+          <div class="station-scene-frame forge-scene-frame">
+            <section class="forge-scene"><div class="fixture-scene-art"></div><div class="forge-scene-header"><h2>BIGORNA</h2></div>
+              <div class="forge-scene-slots">
+                <section class="forge-production-result"><div class="forge-production-result-main"><div class="forge-production-result-art">⚔️</div><div class="forge-production-result-copy"><strong>Espada de pedra</strong><span>Pedra · Rara</span><small>★★★</small></div></div><details class="forge-production-details"><summary>Detalhes do equipamento</summary><div class="forge-production-details-content"><div><span>Dano</span><strong>42</strong></div><div><span>Força</span><strong>+12</strong></div></div></details></section>
+              </div>
+            </section>
+          </div>
+          <div class="forge-lower-panel"><section class="forge-zone forge-selection-zone"><div class="forge-panel-heading"><strong>MATERIAIS SELECIONADOS</strong><span>Materiais da receita</span><button class="core-detail-open-button"><span aria-hidden="true">i</span></button></div><div class="forge-recipe-slots"><button class="forge-recipe-slot filled">💎</button><button class="forge-recipe-slot">🪨</button></div></section>
+            <section class="forge-zone forge-chest-zone fixture-chest"><div class="forge-panel-heading"><strong>BAÚ</strong><span>Núcleos e materiais</span></div><div class="forge-material-grid forge-chest-grid"><button class="forge-material-item">💎 Núcleo</button><button class="forge-material-item">🪨 Pedra</button></div></section>
+          </div>
+        </div>
+      </div></div>
+    </section>
+    <section class="station-page tailor-page fixture-station fixture-tailor">
+      <div class="station-page-content"><div class="lobby-crafting-content">
+        <div class="tailor-forge-workspace">
+          <div class="station-scene-frame tailor-scene-frame"><section class="tailor-scene"><div class="fixture-scene-art"></div><div class="tailor-scene-slots"><section class="forge-production-result"><div class="forge-production-result-main"><div class="forge-production-result-art">🛡️</div><div class="forge-production-result-copy"><strong>Peitoral de couro</strong><span>Couro · Incomum</span><small>★★</small></div></div><details class="forge-production-details"><summary>Detalhes do equipamento</summary><div class="forge-production-details-content"><div><span>Forro</span><strong>Couro + Algodão</strong></div><div><span>Armadura</span><strong>+24</strong></div></div></details></section></div></section></div>
+          <div class="forge-lower-panel tailor-forge-lower"><section class="forge-zone forge-selection-zone"><div class="forge-panel-heading"><strong>MATERIAIS SELECIONADOS</strong><span>Núcleo e componentes da receita</span><button class="core-detail-open-button"><span aria-hidden="true">i</span></button></div><div class="forge-recipe-slots"><button class="forge-recipe-slot filled">💎</button><button class="forge-recipe-slot">🟫</button><button class="forge-recipe-slot">☁️</button></div></section><section class="forge-zone forge-chest-zone tailor-chest-zone fixture-chest"><div class="forge-panel-heading"><strong>BAÚ</strong><span>Núcleos revelados · Couro e forros</span></div><div class="forge-material-grid forge-chest-grid tailor-chest-grid"><button class="forge-material-item">💎 Núcleo</button><button class="forge-material-item">🟫 Couro</button><button class="forge-material-item">☁️ Algodão</button></div></section></div>
+        </div>
+      </div></div>
+    </section>
+    <section class="station-page jewelry-page fixture-station fixture-jewelry">
+      <div class="station-page-content"><div class="lobby-crafting-content">
+        <div class="jewelry-workspace"><div class="jewelry-stage"><section class="jewelry-scene"><div class="fixture-scene-art"></div></section><div class="jewelry-ui-layer"><div class="jewelry-scene-header"><h2>JOALHERIA</h2></div><section class="forge-production-result"><div class="forge-production-result-main"><div class="forge-production-result-art">📿</div><div class="forge-production-result-copy"><strong>Pulseira</strong><span>Bronze · Normal</span><small>SURP</small></div></div><details class="forge-production-details"><summary>Detalhes do equipamento</summary><div class="forge-production-details-content"><div><span>Força</span><strong>+12</strong></div><div><span>Destreza</span><strong>+8</strong></div></div></details></section></div></div>
+          <div class="forge-lower-panel jewelry-forge-lower"><section class="forge-zone forge-selection-zone jewelry-selection-zone"><div class="forge-panel-heading"><strong>MATERIAIS SELECIONADOS</strong><span class="jewelry-recipe-pill">Pulseira · Normal</span><button class="core-detail-open-button"><span aria-hidden="true">i</span></button></div><div class="forge-recipe-slots"><button class="forge-recipe-slot filled">💠</button><button class="forge-recipe-slot">🟤</button><button class="forge-recipe-slot">🧵</button></div></section>
+            <section class="forge-zone forge-chest-zone jewelry-chest-zone fixture-chest"><div class="forge-panel-heading"><strong>BAÚ</strong><span>Núcleos + algodão</span></div><div class="forge-material-grid forge-chest-grid"><button class="forge-material-item">💎 Núcleo fechado</button><button class="forge-material-item">💠 Núcleo revelado</button><button class="forge-material-item">☁️ Algodão</button></div></section>
+          </div>
+        </div>
+        <div class="fixture-state-list"><span>Sem núcleo</span><span>Núcleo fechado</span><span>Revelando</span><span>Revelado</span><span>Materiais parciais</span><span>Fabricando</span><span>Resultado</span></div>
+      </div></div>
+    </section>
+  </main>
+</body>
+</html>
