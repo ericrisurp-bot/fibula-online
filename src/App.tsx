@@ -15,7 +15,7 @@ import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
 import { clearLocalGameProgress, fetchResetEpoch, readLocalResetEpoch, writeLocalResetEpoch } from './game/resetEpoch';
-import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealError, getCookingServerState, startCookingProduction, collectCookingMeal, queueCookingMeal, returnCookingMeal, discardCookingMeal, consumeReadyCookingMeal as consumeReadyCookingMealOnServer, takePendingCookingMeals, getQuickRecipe, isCookingIngredient, type CookingMeal, type CookingServerState } from './game/cooking';
+import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealError, getCookingServerState, startCookingProduction, collectCookingMeal, queueCookingMeal, returnCookingMeal, discardCookingMeal, consumeReadyCookingMeal as consumeReadyCookingMealOnServer, takePendingCookingMeals, getQuickRecipe, isCookingIngredient, normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from './game/cooking';
 import { duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
@@ -439,16 +439,20 @@ const bauItemDetails = (itemId: string) => {
  const parsed = parseCoreItemId(itemId);
  if (parsed) return { usage: parsed.kind === 'closed' ? 'Leve à Joalheria para revelar.' : 'Usado na criação de equipamentos.', property: '' };
  const recipe = isCookingIngredient(itemId) ? getQuickRecipe(itemId,10) : null;
- const labels: Record<string,string> = {forca:'força',destreza:'destreza',inteligencia:'inteligência',velocidadeAtaque:'velocidade de ataque',velocidadeMovimento:'velocidade de movimento',healingPerSecond:'regeneração'};
+ const labels: Record<string,string> = {forca:'força',destreza:'destreza',inteligencia:'inteligência',velocidadeAtaque:'velocidade de ataque',velocidadeMovimento:'velocidade de movimento',velocidadeColeta:'velocidade de coleta',healingPerSecond:'regeneração de vida durante o dia'};
  const properties = recipe ? Object.entries(recipe.effects).filter(([,value]) => typeof value === 'number' && value > 0).map(([key]) => labels[key]).filter(Boolean) : [];
  return {property:properties.length?'Propriedade: '+properties.join(' e '):'',
   usage:isCookingIngredient(itemId)?'Uso: usado em receitas':'Uso: usado em armas, armaduras, construção e outras criações.'};
 };
 const bauMealEffects = (meal: CookingMeal) => {
- const tier = meal.rarity === 'legendary' ? 'Grande' : meal.rarity === 'uncommon' || meal.rarity === 'rare' ? 'Médio' : 'Pequeno';
- const healingTier = tier === 'Grande' ? 'Grande' : tier === 'Médio' ? 'Média' : 'Pequena';
- const labels: Record<string,string> = {forca:'Força',destreza:'Destreza',inteligencia:'Inteligência',velocidadeAtaque:'Velocidade de ataque',velocidadeMovimento:'Velocidade de movimento',healingPerSecond:'Regeneração'};
- return Object.entries(meal.effects).filter(([,v])=>typeof v==='number'&&v>0).map(([key])=>key==='healingPerSecond'?healingTier+' regeneração':tier+' aumento de '+(labels[key]??key));
+ const currentMeal = normalizeCookingMealEffects(meal);
+ const labels: Record<string,string> = {forca:'Força',destreza:'Destreza',inteligencia:'Inteligência',velocidadeAtaque:'Velocidade de ataque',velocidadeMovimento:'Velocidade de movimento',velocidadeColeta:'Velocidade de coleta'};
+ return Object.entries(currentMeal.effects).filter(([,value])=>typeof value==='number'&&value>0).map(([key,value])=>{
+  const percentage = Number(value.toFixed(1)) + '%';
+  return key==='healingPerSecond'
+   ? 'Regeneração da vida máxima: '+percentage+'/s (durante o dia)'
+   : (labels[key]??key)+': +'+percentage;
+ });
 };
 const bauIngredientName = (itemId: string) => itemLabel(itemId).replace(/ · (Comum|Incomum|Raro|Lendário)$/,'');
 

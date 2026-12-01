@@ -1,11 +1,12 @@
 import { getBaseItemId, getItemRarity, type InventoryStack, type ItemRarity } from './inventory';
 
 export type CookingSlot = 'quick' | 'pan';
-export type CookingAttribute = 'forca' | 'destreza' | 'inteligencia' | 'velocidadeAtaque' | 'velocidadeMovimento';
+export type CookingAttribute = 'forca' | 'destreza' | 'inteligencia' | 'velocidadeAtaque' | 'velocidadeMovimento' | 'velocidadeColeta';
 export type CookingEffects = Partial<Record<CookingAttribute, number>> & { healingPerSecond?: number };
 export type CookingMeal = {
   id: string; slot: CookingSlot; name: string; icon: string;
   rarity: ItemRarity | 'normal'; effects: CookingEffects;
+  effectVersion?: number;
   ingredients: Array<{ itemId: string; quantity: number }>;
   durationSeconds?: number;
   herbExtended?: boolean;
@@ -28,12 +29,7 @@ export type CookingPendingResult = { now_ms: number; meals: CookingMeal[] };
 export type CookingConsumeResult = CookingServerState & { meal: CookingMeal };
 
 const RARITY_INDEX: Record<ItemRarity | 'normal', number> = { normal: 0, common: 1, uncommon: 2, rare: 3, legendary: 4 };
-const RARITY_STATS = {
-  normal: { damage: 6, utility: 3 }, common: { damage: 12, utility: 6 },
-  uncommon: { damage: 18, utility: 9 }, rare: { damage: 24, utility: 12 },
-  legendary: { damage: 30, utility: 15 },
-} as const;
-const RARITY_HEAL = { normal: 0.5, common: 1, uncommon: 1.5, rare: 2, legendary: 2.5 } as const;
+const RARITY_PERCENTAGE = { normal: 2, common: 4, uncommon: 6, rare: 9, legendary: 12 } as const;
 const HERB_MINUTES_PER_UNIT = { normal: 2, common: 4, uncommon: 6, rare: 8, legendary: 10 } as const;
 const FISH_ITEMS = ['tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare'];
 export const FISH_RARITY: Record<string, ItemRarity | 'normal'> = {
@@ -152,26 +148,27 @@ export function getQuickRecipe(itemId: string, quantity: number): CookingMeal | 
   if (!Number.isSafeInteger(quantity) || quantity <= 0 || !isCookingIngredient(itemId)) return null;
   const base = getBaseItemId(itemId);
   const rarity = getCookingRarity(itemId);
-  const tier = RARITY_STATS[rarity];
-  const scale = quantity / 10;
+  const percentage = RARITY_PERCENTAGE[rarity] * quantity / 10;
   const effects: CookingEffects = {};
   let name = '';
   let icon = '';
   if (MEAT_ITEMS.includes(base)) {
     name = 'Carne grelhada'; icon = '🥩';
-    effects.forca = tier.damage * scale; effects.destreza = tier.damage * scale;
+    effects.forca = percentage;
+    effects.destreza = percentage;
+    effects.inteligencia = percentage;
   } else if (base === 'chicken_meat') {
-    name = 'Frango grelhado'; icon = '🍗'; effects.inteligencia = tier.damage * scale;
+    name = 'Frango grelhado'; icon = '🍗'; effects.velocidadeColeta = percentage;
   } else if (FISH_ITEMS.includes(base)) {
-    name = 'Peixe grelhado'; icon = '🐟'; effects.velocidadeMovimento = tier.utility * scale;
+    name = 'Peixe grelhado'; icon = '🐟'; effects.velocidadeAtaque = percentage;
   } else if (base === 'cabbage') {
-    name = 'Sopa de repolho'; icon = '🥬'; effects.velocidadeMovimento = tier.utility * scale;
+    name = 'Sopa de repolho'; icon = '🥬'; effects.velocidadeMovimento = percentage;
   } else if (base === 'tomato') {
-    name = 'Sopa de tomate'; icon = '🍅'; effects.healingPerSecond = RARITY_HEAL[rarity] * scale;
+    name = 'Sopa de tomate'; icon = '🍅'; effects.healingPerSecond = percentage;
   } else return null;
   return {
     id: 'quick-' + Date.now() + '-' + base, slot: 'quick', name, icon, rarity,
-    effects, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
+    effects, effectVersion: 2, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
   };
 }
 export function getPanMealError(ingredients: Array<{ itemId: string; quantity: number }>): string | null {
@@ -261,9 +258,18 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
   return {
     id: 'cooking-' + Date.now(), slot: bonusIngredients.length === 1 ? 'quick' : 'pan',
     name, icon, rarity, effects, ingredients: ingredients.map(item => ({ ...item })),
-    durationSeconds, herbExtended: !!herbs,
+    durationSeconds, herbExtended: !!herbs, effectVersion: 2,
   };
 }
+
+export function normalizeCookingMealEffects(meal: CookingMeal): CookingMeal {
+  if (meal.effectVersion === 2) return meal;
+  const rebuilt = meal.slot === 'quick' && meal.ingredients.length === 1
+    ? getQuickRecipe(meal.ingredients[0].itemId, meal.ingredients[0].quantity)
+    : getPanMeal(meal.ingredients);
+  return rebuilt ? { ...meal, effects: rebuilt.effects, effectVersion: 2 } : meal;
+}
+
 export function consumeCookingIngredients(inventory: InventoryStack[], meal: CookingMeal): InventoryStack[] | null {
   const next = inventory.map(stack => ({ ...stack }));
   for (const ingredient of meal.ingredients) {
