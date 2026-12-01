@@ -6635,8 +6635,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             </section>
             <section className="arsenal-inventory-section" aria-label="Inventário de equipamentos">
               <div className="arsenal-section-heading"><strong>INVENTÁRIO</strong><span>{arsenalInventoryEntries.length}/{arsenalInventoryCapacity}</span></div>
-              {weaponsLoading && <div className="arsenal-weapon-feedback fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div>}
-              {CONFIG.rulesV2.armorCraftingEnabled && !armorsSettled && <div className="arsenal-weapon-feedback fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div>}
+              {weaponsLoading && <div className="arsenal-weapon-feedback fibula-loading-inline"><LoadingSpinner size={24} /></div>}
+              {CONFIG.rulesV2.armorCraftingEnabled && !armorsSettled && <div className="arsenal-weapon-feedback fibula-loading-inline"><LoadingSpinner size={24} /></div>}
               {CONFIG.rulesV2.armorCraftingEnabled && armorsSettled && !armorListReady && <p className="arsenal-weapon-feedback" role="status">Não foi possível carregar as armaduras.</p>}
               {!weaponsLoading && arsenalInventoryEntries.length === 0
                 ? <p className="arsenal-inventory-empty">Nenhum equipamento no inventário.</p>
@@ -6825,7 +6825,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               {rankingMode === 'duo' ? <div className="ranking-empty">
                 <span aria-hidden="true">🤝</span><strong>Ranking Duo em preparação</strong>
                 <p>As classificações Solo são individuais. O modo Duo terá uma tabela própria quando as partidas em equipe forem ativadas.</p>
-              </div> : rankingLoading ? <div className="ranking-empty fibula-loading-inline" role="status"><LoadingSpinner /></div>
+              </div> : rankingLoading ? <div className="ranking-empty fibula-loading-inline"><LoadingSpinner /></div>
                 : rankingError ? <div className="ranking-empty"><span aria-hidden="true">⚠️</span><strong>Não foi possível carregar o ranking</strong><p>{rankingError}</p></div>
                 : rankingRows.length === 0 ? <div className="ranking-empty">
                   <span aria-hidden="true">{rankingCategory === 'power' ? '⚔️' : rankingCategory === 'survival' ? '🌄' : '💀'}</span>
