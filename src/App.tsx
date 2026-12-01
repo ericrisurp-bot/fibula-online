@@ -7185,7 +7185,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </section>
 
   </main>}
-    {showStart && (orientationLockPending || orientationLockFailed || (activeGameRoute.page === 'lobby' && mobileLobbyLandscape)) && <div className="lobby-orientation-guard" role="alert" aria-live="polite">
+    {(orientationLockFailed || (showStart && (orientationLockPending || (activeGameRoute.page === 'lobby' && mobileLobbyLandscape)))) && <div className="lobby-orientation-guard" role="alert" aria-live="polite">
       <div className="lobby-orientation-guard-icon" aria-hidden="true"><span>▯</span><i>↻</i></div>
       {orientationLockPending
         ? <><strong>Ajustando a orientação do aparelho…</strong><p>Aguarde enquanto o Fíbula prepara a tela na posição vertical.</p></>
