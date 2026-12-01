@@ -65,7 +65,6 @@ import StatusDuo from './ui/StatusDuo';
 import BackToLobbyButton from './ui/BackToLobbyButton';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton, useAndroidRelease } from './ui/AndroidRelease';
-import SwordOpening from './ui/SwordOpening';
 type RankingEntry = {
   user_id: string;
   display_name: string | null;
@@ -674,7 +673,6 @@ type ArenaSession = ReturnType<typeof useArenaAuth>['session'];
 
 export default function App() {
   const { session } = useArenaAuth();
-  const [entryOpeningComplete, setEntryOpeningComplete] = useState(false);
   const userId = session.user.sub;
   const [resetStatus, setResetStatus] = useState<{ userId: string; status: 'ready' | 'failed' } | null>(null);
 
@@ -696,16 +694,13 @@ export default function App() {
     return () => { active = false; };
   }, [userId]);
 
-  return (
-    <>
-      {resetStatus?.userId !== userId
-        ? <main role="status">Preparando os dados da sessão…</main>
-        : resetStatus.status === 'failed'
-          ? <main role="alert">Não foi possível concluir a limpeza local de progresso. Feche e abra o jogo novamente para tentar outra vez.</main>
-          : <AuthenticatedGameApp session={session} />}
-      {!entryOpeningComplete && <SwordOpening mode="entry" onComplete={() => setEntryOpeningComplete(true)} />}
-    </>
-  );
+  if (resetStatus?.userId !== userId) {
+    return <main role="status">Preparando os dados da sessão…</main>;
+  }
+  if (resetStatus.status === 'failed') {
+    return <main role="alert">Não foi possível concluir a limpeza local de progresso. Feche e abra o jogo novamente para tentar outra vez.</main>;
+  }
+  return <AuthenticatedGameApp session={session} />;
 }
 
 function AuthenticatedGameApp({ session }: { session: ArenaSession }) {

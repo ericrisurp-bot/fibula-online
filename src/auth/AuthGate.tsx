@@ -16,6 +16,7 @@ import {
 } from './arenaOAuth';
 import { fibulaSupabase, isFibulaSupabaseConfigured } from './supabase';
 import WorldBackdrop from '../ui/WorldBackdrop';
+import SwordOpening from '../ui/SwordOpening';
 
 type AuthStatus = 'loading' | 'signed-out' | 'signed-in' | 'error' | 'configuration';
 
@@ -102,6 +103,17 @@ export function useArenaAuth(): ArenaAuthContextValue {
   const context = useContext(ArenaAuthContext);
   if (!context) throw new Error('useArenaAuth precisa ser usado dentro de AuthGate.');
   return context;
+}
+
+
+function StartupGate({ children }: { children: ReactNode }) {
+  const [complete, setComplete] = useState(false);
+
+  if (!complete) {
+    return <SwordOpening mode="entry" onComplete={() => setComplete(true)} />;
+  }
+
+  return <>{children}</>;
 }
 
 export default function AuthGate({ children }: { children: ReactNode }) {
@@ -234,7 +246,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   ), [session, signOut]);
 
   if (status === 'signed-in' && session && contextValue) {
-    return <ArenaAuthContext.Provider value={contextValue}>{children}</ArenaAuthContext.Provider>;
+    return <ArenaAuthContext.Provider value={contextValue}><StartupGate>{children}</StartupGate></ArenaAuthContext.Provider>;
   }
 
   const isLoading = status === 'loading';
