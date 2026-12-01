@@ -25,7 +25,7 @@ import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHou
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
 import { readAdventurerGuideEnabled, readGameZoom, writeAdventurerGuideEnabled, writeGameZoom } from './game/devicePreferences';
 import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/classUsage';
-import { drawLadino, ladinoFeetY } from './game/ladino';
+import { drawLadino, ladinoFeetY, ladinoTopY } from './game/ladino';
 import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, WEAPON_RECIPES, WEAPON_CORE_POINTS_PER_VALUE, weaponCoreCompatibility, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
 import { armorMaterialItemIds, craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
 import { ARMOR_CORE_EQUIPMENT_TO_PIECE, type ArmorLining } from './game/armor';
@@ -2406,9 +2406,25 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!showStart || !duoPeer || activeGameRoute.page !== 'lobby') return;
     const canvas = duoPeerCanvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    const lobbyScreen = canvas?.closest<HTMLElement>('.lobby-screen');
+    if (!canvas || !ctx || !lobbyScreen) return;
     let frame = 0;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const syncPeerControls = () => {
+      const rect = canvas.getBoundingClientRect();
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const scale = Math.min(width / 220, height / 310);
+      const peerScale = scale * 0.88;
+      const offsetX = width * 0.28;
+      const dy = ladinoFeetY(CONFIG.player.radius) * (scale - peerScale);
+      const peerX = rect.left + width / 2 + offsetX;
+      const peerFeetY = rect.top + height * 0.82 + dy + ladinoFeetY(CONFIG.player.radius) * peerScale;
+      lobbyScreen.style.setProperty('--duo-peer-x', `${peerX}px`);
+      lobbyScreen.style.setProperty('--duo-peer-feet-y', `${peerFeetY}px`);
+      lobbyScreen.style.setProperty('--duo-peer-actions-visibility', 'visible');
+    };
     const renderPeer = (now: number) => {
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
@@ -2422,17 +2438,56 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const weapon = PROFILE_CLASS_WEAPONS[duoPeer.classId];
       const time = reducedMotion ? 0 : now / 1000;
       const scale = Math.min(width / 220, height / 310);
+      const peerScale = scale * 0.88;
+      const offsetX = width * 0.28;
+      const dy = ladinoFeetY(CONFIG.player.radius) * (scale - peerScale);
+      const originY = height * 0.82 + dy;
       ctx.save();
-      ctx.translate(width / 2, height * 0.82);
-      ctx.scale(scale, scale);
+      ctx.translate(width / 2 + offsetX, originY);
+      ctx.scale(peerScale, peerScale);
       drawPlayer(ctx, 0, 0, weapon, duoPeer.classId, time, 0, 0, false, 0, false, 0, 1, -Math.PI / 2, false, false);
       drawFloatingWeapon(ctx, weapon, CONFIG.player.radius, { time, facingX: 1, moving: false, hasEnemies: false, hasTarget: false, aimAngle: -Math.PI / 2, carried: false, swingTimer: 0, swingAngle: 0, forceVisible: true, preferredSide: -1 });
       ctx.restore();
+      const headTopY = originY + ladinoTopY(CONFIG.player.radius) * peerScale;
+      const labelX = Math.max(8, Math.min(width - 8, width / 2 + offsetX));
+      const nameY = Math.max(16, headTopY - 12);
+      const powerY = nameY - 17;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = 'bold 13px Arial, sans-serif';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,.8)';
+      ctx.fillStyle = '#f5b82e';
+      ctx.strokeText(duoPeer.friendName, labelX, nameY, Math.max(0, width - 16));
+      ctx.fillText(duoPeer.friendName, labelX, nameY, Math.max(0, width - 16));
+      if (powerY >= 16) {
+        ctx.font = 'bold 11px Arial, sans-serif';
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(0,0,0,.8)';
+        ctx.fillStyle = '#e8f0ff';
+        const powerText = `PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`;
+        ctx.strokeText(powerText, labelX, powerY, Math.max(0, width - 16));
+        ctx.fillText(powerText, labelX, powerY, Math.max(0, width - 16));
+      }
+      ctx.restore();
+      syncPeerControls();
       if (!reducedMotion) frame = window.requestAnimationFrame(renderPeer);
     };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncPeerControls) : null;
+    observer?.observe(canvas);
+    window.addEventListener('resize', syncPeerControls);
+    window.addEventListener('orientationchange', syncPeerControls);
     renderPeer(performance.now());
-    return () => { if (frame) window.cancelAnimationFrame(frame); };
-  }, [showStart, duoPeer?.classId, duoPeer?.status, activeGameRoute.page]);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', syncPeerControls);
+      window.removeEventListener('orientationchange', syncPeerControls);
+      lobbyScreen.style.removeProperty('--duo-peer-actions-visibility');
+    };
+  }, [showStart, duoPeer?.classId, duoPeer?.status, duoPeer?.friendName, duoPeer?.duoPower, activeGameRoute.page]);
 
   useEffect(() => {
     ambience.setActive(!showStart && !state.dead);
@@ -6561,9 +6616,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         <AndroidReleaseButton />
         <canvas ref={lobbyGrassCanvasRef} className="lobby-grass-floor" aria-hidden="true"/>
         <i className="lobby-ground-light" aria-hidden="true"/>
-        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={() => { navigateToPlayerProfile(session.user.sub); setActiveGameRoute({ page: 'jogador', playerId: session.user.sub }); setViewedProfileUserId(session.user.sub); setPlayerProfileOpen(true); }}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="group" aria-label={`Parceiro: ${duoPeer.friendName}`}><strong className="lobby-duo-peer-name">{duoPeer.friendName}</strong><small className="lobby-duo-peer-status">PD {duoPeer.duoPower.toLocaleString('pt-BR')}</small><canvas ref={duoPeerCanvasRef} className="lobby-duo-peer-avatar" aria-hidden="true"/>{duoPeer.status === 'connected' && duoPeer.matchId === null && <div className="lobby-duo-peer-actions"><button type="button" className="lobby-duo-trade-trigger" onClick={() => setDuoTradeOpen(true)}>Trocar</button>{duoPeer.role === 'host' ? <button type="button" className="lobby-duo-peer-kick" onClick={() => { if (window.confirm(`Expulsar ${duoPeer.friendName} do lobby Duo?`)) void duoKickActionRef.current?.(); }}>Expulsar</button> : <button type="button" className="lobby-duo-peer-leave" onClick={() => void duoLeaveActionRef.current?.()}>Sair</button>}</div>}</div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
+        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={() => { navigateToPlayerProfile(session.user.sub); setActiveGameRoute({ page: 'jogador', playerId: session.user.sub }); setViewedProfileUserId(session.user.sub); setPlayerProfileOpen(true); }}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="img" aria-label={`Parceiro: ${duoPeer.friendName}, PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`}><canvas ref={duoPeerCanvasRef} className="lobby-character-canvas lobby-duo-peer-avatar" aria-hidden="true"/></div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
         
-          <button className="lobby-ranking-trigger" type="button" aria-label="Abrir Ranking" title="Ranking" onClick={() => { navigateToPage('ranking'); setActiveGameRoute({ page: 'ranking' }); setRankingOpen(true); }}>
+          {duoPeer?.status === 'connected' && duoPeer.matchId === null && <div className="lobby-duo-peer-actions lobby-duo-peer-actions-positioned">
+          <button type="button" className="lobby-duo-trade-trigger" onClick={() => setDuoTradeOpen(true)}>Trocar</button>
+          {duoPeer.role === 'host' ? <button type="button" className="lobby-duo-peer-kick" onClick={() => { if (window.confirm(`Expulsar ${duoPeer.friendName} do lobby Duo?`)) void duoKickActionRef.current?.(); }}>Expulsar</button> : <button type="button" className="lobby-duo-peer-leave" onClick={() => void duoLeaveActionRef.current?.()}>Sair</button>}
+        </div>}
+        <button className="lobby-ranking-trigger" type="button" aria-label="Abrir Ranking" title="Ranking" onClick={() => { navigateToPage('ranking'); setActiveGameRoute({ page: 'ranking' }); setRankingOpen(true); }}>
             <span className="lobby-ranking-trophy" aria-hidden="true">🏆</span>
             <span>RANKING</span>
           </button>
