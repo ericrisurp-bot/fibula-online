@@ -1,51 +1,93 @@
 import { Capacitor } from '@capacitor/core';
-import { ScreenOrientation } from '@capacitor/screen-orientation';
 
-type ScreenOrientationTarget = 'portrait' | 'landscape';
+export type ScreenOrientationTarget = 'portrait' | 'landscape';
 
-type LockKey = `${string}:${ScreenOrientationTarget}`;
+type ScreenOrientationAdapter = {
+  isNative: () => boolean;
+  lock: (orientation: ScreenOrientationTarget) => Promise<void>;
+  unlock: () => Promise<void>;
+};
 
-let lastSuccessfulLock: LockKey | null = null;
+type PendingLock = {
+  key: string;
+  generation: number;
+  promise: Promise<boolean>;
+};
+
+let adapterForTests: ScreenOrientationAdapter | null = null;
+let lastSuccessfulLock: string | null = null;
 let lockGeneration = 0;
-let pendingLock: { key: LockKey; promise: Promise<boolean> } | null = null;
+let pendingLock: PendingLock | null = null;
+
+export function setScreenOrientationAdapterForTests(adapter: ScreenOrientationAdapter | null): void {
+  adapterForTests = adapter;
+  lastSuccessfulLock = null;
+  pendingLock = null;
+  lockGeneration += 1;
+}
 
 function getPlatform(): string {
   return Capacitor.getPlatform();
 }
 
+function isNativePlatform(): boolean {
+  return adapterForTests?.isNative() ?? getPlatform() === 'android';
+}
+
 export function isNativeLockAvailable(): boolean {
+  if (adapterForTests) return adapterForTests.isNative();
   return getPlatform() === 'android' && Capacitor.isPluginAvailable('ScreenOrientation');
 }
 
+async function lockNative(target: ScreenOrientationTarget): Promise<void> {
+  if (adapterForTests) {
+    await adapterForTests.lock(target);
+    return;
+  }
+  const { ScreenOrientation } = await import('@capacitor/screen-orientation');
+  if (!Capacitor.isPluginAvailable('ScreenOrientation')) {
+    throw new Error('O plugin nativo ScreenOrientation não está registrado. Gere e instale um novo APK.');
+  }
+  await ScreenOrientation.lock({ orientation: target });
+}
+
+async function unlockNative(): Promise<void> {
+  if (adapterForTests) {
+    await adapterForTests.unlock();
+    return;
+  }
+  const { ScreenOrientation } = await import('@capacitor/screen-orientation');
+  if (!Capacitor.isPluginAvailable('ScreenOrientation')) {
+    throw new Error('O plugin nativo ScreenOrientation não está registrado.');
+  }
+  await ScreenOrientation.unlock();
+}
+
 async function applyLock(target: ScreenOrientationTarget): Promise<boolean> {
-  const platform = getPlatform();
-  const key = `${platform}:${target}` as LockKey;
+  const native = isNativePlatform();
+  const platform = native ? 'android' : getPlatform();
+  const key = `${platform}:${target}`;
   if (lastSuccessfulLock === key && !pendingLock) return true;
   if (pendingLock?.key === key) return pendingLock.promise;
 
   const previousPending = pendingLock?.promise.catch(() => false);
   const generation = ++lockGeneration;
-  let promise: Promise<boolean>;
-  promise = (async () => {
+  const entry: PendingLock = {
+    key,
+    generation,
+    promise: Promise.resolve(false),
+  };
+  entry.promise = (async () => {
     if (previousPending) await previousPending;
     try {
-      if (platform === 'android') {
-        if (!Capacitor.isPluginAvailable('ScreenOrientation')) {
-          throw new Error('O plugin nativo ScreenOrientation não está registrado. Gere e instale um novo APK.');
-        }
-        await ScreenOrientation.lock({ orientation: target });
+      if (native) {
+        await lockNative(target);
       } else {
         if (typeof window === 'undefined') throw new Error('A API de orientação do navegador não está disponível.');
-        const orientation = window.screen.orientation as unknown as {
-          type?: string;
-          lock?: (value: ScreenOrientationTarget) => Promise<void>;
-        };
-        if (target === 'portrait' && orientation.type?.startsWith('portrait')) {
+        const orientation = window.screen.orientation;
+        if (target === 'portrait' && orientation.type.startsWith('portrait')) {
           if (generation === lockGeneration) lastSuccessfulLock = key;
           return true;
-        }
-        if (typeof orientation.lock !== 'function') {
-          throw new Error('Este navegador/WebView não oferece screen.orientation.lock().');
         }
         await orientation.lock(target);
       }
@@ -56,11 +98,11 @@ async function applyLock(target: ScreenOrientationTarget): Promise<boolean> {
       if (generation === lockGeneration) lastSuccessfulLock = null;
       return false;
     } finally {
-      if (pendingLock?.promise === promise) pendingLock = null;
+      if (pendingLock?.generation === generation) pendingLock = null;
     }
   })();
-  pendingLock = { key, promise };
-  return promise;
+  pendingLock = entry;
+  return entry.promise;
 }
 
 export function lockPortrait(): Promise<boolean> {
@@ -72,18 +114,13 @@ export function lockLandscape(): Promise<boolean> {
 }
 
 export async function unlock(): Promise<boolean> {
-  const platform = getPlatform();
+  const platform = isNativePlatform() ? 'android' : getPlatform();
   try {
-    if (platform === 'android') {
-      if (!Capacitor.isPluginAvailable('ScreenOrientation')) {
-        throw new Error('O plugin nativo ScreenOrientation não está registrado.');
-      }
-      await ScreenOrientation.unlock();
+    if (isNativePlatform()) {
+      await unlockNative();
     } else {
-      const orientation = typeof window !== 'undefined'
-        ? window.screen.orientation as unknown as { unlock?: () => void }
-        : undefined;
-      if (typeof orientation?.unlock !== 'function') {
+      const orientation = typeof window !== 'undefined' ? window.screen.orientation : undefined;
+      if (!orientation || typeof orientation.unlock !== 'function') {
         throw new Error('Este navegador/WebView não oferece screen.orientation.unlock().');
       }
       orientation.unlock();
