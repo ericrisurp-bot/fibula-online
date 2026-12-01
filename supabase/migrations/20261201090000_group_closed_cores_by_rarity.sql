@@ -13,7 +13,7 @@ set inventory = (
         'quantity', sum((e.value->>'quantity')::numeric)
       ) as entry,
       min(e.ordinality) as first_ordinal
-    from jsonb_array_elements(h.inventory) with ordinality as e(value, ordinality)
+    from jsonb_array_elements(case when jsonb_typeof(h.inventory) = 'array' then h.inventory else '[]'::jsonb end) with ordinality as e(value, ordinality)
     where coalesce(e.value->>'itemId', '') ~ '^core:(normal|common|uncommon|rare|legendary)(:(weapon:(espada|arco|cajado)|armor|accessory))?$'
       and coalesce(e.value->>'quantity', '') ~ '^[1-9][0-9]*$'
     group by split_part(e.value->>'itemId', ':', 2)
@@ -31,7 +31,7 @@ set inventory = (
 where jsonb_typeof(h.inventory) = 'array'
   and exists (
     select 1
-    from jsonb_array_elements(h.inventory) as e(value)
+    from jsonb_array_elements(case when jsonb_typeof(h.inventory) = 'array' then h.inventory else '[]'::jsonb end) as e(value)
     where coalesce(e.value->>'itemId', '') ~ '^core:(normal|common|uncommon|rare|legendary):(weapon:(espada|arco|cajado)|armor|accessory)$'
   );
 
@@ -43,6 +43,7 @@ set search_path = ''
 as $function$
 declare
   v_uid uuid := auth.uid();
+  v_inv jsonb;
   v_rarity text;
   v_source_item_id text;
   v_category text;
