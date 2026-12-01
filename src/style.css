@@ -8336,6 +8336,9 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 .side-page.friends-side .friends-side-section h3 span{padding:2px 7px;border:1px solid var(--rl-head-fg);border-radius:999px;background:var(--rl-pill)!important;color:var(--rl-card)!important;font-size:10px;font-weight:900}
 .side-page.friends-side .friends-side-card{display:flex;flex:0 0 auto;min-width:0;flex-direction:column;gap:4px;margin:0;padding:7px 8px;border:1px solid var(--rl-border)!important;border-radius:9px;background:var(--rl-card)!important;color:var(--rl-card-fg)!important;box-shadow:none!important}
 .side-page.friends-side .friends-side-card-friend,.side-page.friends-side .friends-side-card-incoming,.side-page.friends-side .friends-side-card-outgoing{background:var(--rl-card)!important;color:var(--rl-card-fg)!important}
+.friends-side-card{display:flex;flex:0 0 auto;min-width:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;margin:0;padding:7px 8px;border:1px solid var(--rl-border)!important;border-radius:9px;background:var(--rl-card)!important;color:var(--rl-card-fg)!important;box-shadow:none!important}
+.friends-side-card .lobby-friend-actions{width:auto;padding-left:0;flex-wrap:nowrap}
+.friends-side-card .lobby-friend-actions button{min-height:44px}
 .friends-side-card .friends-side-card-main{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:2px}
 .friends-side-card .friends-side-card-top{display:flex;min-width:0;min-height:44px;align-items:center;justify-content:space-between;gap:8px}
 .friends-side-card .friends-side-name-button{display:flex;position:relative;flex:1 1 auto;min-width:0;min-height:44px;align-items:center;margin:0;padding:0;border:0!important;border-radius:0;background:transparent!important;color:var(--rl-card-fg)!important;text-align:left;box-shadow:none!important;cursor:pointer}
