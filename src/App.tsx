@@ -65,6 +65,7 @@ import StatusDuo from './ui/StatusDuo';
 import BackToLobbyButton from './ui/BackToLobbyButton';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton, useAndroidRelease } from './ui/AndroidRelease';
+import SwordOpening from './ui/SwordOpening';
 type RankingEntry = {
   user_id: string;
   display_name: string | null;
