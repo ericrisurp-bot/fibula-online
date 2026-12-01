@@ -9,6 +9,7 @@ import { drawLadino } from '../game/ladino';
 import { drawFloatingWeapon } from '../game/weapons';
 import PageFrame from './PageFrame';
 import BackToLobbyButton from './BackToLobbyButton';
+import LoadingSpinner from './LoadingSpinner';
 
 type PlayerProfile = {
   user_id: string;
@@ -123,7 +124,7 @@ function ProficiencyPanel({
 }) {
   return <section className="player-profile-proficiencies">
     <div className="player-proficiency-heading"><div><span>YOUR JOURNEY</span><h4>Proficiencies</h4></div><small>TRACKING ACTIVE</small></div>
-    {loading ? <p className="player-proficiency-message">Loading proficiencies...</p>
+    {loading ? <div className="player-proficiency-message fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div>
       : error ? <p className="player-proficiency-message">{error}</p>
       : <div className="player-proficiency-groups">
         {PROFICIENCY_SECTIONS.map(section => <div className="player-proficiency-group" key={section.title}>
@@ -443,7 +444,7 @@ export default function PlayerProfileModal({
         <div><span>IDENTIDADE DO FÍBULA ONLINE</span><h2 id="player-profile-title">Perfil do jogador</h2></div>
         {!pageMode && <button type="button" className="player-profile-close" aria-label="Fechar perfil" onClick={onClose}>×</button>}
       </header>
-      {loading ? <p className="player-profile-message">Carregando perfil...</p> : !profile ? <p className="player-profile-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
+      {loading ? <div className="player-profile-message fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div> : !profile ? <p className="player-profile-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
         <div className="player-profile-content">
           <div className="player-profile-hero">
             <div className="player-profile-avatar-wrap">
@@ -504,7 +505,7 @@ export default function PlayerProfileModal({
       <footer className="player-profile-footer"><span>Nome, idade e sexo ficam bloqueados depois de definidos. O avatar pode ser trocado quando quiser.</span></footer>
     </section>;
   const sideProfilePanel = <section className="side-page-panel player-profile-panel">
-    {loading ? <p className="player-profile-side-message">Carregando perfil...</p> : !profile ? <p className="player-profile-side-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
+    {loading ? <div className="player-profile-side-message fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div> : !profile ? <p className="player-profile-side-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
       <div className="player-profile-side-content">
         <div className="player-profile-side-hero">
           <div className="player-profile-side-avatar-wrap">
