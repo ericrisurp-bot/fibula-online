@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type MouseEvent, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type MouseEvent, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { playerFeet } from './game/ground';
@@ -23,7 +23,8 @@ import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, appl
 import { buildMatchStatsPayload } from './game/matchStats';
 import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
-import { readAdventurerGuideEnabled, readGameZoom, writeAdventurerGuideEnabled, writeGameZoom } from './game/devicePreferences';
+import { readAdventurerGuideEnabled, readGameZoom, readLandscapeMode, writeAdventurerGuideEnabled, writeGameZoom, writeLandscapeMode } from './game/devicePreferences';
+import { lockLandscape, lockPortrait } from './game/screenOrientation';
 import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/classUsage';
 import { drawLadino, ladinoFeetY, ladinoTopY } from './game/ladino';
 import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, WEAPON_RECIPES, WEAPON_CORE_POINTS_PER_VALUE, weaponCoreCompatibility, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
@@ -1990,7 +1991,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const saved = window.localStorage.getItem('fibula-interface-scale');
     return saved === '70' ? 70 : saved === '130' ? 130 : 100;
   });
-  const [landscapeMode, setLandscapeMode] = useState(false);
+  const [landscapeMode, setLandscapeMode] = useState(readLandscapeMode);
+  const [orientationLockPending, setOrientationLockPending] = useState(true);
+  const [orientationLockFailed, setOrientationLockFailed] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [perfTelemetryEnabled, setPerfTelemetryEnabled] = useState(() => {
     const urlEnabled = new URLSearchParams(window.location.search).get('fps') === '1';
@@ -2523,15 +2526,28 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, []);
 
   useEffect(() => {
+    if (Capacitor.getPlatform() !== 'web') return;
     const syncFullscreenOrientation = () => {
       if (!document.fullscreenElement && landscapeMode) {
-        try { window.screen.orientation?.unlock(); } catch { /* API indisponível neste navegador. */ }
+        writeLandscapeMode(false);
         setLandscapeMode(false);
       }
     };
     document.addEventListener('fullscreenchange', syncFullscreenOrientation);
     return () => document.removeEventListener('fullscreenchange', syncFullscreenOrientation);
   }, [landscapeMode]);
+
+  useLayoutEffect(() => {
+    let active = true;
+    if (showStart) setOrientationLockPending(true);
+    const lock = !showStart && landscapeMode ? lockLandscape() : lockPortrait();
+    void lock.then(success => {
+      if (!active) return;
+      setOrientationLockFailed(!success);
+      if (showStart) setOrientationLockPending(false);
+    });
+    return () => { active = false; };
+  }, [showStart, landscapeMode]);
 
   useEffect(() => {
     const unlockAudio = () => {
@@ -5860,24 +5876,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
   const onFlagContextMenu = (event: MouseEvent<HTMLCanvasElement>) => { event.preventDefault(); };
   const toggleLandscapeMode = async () => {
-    const orientation = window.screen.orientation as typeof window.screen.orientation & {
-      lock?: (value: 'landscape') => Promise<void>;
-    };
-    if (landscapeMode) {
-      try { orientation?.unlock(); } catch { /* API indisponível neste navegador. */ }
-      setLandscapeMode(false);
-      return;
+    const next = !landscapeMode;
+    if (next && Capacitor.getPlatform() === 'web') {
+      const stage = canvasRef.current?.parentElement;
+      if (stage?.requestFullscreen && !document.fullscreenElement) {
+        try {
+          await stage.requestFullscreen();
+        } catch (error) {
+          console.warn('[Fíbula] Não foi possível abrir tela cheia antes de travar a orientação horizontal.', error);
+        }
+      }
     }
-    const stage = canvasRef.current?.parentElement;
-    try {
-      if (stage?.requestFullscreen && !document.fullscreenElement) await stage.requestFullscreen();
-      if (!orientation?.lock) return;
-      await orientation.lock('landscape');
-      setLandscapeMode(true);
-    } catch {
-      // A orientação forçada depende do suporte do navegador e normalmente exige tela cheia.
-      setLandscapeMode(false);
-    }
+    writeLandscapeMode(next);
+    setLandscapeMode(next);
   };
 
   const confirmClassChoice = async (primary: ClassId, secondary: ClassId): Promise<{ success: boolean; message?: string }> => {
@@ -7174,10 +7185,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </section>
 
   </main>}
-    {showStart && activeGameRoute.page === 'lobby' && mobileLobbyLandscape && <div className="lobby-orientation-guard" role="alert" aria-live="polite">
+    {showStart && (orientationLockPending || orientationLockFailed || (activeGameRoute.page === 'lobby' && mobileLobbyLandscape)) && <div className="lobby-orientation-guard" role="alert" aria-live="polite">
       <div className="lobby-orientation-guard-icon" aria-hidden="true"><span>▯</span><i>↻</i></div>
-      <strong>Gire o celular para a posição vertical</strong>
-      <p>O Lobby foi desenvolvido para jogar e organizar seus itens com o celular em pé.</p>
+      {orientationLockPending
+        ? <><strong>Ajustando a orientação do aparelho…</strong><p>Aguarde enquanto o Fíbula prepara a tela na posição vertical.</p></>
+        : orientationLockFailed
+          ? <><strong>Não foi possível travar a orientação</strong><p>Verifique o suporte de orientação do aparelho e reabra o Fíbula. O aviso permanece visível para evitar o uso da tela na posição incorreta.</p></>
+          : <><strong>Gire o celular para a posição vertical</strong><p>O Lobby foi desenvolvido para jogar e organizar seus itens com o celular em pé.</p></>}
     </div>}
     {exitConfirmationOpen && !showStart && <div className="match-exit-backdrop">
       <section className="match-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="match-exit-title" aria-describedby="match-exit-description">
