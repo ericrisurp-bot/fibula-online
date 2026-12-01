@@ -5,7 +5,7 @@ export default function TailorScene({ children }: TailorSceneProps) {
     <svg
       className="tailor-scene-backdrop"
       viewBox="0 0 360 210"
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio="xMidY slice"
       role="img"
       aria-label="Ateliê com prateleira de tecidos, manequim e mesa de costura"
     >
