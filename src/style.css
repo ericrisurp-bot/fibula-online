@@ -15588,8 +15588,12 @@ body:has(.tailor-page) {
 .forge-page .forge-production-result,.tailor-page .forge-production-result,.jewelry-page .forge-production-result{
   position:absolute!important;z-index:7!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
   transform:translate(-50%,-50%)!important;width:min(310px,calc(100% - 16px))!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
   max-width:calc(100% - 16px)!important;max-height:calc(100% - 16px)!important;min-height:0!important;
   overflow:hidden!important;pointer-events:auto!important;gap:5px!important;padding:6px 8px!important;box-sizing:border-box!important;
+  border:1px solid #d7a56f!important;border-radius:11px!important;
+  background:linear-gradient(150deg,#302b25ed,#171a18f5)!important;color:#fff0d9!important;
+  box-shadow:0 4px 16px #0009,inset 0 1px 0 #ffffff20!important;text-align:center!important;
 }
 .forge-page .forge-production-result-main,.tailor-page .forge-production-result-main,.jewelry-page .forge-production-result-main{
   gap:7px!important;
