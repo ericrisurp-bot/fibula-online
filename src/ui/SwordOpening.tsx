@@ -109,7 +109,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
           clipPath:'polygon(50% 0,100% 16%,100% 100%,0 100%,0 16%)',
         }} />
         <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'linear-gradient(90deg,#dbeafe,#fff,#60a5fa)',boxShadow:'0 0 8px rgba(96,165,250,.75)'}} />
-        <div style={{position:'absolute',left:'50%',top:48,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'linear-gradient(90deg,#1d4ed8,#dbeafe,#1e40af)',boxShadow:'0 0 7px rgba(59,130,246,.65)'}} />
+        <div style={{position:'absolute',left:'50%',top:46,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'linear-gradient(90deg,#1d4ed8,#dbeafe,#1e40af)',boxShadow:'0 0 7px rgba(59,130,246,.65)'}} />
         <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'linear-gradient(90deg,#60a5fa,#fff,#2563eb)',boxShadow:'0 0 8px rgba(96,165,250,.7)'}} />
       </div>
     </div>}
