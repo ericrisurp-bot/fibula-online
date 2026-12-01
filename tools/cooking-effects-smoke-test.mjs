@@ -160,9 +160,9 @@ try {
   assert.equal(herbsFirst.rarity, 'normal');
   assert.equal(herbsFirst.effects.healingPerSecond, 12);
 
-  // A duração é fixa com ou sem ervas.
+  // A duração base é 30 minutos; ervas multiplicam proporcionalmente.
   assert.equal(pan([{ itemId: tomato, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS);
-  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS);
+  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS * 1.1);
 
   // Refeições antigas com ervas ganham o bônus ao recalcular, preservando duração e demais campos.
   const legacyHerbMeal = {
