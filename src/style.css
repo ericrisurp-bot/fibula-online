@@ -4089,7 +4089,8 @@ button, button * {
 .lobby-duo-peer.connecting{opacity:.62;filter:saturate(.55)}
 .lobby-duo-peer-actions{display:flex;gap:6px;justify-content:center;pointer-events:auto}
 .lobby-duo-peer-actions-positioned{position:absolute;left:var(--duo-peer-x,0px);top:calc(var(--duo-peer-feet-y,0px) + 14px);z-index:30;transform:translateX(-50%);visibility:var(--duo-peer-actions-visibility,hidden)}
-.lobby-duo-peer-actions button{display:inline-flex;min-width:64px;min-height:36px;align-items:center;justify-content:center;padding:6px 10px;border:1px solid rgba(235,239,235,.28);border-radius:8px;background:#315a83;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.lobby-duo-peer-actions-positioned.is-side{left:var(--duo-peer-actions-x,8px);top:var(--duo-peer-actions-y,8px);flex-direction:column;align-items:stretch;transform:none}
+.lobby-duo-peer-actions button{display:inline-flex;box-sizing:border-box;min-width:64px;width:100%;height:36px;min-height:36px;margin:0;align-items:center;justify-content:center;padding:6px 10px;border:1px solid rgba(235,239,235,.28);border-radius:8px;background:#315a83;color:#fff;font:inherit;font-size:12px;font-weight:700;line-height:1;cursor:pointer}
 .lobby-duo-peer-actions button:hover,.lobby-duo-peer-actions button:active{filter:brightness(1.12)}
 .lobby-duo-peer-actions button:focus-visible{outline:3px solid #f5b82e;outline-offset:2px}
 .lobby-duo-peer-actions button:disabled{opacity:.6;color:#fff;cursor:not-allowed}
@@ -12235,8 +12236,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .jewelry-material-slot>small{color:#e4c68d;font-size:8px;font-weight:850;line-height:1.2}
 
 
-/* Bilateral Duo trade */
-.lobby-duo-trade-trigger{display:block;margin:4px auto 0;padding:5px 9px;border:1px solid #a77c4c;border-radius:7px;background:#292a28;color:#f0d4a4;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer}
+/* Bilateral Duo trade: o gatilho herda o box uniforme de .lobby-duo-peer-actions. */
 .duo-trade-backdrop{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:12px;background:#000b}
 .duo-trade-dialog{width:min(760px,100%);max-height:min(88dvh,850px);overflow:auto;padding:16px;border:1px solid #62513e;border-radius:14px;background:#222322;color:#eee9df;box-shadow:0 12px 45px #000b}
 .duo-trade-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
