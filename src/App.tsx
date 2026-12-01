@@ -6724,6 +6724,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         </div>}
         {chestOpen && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page bau-side">
           <div className="station-page-content side-page-content bau-side-content"><section className="side-page-panel bau-side-panel lobby-chest-modal lobby-chest-page">
+            <header className="bau-scene-header" aria-label="Baú de armazenamento">
+              <img src="/assets/bau/Bau.png" alt="" aria-hidden="true" />
+              <div><strong>BAÚ</strong><span>Seu armazenamento</span></div>
+            </header>
             {chestTab === 'resources' ? <div className="lobby-chest-grid bau-side-grid" aria-label="Itens guardados no Baú">
               {sortedLobbyChestItems.map(item => {
                 const isJabuticaba = item.itemId === 'jabuticaba';
