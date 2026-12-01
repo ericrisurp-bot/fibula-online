@@ -1,3 +1,4 @@
+import LoadingSpinner from './LoadingSpinner';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { App } from '@capacitor/app';
 import { FileTransfer } from '@capacitor/file-transfer';
@@ -563,9 +564,9 @@ export function AndroidReleaseButton() {
       disabled={downloading}
       onClick={() => setModalOpen(true)}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+      {checking && !release ? <LoadingSpinner size={22} label="Verificando atualização" /> : <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
-      </svg>
+      </svg>}
       {downloading && <span className="lobby-release-progress">{downloadProgress}%</span>}
       {updateAvailable && !downloading && <span className="lobby-release-new">NEW</span>}
       {checkFailed && !updateAvailable && !downloading && <span className="lobby-release-new">!</span>}
