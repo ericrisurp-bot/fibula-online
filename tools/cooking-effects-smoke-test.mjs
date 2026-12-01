@@ -13,7 +13,7 @@ try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const { ATTRIBUTE_USAGE } = await server.ssrLoadModule('/src/game/attributes.ts');
-  const { getQuickRecipe, normalizeCookingMealEffects } = await server.ssrLoadModule('/src/game/cooking.ts');
+  const { getQuickRecipe, getPanMeal, getPanMealError, normalizeCookingMealEffects, COOKING_DURATION_SECONDS, MAX_COOKING_EFFECT_PERCENT } = await server.ssrLoadModule('/src/game/cooking.ts');
 
   const createEngine = (seed = 0xC001) => new GameEngine(() => {}, {
     seed,
@@ -22,7 +22,7 @@ try {
   });
   const meal = (id, effects, slot = 'quick') => ({
     id, slot, name: 'Refeição de teste', icon: '🍲', rarity: 'common',
-    effects, effectVersion: 2, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
+    effects, effectVersion: 3, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
   });
 
   // Refeições são aplicadas no motor antes de a reinicialização iniciar o mundo.
@@ -115,11 +115,84 @@ try {
   assert.deepEqual(getQuickRecipe('cabbage', 10).effects, { velocidadeMovimento: 2 });
   assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 2 });
 
-  // Refeições persistidas antes da mudança são recalculadas a partir dos ingredientes ao ativar.
+  // Ervas potencializam cada efeito em pontos percentuais, sem dividir o bônus entre principais.
+  const pan = (ingredients) => getPanMeal(ingredients);
+  const tomato = 'tomato';
+  const herbsNormal = 'herbs';
+  const herbsLegendary = 'herbs:legendary';
+  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).effects.healingPerSecond, 12);
+  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 5 }]).effects.healingPerSecond, 7);
+  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 1 }]).effects.healingPerSecond, 2.2);
+  const legendaryMeat = pan([{ itemId: 'wolf_meat:legendary', quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]);
+  assert.deepEqual([legendaryMeat.effects.forca, legendaryMeat.effects.destreza, legendaryMeat.effects.inteligencia], [20, 20, 20]);
+  assert.equal(MAX_COOKING_EFFECT_PERCENT, 20);
+
+  // Dois ingredientes principais dividem apenas o efeito principal; o bônus de ervas é integral.
+  const mixed = pan([
+    { itemId: 'tomato', quantity: 10 },
+    { itemId: 'cabbage', quantity: 10 },
+    { itemId: herbsLegendary, quantity: 10 },
+  ]);
+  assert.equal(mixed.effects.healingPerSecond, 11);
+  assert.equal(mixed.effects.velocidadeMovimento, 11);
+
+  // Ervas primeiro na lista não definem a raridade dos ingredientes principais.
+  const herbsFirst = pan([
+    { itemId: herbsLegendary, quantity: 10 },
+    { itemId: 'tomato', quantity: 10 },
+  ]);
+  assert.equal(herbsFirst.rarity, 'normal');
+  assert.equal(herbsFirst.effects.healingPerSecond, 12);
+
+  // A duração é fixa com ou sem ervas.
+  assert.equal(pan([{ itemId: tomato, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS);
+  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS);
+
+  // Refeições antigas com ervas ganham o bônus ao recalcular, preservando duração e demais campos.
+  const legacyHerbMeal = {
+    ...meal('legacy-herbs', { healingPerSecond: 2 }, 'pan'),
+    ingredients: [{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }],
+    durationSeconds: 86400,
+    customStoredField: 'preservar',
+  };
+  delete legacyHerbMeal.effectVersion;
+  const normalizedLegacy = normalizeCookingMealEffects(legacyHerbMeal);
+  assert.equal(normalizedLegacy.effects.healingPerSecond, 12);
+  assert.equal(normalizedLegacy.durationSeconds, 86400);
+  assert.equal(normalizedLegacy.customStoredField, 'preservar');
+  assert.equal(normalizedLegacy.effectVersion, 3);
+
+  // Se a receita antiga não puder ser recalculada, zera efeitos sem perder a duração.
+  const invalidLegacy = {
+    ...legacyHerbMeal,
+    id: 'legacy-invalid',
+    ingredients: [{ itemId: 'unknown_ingredient', quantity: 10 }],
+    effects: { healingPerSecond: 99 },
+  };
+  assert.deepEqual(normalizeCookingMealEffects(invalidLegacy).effects, {});
+  assert.equal(normalizeCookingMealEffects(invalidLegacy).durationSeconds, 86400);
+
+  // Regras da panela permanecem: só ervas inválido, 4 variedades/40 unidades válidas.
+  assert.ok(getPanMealError([{ itemId: herbsLegendary, quantity: 10 }]));
+  assert.equal(getPanMealError([
+    { itemId: 'tomato', quantity: 10 },
+    { itemId: 'cabbage', quantity: 10 },
+    { itemId: 'wolf_meat', quantity: 10 },
+    { itemId: herbsLegendary, quantity: 10 },
+  ]), null);
+  assert.notEqual(getPanMealError([
+    { itemId: 'tomato', quantity: 10 },
+    { itemId: 'cabbage', quantity: 10 },
+    { itemId: 'wolf_meat', quantity: 10 },
+    { itemId: herbsLegendary, quantity: 11 },
+  ]), null);
+
+  // Refeições persistidas antes da versão 3 são recalculadas, sem mudar durationSeconds.
   const legacyMeal = meal('legacy-meal', { forca: 12, destreza: 12 });
   delete legacyMeal.effectVersion;
   assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
     { forca: 2, destreza: 2, inteligencia: 2 });
+  assert.equal(normalizeCookingMealEffects(legacyMeal).durationSeconds, 60);
 
   // Frango reduz proporcionalmente o intervalo de coleta.
   const gatheringEngine = createEngine();
