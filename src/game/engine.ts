@@ -558,7 +558,7 @@ export class GameEngine {
         remainingSeconds: currentMeal.durationSeconds ?? COOKING_DURATION_SECONDS,
       };
       this.state.activeMeals = [...this.state.activeMeals, active];
-      activated.push(meal);
+      activated.push(currentMeal);
       occupiedSlots.add(meal.slot);
     }
     if (activated.length) this.emit();
