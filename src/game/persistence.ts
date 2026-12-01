@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ClassId } from './config';
+import { addCoreCompositions, closedCoreStackItemId, coreCompositionCount, parseCoreItemId, scaleCoreComposition, type CoreComposition, type CoreRarity } from './cores';
 import { isValidMatchStatsPayload, type MatchStatsPayload } from './matchStats';
 
 export type PersistedHouseStack = { itemId: string; quantity: number };
@@ -14,15 +15,39 @@ const HOUSE_STORAGE_KEY = 'fibula-house-storage';
 const HOUSE_STORAGE_CONFIRMED_KEY = 'fibula-house-storage-confirmed';
 const HOUSE_STORAGE_DIRTY_KEY = 'fibula-house-storage-dirty';
 
-function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
+export function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
   if (!Array.isArray(value)) return [];
-  const merged = new Map<string, number>();
+  const result: PersistedHouseStack[] = [];
+  const ordinaryIndexes = new Map<string, number>();
+  const coreGroups = new Map<CoreRarity, { index: number; quantity: number; composition: CoreComposition }>();
   for (const item of value) {
-    if (!item || typeof item.itemId !== 'string' || !item.itemId.trim()
-      || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) continue;
-    merged.set(item.itemId, (merged.get(item.itemId) ?? 0) + item.quantity);
+    if (!item || typeof item.itemId !== 'string' || !item.itemId.trim() || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) continue;
+    const parsed = parseCoreItemId(item.itemId);
+    if (parsed?.kind === 'closed') {
+      const composition = parsed.grouped ? parsed.composition : scaleCoreComposition(parsed.composition, item.quantity);
+      if (coreCompositionCount(composition) === item.quantity) {
+        const group = coreGroups.get(parsed.rarity);
+        if (group) {
+          group.quantity += item.quantity;
+          group.composition = addCoreCompositions(group.composition, composition);
+        } else {
+          coreGroups.set(parsed.rarity, { index: result.length, quantity: item.quantity, composition });
+          result.push({ itemId: '', quantity: 0 });
+        }
+        continue;
+      }
+    }
+    const existing = ordinaryIndexes.get(item.itemId);
+    if (existing !== undefined) result[existing].quantity += item.quantity;
+    else {
+      ordinaryIndexes.set(item.itemId, result.length);
+      result.push({ itemId: item.itemId, quantity: item.quantity });
+    }
   }
-  return Array.from(merged, ([itemId, quantity]) => ({ itemId, quantity })).slice(0, 120);
+  for (const [rarity, group] of coreGroups) result[group.index] = {
+    itemId: closedCoreStackItemId(rarity, group.composition), quantity: group.quantity,
+  };
+  return result.slice(0, 120);
 }
 
 export type HouseDeltaEntry = { itemId: string; quantity: number };
@@ -74,7 +99,7 @@ export function applyHouseDeltaLocally(before: PersistedHouseStack[], delta: Hou
     const current = inventory.get(entry.itemId) ?? 0;
     const next = current + entry.quantity;
     if (next <= 0) inventory.delete(entry.itemId);
-    else if (inventory.has(entry.itemId) || inventory.size < 50) inventory.set(entry.itemId, next);
+    else if (inventory.has(entry.itemId) || inventory.size < 120) inventory.set(entry.itemId, next);
   }
   return Array.from(inventory, ([itemId, quantity]) => ({ itemId, quantity }));
 }

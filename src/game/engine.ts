@@ -6,7 +6,7 @@ import { ATTRIBUTE_USAGE, applyArmorToDamage, getAccountPointsPerLevel, getAttri
 import { COOKING_DURATION_SECONDS, normalizeCookingMealEffects, type ActiveCookingMeal, type CookingMeal } from './cooking';
 import { addToInventory, getBaseItemId, getItemRarity, getRarityItemId, type InventoryStack } from './inventory';
 import { isMatchChestItem } from './houseMatchItems';
-import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, closedCoreItemId, createClosedCore, type CoreDrop } from './cores';
+import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, addClosedCoreToInventory, closedCoreItemId, createClosedCore, type CoreDrop } from './cores';
 import { constructDonkeyCart, damageDonkeyCart, type DonkeyCartState } from './donkeyCart';
 import { getDrawnMuzzle, markArrowReleased, rangedMuzzle } from './rangedWeapons';
 import { distanceToLakeEdge, isInsideLake, lakeColliderCircles, lakeSteeringCircles, lakeSlideDirection, pushOutOfLake, type Lake, type LakeCircle } from './lake';
@@ -3337,7 +3337,7 @@ export class GameEngine {
       if (drop.age < MATERIAL_ATTRACTION_DELAY) continue;
       const feet = playerFeet(this.state.player);
       if (Math.hypot(drop.x - feet.x, drop.y - feet.y) > CONFIG.interaction.dropPickupRadius) continue;
-      const result = addToInventory(this.state.inventory, closedCoreItemId(drop.core), 1, CONFIG.inventory);
+      const result = addClosedCoreToInventory(this.state.inventory, drop.core, CONFIG.inventory);
       if (result.added === 0) continue;
       this.state.inventory = result.inventory;
       this.state.coreDrops = this.state.coreDrops.filter(value => value.id !== drop.id);

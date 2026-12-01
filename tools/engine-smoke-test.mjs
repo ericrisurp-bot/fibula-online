@@ -10,7 +10,51 @@ const server = await createServer({
 
 try {
   const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
-  const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError, normalizeHouseInventory } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const { createClosedCore, closedCoreItemId, parseCoreItemId, addClosedCoreToInventory, revealCore: revealCoreForTest } = await server.ssrLoadModule('/src/game/cores.ts');
+  const droppedSword = createClosedCore(() => 0.01);
+  assert.deepEqual(droppedSword, { category: 'weapon', rarity: 'normal', weaponModel: 'espada' });
+  assert.deepEqual(createClosedCore(() => 0.99), { category: 'accessory', rarity: 'legendary' });
+  assert.equal(closedCoreItemId({ category: 'weapon', rarity: 'rare', weaponModel: 'arco' }), 'core:rare:bag:0-1-0-0-0');
+  assert.deepEqual(parseCoreItemId('core:rare:weapon:arco'), {
+    kind: 'closed', rarity: 'rare', composition: { espada: 0, arco: 1, cajado: 0, armor: 0, accessory: 0 }, grouped: false,
+  }, 'IDs antigos continuam preservando a categoria e o modelo.');
+  const firstCore = addClosedCoreToInventory([], { category: 'weapon', rarity: 'rare', weaponModel: 'arco' }, { maxSlots: 3, maxPerSlot: 5 });
+  const secondCore = addClosedCoreToInventory(firstCore.inventory, { category: 'armor', rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
+  assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:bag:0-1-0-1-0', quantity: 2 }],
+    'Categorias diferentes da mesma raridade devem ocupar um único slot sem perder a composição.');
+  assert.deepEqual(normalizeHouseInventory([
+    { itemId: 'core:rare:weapon:espada', quantity: 2 },
+    { itemId: 'core:rare:armor', quantity: 3 },
+    { itemId: 'core:rare:accessory', quantity: 4 },
+    { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
+    { itemId: 'rcore:rare:unique', quantity: 1 },
+  ]), [
+    { itemId: 'core:rare:bag:2-1-0-3-4', quantity: 10 },
+    { itemId: 'rcore:rare:unique', quantity: 1 },
+  ], 'Núcleos fechados da mesma raridade devem agrupar mantendo a composição interna.');
+  assert.deepEqual(computeHouseDelta(
+    [{ itemId: 'core:rare:weapon:arco', quantity: 2 }],
+    [{ itemId: 'core:rare:bag:0-2-0-0-0', quantity: 2 }],
+  ), [], 'Normalizar IDs antigos não pode gerar depósitos ou retiradas falsas.');
+  const fullChest = [
+    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: 1 },
+    ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'material-' + index, quantity: 1 })),
+  ];
+  const replacementDelta = [
+    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: -1 },
+    { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
+  ];
+  const replacedInFullChest = applyHouseDeltaLocally(fullChest, replacementDelta);
+  assert.equal(replacedInFullChest.length, 120, 'Trocar a composição de um núcleo não pode perder o slot no Baú cheio.');
+  assert.equal(replacedInFullChest.some(item => item.itemId === 'core:rare:bag:0-1-0-0-0'), true);
+
+  const revealedArcherCore = revealCoreForTest((() => { const values = [0.99, 0.2, 0.8]; let i = 0; return () => values[i++] ?? 0.5; })(), 'weapon', 'rare', 'core-test', 'arco');
+  assert.equal(revealedArcherCore.category, 'weapon');
+  assert.equal(revealedArcherCore.weaponModel, 'arco');
+  assert.notEqual(revealedArcherCore.attributes[0].value, revealedArcherCore.attributes[1].value,
+    'Os valores dos atributos continuam sendo sorteados na revelação.');
+
 
   // A fabricação só pode começar depois de drenar o outbox inteiro.
   const craftSyncOrder = [];
@@ -1840,14 +1884,15 @@ try {
     { itemId: 'tomato', quantity: 20 },
     { itemId: 'herbs', quantity: 20 },
     { itemId: 'jabuticaba', quantity: 20 },
-    { itemId: 'core:normal:weapon:espada', quantity: 4 },
+    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: 4 },
     { itemId: 'core:normal:armor:capacete', quantity: 4 },
     { itemId: 'core:normal:accessory:colar', quantity: 4 },
     { itemId: 'rcore:normal:espada', quantity: 4 },
     { itemId: 'rcore:normal:capacete', quantity: 4 },
     { itemId: 'rcore:normal:colar', quantity: 4 },
   ];
-  const runB1RouteRegression = async ({ name, consumed, path = 'apply', cookingLifecycle = false }) => {
+  const runB1RouteRegression = async ({ name, consumed = [], delta, path = 'apply', cookingLifecycle = false }) => {
+    const expectedDelta = delta ?? consumed.map(item => ({ ...item, quantity: -item.quantity }));
     b1Storage.delete('fibula-house-outbox');
     const refs = {
       reactState: { house: { inventory: b1RouteBase.map(item => ({ ...item })) } },
@@ -1860,9 +1905,9 @@ try {
     };
     let guard = null;
     const serverA = b1RouteBase.map(item => ({ ...item }));
-    const serverB = applyHouseDeltaLocally(serverA, consumed.map(item => ({ ...item, quantity: -item.quantity })));
+    const serverB = applyHouseDeltaLocally(serverA, expectedDelta);
     assert.deepEqual(computeHouseDelta(serverA, serverB),
-      consumed.map(item => ({ ...item, quantity: -item.quantity })),
+      expectedDelta,
       `${name}: o servidor deve devolver A menos os materiais consumidos.`);
 
     const applyCookingInventoryPath = inventory => {
@@ -1915,7 +1960,7 @@ try {
         refs.baseline = currentSnapshot;
       }
       const outbox = readHouseOutbox();
-      const consumedIds = new Set(consumed.map(item => item.itemId));
+      const consumedIds = new Set(expectedDelta.map(item => item.itemId));
       assert.equal(outbox.some(operation => operation.delta.some(entry =>
         consumedIds.has(entry.itemId) && entry.quantity > 0)), false,
       `${name} / ${eventName}: nenhum material consumido pode voltar como depósito positivo.`);
@@ -1984,8 +2029,10 @@ try {
     { itemId: 'rcore:normal:colar', quantity: 1 },
   ] });
   // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
-  await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', consumed: [
-    { itemId: 'cotton', quantity: 5 }, { itemId: 'core:normal:weapon:espada', quantity: 1 },
+  await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', delta: [
+    { itemId: 'cotton', quantity: -5 },
+    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: -4 },
+    { itemId: 'core:normal:bag:3-0-0-0-0', quantity: 3 },
   ] });
   // 6. Cozinha — iniciar produção consome ingredientes; collect/queue/return só alteram cooking state.
   await runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [
