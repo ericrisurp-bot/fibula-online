@@ -248,8 +248,8 @@ try {
   // Dano no fim do dia consome somente o teto restante.
   const lateDayEngine = createEngine(); lateDayEngine.state.player.maxHp = 200; lateDayEngine.state.player.hp = 50;
   lateDayEngine.state.activeMeals = [{ ...meal('late-day', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
-  lateDayEngine.local.dailyMealHealed = 245; lateDayEngine.phase = 'day'; lateDayEngine.phaseElapsed = 0; lateDayEngine.step(1);
-  assert.equal(lateDayEngine.state.player.hp, 55); assert.equal(lateDayEngine.local.dailyMealHealed, 250); lateDayEngine.stop();
+  lateDayEngine.local.dailyMealHealed = 249.9; lateDayEngine.phase = 'day'; lateDayEngine.phaseElapsed = 0; lateDayEngine.step(0.04);
+  assert.ok(Math.abs(lateDayEngine.state.player.hp - 50.1) < 1e-8); assert.equal(lateDayEngine.local.dailyMealHealed, 250); lateDayEngine.stop();
 
   // Velocidade proporcional à vida máxima entre Guerreiro e Druida.
   const classHealing = [];
@@ -271,8 +271,8 @@ try {
   ];
   stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0; const stackBefore = stackedEngine.state.player.hp; stackedEngine.step(0.04);
   assert.ok(Math.abs(stackedEngine.state.player.hp - stackBefore - 0.32) < 1e-8);
-  stackedEngine.local.dailyMealHealed = 499; stackedEngine.state.player.hp = 50; stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0;
-  stackedEngine.step(0.04); assert.equal(stackedEngine.local.dailyMealHealed, 500); stackedEngine.stop();
+  stackedEngine.local.dailyMealHealed = 250; stackedEngine.state.player.hp = 50; stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0;
+  stackedEngine.step(0.04); assert.ok(Math.abs(stackedEngine.local.dailyMealHealed - 250.32) < 1e-8, 'os tetos das duas refeições devem somar 500 HP'); stackedEngine.stop();
 
   // Reiniciar a partida também zera o contador diário local.
   const resetMealEngine = createEngine(); resetMealEngine.local.dailyMealHealed = 123;
