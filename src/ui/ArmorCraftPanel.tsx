@@ -270,7 +270,7 @@ export default function ArmorCraftPanel({
       {feedback && <p role="status" className="armor-craft-feedback">{feedback}</p>}
       {!online && <p role="status" className="armor-craft-hint">Sem conexão: fabricar exige internet.</p>}
       <button type="button" className="armor-craft-submit" disabled={!canCraft} onClick={() => { void handleCraft(); }}>
-        {busy ? 'Fabricando…' : 'Fabricar'}
+        {busy ? <LoadingSpinner size={18} label="Fabricando armadura" /> : 'Fabricar'}
       </button>
     </footer>
   </section>;
