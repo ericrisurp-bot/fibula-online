@@ -449,10 +449,11 @@ const bauMealEffects = (meal: CookingMeal) => {
  const labels: Record<string,string> = {forca:'Força',destreza:'Destreza',inteligencia:'Inteligência',velocidadeAtaque:'Velocidade de ataque',velocidadeMovimento:'Velocidade de movimento',velocidadeColeta:'Velocidade de coleta'};
  return Object.entries(currentMeal.effects).filter(([,value])=>typeof value==='number'&&value>0).map(([key,value])=>{
   const percentage = Number(value.toFixed(1)) + '%';
+  if (key === 'healingCapPerDay') return null;
   return key==='healingPerSecond'
-   ? 'Regeneração da vida máxima: '+percentage+'/s (durante o dia)'
+   ? 'Regeneração: '+percentage+'/s da vida máxima, até '+Number((currentMeal.effects.healingCapPerDay??0).toFixed(1))+' de vida por dia (durante o dia)'
    : (labels[key]??key)+': +'+percentage;
- });
+ }).filter((effect): effect is string => effect !== null);
 };
 const bauIngredientName = (itemId: string) => itemLabel(itemId).replace(/ · (Comum|Incomum|Raro|Lendário)$/,'');
 
@@ -6524,7 +6525,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             const seconds = remainingSeconds % 60;
             const remainingLabel = `${minutes} minutos e ${seconds} segundos restantes`;
             return <div className="cooking-active-meal" key={meal.id} title={`${meal.name}, ${remainingLabel}`} aria-label={`${meal.name}, ${remainingLabel}`}>
-              <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Potencializada por ervas">✦</i>}</span>
+              <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Ervas potencializam os efeitos, o teto diário de cura e a duração">✦</i>}</span>
               <small>{minutes}:{String(seconds).padStart(2, '0')}</small>
             </div>;
           })}
@@ -7122,7 +7123,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <p><b>Tipo:</b> {bauAction.meal.slot==='quick'?'Simples':'Elaborada'}</p>
                 <div className="bau-action-detail-section"><strong>Ingredientes</strong><ul>{bauAction.meal.ingredients.map((ingredient,index)=><li key={ingredient.itemId+'-'+index}>{bauIngredientName(ingredient.itemId)}</li>)}</ul></div>
                 <div className="bau-action-detail-section"><strong>Efeito</strong><ul>{bauMealEffects(bauAction.meal).map((effect,index)=><li key={effect+'-'+index}>{effect}</li>)}</ul>
-                  {bauAction.meal.durationSeconds&&<p>{bauAction.meal.durationSeconds<=1800?'Dura uma partida':'Dura um tempo limitado'}</p>}</div>
+                  {bauAction.meal.durationSeconds&&<p>Duração: {Math.floor(bauAction.meal.durationSeconds/60)} min{bauAction.meal.durationSeconds%60?` ${bauAction.meal.durationSeconds%60} s`:''}</p>}
+                  {bauAction.meal.ingredients.some(ingredient=>/^herbs(?::|$)/.test(ingredient.itemId))&&<p>Ervas: potencializam os efeitos, aumentam o teto diário de cura e a duração.</p>}</div>
               </>:bauAction.item.itemId==='jabuticaba'?<>
                 <p><b>Propriedade:</b> experiência</p><p><b>Uso:</b> consumida para subir o nível geral.</p>
               </>:(parseCoreItemId(bauAction.item.itemId) || bauAction.item.itemId.startsWith('jewelry-closed:'))?<>
