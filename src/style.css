@@ -15985,3 +15985,5 @@ body:has(.tailor-page) {
   min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,#2e2f2e 0%,#171817 68%);
 }
 .fibula-loading-inline{display:flex;justify-content:center;align-items:center;min-height:48px;padding:8px}
+
+.download-modal-loading-label{display:inline-flex;align-items:center;justify-content:center;gap:8px}
