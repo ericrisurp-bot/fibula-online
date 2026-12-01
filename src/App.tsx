@@ -5889,7 +5889,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         {classChoiceFeedback && <p className="classes-choice-feedback" role="alert">{classChoiceFeedback}</p>}
         <div className="classes-choice-actions">
           <button type="button" disabled={classChoiceSubmitting} onClick={() => setClassChoiceConfirmOpen(false)}>Voltar</button>
-          <button type="button" disabled={classChoiceSubmitting || !characterPreferences[0] || !characterPreferences[1] || characterPreferences[0] === characterPreferences[1]} onClick={() => void submitFirstClassChoice()}>{classChoiceSubmitting ? 'Confirmando…' : 'Confirmar definitivamente'}</button>
+          <button type="button" disabled={classChoiceSubmitting || !characterPreferences[0] || !characterPreferences[1] || characterPreferences[0] === characterPreferences[1]} onClick={() => void submitFirstClassChoice()}>{classChoiceSubmitting ? <LoadingSpinner size={18} label="Confirmando classes" /> : 'Confirmar definitivamente'}</button>
         </div>
       </section>
     </div>}
@@ -6139,7 +6139,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           if (jewelryAccessoryCore && jewelrySlotCoreId) void craftAccessoryFromChest(jewelrySlotCoreId);
                           else if (jewelryActionIsClosed && jewelrySlotCoreId) void revealCoreFromChest(jewelrySlotCoreId);
                         }}>
-                        {jewelryActionBusy ? (jewelryAccessoryCore ? 'Fabricando…' : 'Salvando a revelação…') : jewelryAccessoryCore ? 'Fabricar' : jewelryActionIsClosed ? 'Revelar' : 'Selecione um núcleo'}
+                        {jewelryActionBusy ? <LoadingSpinner size={18} label={jewelryAccessoryCore ? 'Fabricando acessório' : 'Salvando revelação'} /> : jewelryAccessoryCore ? 'Fabricar' : jewelryActionIsClosed ? 'Revelar' : 'Selecione um núcleo'}
                       </button>
                       {(lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)) && <span id="jewelry-craft-disabled-reason" className="sr-only">
                         {lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.'}
@@ -6361,7 +6361,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           title={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline || weaponCraftBusy
                             ? (lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.'))
                             : undefined}>
-                          {weaponCraftBusy ? 'Fabricando…' : 'Fabricar'}
+                          {weaponCraftBusy ? <LoadingSpinner size={18} label="Fabricando arma" /> : 'Fabricar'}
                         </button>
                         {(lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline) && <span id="forge-weapon-craft-disabled-reason" className="sr-only">
                           {lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.')}
@@ -6692,7 +6692,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <p>Esta ação não pode ser desfeita.</p>
             <div className="arsenal-confirm-actions">
               <button type="button" className="arsenal-action-button" autoFocus disabled={arsenalDeleteBusy} onClick={() => setArsenalDeleteConfirmation(null)}>Cancelar</button>
-              <button type="button" className="arsenal-action-button danger" disabled={arsenalDeleteBusy} onClick={() => { void confirmArsenalItemDeletion(); }}>{arsenalDeleteBusy ? 'Excluindo…' : 'Excluir'}</button>
+              <button type="button" className="arsenal-action-button danger" disabled={arsenalDeleteBusy} onClick={() => { void confirmArsenalItemDeletion(); }}>{arsenalDeleteBusy ? <LoadingSpinner size={18} label="Excluindo equipamento" /> : 'Excluir'}</button>
             </div>
           </section>
         </div>}
@@ -7112,7 +7112,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         <p id="match-exit-description">Deseja sair desta partida e voltar ao Lobby?</p>
         {exitConfirmationError && <p className="match-exit-error" role="alert">{exitConfirmationError}</p>}
         <div className="match-exit-actions">
-          <button type="button" className="match-exit-confirm" disabled={exitConfirmationBusy} onClick={() => { void confirmExitToLobby(); }}>{exitConfirmationBusy ? 'FINALIZANDO…' : 'SIM'}</button>
+          <button type="button" className="match-exit-confirm" disabled={exitConfirmationBusy} onClick={() => { void confirmExitToLobby(); }}>{exitConfirmationBusy ? <LoadingSpinner size={18} label="Finalizando partida" /> : 'SIM'}</button>
           <button type="button" className="match-exit-cancel" disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationOpen(false); setExitConfirmationError(''); }}>NÃO</button>
         </div>
       </section>
@@ -7167,7 +7167,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               </>}
               <div className="bau-action-confirm-actions">
                 <button type="button" className="bau-action-button" autoFocus disabled={bauDeleteBusy} onClick={()=>setBauAction(null)}>Cancelar</button>
-                <button type="button" className="bau-action-button danger" disabled={bauDeleteBusy || lobbyChestStatus !== 'ready' || (bauAction.kind==='meal'&&!cookingOnline)} onClick={()=>{if(bauAction.kind==='meal')void discardBauMeal(bauAction.meal);else void discardBauItem();}}>{bauDeleteBusy?'Excluindo…':'Excluir'}</button>
+                <button type="button" className="bau-action-button danger" disabled={bauDeleteBusy || lobbyChestStatus !== 'ready' || (bauAction.kind==='meal'&&!cookingOnline)} onClick={()=>{if(bauAction.kind==='meal')void discardBauMeal(bauAction.meal);else void discardBauItem();}}>{bauDeleteBusy?<LoadingSpinner size={18} label="Excluindo item"/>:'Excluir'}</button>
               </div>
               {bauAction.kind==='meal'&&!cookingOnline&&<p className="bau-action-hint">Sem conexão: excluir refeições exige internet.</p>}
               {bauAction.kind==='meal'&&cookingFeedback&&<p role="status">{cookingFeedback}</p>}
