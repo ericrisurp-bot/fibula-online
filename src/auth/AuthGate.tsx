@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { App } from '@capacitor/app';
-import { Loader2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
   clearArenaSession,
@@ -250,10 +249,18 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           background: 'radial-gradient(ellipse at 50% 0%, #2e2f2e 0%, #171817 68%)',
         }}
       >
-        <Loader2
-          className="h-8 w-8 animate-spin"
-          style={{ color: '#3b82f6' }}
+        <style>{'@keyframes fibula-auth-spin { to { transform: rotate(360deg); } }'}</style>
+        <div
+          role="status"
           aria-label="Carregando"
+          style={{
+            width: 32,
+            height: 32,
+            border: '3px solid rgba(59, 130, 246, .24)',
+            borderTopColor: '#3b82f6',
+            borderRadius: '50%',
+            animation: 'fibula-auth-spin 1s linear infinite',
+          }}
         />
       </main>
     );
