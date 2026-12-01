@@ -3838,9 +3838,7 @@ button, button * {
 .lobby-friend-avatar.class-mago { background: rgba(144,101,214,.2); }
 .lobby-friend-avatar.class-arqueiro { background: rgba(201,154,46,.2); }
 .lobby-friend-avatar.class-druida { background: rgba(79,174,107,.2); }
-.lobby-friend-identity { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
-.lobby-friend-identity strong { overflow: hidden; color: var(--fb-modal-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.lobby-friend-identity small, .lobby-friend-pending { color: var(--fb-modal-muted); font-size: 10px; }
+.lobby-friend-pending { color: var(--fb-modal-muted); font-size: 10px; }
 .lobby-friend-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .lobby-friend-actions button { min-height: 32px; padding: 6px 8px; }
 .lobby-friend-actions button.secondary { border-color: var(--fb-modal-border); background: #303330; color: var(--fb-modal-text); }
@@ -3855,8 +3853,6 @@ button, button * {
   .lobby-friend-actions { width: 100%; padding-left: 48px; }
 }
 
-.lobby-friend-profile { display: flex; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
-.lobby-friend-profile:focus-visible { outline: 2px solid #d0d4ce; outline-offset: 3px; border-radius: 5px; }
 
 
 /* Foto de perfil interativa: a galeria só aparece quando o jogador toca no retrato. */
