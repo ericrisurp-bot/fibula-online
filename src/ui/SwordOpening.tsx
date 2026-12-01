@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from 'react';
+
+const SLASH_POINT = 0.52;
+
+type SwordOpeningProps = {
+  mode: 'entry' | 'transition';
+  onComplete: () => void;
+  duration?: number;
+  volume?: number;
+};
+
+export default function SwordOpening({ mode, onComplete, duration = 3000, volume = 0.21 }: SwordOpeningProps) {
+  const [started, setStarted] = useState(mode === 'transition');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes arenaTouchPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+      @keyframes arenaOpeningSwordIdle {
+        0%,100%{transform:translate(-50%,-50%) rotate(-20deg);opacity:1}
+        50%{transform:translate(-50%,-50%) rotate(-17deg);opacity:1}
+      }
+      @keyframes arenaOpeningSwordSlash {
+        0%{transform:translate(-50%,-50%) translateX(-92px) rotate(-48deg);opacity:0}
+        10%{opacity:0} 20%{opacity:1}
+        62%{transform:translate(-50%,-50%) translateX(0) rotate(-20deg);opacity:1}
+        80%{transform:translate(-50%,-50%) translateX(74px) rotate(8deg);opacity:1}
+        88%{opacity:.72} 94%{opacity:.28}
+        100%{transform:translate(-50%,-50%) translateX(128px) rotate(18deg);opacity:0}
+      }
+      @keyframes arenaOpeningSlashFlash {
+        0%,55%{opacity:0;transform:translate(-50%,-50%) scaleX(0)}
+        67%{opacity:.9;transform:translate(-50%,-50%) scaleX(1)}
+        82%{opacity:.55;transform:translate(-50%,-50%) scaleX(1.12)}
+        92%,100%{opacity:0;transform:translate(-50%,-50%) scaleX(1.3)}
+      }
+      @keyframes arenaOpeningSoundCue { from{opacity:0} to{opacity:0} }
+      .arena-touch-pulse{animation:arenaTouchPulse 1.8s ease-in-out infinite}
+      .arena-opening-sword-idle{animation:arenaOpeningSwordIdle 2.4s ease-in-out infinite;transform-origin:72% 55%}
+      .arena-opening-sword-slash{animation:arenaOpeningSwordSlash ${duration}ms cubic-bezier(.2,.75,.25,1) forwards;transform-origin:72% 55%}
+      .arena-opening-slash-flash{animation:arenaOpeningSlashFlash ${duration}ms ease-out forwards;transform-origin:center}
+      .arena-opening-sound-cue{animation:arenaOpeningSoundCue 1ms linear forwards;animation-delay:${duration * SLASH_POINT}ms}
+    `;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [duration]);
+
+  useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    audioRef.current?.pause();
+    if (audioRef.current) audioRef.current.currentTime = 0;
+  }, []);
+
+  useEffect(() => {
+    if (!started) return;
+    timerRef.current = window.setTimeout(() => {
+      audioRef.current?.pause();
+      if (audioRef.current) audioRef.current.currentTime = 0;
+      onCompleteRef.current();
+    }, duration);
+    return () => { if (timerRef.current !== null) window.clearTimeout(timerRef.current); };
+  }, [started, duration]);
+
+  const playSwordSound = () => {
+    if (mode !== 'entry' || !audioRef.current) return;
+    audioRef.current.currentTime = 0;
+    audioRef.current.volume = volume;
+    audioRef.current.muted = false;
+    void audioRef.current.play().catch(() => {});
+  };
+
+  const handleTouch = () => {
+    if (started || mode !== 'entry') return;
+    const audio = new Audio('/cofres/sons/sword.mp3');
+    audio.preload = 'auto';
+    audio.volume = 0.001;
+    audioRef.current = audio;
+    void audio.play().then(() => {
+      audio.pause(); audio.currentTime = 0; audio.volume = volume;
+    }).catch(() => {
+      audio.pause(); audio.currentTime = 0; audio.volume = volume;
+    });
+    setStarted(true);
+  };
+
+  const overlay: React.CSSProperties = {
+    position: 'fixed', inset: 0, zIndex: 10000, overflow: 'hidden',
+    background: '#222322', isolation: 'isolate',
+  };
+
+  return <div style={overlay}>
+    {started && <div aria-hidden="true" style={{
+      position:'absolute',left:'50%',top:'50%',width:160,height:96,
+      transform:'translate(-50%,-50%)',pointerEvents:'none',
+    }}>
+      <div className="arena-opening-sound-cue" onAnimationStart={playSwordSound}
+        style={{position:'absolute',inset:0,pointerEvents:'none'}} />
+      <div className="arena-opening-slash-flash" style={{
+        position:'absolute',left:'50%',top:10,width:128,height:2,borderRadius:99,
+        background:'#2563eb',boxShadow:'0 0 12px rgba(37,99,235,.55)',zIndex:2,
+      }} />
+      <div className="arena-opening-sword-slash" style={{
+        position:'absolute',left:'50%',top:'50%',width:24,height:80,
+      }}>
+        <div style={{
+          position:'absolute',left:'50%',top:0,width:14,height:48,transform:'translateX(-50%)',
+          background:'linear-gradient(to bottom, #ffffff 0%, #f8fbff 28%, #dbeafe 58%, #93c5fd 82%, #60a5fa 100%)',
+          boxShadow:'0 0 7px rgba(96,165,250,.38)',
+          clipPath:'polygon(50% 0,100% 16%,100% 100%,0 100%,0 16%)',
+        }} />
+        <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'#2563eb'}} />
+        <div style={{position:'absolute',left:'50%',top:46,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'#334155'}} />
+        <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'#2563eb'}} />
+      </div>
+    </div>}
+    {mode === 'entry' && !started && <div style={{
+      position:'absolute',left:'50%',top:'calc(50% + 88px)',transform:'translateX(-50%)',
+    }}>
+      <button type="button" onClick={handleTouch} aria-label="Push para iniciar a abertura"
+        className="arena-touch-pulse" style={{
+          minWidth:144,minHeight:50,padding:'14px 36px',border:'1px solid rgba(147,197,253,.55)',
+          borderRadius:12,background:'#2563eb',color:'#fff',fontFamily:'inherit',
+          fontSize:14,fontWeight:900,letterSpacing:'.22em',
+          boxShadow:'0 8px 28px rgba(30,136,229,.35)',cursor:'pointer',
+        }}>PUSH</button>
+    </div>}
+  </div>;
+}

@@ -65,6 +65,7 @@ import StatusDuo from './ui/StatusDuo';
 import BackToLobbyButton from './ui/BackToLobbyButton';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton, useAndroidRelease } from './ui/AndroidRelease';
+import SwordOpening from './ui/SwordOpening';
 type RankingEntry = {
   user_id: string;
   display_name: string | null;
@@ -2016,6 +2017,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [audioMuted, setAudioMuted] = useState(() => audioManager.isMuted());
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
   const [showStart, setShowStart] = useState(true);
+  const [showLobbyTransition, setShowLobbyTransition] = useState(false);
+  const [entryOpeningComplete, setEntryOpeningComplete] = useState(false);
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
   const [exitConfirmationError, setExitConfirmationError] = useState('');
   const [exitConfirmationBusy, setExitConfirmationBusy] = useState(false);
@@ -4981,6 +4984,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               const chestSynced = await houseDeathFinalizeRef.current;
               if (!chestSynced) setCookingFeedback('Baú pendente: será enviado quando houver conexão.');
               setShowStart(true);
+              setShowLobbyTransition(true);
               gameStartedRef.current = false;
               engine.configureSoloMatch();
               duoStartedMatchIdRef.current = peer.matchId;
@@ -5562,6 +5566,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     closeInventoryPanel();
     setShowHelp(false);
     setShowStart(true);
+              setShowLobbyTransition(true);
     if (gameBackGuardRef.current) {
       gameBackGuardRef.current = false;
       window.history.back();
@@ -7168,6 +7173,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             </>}
           </section>
         </div>, document.body)}
+    {classChoice === 'chosen' && !entryOpeningComplete && <SwordOpening mode="entry" onComplete={() => setEntryOpeningComplete(true)} />}
+    {showLobbyTransition && <SwordOpening mode="transition" onComplete={() => setShowLobbyTransition(false)} />}
   </>;
 }
 
