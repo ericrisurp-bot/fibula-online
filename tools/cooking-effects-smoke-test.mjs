@@ -76,7 +76,7 @@ try {
   }
   healingEngine.stop();
 
-  // Velocidade de ataque entra no intervalo real: 1 ponto reduz o intervalo em 4,5%.
+  // Velocidade de ataque usa o percentual direto para reduzir o intervalo real.
   for (const [index, classId] of ['guerreiro', 'mago', 'arqueiro', 'druida'].entries()) {
     const attackEngine = createEngine(0xCAFE + index);
     attackEngine.setClass(classId);
