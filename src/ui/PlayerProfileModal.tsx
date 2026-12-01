@@ -473,7 +473,7 @@ export default function PlayerProfileModal({
                   {selectedAvatar === classId && <small>Atual</small>}
                 </button>)}
               </div>
-              {savingAvatar && <span className="player-profile-avatar-saving fibula-loading-inline"><LoadingSpinner size={20} label="Salvando foto" /></span>}
+              {savingAvatar && <span className="player-profile-avatar-saving"><LoadingSpinner size={20} label="Salvando foto" /></span>}
               {error && <p className="player-profile-error" role="alert">{error}</p>}
             </section>
           </div>}
@@ -547,7 +547,7 @@ export default function PlayerProfileModal({
                 {selectedAvatar === classId && <small>Atual</small>}
               </button>)}
             </div>
-            {savingAvatar && <span className="player-profile-avatar-saving fibula-loading-inline"><LoadingSpinner size={20} label="Salvando foto" /></span>}
+            {savingAvatar && <span className="player-profile-avatar-saving"><LoadingSpinner size={20} label="Salvando foto" /></span>}
             {error && <p className="player-profile-error" role="alert">{error}</p>}
           </section>
         </div>}
