@@ -2417,12 +2417,26 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (!width || !height) return;
       const scale = Math.min(width / 220, height / 310);
       const peerScale = scale * 0.88;
-      const offsetX = width * 0.28;
+      const halfPeerWidth = 30 * peerScale;
+      const offsetX = width * 0.31;
       const dy = ladinoFeetY(CONFIG.player.radius) * (scale - peerScale);
       const peerX = rect.left + width / 2 + offsetX;
       const peerFeetY = rect.top + height * 0.82 + dy + ladinoFeetY(CONFIG.player.radius) * peerScale;
+      const actions = lobbyScreen.querySelector('.lobby-duo-peer-actions-positioned');
+      if (actions instanceof HTMLElement) {
+        const sidePlacement = window.matchMedia('(orientation: landscape) and (max-height: 520px), (min-width: 701px)').matches;
+        actions.classList.toggle('is-side', sidePlacement);
+        const actionsRect = actions.getBoundingClientRect();
+        if (sidePlacement) {
+          const left = Math.max(8, Math.min(window.innerWidth - actionsRect.width - 8, peerX + halfPeerWidth + 12));
+          const top = Math.max(8, Math.min(window.innerHeight - actionsRect.height - 8, peerFeetY - 96));
+          lobbyScreen.style.setProperty('--duo-peer-actions-x', `${left}px`);
+          lobbyScreen.style.setProperty('--duo-peer-actions-y', `${top}px`);
+        }
+      }
       lobbyScreen.style.setProperty('--duo-peer-x', `${peerX}px`);
       lobbyScreen.style.setProperty('--duo-peer-feet-y', `${peerFeetY}px`);
+      lobbyScreen.style.setProperty('--duo-peer-half-w', `${halfPeerWidth}px`);
       lobbyScreen.style.setProperty('--duo-peer-actions-visibility', 'visible');
     };
     const renderPeer = (now: number) => {
@@ -2439,7 +2453,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const time = reducedMotion ? 0 : now / 1000;
       const scale = Math.min(width / 220, height / 310);
       const peerScale = scale * 0.88;
-      const offsetX = width * 0.28;
+      const offsetX = width * 0.31;
       const dy = ladinoFeetY(CONFIG.player.radius) * (scale - peerScale);
       const originY = height * 0.82 + dy;
       ctx.save();
