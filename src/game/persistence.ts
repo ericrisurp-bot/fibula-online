@@ -14,13 +14,15 @@ const HOUSE_STORAGE_KEY = 'fibula-house-storage';
 const HOUSE_STORAGE_CONFIRMED_KEY = 'fibula-house-storage-confirmed';
 const HOUSE_STORAGE_DIRTY_KEY = 'fibula-house-storage-dirty';
 
-function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
+export function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
   if (!Array.isArray(value)) return [];
   const merged = new Map<string, number>();
   for (const item of value) {
     if (!item || typeof item.itemId !== 'string' || !item.itemId.trim()
       || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) continue;
-    merged.set(item.itemId, (merged.get(item.itemId) ?? 0) + item.quantity);
+    const closedCore = /^core:(normal|common|uncommon|rare|legendary)(?::(?:weapon:(?:espada|arco|cajado)|armor|accessory))?$/.exec(item.itemId);
+    const itemId = closedCore ? `core:${closedCore[1]}` : item.itemId;
+    merged.set(itemId, (merged.get(itemId) ?? 0) + item.quantity);
   }
   return Array.from(merged, ([itemId, quantity]) => ({ itemId, quantity })).slice(0, 120);
 }
