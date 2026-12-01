@@ -97,7 +97,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
         style={{position:'absolute',inset:0,pointerEvents:'none'}} />
       <div className="arena-opening-slash-flash" style={{
         position:'absolute',left:'50%',top:10,width:128,height:2,borderRadius:99,
-        background:'#f7d66b',boxShadow:'0 0 12px rgba(255,215,80,.8)',zIndex:2,
+        background:'linear-gradient(90deg,rgba(37,99,235,0),#fff 24%,#60a5fa 58%,#fff 82%,rgba(37,99,235,0))',boxShadow:'0 0 14px rgba(96,165,250,.95),0 0 26px rgba(37,99,235,.65)',zIndex:2,
       }} />
       <div className="arena-opening-sword-slash" style={{
         position:'absolute',left:'50%',top:'50%',width:24,height:80,
@@ -108,9 +108,9 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
           boxShadow:'0 0 10px rgba(59,130,246,.75)',
           clipPath:'polygon(50% 0,100% 16%,100% 100%,0 100%,0 16%)',
         }} />
-        <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'#f4c95d'}} />
-        <div style={{position:'absolute',left:'50%',top:48,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'#475569'}} />
-        <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'#f4c95d'}} />
+        <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'linear-gradient(90deg,#dbeafe,#fff,#60a5fa)',boxShadow:'0 0 8px rgba(96,165,250,.75)'}} />
+        <div style={{position:'absolute',left:'50%',top:48,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'linear-gradient(90deg,#1d4ed8,#dbeafe,#1e40af)',boxShadow:'0 0 7px rgba(59,130,246,.65)'}} />
+        <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'linear-gradient(90deg,#60a5fa,#fff,#2563eb)',boxShadow:'0 0 8px rgba(96,165,250,.7)'}} />
       </div>
     </div>}
     {mode === 'entry' && !started && <div style={{
