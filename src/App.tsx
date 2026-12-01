@@ -697,7 +697,7 @@ export default function App() {
   }, [userId]);
 
   if (resetStatus?.userId !== userId) {
-    return <main role="status">Preparando os dados da sessão…</main>;
+    return <main className="fibula-loading-screen" aria-live="polite"><LoadingSpinner /></main>;
   }
   if (resetStatus.status === 'failed') {
     return <main role="alert">Não foi possível concluir a limpeza local de progresso. Feche e abra o jogo novamente para tentar outra vez.</main>;
