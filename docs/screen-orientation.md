@@ -22,4 +22,4 @@ O app Android usa `@capacitor/screen-orientation@^7.0.4`, compatível com a linh
 
 **É necessário gerar e instalar um NOVO APK** para incluir o plugin nativo. Um APK antigo não terá o plugin registrado. No navegador não há trava nativa; permanece a API Web e o aviso visual de orientação.
 
-A `main` atual não contém `package-lock.json`; por isso não há lockfile existente para atualizar neste PR. O fluxo Android executa `npm install` antes de `npx cap sync android`.
+A `main` atual não contém `package-lock.json`; por isso não há lockfile existente para atualizar neste PR. O fluxo Android executa `npm install` antes de `npx cap sync android`. O smoke test manual do módulo é `node --experimental-strip-types tools/screen-orientation-smoke-test.mjs`.
