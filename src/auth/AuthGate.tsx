@@ -16,6 +16,7 @@ import {
 } from './arenaOAuth';
 import { fibulaSupabase, isFibulaSupabaseConfigured } from './supabase';
 import WorldBackdrop from '../ui/WorldBackdrop';
+import LoadingSpinner from '../ui/LoadingSpinner';
 
 type AuthStatus = 'loading' | 'signed-out' | 'signed-in' | 'error' | 'configuration';
 
@@ -241,27 +242,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <main
-        style={{
-          minHeight: '100dvh',
-          display: 'grid',
-          placeItems: 'center',
-          background: 'radial-gradient(ellipse at 50% 0%, #2e2f2e 0%, #171817 68%)',
-        }}
-      >
-        <style>{'@keyframes fibula-auth-spin { to { transform: rotate(360deg); } }'}</style>
-        <div
-          role="status"
-          aria-label="Carregando"
-          style={{
-            width: 32,
-            height: 32,
-            border: '3px solid rgba(59, 130, 246, .24)',
-            borderTopColor: '#3b82f6',
-            borderRadius: '50%',
-            animation: 'fibula-auth-spin 1s linear infinite',
-          }}
-        />
+      <main className="fibula-loading-screen">
+        <LoadingSpinner />
       </main>
     );
   }
