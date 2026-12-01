@@ -1,11 +1,12 @@
 import { Capacitor } from '@capacitor/core';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
 
-export type ScreenOrientationTarget = 'portrait' | 'landscape';
+type ScreenOrientationTarget = 'portrait' | 'landscape';
 
 type LockKey = `${string}:${ScreenOrientationTarget}`;
 
 let lastSuccessfulLock: LockKey | null = null;
+let lockGeneration = 0;
 let pendingLock: { key: LockKey; promise: Promise<boolean> } | null = null;
 
 function getPlatform(): string {
@@ -19,11 +20,14 @@ export function isNativeLockAvailable(): boolean {
 async function applyLock(target: ScreenOrientationTarget): Promise<boolean> {
   const platform = getPlatform();
   const key = `${platform}:${target}` as LockKey;
-  if (lastSuccessfulLock === key) return true;
+  if (lastSuccessfulLock === key && !pendingLock) return true;
   if (pendingLock?.key === key) return pendingLock.promise;
 
+  const previousPending = pendingLock?.promise.catch(() => false);
+  const generation = ++lockGeneration;
   let promise: Promise<boolean>;
   promise = (async () => {
+    if (previousPending) await previousPending;
     try {
       if (platform === 'android') {
         if (!Capacitor.isPluginAvailable('ScreenOrientation')) {
@@ -37,7 +41,7 @@ async function applyLock(target: ScreenOrientationTarget): Promise<boolean> {
           lock?: (value: ScreenOrientationTarget) => Promise<void>;
         };
         if (target === 'portrait' && orientation.type?.startsWith('portrait')) {
-          lastSuccessfulLock = key;
+          if (generation === lockGeneration) lastSuccessfulLock = key;
           return true;
         }
         if (typeof orientation.lock !== 'function') {
@@ -45,11 +49,11 @@ async function applyLock(target: ScreenOrientationTarget): Promise<boolean> {
         }
         await orientation.lock(target);
       }
-      if (pendingLock?.promise === promise) lastSuccessfulLock = key;
+      if (generation === lockGeneration) lastSuccessfulLock = key;
       return true;
     } catch (error) {
       console.warn(`[Fíbula] Falha ao travar a orientação em ${target} (${platform}).`, error);
-      if (lastSuccessfulLock === key) lastSuccessfulLock = null;
+      if (generation === lockGeneration) lastSuccessfulLock = null;
       return false;
     } finally {
       if (pendingLock?.promise === promise) pendingLock = null;
@@ -84,6 +88,7 @@ export async function unlock(): Promise<boolean> {
       }
       orientation.unlock();
     }
+    lockGeneration += 1;
     lastSuccessfulLock = null;
     return true;
   } catch (error) {
