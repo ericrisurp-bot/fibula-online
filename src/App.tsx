@@ -2028,7 +2028,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [exitConfirmationError, setExitConfirmationError] = useState('');
   const [exitConfirmationBusy, setExitConfirmationBusy] = useState(false);
   const exitConfirmationBusyRef = useRef(false);
-  const [mobileLobbyLandscape, setMobileLobbyLandscape] = useState(false);
+  const [, setMobileLobbyLandscape] = useState(false);
   const gameStartedRef = useRef(false);
   const gameBackGuardRef = useRef(false);
   const installGameBackGuard = () => {
