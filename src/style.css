@@ -15973,3 +15973,17 @@ body:has(.tailor-page) {
   font-weight:650;
   line-height:1.2;
 }
+
+
+/* Spinner azul único para estados de carregamento do Fíbula. */
+.fibula-loading-spinner{
+  display:inline-block;flex:0 0 auto;box-sizing:border-box;
+  border:3px solid rgba(59,130,246,.24);border-top-color:#3b82f6;border-radius:50%;
+  animation:fibula-loading-spin 1s linear infinite;
+}
+@keyframes fibula-loading-spin{to{transform:rotate(360deg)}}
+.fibula-loading-screen{
+  position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;
+  min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,#2e2f2e 0%,#171817 68%);
+}
+.fibula-loading-inline{display:flex;justify-content:center;align-items:center;min-height:48px;padding:8px}
