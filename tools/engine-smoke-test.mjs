@@ -11,38 +11,38 @@ const server = await createServer({
 try {
   const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
   const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError, normalizeHouseInventory } = await server.ssrLoadModule('/src/game/persistence.ts');
-  const { createClosedCore, closedCoreItemId, parseCoreItemId, revealCore } = await server.ssrLoadModule('/src/game/cores.ts');
-
-  assert.deepEqual(createClosedCore(() => 0.01), { rarity: 'normal' });
-  assert.deepEqual(createClosedCore(() => 0.99), { rarity: 'legendary' });
-  assert.equal(closedCoreItemId({ rarity: 'rare' }), 'core:rare');
-  assert.deepEqual(parseCoreItemId('core:rare'), { kind: 'closed', rarity: 'rare' });
-  assert.deepEqual(parseCoreItemId('core:rare:weapon:arco'), { kind: 'closed', rarity: 'rare' },
-    'IDs antigos continuam sendo reconhecidos como núcleos fechados.');
+  const { createClosedCore, closedCoreItemId, parseCoreItemId, addClosedCoreToInventory, revealCore: revealCoreForTest } = await server.ssrLoadModule('/src/game/cores.ts');
+  const droppedSword = createClosedCore(() => 0.01);
+  assert.deepEqual(droppedSword, { category: 'weapon', rarity: 'normal', weaponModel: 'espada' });
+  assert.deepEqual(createClosedCore(() => 0.99), { category: 'accessory', rarity: 'legendary' });
+  assert.equal(closedCoreItemId({ category: 'weapon', rarity: 'rare', weaponModel: 'arco' }), 'core:rare:bag:0-1-0-0-0');
+  assert.deepEqual(parseCoreItemId('core:rare:weapon:arco'), {
+    kind: 'closed', rarity: 'rare', composition: { espada: 0, arco: 1, cajado: 0, armor: 0, accessory: 0 }, grouped: false,
+  }, 'IDs antigos continuam preservando a categoria e o modelo.');
+  const firstCore = addClosedCoreToInventory([], { category: 'weapon', rarity: 'rare', weaponModel: 'arco' }, { maxSlots: 3, maxPerSlot: 5 });
+  const secondCore = addClosedCoreToInventory(firstCore.inventory, { category: 'armor', rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
+  assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:bag:0-1-0-1-0', quantity: 2 }],
+    'Categorias diferentes da mesma raridade devem ocupar um único slot sem perder a composição.');
   assert.deepEqual(normalizeHouseInventory([
     { itemId: 'core:rare:weapon:espada', quantity: 2 },
     { itemId: 'core:rare:armor', quantity: 3 },
     { itemId: 'core:rare:accessory', quantity: 4 },
-    { itemId: 'core:rare', quantity: 1 },
+    { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
     { itemId: 'rcore:rare:unique', quantity: 1 },
   ]), [
-    { itemId: 'core:rare', quantity: 10 },
+    { itemId: 'core:rare:bag:2-1-0-3-4', quantity: 10 },
     { itemId: 'rcore:rare:unique', quantity: 1 },
-  ], 'Núcleos fechados da mesma raridade devem formar um único agrupamento.');
+  ], 'Núcleos fechados da mesma raridade devem agrupar mantendo a composição interna.');
   assert.deepEqual(computeHouseDelta(
-    [{ itemId: 'core:rare:weapon:espada', quantity: 2 }],
-    [{ itemId: 'core:rare', quantity: 2 }],
-  ), [], 'A normalização de IDs antigos não pode gerar depósitos ou retiradas falsas.');
-  const sequence = values => { let index = 0; return () => values[index++] ?? 0.99; };
-  const revealedWeapon = revealCore(sequence([0.1, 0.5, 0.99, 0.4, 0.4]), 'rare', 'core-test-weapon');
-  assert.equal(revealedWeapon.category, 'weapon');
-  assert.equal(revealedWeapon.weaponModel, 'arco');
-  const revealedArmor = revealCore(sequence([0.5, 0.99, 0.0, 0.4, 0.4, 0.4]), 'rare', 'core-test-armor');
-  assert.equal(revealedArmor.category, 'armor');
-  assert.equal(revealedArmor.equipmentType, 'capacete');
-  const revealedAccessory = revealCore(sequence([0.9, 0.99, 0.99, 0.1, 0.1, 0.5]), 'rare', 'core-test-accessory');
-  assert.equal(revealedAccessory.category, 'accessory');
-  assert.equal(revealedAccessory.equipmentType, 'cinto');
+    [{ itemId: 'core:rare:weapon:arco', quantity: 2 }],
+    [{ itemId: 'core:rare:bag:0-2-0-0-0', quantity: 2 }],
+  ), [], 'Normalizar IDs antigos não pode gerar depósitos ou retiradas falsas.');
+  const revealedArcherCore = revealCoreForTest((() => { const values = [0.99, 0.2, 0.8]; let i = 0; return () => values[i++] ?? 0.5; })(), 'weapon', 'rare', 'core-test', 'arco');
+  assert.equal(revealedArcherCore.category, 'weapon');
+  assert.equal(revealedArcherCore.weaponModel, 'arco');
+  assert.notEqual(revealedArcherCore.attributes[0].value, revealedArcherCore.attributes[1].value,
+    'Os valores dos atributos continuam sendo sorteados na revelação.');
+
 
   // A fabricação só pode começar depois de drenar o outbox inteiro.
   const craftSyncOrder = [];
@@ -1300,7 +1300,7 @@ try {
   // R2b: allowlist, retirada e depósito por clique no Baú da partida.
   const { isMatchChestItem } = await server.ssrLoadModule('/src/game/houseMatchItems.ts');
   const { coreToItemId, revealCore } = await server.ssrLoadModule('/src/game/cores.ts');
-  const revealedCoreItemId = coreToItemId(revealCore(() => 0.99, 'rare', 'r2b-revealed-core'));
+  const revealedCoreItemId = coreToItemId(revealCore(() => 0.99, 'armor', 'rare', 'r2b-revealed-core'));
   const allowedMatchMaterials = ['wood', 'stone', 'tin', 'bronze', 'cotton', 'linen', 'wolf_hide', 'refined_leather'];
   const testedRarities = ['common', 'uncommon', 'rare', 'legendary'];
   for (const itemId of allowedMatchMaterials) {
@@ -2017,7 +2017,7 @@ try {
   ] });
   // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
   await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', consumed: [
-    { itemId: 'cotton', quantity: 5 }, { itemId: 'core:normal', quantity: 1 },
+    { itemId: 'cotton', quantity: 5 }, { itemId: 'core:normal:bag:1-0-0-0-0', quantity: 1 },
   ] });
   // 6. Cozinha — iniciar produção consome ingredientes; collect/queue/return só alteram cooking state.
   await runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [
