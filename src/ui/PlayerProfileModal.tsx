@@ -9,6 +9,7 @@ import { drawLadino } from '../game/ladino';
 import { drawFloatingWeapon } from '../game/weapons';
 import PageFrame from './PageFrame';
 import BackToLobbyButton from './BackToLobbyButton';
+import LoadingSpinner from './LoadingSpinner';
 
 type PlayerProfile = {
   user_id: string;
@@ -123,7 +124,7 @@ function ProficiencyPanel({
 }) {
   return <section className="player-profile-proficiencies">
     <div className="player-proficiency-heading"><div><span>YOUR JOURNEY</span><h4>Proficiencies</h4></div><small>TRACKING ACTIVE</small></div>
-    {loading ? <p className="player-proficiency-message">Loading proficiencies...</p>
+    {loading ? <div className="player-proficiency-message fibula-loading-inline"><LoadingSpinner size={24} /></div>
       : error ? <p className="player-proficiency-message">{error}</p>
       : <div className="player-proficiency-groups">
         {PROFICIENCY_SECTIONS.map(section => <div className="player-proficiency-group" key={section.title}>
@@ -443,7 +444,7 @@ export default function PlayerProfileModal({
         <div><span>IDENTIDADE DO FÍBULA ONLINE</span><h2 id="player-profile-title">Perfil do jogador</h2></div>
         {!pageMode && <button type="button" className="player-profile-close" aria-label="Fechar perfil" onClick={onClose}>×</button>}
       </header>
-      {loading ? <p className="player-profile-message">Carregando perfil...</p> : !profile ? <p className="player-profile-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
+      {loading ? <div className="player-profile-message fibula-loading-inline"><LoadingSpinner size={24} /></div> : !profile ? <p className="player-profile-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
         <div className="player-profile-content">
           <div className="player-profile-hero">
             <div className="player-profile-avatar-wrap">
@@ -472,7 +473,7 @@ export default function PlayerProfileModal({
                   {selectedAvatar === classId && <small>Atual</small>}
                 </button>)}
               </div>
-              {savingAvatar && <small className="player-profile-avatar-saving" role="status">Salvando foto...</small>}
+              {savingAvatar && <span className="player-profile-avatar-saving"><LoadingSpinner size={20} label="Salvando foto" /></span>}
               {error && <p className="player-profile-error" role="alert">{error}</p>}
             </section>
           </div>}
@@ -480,7 +481,7 @@ export default function PlayerProfileModal({
             {profile.display_name === null && <label>Nome de jogador<input value={displayName} onChange={event => setDisplayName(event.target.value)} minLength={3} maxLength={20} placeholder="Escolha seu nome" required /></label>}
             {profile.age === null && <label>Idade <small>(não poderá ser alterada depois)</small><input type="number" min="1" max="120" value={age} onChange={event => setAge(event.target.value)} placeholder="Sua idade" required /></label>}
             {profile.sex === null && <label>Sexo <small>(não poderá ser alterado depois)</small><select value={sex} onChange={event => setSex(event.target.value)} required><option value="">Selecione</option><option value="masculino">Masculino</option><option value="feminino">Feminino</option><option value="outro">Outro</option></select></label>}
-            <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar dados'}</button></div>
+            <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" aria-label={saving ? 'Salvando dados' : undefined} disabled={saving}>{saving ? <LoadingSpinner size={18} label="Salvando dados" /> : 'Salvar dados'}</button></div>
           </form> : <>
             <div className="player-profile-details">
               <div><span>IDADE</span><strong>{profile.age ? `${profile.age} anos` : 'Não informada'}</strong></div>
@@ -504,7 +505,7 @@ export default function PlayerProfileModal({
       <footer className="player-profile-footer"><span>Nome, idade e sexo ficam bloqueados depois de definidos. O avatar pode ser trocado quando quiser.</span></footer>
     </section>;
   const sideProfilePanel = <section className="side-page-panel player-profile-panel">
-    {loading ? <p className="player-profile-side-message">Carregando perfil...</p> : !profile ? <p className="player-profile-side-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
+    {loading ? <div className="player-profile-side-message fibula-loading-inline"><LoadingSpinner size={24} /></div> : !profile ? <p className="player-profile-side-message">{error || 'Este jogador ainda não criou um perfil.'}</p> : <>
       <div className="player-profile-side-content">
         <div className="player-profile-side-hero">
           <div className="player-profile-side-avatar-wrap">
@@ -546,7 +547,7 @@ export default function PlayerProfileModal({
                 {selectedAvatar === classId && <small>Atual</small>}
               </button>)}
             </div>
-            {savingAvatar && <small className="player-profile-avatar-saving" role="status">Salvando foto...</small>}
+            {savingAvatar && <span className="player-profile-avatar-saving"><LoadingSpinner size={20} label="Salvando foto" /></span>}
             {error && <p className="player-profile-error" role="alert">{error}</p>}
           </section>
         </div>}
@@ -554,7 +555,7 @@ export default function PlayerProfileModal({
           {profile.display_name === null && <label>Nome de jogador<input value={displayName} onChange={event => setDisplayName(event.target.value)} minLength={3} maxLength={20} placeholder="Escolha seu nome" required /></label>}
           {profile.age === null && <label>Idade <small>(não poderá ser alterada depois)</small><input type="number" min="1" max="120" value={age} onChange={event => setAge(event.target.value)} placeholder="Sua idade" required /></label>}
           {profile.sex === null && <label>Sexo <small>(não poderá ser alterado depois)</small><select value={sex} onChange={event => setSex(event.target.value)} required><option value="">Selecione</option><option value="masculino">Masculino</option><option value="feminino">Feminino</option><option value="outro">Outro</option></select></label>}
-          <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar dados'}</button></div>
+          <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" aria-label={saving ? 'Salvando dados' : undefined} disabled={saving}>{saving ? <LoadingSpinner size={18} label="Salvando dados" /> : 'Salvar dados'}</button></div>
         </form> : canCompleteIdentity && <button type="button" className="player-profile-edit player-profile-side-edit" onClick={() => { setEditing(true); setError(''); }}>{profile.display_name ? 'Completar dados do perfil' : 'Criar meu perfil'}</button>}
         {error && <p className="player-profile-error" role="alert">{error}</p>}
       </div>

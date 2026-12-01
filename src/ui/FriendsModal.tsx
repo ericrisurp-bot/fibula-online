@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
 import PageFrame from './PageFrame';
+import LoadingSpinner from './LoadingSpinner';
 import SideNav, { type SideNavId } from './SideNav';
 import { createDuoRoom, duoHeartbeat, getMyDuoRoom, joinDuoRoom, kickDuoGuest, leaveDuoRoom, listDuoInvites, setDuoReady, startDuoMatch } from './duoRooms';
 
@@ -829,8 +830,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         </button>
         {mode === 'friend' && online && <div className="lobby-friend-actions friends-side-actions"><button type="button" disabled={Boolean(activeDuo)} onClick={() => void sendLobbyInvite(otherId)}>Convidar</button></div>}
         {mode === 'incoming' && <div className="lobby-friend-actions friends-side-actions">
-          <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>Aceitar</button>
-          <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>Recusar</button>
+          <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>{actingId === request.id ? <LoadingSpinner size={16} label="Aceitando convite" /> : 'Aceitar'}</button>
+          <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>{actingId === request.id ? <LoadingSpinner size={16} label="Recusando convite" /> : 'Recusar'}</button>
         </div>}
       </div>
       {mode === 'friend' && <div className="friends-side-meta">
@@ -855,12 +856,12 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       <form className="lobby-friends-search friends-side-search" onSubmit={sendRequest}>
         <label htmlFor="friend-search-name">Adicionar amigo pelo nome de jogador</label>
         <div><input id="friend-search-name" value={searchName} onChange={event => setSearchName(event.target.value)} minLength={3} maxLength={20} placeholder="Digite o nome exato" />
-          <button type="submit" disabled={searching || searchName.trim().length < 3}>{searching ? 'Buscando...' : 'Enviar pedido'}</button></div>
+          <button type="submit" aria-label={searching ? 'Buscando jogador' : 'Enviar pedido'} disabled={searching || searchName.trim().length < 3}>{searching ? <LoadingSpinner size={18} label="Buscando jogador" /> : 'Enviar pedido'}</button></div>
       </form>
       {error && <p className="lobby-friends-feedback error" role="alert">{error}</p>}
       {notice && <p className="lobby-friends-feedback" role="status">{notice}</p>}
       <div className="friends-side-scroll">
-        {loading ? <p className="lobby-friends-empty">Carregando amigos...</p> : <>
+        {loading ? <div className="lobby-friends-empty fibula-loading-inline"><LoadingSpinner size={24} /></div> : <>
           {incoming.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Convites recebidos <span>{incoming.length}</span></h3>{incoming.map(row => friendCard(row, 'incoming'))}</section>}
           <section className="lobby-friends-section friends-side-section"><h3>Seus amigos</h3>
             {accepted.length ? accepted.map(row => friendCard(row, 'friend')) : <div className="lobby-friends-empty" role="status"><strong>Você ainda não tem amigos</strong><p>Envie um convite usando o nome de jogador.</p></div>}

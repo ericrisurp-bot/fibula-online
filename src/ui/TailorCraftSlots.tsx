@@ -1,3 +1,4 @@
+import LoadingSpinner from './LoadingSpinner';
 import type { CSSProperties, ReactNode } from 'react';
 
 type ArmorCraftSlotsProps = {
@@ -101,7 +102,7 @@ export default function TailorCraftSlots({
       <button type="button" className="forge-craft-button" onClick={onCraft} disabled={disabled || busy}
         aria-describedby={disabled || busy ? 'station-craft-disabled-reason' : undefined}
         title={disabled || busy ? disabledReason : undefined}>
-        {busy ? 'Fabricando…' : 'Fabricar'}
+        {busy ? <LoadingSpinner size={18} label="Fabricando" /> : 'Fabricar'}
       </button>
       {(disabled || busy) && <span id="station-craft-disabled-reason" className="sr-only">{disabledReason}</span>}
       {feedback && <p className={'forge-feedback' + (feedback.startsWith('Faltam') ? ' sr-only' : '')} role="alert">{feedback}</p>}

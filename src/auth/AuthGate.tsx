@@ -16,6 +16,7 @@ import {
 } from './arenaOAuth';
 import { fibulaSupabase, isFibulaSupabaseConfigured } from './supabase';
 import WorldBackdrop from '../ui/WorldBackdrop';
+import LoadingSpinner from '../ui/LoadingSpinner';
 
 type AuthStatus = 'loading' | 'signed-out' | 'signed-in' | 'error' | 'configuration';
 
@@ -238,6 +239,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
 
   const isLoading = status === 'loading';
+
+  if (isLoading) {
+    return (
+      <main className="fibula-loading-screen">
+        <LoadingSpinner />
+      </main>
+    );
+  }
   const isConfiguration = status === 'configuration';
   const title = isLoading
     ? 'Conectando à Arena'
