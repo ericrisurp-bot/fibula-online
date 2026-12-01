@@ -21,6 +21,10 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
     const style = document.createElement('style');
     style.textContent = `
       @keyframes arenaTouchPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+      @keyframes arenaOpeningSwordIdle {
+        0%,100%{transform:translate(-50%,-50%) rotate(-20deg);opacity:1}
+        50%{transform:translate(-50%,-50%) rotate(-17deg);opacity:1}
+      }
       @keyframes arenaOpeningSwordSlash {
         0%{transform:translate(-50%,-50%) translateX(-92px) rotate(-48deg);opacity:0}
         10%{opacity:0} 20%{opacity:1}
@@ -37,6 +41,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
       }
       @keyframes arenaOpeningSoundCue { from{opacity:0} to{opacity:0} }
       .arena-touch-pulse{animation:arenaTouchPulse 1.8s ease-in-out infinite}
+      .arena-opening-sword-idle{animation:arenaOpeningSwordIdle 2.4s ease-in-out infinite;transform-origin:72% 55%}
       .arena-opening-sword-slash{animation:arenaOpeningSwordSlash ${duration}ms cubic-bezier(.2,.75,.25,1) forwards;transform-origin:72% 55%}
       .arena-opening-slash-flash{animation:arenaOpeningSlashFlash ${duration}ms ease-out forwards;transform-origin:center}
       .arena-opening-sound-cue{animation:arenaOpeningSoundCue 1ms linear forwards;animation-delay:${duration * SLASH_POINT}ms}
@@ -97,7 +102,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
         style={{position:'absolute',inset:0,pointerEvents:'none'}} />
       <div className="arena-opening-slash-flash" style={{
         position:'absolute',left:'50%',top:10,width:128,height:2,borderRadius:99,
-        background:'linear-gradient(90deg,rgba(37,99,235,0),#fff 24%,#60a5fa 58%,#fff 82%,rgba(37,99,235,0))',boxShadow:'0 0 14px rgba(96,165,250,.95),0 0 26px rgba(37,99,235,.65)',zIndex:2,
+        background:'#fcd34d',boxShadow:'0 0 12px rgba(255,215,80,.8)',zIndex:2,
       }} />
       <div className="arena-opening-sword-slash" style={{
         position:'absolute',left:'50%',top:'50%',width:24,height:80,
@@ -105,12 +110,12 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
         <div style={{
           position:'absolute',left:'50%',top:0,width:14,height:48,transform:'translateX(-50%)',
           background:'linear-gradient(to bottom,#fff,#93c5fd,#2563eb)',
-          boxShadow:'0 0 10px rgba(59,130,246,.75)',
+          boxShadow:'0 0 8px rgba(59,130,246,.75)',
           clipPath:'polygon(50% 0,100% 16%,100% 100%,0 100%,0 16%)',
         }} />
-        <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'linear-gradient(90deg,#dbeafe,#fff,#60a5fa)',boxShadow:'0 0 8px rgba(96,165,250,.75)'}} />
-        <div style={{position:'absolute',left:'50%',top:46,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'linear-gradient(90deg,#1d4ed8,#dbeafe,#1e40af)',boxShadow:'0 0 7px rgba(59,130,246,.65)'}} />
-        <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'linear-gradient(90deg,#60a5fa,#fff,#2563eb)',boxShadow:'0 0 8px rgba(96,165,250,.7)'}} />
+        <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'#fcd34d'}} />
+        <div style={{position:'absolute',left:'50%',top:46,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'#334155'}} />
+        <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'#fcd34d'}} />
       </div>
     </div>}
     {mode === 'entry' && !started && <div style={{
