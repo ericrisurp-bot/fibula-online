@@ -13,6 +13,7 @@ try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const { ATTRIBUTE_USAGE } = await server.ssrLoadModule('/src/game/attributes.ts');
+  const { getQuickRecipe, normalizeCookingMealEffects } = await server.ssrLoadModule('/src/game/cooking.ts');
 
   const createEngine = (seed = 0xC001) => new GameEngine(() => {}, {
     seed,
@@ -21,7 +22,7 @@ try {
   });
   const meal = (id, effects, slot = 'quick') => ({
     id, slot, name: 'Refeição de teste', icon: '🍲', rarity: 'common',
-    effects, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
+    effects, effectVersion: 2, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
   });
 
   // Refeições são aplicadas no motor antes de a reinicialização iniciar o mundo.
@@ -31,23 +32,18 @@ try {
   assert.equal(restartEngine.state.activeMeals[0].remainingSeconds, 60);
   restartEngine.stop();
 
-  // Força, inteligência e destreza afetam o dano da classe que realmente usa o atributo.
-  const classMeals = [
-    ['guerreiro', 'forca'],
-    ['mago', 'inteligencia'],
-    ['arqueiro', 'destreza'],
-    ['druida', 'inteligencia'],
-  ];
-  for (const [classId, attribute] of classMeals) {
+  // Carne concede o mesmo percentual aos três atributos de dano; cada classe usa seus pesos atuais.
+  for (const classId of ['guerreiro', 'mago', 'arqueiro', 'druida']) {
     const engine = createEngine();
     engine.setClass(classId);
     const before = engine.getCookingDamageMultiplier();
-    engine.activateStartingMeals([meal('damage-' + classId, { [attribute]: 10 })]);
+    engine.activateStartingMeals([meal('damage-' + classId, { forca: 2, destreza: 2, inteligencia: 2 })]);
     const after = engine.getCookingDamageMultiplier();
-    const weaponDamage = CONFIG.weapons[engine.state.weapon].damage;
-    const expected = 1 + ATTRIBUTE_USAGE[classId][attribute] * 10 / weaponDamage;
+    const weightedPercent = ['forca', 'inteligencia', 'destreza']
+      .reduce((sum, attribute) => sum + ATTRIBUTE_USAGE[classId][attribute] * 2, 0);
+    const expected = 1 + weightedPercent / 100;
     assert.ok(Math.abs(after / before - expected) < 1e-10,
-      classId + ': refeição de ' + attribute + ' deve aumentar o dano na proporção correta');
+      classId + ': carne deve aplicar o percentual real de dano conforme os atributos usados pela classe');
     engine.stop();
   }
 
@@ -57,24 +53,27 @@ try {
     movementEngine.setClass(classId);
     const baseMoveSpeed = movementEngine.getPlayerMoveSpeed();
     movementEngine.activateStartingMeals([meal('movement-' + classId, { velocidadeMovimento: 2 })]);
-    assert.equal(movementEngine.getPlayerMoveSpeed(), baseMoveSpeed + 2 * CONFIG.attributes.effectPerPointGained.velocidadeMovimento,
-      classId + ': refeição deve aumentar o deslocamento sem alterar a velocidade-base da classe');
+    assert.ok(Math.abs(movementEngine.getPlayerMoveSpeed() - baseMoveSpeed * 1.02) < 1e-10,
+      classId + ': repolho deve aumentar a velocidade de movimento em 2%');
     movementEngine.stop();
   }
 
-  // Regeneração funciona durante o dia e permanece suspensa durante a noite.
+  // Tomate regenera percentual da vida máxima por segundo, exclusivamente na fase diurna.
   const healingEngine = createEngine();
+  healingEngine.state.player.maxHp = 200;
   healingEngine.state.player.hp = 50;
   healingEngine.state.activeMeals = [{ ...meal('healing', { healingPerSecond: 2 }), remainingSeconds: 60 }];
   healingEngine.phase = 'day';
   healingEngine.step(0.04);
-  assert.ok(Math.abs(healingEngine.state.player.hp - 50.08) < 1e-8,
-    'refeição deve regenerar vida durante o dia');
-  healingEngine.phase = 'night';
-  healingEngine.state.player.hp = 50;
-  healingEngine.step(0.04);
-  assert.equal(healingEngine.state.player.hp, 50,
-    'regeneração de refeição não deve ocorrer durante a noite');
+  assert.ok(Math.abs(healingEngine.state.player.hp - 50.16) < 1e-8,
+    '2% da vida máxima (200) deve regenerar 4 pontos por segundo durante o dia');
+  for (const phase of ['night', 'dawn']) {
+    healingEngine.phase = phase;
+    healingEngine.state.player.hp = 50;
+    healingEngine.step(0.04);
+    assert.equal(healingEngine.state.player.hp, 50,
+      'regeneração de refeição não deve ocorrer fora da fase diurna: ' + phase);
+  }
   healingEngine.stop();
 
   // Velocidade de ataque entra no intervalo real: 1 ponto reduz o intervalo em 4,5%.
@@ -83,7 +82,7 @@ try {
     attackEngine.setClass(classId);
     const weaponSpeed = CONFIG.weapons[attackEngine.state.weapon].attackSpeed;
     const baseInterval = 1 / weaponSpeed;
-    const boostedInterval = 1 / (weaponSpeed * (1 + CONFIG.attributes.effectPerPointGained.velocidadeAtaque));
+    const boostedInterval = 1 / (weaponSpeed * 1.01);
     attackEngine.state.enemies = [{
       id: 90001 + index,
       x: attackEngine.state.player.x + 20,
@@ -103,6 +102,32 @@ try {
       classId + ': velocidade de ataque deve reduzir o intervalo real');
     attackEngine.stop();
   }
+
+  // Tabela de alimentos: 10 unidades equivalem ao percentual da raridade; 1 unidade equivale a 1/10.
+  assert.deepEqual(getQuickRecipe('wolf_meat', 10).effects, { forca: 2, destreza: 2, inteligencia: 2 });
+  assert.deepEqual(getQuickRecipe('wolf_meat', 1).effects, { forca: 0.2, destreza: 0.2, inteligencia: 0.2 });
+  assert.deepEqual(getQuickRecipe('chicken_meat', 10).effects, { velocidadeColeta: 2 });
+  assert.deepEqual(getQuickRecipe('tilapia', 10).effects, { velocidadeAtaque: 2 });
+  assert.deepEqual(getQuickRecipe('tambaqui', 10).effects, { velocidadeAtaque: 4 });
+  assert.deepEqual(getQuickRecipe('pintado_surubim', 10).effects, { velocidadeAtaque: 6 });
+  assert.deepEqual(getQuickRecipe('lambari', 10).effects, { velocidadeAtaque: 9 });
+  assert.deepEqual(getQuickRecipe('tucunare', 10).effects, { velocidadeAtaque: 12 });
+  assert.deepEqual(getQuickRecipe('cabbage', 10).effects, { velocidadeMovimento: 2 });
+  assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 2 });
+
+  // Refeições persistidas antes da mudança são recalculadas a partir dos ingredientes ao ativar.
+  const legacyMeal = meal('legacy-meal', { forca: 12, destreza: 12 });
+  delete legacyMeal.effectVersion;
+  assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
+    { forca: 2, destreza: 2, inteligencia: 2 });
+
+  // Frango reduz proporcionalmente o intervalo de coleta.
+  const gatheringEngine = createEngine();
+  const baseGatheringInterval = gatheringEngine.getCookingGatheringInterval();
+  gatheringEngine.activateStartingMeals([meal('gathering', { velocidadeColeta: 2 })]);
+  assert.ok(Math.abs(gatheringEngine.getCookingGatheringInterval() - baseGatheringInterval / 1.02) < 1e-10,
+    '2% de velocidade de coleta deve reduzir o intervalo em 1/1,02');
+  gatheringEngine.stop();
 
   // Proteção estática: falha ao buscar refeições não pode permitir que o jogo comece sem elas.
   const appSource = await readFile('src/App.tsx', 'utf8');
