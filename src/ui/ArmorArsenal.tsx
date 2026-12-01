@@ -168,7 +168,7 @@ export function ArmorActionDialogs({ armor, equipped, deleteConfirmation, busy, 
         <p>Esta ação não pode ser desfeita.</p>
         <div className="arsenal-confirm-actions">
           <button type="button" className="arsenal-action-button" autoFocus disabled={busy} onClick={onCancelDelete}>Cancelar</button>
-          <button type="button" className="arsenal-action-button danger" disabled={busy} onClick={onConfirmDelete}>{busy ? 'Excluindo…' : 'Excluir'}</button>
+          <button type="button" className="arsenal-action-button danger" disabled={busy} onClick={onConfirmDelete}>{busy ? <LoadingSpinner size={18} label="Excluindo armadura" /> : 'Excluir'}</button>
         </div>
       </section>
     </div>}
