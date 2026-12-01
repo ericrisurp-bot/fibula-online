@@ -473,7 +473,7 @@ export default function PlayerProfileModal({
                   {selectedAvatar === classId && <small>Atual</small>}
                 </button>)}
               </div>
-              {savingAvatar && <small className="player-profile-avatar-saving" role="status">Salvando foto...</small>}
+              {savingAvatar && <span className="player-profile-avatar-saving fibula-loading-inline"><LoadingSpinner size={20} label="Salvando foto" /></span>}
               {error && <p className="player-profile-error" role="alert">{error}</p>}
             </section>
           </div>}
@@ -481,7 +481,7 @@ export default function PlayerProfileModal({
             {profile.display_name === null && <label>Nome de jogador<input value={displayName} onChange={event => setDisplayName(event.target.value)} minLength={3} maxLength={20} placeholder="Escolha seu nome" required /></label>}
             {profile.age === null && <label>Idade <small>(não poderá ser alterada depois)</small><input type="number" min="1" max="120" value={age} onChange={event => setAge(event.target.value)} placeholder="Sua idade" required /></label>}
             {profile.sex === null && <label>Sexo <small>(não poderá ser alterado depois)</small><select value={sex} onChange={event => setSex(event.target.value)} required><option value="">Selecione</option><option value="masculino">Masculino</option><option value="feminino">Feminino</option><option value="outro">Outro</option></select></label>}
-            <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar dados'}</button></div>
+            <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" aria-label={saving ? 'Salvando dados' : undefined} disabled={saving}>{saving ? <LoadingSpinner size={18} label="Salvando dados" /> : 'Salvar dados'}</button></div>
           </form> : <>
             <div className="player-profile-details">
               <div><span>IDADE</span><strong>{profile.age ? `${profile.age} anos` : 'Não informada'}</strong></div>
@@ -547,7 +547,7 @@ export default function PlayerProfileModal({
                 {selectedAvatar === classId && <small>Atual</small>}
               </button>)}
             </div>
-            {savingAvatar && <small className="player-profile-avatar-saving" role="status">Salvando foto...</small>}
+            {savingAvatar && <span className="player-profile-avatar-saving fibula-loading-inline"><LoadingSpinner size={20} label="Salvando foto" /></span>}
             {error && <p className="player-profile-error" role="alert">{error}</p>}
           </section>
         </div>}
@@ -555,7 +555,7 @@ export default function PlayerProfileModal({
           {profile.display_name === null && <label>Nome de jogador<input value={displayName} onChange={event => setDisplayName(event.target.value)} minLength={3} maxLength={20} placeholder="Escolha seu nome" required /></label>}
           {profile.age === null && <label>Idade <small>(não poderá ser alterada depois)</small><input type="number" min="1" max="120" value={age} onChange={event => setAge(event.target.value)} placeholder="Sua idade" required /></label>}
           {profile.sex === null && <label>Sexo <small>(não poderá ser alterado depois)</small><select value={sex} onChange={event => setSex(event.target.value)} required><option value="">Selecione</option><option value="masculino">Masculino</option><option value="feminino">Feminino</option><option value="outro">Outro</option></select></label>}
-          <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar dados'}</button></div>
+          <div className="player-profile-actions"><button type="button" className="secondary" onClick={() => { setEditing(false); setError(''); }}>Cancelar</button><button type="submit" aria-label={saving ? 'Salvando dados' : undefined} disabled={saving}>{saving ? <LoadingSpinner size={18} label="Salvando dados" /> : 'Salvar dados'}</button></div>
         </form> : canCompleteIdentity && <button type="button" className="player-profile-edit player-profile-side-edit" onClick={() => { setEditing(true); setError(''); }}>{profile.display_name ? 'Completar dados do perfil' : 'Criar meu perfil'}</button>}
         {error && <p className="player-profile-error" role="alert">{error}</p>}
       </div>
