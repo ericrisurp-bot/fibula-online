@@ -696,15 +696,13 @@ export default function App() {
     return () => { active = false; };
   }, [userId]);
 
-  if (resetStatus?.userId !== userId) {
-    return <main role="status">Preparando os dados da sessão…</main>;
-  }
-  if (resetStatus.status === 'failed') {
-    return <main role="alert">Não foi possível concluir a limpeza local de progresso. Feche e abra o jogo novamente para tentar outra vez.</main>;
-  }
   return (
     <>
-      <AuthenticatedGameApp session={session} />
+      {resetStatus?.userId !== userId
+        ? <main role="status">Preparando os dados da sessão…</main>
+        : resetStatus.status === 'failed'
+          ? <main role="alert">Não foi possível concluir a limpeza local de progresso. Feche e abra o jogo novamente para tentar outra vez.</main>
+          : <AuthenticatedGameApp session={session} />}
       {!entryOpeningComplete && <SwordOpening mode="entry" onComplete={() => setEntryOpeningComplete(true)} />}
     </>
   );
