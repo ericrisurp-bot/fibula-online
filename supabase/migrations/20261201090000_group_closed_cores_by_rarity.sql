@@ -27,7 +27,7 @@ set inventory = (
       and coalesce(e.value->>'quantity', '') ~ '^[1-9][0-9]*$'
     )
   ) as merged
-)
+), updated_at = now()
 where jsonb_typeof(h.inventory) = 'array'
   and exists (
     select 1
