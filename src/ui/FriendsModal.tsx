@@ -787,21 +787,24 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const classId = validClassId(profile?.main_character ?? profile?.avatar_character);
     return <article className={`lobby-friend-card friends-side-card friends-side-card-${mode}`} key={request.id}>
       <div className="friends-side-card-main">
-        <button type="button" className="lobby-friend-profile friends-side-profile" onClick={() => onOpenProfile(otherId)} aria-label={`Ver perfil de ${profile?.display_name || 'jogador'}`}>
-          <span className="lobby-friend-identity">
+        <div className="friends-side-card-top">
+          <button type="button" className="friends-side-name-button" onClick={() => onOpenProfile(otherId)} aria-label={`Ver perfil de ${profile?.display_name || 'jogador'}`}>
             <strong>{profile?.display_name || 'Jogador sem nome'}</strong>
-            {mode === 'friend' && <small>Joga de {AVATARS[classId].label}</small>}
-          </span>
-        </button>
-        {mode === 'friend' && <span className={`friends-side-status ${online ? 'online' : 'offline'}`}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span>}
-        {mode === 'friend' && online && <div className="lobby-friend-actions friends-side-actions"><button type="button" disabled={Boolean(activeDuo)} onClick={() => void sendLobbyInvite(otherId)}>Convidar</button></div>}
-        {mode === 'incoming' && <div className="lobby-friend-actions friends-side-actions">
-          <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>{actingId === request.id ? <LoadingSpinner size={16} label="Aceitando convite" /> : 'Aceitar'}</button>
-          <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>{actingId === request.id ? <LoadingSpinner size={16} label="Recusando convite" /> : 'Recusar'}</button>
+          </button>
+          {mode === 'friend' && online && <div className="lobby-friend-actions friends-side-actions"><button type="button" disabled={Boolean(activeDuo)} onClick={() => void sendLobbyInvite(otherId)}>Convidar</button></div>}
+          {mode === 'incoming' && <div className="lobby-friend-actions friends-side-actions">
+            <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>{actingId === request.id ? <LoadingSpinner size={16} label="Aceitando convite" /> : 'Aceitar'}</button>
+            <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>{actingId === request.id ? <LoadingSpinner size={16} label="Recusando convite" /> : 'Recusar'}</button>
+          </div>}
+        </div>
+        {mode === 'friend' && <div className="friends-side-card-meta">
+          {/* Exibimos a classe principal atual; mostrar as duas classes depende de uma nova função no Supabase e fica para outra etapa. */}
+          <span className="friends-side-class">Joga de {AVATARS[classId].label}</span>
+          <span className={`friends-side-status ${online ? 'online' : 'offline'}`}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span>
         </div>}
+        {mode === 'incoming' && <p className="friends-side-request-copy">Enviou um convite</p>}
+        {mode === 'outgoing' && <p className="friends-side-request-copy">Convite enviado · aguardando</p>}
       </div>
-      {mode === 'incoming' && <p className="friends-side-request-copy">Enviou um convite</p>}
-      {mode === 'outgoing' && <p className="friends-side-request-copy">Convite enviado · aguardando</p>}
     </article>;
   };
 
