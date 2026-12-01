@@ -50,6 +50,7 @@ import { registerGatherSounds } from './audio/gatherSounds';
 import { registerStepSounds } from './audio/stepSounds';
 import { isKnownGamePath, navigateToLobby, navigateToPage, navigateToPlayerProfile, navigateToStation, readGameRoute, type GameRoute, type StationRouteId } from './ui/stationRoute';
 import PageFrame from './ui/PageFrame';
+import LoadingSpinner from './ui/LoadingSpinner';
 import ForgeScene from './ui/ForgeScene';
 import ForgeProductionPreview from './ui/ForgeProductionPreview';
 import JewelryScene from './ui/JewelryScene';
@@ -5898,7 +5899,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
 
   if (classChoiceUserId !== session.user.sub || classChoice === 'loading') {
-    return <main className="class-choice-gate" aria-live="polite"><div className="class-choice-gate-card"><span className="class-choice-spinner" aria-hidden="true" /><p>Verificando suas classes…</p></div></main>;
+    return <main className="fibula-loading-screen" aria-live="polite"><LoadingSpinner /></main>;
   }
   if (classChoice === 'needs-choice') {
     return <main className="first-class-entry">
@@ -6014,7 +6015,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       </section>
                     </div>
                   </div>
-                : lobbyChestStatus === 'loading' ? <p role="status">Carregando o Baú…</p>
+                : lobbyChestStatus === 'loading' ? <div className="fibula-loading-inline"><LoadingSpinner size={24} /></div>
                 : lobbyChestStatus === 'error' ? <div role="alert"><p>Não foi possível carregar o Baú.</p><button type="button" onClick={() => void refreshLobbyChestFromCloud()}>Tentar de novo</button></div>
                 : activeCraftingStation.id === 'costura' ? <div className="tailor-workspace">
                 <TailorScene>
@@ -6634,8 +6635,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             </section>
             <section className="arsenal-inventory-section" aria-label="Inventário de equipamentos">
               <div className="arsenal-section-heading"><strong>INVENTÁRIO</strong><span>{arsenalInventoryEntries.length}/{arsenalInventoryCapacity}</span></div>
-              {weaponsLoading && <p className="arsenal-weapon-feedback" role="status">Carregando armas…</p>}
-              {CONFIG.rulesV2.armorCraftingEnabled && !armorsSettled && <p className="arsenal-weapon-feedback" role="status">Carregando armaduras…</p>}
+              {weaponsLoading && <div className="arsenal-weapon-feedback fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div>}
+              {CONFIG.rulesV2.armorCraftingEnabled && !armorsSettled && <div className="arsenal-weapon-feedback fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div>}
               {CONFIG.rulesV2.armorCraftingEnabled && armorsSettled && !armorListReady && <p className="arsenal-weapon-feedback" role="status">Não foi possível carregar as armaduras.</p>}
               {!weaponsLoading && arsenalInventoryEntries.length === 0
                 ? <p className="arsenal-inventory-empty">Nenhum equipamento no inventário.</p>
@@ -6824,7 +6825,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               {rankingMode === 'duo' ? <div className="ranking-empty">
                 <span aria-hidden="true">🤝</span><strong>Ranking Duo em preparação</strong>
                 <p>As classificações Solo são individuais. O modo Duo terá uma tabela própria quando as partidas em equipe forem ativadas.</p>
-              </div> : rankingLoading ? <div className="ranking-empty"><span aria-hidden="true">⌛</span><strong>Carregando classificação...</strong></div>
+              </div> : rankingLoading ? <div className="ranking-empty fibula-loading-inline" role="status"><LoadingSpinner /></div>
                 : rankingError ? <div className="ranking-empty"><span aria-hidden="true">⚠️</span><strong>Não foi possível carregar o ranking</strong><p>{rankingError}</p></div>
                 : rankingRows.length === 0 ? <div className="ranking-empty">
                   <span aria-hidden="true">{rankingCategory === 'power' ? '⚔️' : rankingCategory === 'survival' ? '🌄' : '💀'}</span>
