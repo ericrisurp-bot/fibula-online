@@ -79,6 +79,11 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
         <small>{stars !== null ? `${'★'.repeat(stars)}` : surp ? 'SURP' : 'Sem SURP'}{surp && stars !== null ? ' · SURP' : ''}</small>
       </div>
     </div>
+    {attributes.length > 0 && <div className="forge-production-result-summary" aria-label="Resumo dos atributos">
+      {attributes.slice(0, 3).map(attribute => <span key={attribute.key}>
+        {(isWeapon ? weaponAttributeLabels : isArmor ? armorAttributeLabels : accessoryAttributeLabels)[attribute.key] ?? attribute.key}: {attributeValueLabel(attribute.key, attribute.value)}
+      </span>)}
+    </div>}
     {signature && <p className="item-signature-line">{signature}</p>}
     <details className="forge-production-details">
       <summary>Detalhes do equipamento</summary>
