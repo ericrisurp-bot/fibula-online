@@ -1884,14 +1884,15 @@ try {
     { itemId: 'tomato', quantity: 20 },
     { itemId: 'herbs', quantity: 20 },
     { itemId: 'jabuticaba', quantity: 20 },
-    { itemId: 'core:normal:weapon:espada', quantity: 4 },
+    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: 4 },
     { itemId: 'core:normal:armor:capacete', quantity: 4 },
     { itemId: 'core:normal:accessory:colar', quantity: 4 },
     { itemId: 'rcore:normal:espada', quantity: 4 },
     { itemId: 'rcore:normal:capacete', quantity: 4 },
     { itemId: 'rcore:normal:colar', quantity: 4 },
   ];
-  const runB1RouteRegression = async ({ name, consumed, path = 'apply', cookingLifecycle = false }) => {
+  const runB1RouteRegression = async ({ name, consumed = [], delta, path = 'apply', cookingLifecycle = false }) => {
+    const expectedDelta = delta ?? consumed.map(item => ({ ...item, quantity: -item.quantity }));
     b1Storage.delete('fibula-house-outbox');
     const refs = {
       reactState: { house: { inventory: b1RouteBase.map(item => ({ ...item })) } },
@@ -1904,9 +1905,9 @@ try {
     };
     let guard = null;
     const serverA = b1RouteBase.map(item => ({ ...item }));
-    const serverB = applyHouseDeltaLocally(serverA, consumed.map(item => ({ ...item, quantity: -item.quantity })));
+    const serverB = applyHouseDeltaLocally(serverA, expectedDelta);
     assert.deepEqual(computeHouseDelta(serverA, serverB),
-      consumed.map(item => ({ ...item, quantity: -item.quantity })),
+      expectedDelta,
       `${name}: o servidor deve devolver A menos os materiais consumidos.`);
 
     const applyCookingInventoryPath = inventory => {
@@ -1959,7 +1960,7 @@ try {
         refs.baseline = currentSnapshot;
       }
       const outbox = readHouseOutbox();
-      const consumedIds = new Set(consumed.map(item => item.itemId));
+      const consumedIds = new Set(expectedDelta.map(item => item.itemId));
       assert.equal(outbox.some(operation => operation.delta.some(entry =>
         consumedIds.has(entry.itemId) && entry.quantity > 0)), false,
       `${name} / ${eventName}: nenhum material consumido pode voltar como depósito positivo.`);
@@ -2028,8 +2029,10 @@ try {
     { itemId: 'rcore:normal:colar', quantity: 1 },
   ] });
   // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
-  await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', consumed: [
-    { itemId: 'cotton', quantity: 5 }, { itemId: 'core:normal:bag:1-0-0-0-0', quantity: 1 },
+  await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', delta: [
+    { itemId: 'cotton', quantity: -5 },
+    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: -4 },
+    { itemId: 'core:normal:bag:3-0-0-0-0', quantity: 3 },
   ] });
   // 6. Cozinha — iniciar produção consome ingredientes; collect/queue/return só alteram cooking state.
   await runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [
