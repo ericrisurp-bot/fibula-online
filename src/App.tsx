@@ -2018,6 +2018,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
   const [showStart, setShowStart] = useState(true);
   const [showLobbyTransition, setShowLobbyTransition] = useState(false);
+  const [entryOpeningComplete, setEntryOpeningComplete] = useState(false);
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
   const [exitConfirmationError, setExitConfirmationError] = useState('');
   const [exitConfirmationBusy, setExitConfirmationBusy] = useState(false);
@@ -7172,6 +7173,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             </>}
           </section>
         </div>, document.body)}
+    {classChoice === 'chosen' && !entryOpeningComplete && <SwordOpening mode="entry" onComplete={() => setEntryOpeningComplete(true)} />}
     {showLobbyTransition && <SwordOpening mode="transition" onComplete={() => setShowLobbyTransition(false)} />}
   </>;
 }
