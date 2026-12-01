@@ -564,7 +564,7 @@ export function AndroidReleaseButton() {
       disabled={downloading}
       onClick={() => setModalOpen(true)}
     >
-      {checking && !release ? <LoadingSpinner size={22} label="Verificando atualização" /> : <svg viewBox="0 0 24 24" aria-hidden="true">
+      {checking || downloading ? <LoadingSpinner size={22} label={downloading ? 'Baixando APK' : 'Verificando atualização'} /> : <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
       </svg>}
       {downloading && <span className="lobby-release-progress">{downloadProgress}%</span>}
