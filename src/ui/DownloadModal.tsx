@@ -136,7 +136,7 @@ export function DownloadModal({ onClose, triggerRef }: DownloadModalProps) {
             }}
             aria-busy={checking || downloading}
           >
-            {checking ? <LoadingSpinner size={24} label="Verificando versões" /> : <span>{downloadLabel}</span>}
+            {checking ? <LoadingSpinner size={24} label="Verificando versões" /> : downloading ? <span className="download-modal-loading-label"><LoadingSpinner size={18} label="Baixando APK" />{downloadLabel}</span> : <span>{downloadLabel}</span>}
             {downloading && (
               <span className="download-modal-progress-track" role="progressbar" aria-label="Progresso do download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={downloadProgress}>
                 <span style={{ width: `${downloadProgress}%` }} />
