@@ -120,7 +120,9 @@ try {
         const buttons = [...actions.querySelectorAll('button')];
         const buttonTops = buttons.map((button) => button.getBoundingClientRect().top);
         const buttonHeights = buttons.map((button) => button.getBoundingClientRect().height);
+        const buttonLefts = buttons.map((button) => button.getBoundingClientRect().left);
         const sameButtonTop = buttonTops.every((top) => Math.abs(top - buttonTops[0]) < 0.5);
+        const sameButtonLeft = buttonLefts.every((left) => Math.abs(left - buttonLefts[0]) < 0.5);
         const sameButtonHeight = buttonHeights.every((height) => Math.abs(height - buttonHeights[0]) < 0.5);
         const buttonChecks = buttons.map((button) => {
           const r = button.getBoundingClientRect();
@@ -152,7 +154,8 @@ try {
           if (!check.insideViewport) failures.push(`${check.label}: fora do viewport`);
           if (check.overlaps.length) failures.push(`${check.label}: sobreposição ${check.overlaps.join(',')}`);
         }
-        if (!sameButtonTop) failures.push('botões com topo diferente');
+        if (!sidePlacement && !sameButtonTop) failures.push('botões em linha com topo diferente');
+        if (sidePlacement && !sameButtonLeft) failures.push('botões em coluna desalinhados à esquerda');
         if (!sameButtonHeight) failures.push('botões com altura diferente');
         if (window.innerWidth === 360 && window.innerHeight === 640 && !peerInside) failures.push('parceiro ultrapassa viewport à direita');
         const playCenter = playRect ? { x: playRect.left + playRect.width / 2, y: playRect.top + playRect.height / 2 } : null;
@@ -175,7 +178,8 @@ try {
           buttonBackground: getComputedStyle(buttons[0]).backgroundColor,
           nameColor: '#f5b82e',
           buttonChecks,
-          sameButtonTop,
+          sameButtonTop: sidePlacement ? null : sameButtonTop,
+          sameButtonLeft: sidePlacement ? sameButtonLeft : null,
           sameButtonHeight,
           distanceToPlay: playCenter ? Number(Math.hypot(actionRect.left + actionRect.width / 2 - playCenter.x, actionRect.top + actionRect.height / 2 - playCenter.y).toFixed(2)) : null,
           failures,
