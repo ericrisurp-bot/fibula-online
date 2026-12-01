@@ -861,7 +861,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       {error && <p className="lobby-friends-feedback error" role="alert">{error}</p>}
       {notice && <p className="lobby-friends-feedback" role="status">{notice}</p>}
       <div className="friends-side-scroll">
-        {loading ? <div className="lobby-friends-empty fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div> : <>
+        {loading ? <div className="lobby-friends-empty fibula-loading-inline"><LoadingSpinner size={24} /></div> : <>
           {incoming.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Convites recebidos <span>{incoming.length}</span></h3>{incoming.map(row => friendCard(row, 'incoming'))}</section>}
           <section className="lobby-friends-section friends-side-section"><h3>Seus amigos</h3>
             {accepted.length ? accepted.map(row => friendCard(row, 'friend')) : <div className="lobby-friends-empty" role="status"><strong>Você ainda não tem amigos</strong><p>Envie um convite usando o nome de jogador.</p></div>}
