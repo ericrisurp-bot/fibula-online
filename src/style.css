@@ -15920,3 +15920,50 @@ body:has(.tailor-page) {
   font-weight:900!important;line-height:30px!important;letter-spacing:0!important;text-indent:0!important;
   text-align:center!important;
 }
+
+
+/* Cabeçalho ilustrado compacto da página do Baú — usa o sprite original do jogo. */
+.side-page.bau-side .bau-scene-header {
+  display:flex;
+  flex:0 0 auto;
+  min-height:76px;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:5px 12px;
+  overflow:hidden;
+  border:1px solid rgba(224,190,135,.48);
+  border-radius:10px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(190,137,76,.22), transparent 72%),
+    linear-gradient(180deg, rgba(91,61,39,.48), rgba(43,35,29,.42));
+  box-shadow:inset 0 1px rgba(255,235,196,.08);
+}
+.side-page.bau-side .bau-scene-header img {
+  display:block;
+  flex:0 0 64px;
+  width:64px;
+  height:64px;
+  object-fit:contain;
+  image-rendering:pixelated;
+  filter:drop-shadow(0 3px 3px rgba(0,0,0,.42));
+}
+.side-page.bau-side .bau-scene-header>div {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0;
+}
+.side-page.bau-side .bau-scene-header strong {
+  color:#f2d5a0;
+  font-size:15px;
+  font-weight:900;
+  letter-spacing:.12em;
+  line-height:1.1;
+}
+.side-page.bau-side .bau-scene-header span {
+  color:#d4c0a3;
+  font-size:10px;
+  font-weight:650;
+  line-height:1.2;
+}
