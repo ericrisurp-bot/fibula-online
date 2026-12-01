@@ -12343,19 +12343,6 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 
 
 /* Bigorna — mesma divisão proporcional da Cozinha (0.9fr / 1.1fr). */
-.forge-workspace{
-  grid-template-rows:minmax(0,.783fr) minmax(0,1.217fr)!important;
-}
-.forge-production-result{
-  position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
-  display:flex;min-width:min(72%,260px);min-height:82px;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  padding:10px 16px;border:1px solid #d7a56f;border-radius:11px;
-  background:linear-gradient(150deg,#302b25ed,#171a18f2);color:#fff0d9;
-  box-shadow:0 4px 16px #0009,inset 0 1px 0 #ffffff20;text-align:center;
-}
-.forge-production-result>span{font-size:26px;line-height:1}
-.forge-production-result>strong{font-size:11px}
-.forge-production-result>small{color:#d2b99e;font-size:9px}
 .forge-lower-panel{
   display:flex;min-width:0;min-height:0;flex-direction:column;gap:6px;overflow:hidden;
 }
@@ -12596,14 +12583,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 
 
 /* Bigorna — prévia temporária do equipamento fabricado, sem ação de retirada. */
-.forge-production-result{
-  position:absolute;z-index:5;left:50%;top:54%;transform:translate(-50%,-50%);
-  display:flex;width:min(310px,calc(100% - 24px));max-height:calc(100% - 58px);
-  min-width:0;flex-direction:column;align-items:stretch;gap:6px;overflow:auto;
-  padding:8px 10px;border:1px solid #d7a56f;border-radius:11px;
-  background:linear-gradient(150deg,#302b25ed,#171a18f5);color:#fff0d9;
-  box-shadow:0 4px 16px #0009,inset 0 1px 0 #ffffff20;
-}
+
 .forge-production-result-main{display:flex;min-width:0;align-items:center;justify-content:center;gap:10px}
 .forge-production-result-art{display:flex;width:48px;height:48px;flex:0 0 48px;align-items:center;justify-content:center}
 .forge-production-result-art img{display:block;width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
@@ -12623,27 +12603,8 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .forge-production-details-content>div span{color:#cbb79c}
 .forge-production-details-content>div strong{text-align:right;overflow-wrap:anywhere}
 .forge-production-result>p{margin:0;color:#cbb79c;font-size:8px;text-align:center}
-.forge-workspace{grid-template-rows:minmax(118px,.62fr) minmax(0,1.38fr)!important}
-@media(min-width:700px){.forge-workspace{grid-template-rows:minmax(145px,.62fr) minmax(0,1.38fr)!important}}
-@media(min-width:1200px) and (min-height:700px){.forge-page .forge-workspace{grid-template-rows:minmax(150px,.62fr) minmax(0,1.38fr)!important}}
-@media(max-width:430px){
-  .forge-production-result{width:min(270px,calc(100% - 16px));padding:6px 8px;gap:4px}
-  .forge-production-result-art{width:38px;height:38px;flex-basis:38px}
-  .forge-production-result-art img,.forge-production-result-art .arsenal-armor-art img{width:36px;height:36px;max-width:36px;max-height:36px}
-  .forge-production-details-content{gap:2px 6px}
-}
 
 
-/* A área dos slots ocupa a cena inteira para centralizar a prévia recém-fabricada. */
-.forge-scene-slots{
-  top:0;left:0;width:100%;height:100%;max-width:none;transform:none;
-  align-items:center;justify-content:center;padding:30px 8px 8px;box-sizing:border-box;
-}
-.forge-production-result{
-  position:relative;left:auto;top:auto;transform:none;
-  width:min(310px,100%);max-height:100%;min-height:0;
-}
-@media(max-width:430px){.forge-production-result{width:min(270px,100%)}}
 
 
 /* A4.5 — Alfaiataria no mesmo fluxo visual da Bigorna, sem tocar nas regras globais. */
@@ -12663,7 +12624,6 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 
 
 
-.tailor-page .tailor-scene .forge-production-result{width:min(310px,100%);max-height:100%}
 @media(min-width:700px){
   .tailor-page .tailor-forge-workspace{max-width:1100px;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
   .tailor-page .tailor-forge-lower{grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);grid-template-rows:minmax(0,1fr)}
@@ -12856,16 +12816,6 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   z-index:8;
   inset:0;
   pointer-events:none;
-}
-.jewelry-page .jewelry-ui-layer .forge-production-result{
-  position:absolute;
-  left:50%;
-  top:58%;
-  transform:translateX(-50%);
-  width:min(76%,340px);
-  max-height:40%;
-  overflow:auto;
-  pointer-events:auto;
 }
 .jewelry-page .forge-accessory-preview-art{
   display:grid;
@@ -15537,7 +15487,7 @@ body:has(.tailor-page) {
 
  
 
-/* E5d — slots da receita por imagem, com descrição acessível e sem rótulos visíveis. */
+/* E6 — Estações: slots da receita por imagem, com descrição acessível e sem rótulos visíveis. */
 .forge-page .recipe-expected-single,.tailor-page .recipe-expected-single,.jewelry-page .recipe-expected-single{
   display:flex!important;width:64%!important;height:64%!important;min-width:0!important;min-height:0!important;
   align-items:center!important;justify-content:center!important;transform:translateY(-4px);
