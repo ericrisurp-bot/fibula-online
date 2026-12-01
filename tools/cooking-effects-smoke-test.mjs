@@ -231,10 +231,13 @@ try {
   // Fases sem regeneração e renovação ao entrar no novo dia.
   const phaseEngine = createEngine(); phaseEngine.state.player.maxHp = 200; phaseEngine.state.player.hp = 50;
   phaseEngine.state.activeMeals = [{ ...meal('phase-meal', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
-  for (const phase of ['dawn','dusk','night']) {
+  for (const phase of ['dawn','night']) {
     phaseEngine.phase = phase; phaseEngine.phaseElapsed = 0; phaseEngine.state.player.hp = 50; phaseEngine.step(0.04);
     assert.equal(phaseEngine.state.player.hp, 50, 'não deve curar na fase ' + phase);
   }
+  phaseEngine.phase = 'day'; phaseEngine.phaseElapsed = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
+  phaseEngine.state.player.hp = 50; phaseEngine.step(0.04);
+  assert.equal(phaseEngine.state.player.hp, 50, 'não deve curar durante o período de dusk');
   phaseEngine.local.dailyMealHealed = 200; phaseEngine.phase = 'dawn';
   phaseEngine.phaseElapsed = CONFIG.dayNight.transitionDuration - 0.04; phaseEngine.state.player.hp = 50;
   phaseEngine.step(0.04);
@@ -270,6 +273,12 @@ try {
   assert.ok(Math.abs(stackedEngine.state.player.hp - stackBefore - 0.32) < 1e-8);
   stackedEngine.local.dailyMealHealed = 499; stackedEngine.state.player.hp = 50; stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0;
   stackedEngine.step(0.04); assert.equal(stackedEngine.local.dailyMealHealed, 500); stackedEngine.stop();
+
+  // Reiniciar a partida também zera o contador diário local.
+  const resetMealEngine = createEngine(); resetMealEngine.local.dailyMealHealed = 123;
+  resetMealEngine.restart();
+  assert.equal(resetMealEngine.local.dailyMealHealed, 0, 'o contador deve zerar no início/reset da partida');
+  resetMealEngine.stop();
 
   // Frango reduz proporcionalmente o intervalo de coleta.
   const gatheringEngine = createEngine();
