@@ -15534,7 +15534,7 @@ body:has(.tailor-page) {
 /* E6 — estrutura consolidada das três estações (Bigorna, Alfaiataria e Joalheria). */
 /* Cena com altura física única; a arte SVG usa meet para preservar o quadro inteiro. */
 .forge-page,.tailor-page,.jewelry-page{--station-scene-height:clamp(200px,32svh,280px)}
-@media(min-height:700px){
+@media(min-width:700px){
   .forge-page,.tailor-page,.jewelry-page{--station-scene-height:clamp(220px,34svh,320px)}
 }
 
@@ -15617,7 +15617,7 @@ body:has(.tailor-page) {
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px!important;min-width:0!important;
 }
 .forge-page .forge-production-result-summary>span,.tailor-page .forge-production-result-summary>span,.jewelry-page .forge-production-result-summary>span{
-  display:block!important;min-width:0!important;color:#f1d9b7!important;font-size:8px!important;line-height:1.12!important;
+  display:block!important;min-width:0!important;color:#f1d9b7!important;font-size:9px!important;line-height:1.12!important;
   overflow-wrap:anywhere!important;
 }
 .forge-page .forge-production-details,.tailor-page .forge-production-details,.jewelry-page .forge-production-details{padding-top:3px!important}
