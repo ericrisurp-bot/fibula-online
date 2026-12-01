@@ -21,7 +21,7 @@ set inventory = (
     union all
 
     select e.value as entry, e.ordinality as first_ordinal
-    from jsonb_array_elements(h.inventory) with ordinality as e(value, ordinality)
+    from jsonb_array_elements(case when jsonb_typeof(h.inventory) = 'array' then h.inventory else '[]'::jsonb end) with ordinality as e(value, ordinality)
     where not (
       coalesce(e.value->>'itemId', '') ~ '^core:(normal|common|uncommon|rare|legendary)(:(weapon:(espada|arco|cajado)|armor|accessory))?$'
       and coalesce(e.value->>'quantity', '') ~ '^[1-9][0-9]*$'
