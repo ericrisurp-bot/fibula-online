@@ -109,8 +109,8 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
       }}>
         <div style={{
           position:'absolute',left:'50%',top:0,width:14,height:48,transform:'translateX(-50%)',
-          background:'linear-gradient(to bottom,#fff,#eff6ff,#bfdbfe)',
-          boxShadow:'0 0 6px rgba(147,197,253,.28)',
+          background:'linear-gradient(to bottom, #ffffff 0%, #f8fbff 28%, #dbeafe 58%, #93c5fd 82%, #60a5fa 100%)',
+          boxShadow:'0 0 7px rgba(96,165,250,.38)',
           clipPath:'polygon(50% 0,100% 16%,100% 100%,0 100%,0 16%)',
         }} />
         <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'#2563eb'}} />
