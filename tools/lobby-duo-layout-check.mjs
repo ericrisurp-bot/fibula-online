@@ -15,6 +15,7 @@ const viewports = [
 
 const browser = await chromium.launch({ headless: process.env.HEADLESS !== '0' });
 const page = await browser.newPage();
+let failures = 0;
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.lobby-screen:not(.is-page-backdrop) .lobby-character-wrap > .lobby-character-canvas', { timeout: 60000 });
@@ -65,7 +66,8 @@ try {
         const topY = (r) => -66 * 4.5 * r / 135;
         const scale = Math.min(width / 220, height / 310);
         const peerScale = scale * 0.88;
-        const offsetX = width * 0.28;
+        const halfPeerWidth = 30 * peerScale;
+        const offsetX = width * 0.31;
         const dy = feetY(radius) * (scale - peerScale);
         const originY = height * 0.82 + dy;
         const headTopY = originY + topY(radius) * peerScale;
@@ -96,46 +98,89 @@ try {
         const playerFeet = playerRect.top + player.clientHeight * 0.82 + feetY(radius) * playerScale;
         const peerFeet = peerRect.top + height * 0.82 + dy + feetY(radius) * peerScale;
         const peerX = peerRect.left + width / 2 + offsetX;
+        const sidePlacement = window.matchMedia('(orientation: landscape) and (max-height: 520px), (min-width: 701px)').matches;
+        actions.classList.toggle('is-side', sidePlacement);
         screen.style.setProperty('--duo-peer-x', `${peerX}px`);
         screen.style.setProperty('--duo-peer-feet-y', `${peerFeet}px`);
+        screen.style.setProperty('--duo-peer-half-w', `${halfPeerWidth}px`);
         screen.style.setProperty('--duo-peer-actions-visibility', 'visible');
+        if (sidePlacement) {
+          const size = actions.getBoundingClientRect();
+          const left = Math.max(8, Math.min(window.innerWidth - size.width - 8, peerX + halfPeerWidth + 12));
+          const top = Math.max(8, Math.min(window.innerHeight - size.height - 8, peerFeet - 96));
+          screen.style.setProperty('--duo-peer-actions-x', `${left}px`);
+          screen.style.setProperty('--duo-peer-actions-y', `${top}px`);
+        }
 
-        const actionRect = actions.getBoundingClientRect();
         const play = screen.querySelector('.lobby-play-trigger');
-        const playRect = play?.getBoundingClientRect();
-        const actionCenter = { x: actionRect.left + actionRect.width / 2, y: actionRect.top + actionRect.height / 2 };
-        const playCenter = playRect ? { x: playRect.left + playRect.width / 2, y: playRect.top + playRect.height / 2 } : null;
-        const hitTargets = [...actions.querySelectorAll('button')].map((button) => {
+        const blockers = [...screen.querySelectorAll(
+          '.lobby-play-trigger,.lobby-crafting-stations,.lobby-workshop-trigger,.lobby-social-trigger,.lobby-arsenal-trigger,.lobby-chest-trigger,.lobby-ranking-trigger'
+        )].filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
+        const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const buttons = [...actions.querySelectorAll('button')];
+        const buttonChecks = buttons.map((button) => {
           const r = button.getBoundingClientRect();
           const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          return { label: button.textContent?.trim(), centerElement: hit?.textContent?.trim() ?? hit?.className ?? null };
+          const hitOk = Boolean(hit && (hit === button || button.contains(hit)));
+          const inside = r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight;
+          const overlaps = blockers.filter((blocker) => intersects(r, blocker.getBoundingClientRect()))
+            .map((blocker) => blocker.className || blocker.tagName.toLowerCase());
+          return {
+            label: button.textContent?.trim(),
+            rect: rect(button),
+            hitOk,
+            hitElement: hit?.textContent?.trim() ?? hit?.className ?? null,
+            insideViewport: inside,
+            overlaps,
+          };
         });
+        const actionRect = actions.getBoundingClientRect();
+        const playRect = play?.getBoundingClientRect();
         const nameWidth = Math.min(ctx.measureText('Layout QA').width, width - 16);
         const nameRect = { x: peerRect.left + labelX - nameWidth / 2, y: peerRect.top + nameY - 15, width: nameWidth, height: 16 };
         const powerWidth = Math.min(ctx.measureText('PD 1.234').width, width - 16);
         const powerRect = { x: peerRect.left + labelX - powerWidth / 2, y: peerRect.top + powerY - 12, width: powerWidth, height: 13 };
+        const peerRight = peerX + halfPeerWidth;
+        const peerInside = peerRight <= window.innerWidth - 8;
+        const failures = [];
+        for (const check of buttonChecks) {
+          if (!check.hitOk) failures.push(`${check.label}: elementFromPoint`);
+          if (!check.insideViewport) failures.push(`${check.label}: fora do viewport`);
+          if (check.overlaps.length) failures.push(`${check.label}: sobreposição ${check.overlaps.join(',')}`);
+        }
+        if (window.innerWidth === 360 && window.innerHeight === 640 && !peerInside) failures.push('parceiro ultrapassa viewport à direita');
+        const playCenter = playRect ? { x: playRect.left + playRect.width / 2, y: playRect.top + playRect.height / 2 } : null;
 
         return {
-          viewport: { width: window.innerWidth, height: window.innerHeight },
+          viewport: `${window.innerWidth}x${window.innerHeight}`,
           role,
+          placement: sidePlacement ? 'side-column' : 'below-feet',
           playerFeetY: Number(playerFeet.toFixed(2)),
           peerFeetY: Number(peerFeet.toFixed(2)),
           feetDelta: Number((peerFeet - playerFeet).toFixed(2)),
           spriteHeightRatio: Number((peerScale / playerScale).toFixed(3)),
           playerRect: rect(player),
           peerRect: rect(canvas),
+          peerRight: Number(peerRight.toFixed(2)),
+          peerInsideViewport: peerInside,
           nameRect,
           powerRect,
           buttonsRect: rect(actions),
-          buttonBackground: getComputedStyle(actions.querySelector('button')).backgroundColor,
+          buttonBackground: getComputedStyle(buttons[0]).backgroundColor,
           nameColor: '#f5b82e',
-          hitTargets,
-          distanceToPlay: playCenter ? Number(Math.hypot(actionCenter.x - playCenter.x, actionCenter.y - playCenter.y).toFixed(2)) : null,
+          buttonChecks,
+          distanceToPlay: playCenter ? Number(Math.hypot(actionRect.left + actionRect.width / 2 - playCenter.x, actionRect.top + actionRect.height / 2 - playCenter.y).toFixed(2)) : null,
+          failures,
         };
       }, { role });
       console.log(JSON.stringify(result));
+      if (result.failures.length) failures += result.failures.length;
     }
   }
 } finally {
   await browser.close();
+}
+if (failures > 0) {
+  console.error(`Falha na auditoria de layout: ${failures} verificação(ões).`);
+  process.exitCode = 1;
 }
