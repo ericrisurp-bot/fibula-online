@@ -17,7 +17,7 @@ try {
   Capacitor.isPluginAvailable = name => name === 'ScreenOrientation';
   setScreenOrientationAdapterForTests({
     isNative: () => true,
-    lock: async orientation => { nativeCalls.push(orientation); },
+    lock: async options => { nativeCalls.push(options); },
     unlock: async () => {},
   });
 
@@ -25,7 +25,7 @@ try {
   assert.equal(await lockPortrait(), true, 'Android deve travar portrait no lobby');
   assert.equal(await lockLandscape(), true, 'Android deve travar landscape na partida');
   assert.equal(await lockPortrait(), true, 'Android deve voltar a portrait ao sair da partida');
-  assert.deepEqual(nativeCalls, ['portrait', 'landscape', 'portrait']);
+  assert.deepEqual(nativeCalls, [{ orientation: 'portrait' }, { orientation: 'landscape' }, { orientation: 'portrait' }]);
 
   setScreenOrientationAdapterForTests(null);
   Capacitor.getPlatform = () => 'web';
@@ -46,7 +46,7 @@ try {
   assert.equal(await lockPortrait(), true);
   assert.equal(await lockLandscape(), true);
   assert.deepEqual(webCalls, ['portrait', 'landscape']);
-  assert.deepEqual(nativeCalls, ['portrait', 'landscape', 'portrait'], 'Web não deve chamar o adaptador nativo');
+  assert.deepEqual(nativeCalls, [{ orientation: 'portrait' }, { orientation: 'landscape' }, { orientation: 'portrait' }], 'Web não deve chamar o adaptador nativo');
 
   console.log('screen-orientation-smoke-test: PASS — Android adapter: portrait → landscape → portrait; Web screen.orientation: portrait → landscape; sem chamada nativa na Web.');
 } finally {
