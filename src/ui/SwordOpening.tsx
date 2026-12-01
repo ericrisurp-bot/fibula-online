@@ -143,7 +143,8 @@ export default function SwordOpening({
             type="button"
             onClick={handleTouch}
             aria-label="Push para iniciar a abertura"
-            className="arena-touch-pulse min-w-36 rounded-xl border border-blue-300/40 px-9 py-3.5 text-sm font-extrabold tracking-[0.22em] text-white shadow-[0_8px_28px_rgba(30,136,229,0.28)] transition hover:brightness-110 active:scale-95"\n            style={{ backgroundColor: "#2563eb" }}
+            className="arena-touch-pulse min-w-36 rounded-xl border border-blue-300/40 px-9 py-3.5 text-sm font-extrabold tracking-[0.22em] text-white shadow-[0_8px_28px_rgba(30,136,229,0.28)] transition hover:brightness-110 active:scale-95"
+            style={{ backgroundColor: "#2563eb" }}
           >
             PUSH
           </button>
