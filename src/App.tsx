@@ -6725,7 +6725,21 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         {chestOpen && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page bau-side">
           <div className="station-page-content side-page-content bau-side-content"><section className="side-page-panel bau-side-panel lobby-chest-modal lobby-chest-page">
             <header className="bau-scene-header" aria-label="Baú de armazenamento">
-              <img src="/assets/bau/Bau.png" alt="" aria-hidden="true" />
+              <img
+                src="/assets/bau/Bau.png?v=2"
+                alt=""
+                aria-hidden="true"
+                width={64}
+                height={64}
+                loading="eager"
+                decoding="sync"
+                fetchPriority="high"
+                onLoad={(event) => { event.currentTarget.dataset.imageLoaded = "true"; }}
+                onError={(event) => {
+                  event.currentTarget.dataset.imageError = "true";
+                  console.error("[Baú] Não foi possível carregar /assets/bau/Bau.png", event.currentTarget.src);
+                }}
+              />
               <div><strong>BAÚ</strong><span>Seu armazenamento</span></div>
             </header>
             {chestTab === 'resources' ? <div className="lobby-chest-grid bau-side-grid" aria-label="Itens guardados no Baú">
