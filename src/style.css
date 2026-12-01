@@ -15598,7 +15598,7 @@ body:has(.tailor-page) {
   position:absolute!important;z-index:7!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
   transform:translate(-50%,-50%)!important;width:min(310px,calc(100% - 16px))!important;
   max-width:calc(100% - 16px)!important;max-height:calc(100% - 16px)!important;min-height:0!important;
-  overflow:hidden!important;gap:5px!important;padding:6px 8px!important;box-sizing:border-box!important;
+  overflow:hidden!important;pointer-events:auto!important;gap:5px!important;padding:6px 8px!important;box-sizing:border-box!important;
 }
 .forge-page .forge-production-result-main,.tailor-page .forge-production-result-main,.jewelry-page .forge-production-result-main{
   gap:7px!important;
