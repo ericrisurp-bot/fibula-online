@@ -4,7 +4,7 @@ export type ScreenOrientationTarget = 'portrait' | 'landscape';
 
 type ScreenOrientationAdapter = {
   isNative: () => boolean;
-  lock: (orientation: ScreenOrientationTarget) => Promise<void>;
+  lock: (options: { orientation: ScreenOrientationTarget }) => Promise<void>;
   unlock: () => Promise<void>;
 };
 
@@ -41,7 +41,7 @@ export function isNativeLockAvailable(): boolean {
 
 async function lockNative(target: ScreenOrientationTarget): Promise<void> {
   if (adapterForTests) {
-    await adapterForTests.lock(target);
+    await adapterForTests.lock({ orientation: target });
     return;
   }
   const { ScreenOrientation } = await import('@capacitor/screen-orientation');
