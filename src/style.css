@@ -12733,16 +12733,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   box-sizing:border-box;
   pointer-events:auto;
 }
-.tailor-page .tailor-scene .forge-production-result{
-  position:relative;
-  left:auto;
-  top:auto;
-  transform:none;
-  width:min(310px,100%);
-  max-height:calc(100% - 16px);
-  min-height:0;
-  margin:auto;
-}
+
 @media(max-width:430px){
   .tailor-page .tailor-forge-workspace{
     gap:5px;
@@ -15672,9 +15663,6 @@ body:has(.tailor-page) {
   padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
   color:inherit!important;box-shadow:none!important;transform:none!important;overflow:visible!important;
 }
-.forge-page .core-detail-open-button::before,.forge-page .core-detail-open-button::after,
-.tailor-page .core-detail-open-button::before,.tailor-page .core-detail-open-button::after,
-.jewelry-page .core-detail-open-button::before,.jewelry-page .core-detail-open-button::after{content:none!important;display:none!important}
 .forge-page .core-detail-open-button>span,.tailor-page .core-detail-open-button>span,.jewelry-page .core-detail-open-button>span{
   position:static!important;inset:auto!important;display:grid!important;place-items:center!important;
   width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
