@@ -702,9 +702,12 @@ export default function App() {
   if (resetStatus.status === 'failed') {
     return <main role="alert">Não foi possível concluir a limpeza local de progresso. Feche e abra o jogo novamente para tentar outra vez.</main>;
   }
-  return entryOpeningComplete
-    ? <AuthenticatedGameApp session={session} />
-    : <SwordOpening mode="entry" onComplete={() => setEntryOpeningComplete(true)} />;
+  return (
+    <>
+      <AuthenticatedGameApp session={session} />
+      {!entryOpeningComplete && <SwordOpening mode="entry" onComplete={() => setEntryOpeningComplete(true)} />}
+    </>
+  );
 }
 
 function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
