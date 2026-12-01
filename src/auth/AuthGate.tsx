@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { App } from '@capacitor/app';
+import { Loader2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import {
   clearArenaSession,
@@ -238,6 +239,25 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
 
   const isLoading = status === 'loading';
+
+  if (isLoading) {
+    return (
+      <main
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          background: 'radial-gradient(ellipse at 50% 0%, #2e2f2e 0%, #171817 68%)',
+        }}
+      >
+        <Loader2
+          className="h-8 w-8 animate-spin"
+          style={{ color: '#3b82f6' }}
+          aria-label="Carregando"
+        />
+      </main>
+    );
+  }
   const isConfiguration = status === 'configuration';
   const title = isLoading
     ? 'Conectando à Arena'
