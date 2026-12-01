@@ -156,7 +156,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       <header><div><small>TROCA DO DUO</small><h2>{friendName}</h2></div><button type="button" aria-label="Fechar" onClick={onClose}>×</button></header>
       {error && <p className="duo-trade-error" role="alert">{error}</p>}
       {notice && <p className="duo-trade-notice" role="status">{notice}</p>}
-      {!snapshotLoaded && <div className="fibula-loading-inline" role="status"><LoadingSpinner size={24} /></div>}
+      {!snapshotLoaded && <div className="fibula-loading-inline"><LoadingSpinner size={24} /></div>}
       {incomingRequest && <div className="duo-trade-request"><strong>{friendName} quer trocar itens com você.</strong><p>Você verá somente os itens que ele escolher oferecer.</p>
         <button type="button" disabled={busy} onClick={() => void run(() => answerDuoTradeRequest(client, trade!.id, true), 'Troca aceita.')}>Aceitar</button>
         <button type="button" className="secondary" disabled={busy} onClick={() => void run(() => answerDuoTradeRequest(client, trade!.id, false), 'Solicitação recusada.')}>Recusar</button>
