@@ -3,7 +3,7 @@ import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
 import type { SoundEvent } from '../audio/types';
 import { ATTRIBUTE_USAGE, applyArmorToDamage, getAccountPointsPerLevel, getAttributeBaseValueEffect, getAttributeBonus, getAttributeEffectPerLevel, getDamageMultiplier, getDerivedArmor, type AttributeBaseBonuses } from './attributes';
-import { COOKING_DURATION_SECONDS, type ActiveCookingMeal, type CookingMeal } from './cooking';
+import { COOKING_DURATION_SECONDS, normalizeCookingMealEffects, type ActiveCookingMeal, type CookingMeal } from './cooking';
 import { addToInventory, getBaseItemId, getItemRarity, getRarityItemId, type InventoryStack } from './inventory';
 import { isMatchChestItem } from './houseMatchItems';
 import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, closedCoreItemId, createClosedCore, type CoreDrop } from './cores';
@@ -537,7 +537,8 @@ export class GameEngine {
 
   activateCookingMeal(meal: CookingMeal): boolean {
     if (this.state.dead || !this.state.house.built || !meal || (meal.slot !== 'quick' && meal.slot !== 'pan') || this.state.activeMeals.some(active => active.slot === meal.slot)) return false;
-    const active: ActiveCookingMeal = { ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })), remainingSeconds: meal.durationSeconds ?? COOKING_DURATION_SECONDS };
+    const currentMeal = normalizeCookingMealEffects(meal);
+    const active: ActiveCookingMeal = { ...currentMeal, effects: { ...currentMeal.effects }, ingredients: currentMeal.ingredients.map(item => ({ ...item })), remainingSeconds: currentMeal.durationSeconds ?? COOKING_DURATION_SECONDS };
     this.state.activeMeals = [...this.state.activeMeals, active];
     this.emit();
     return true;
@@ -549,11 +550,12 @@ export class GameEngine {
     const activated: CookingMeal[] = [];
     for (const meal of meals) {
       if (!meal || (meal.slot !== 'quick' && meal.slot !== 'pan') || occupiedSlots.has(meal.slot)) continue;
+      const currentMeal = normalizeCookingMealEffects(meal);
       const active: ActiveCookingMeal = {
-        ...meal,
-        effects: { ...meal.effects },
-        ingredients: meal.ingredients.map(item => ({ ...item })),
-        remainingSeconds: meal.durationSeconds ?? COOKING_DURATION_SECONDS,
+        ...currentMeal,
+        effects: { ...currentMeal.effects },
+        ingredients: currentMeal.ingredients.map(item => ({ ...item })),
+        remainingSeconds: currentMeal.durationSeconds ?? COOKING_DURATION_SECONDS,
       };
       this.state.activeMeals = [...this.state.activeMeals, active];
       activated.push(meal);
@@ -564,8 +566,8 @@ export class GameEngine {
   }
 
   private cookingBaseBonuses() {
-    const bonuses: Record<'forca' | 'destreza' | 'inteligencia' | 'velocidadeAtaque' | 'velocidadeMovimento', number> = {
-      forca: 0, destreza: 0, inteligencia: 0, velocidadeAtaque: 0, velocidadeMovimento: 0,
+    const bonuses: Record<'forca' | 'destreza' | 'inteligencia' | 'velocidadeAtaque' | 'velocidadeMovimento' | 'velocidadeColeta', number> = {
+      forca: 0, destreza: 0, inteligencia: 0, velocidadeAtaque: 0, velocidadeMovimento: 0, velocidadeColeta: 0,
     };
     for (const meal of this.state.activeMeals) {
       for (const key of Object.keys(bonuses) as Array<keyof typeof bonuses>) bonuses[key] += meal.effects[key] ?? 0;
@@ -627,13 +629,11 @@ export class GameEngine {
   }
 
   private getCookingDamageMultiplier() {
-    const weaponDamage = this.getWeaponBaseDamage();
     const bonuses = this.cookingBaseBonuses();
     const baseDamageBonus = (['forca', 'inteligencia', 'destreza'] as const)
       .reduce((sum, attribute) => sum + ATTRIBUTE_USAGE[this.state.classId][attribute] * bonuses[attribute], 0);
-    // Atributos da arma entram no valor-base; cozinha continua somando antes do multiplicador.
     return getDamageMultiplier(this.state.classId, this.state.player.level, this.pointsPerLevel(), this.getWeaponAttributeBonuses())
-      * (1 + baseDamageBonus / weaponDamage)
+      * (1 + baseDamageBonus / 100)
       * this.getCombatDamageProficiencyMultiplier();
   }
 
@@ -1985,8 +1985,9 @@ export class GameEngine {
     this.state.activeMeals = this.state.activeMeals
       .map(meal => ({ ...meal, remainingSeconds: Math.max(0, meal.remainingSeconds - dt) }))
       .filter(meal => meal.remainingSeconds > 0);
-    if (this.phase !== 'night') {
-      const healingPerSecond = this.state.activeMeals.reduce((sum, meal) => sum + (meal.effects.healingPerSecond ?? 0), 0);
+    if (this.phase === 'day') {
+      const healingPercentPerSecond = this.state.activeMeals.reduce((sum, meal) => sum + (meal.effects.healingPerSecond ?? 0), 0);
+      const healingPerSecond = this.state.player.maxHp * healingPercentPerSecond / 100;
       if (healingPerSecond > 0) this.state.player.hp = Math.min(this.state.player.maxHp, this.state.player.hp + healingPerSecond * dt);
     }
     this.elapsed += dt;
@@ -3555,6 +3556,7 @@ export class GameEngine {
 
   getPlayerMoveSpeed(): number {
     return (CONFIG.player.classSpeed[this.state.classId] + this.getLevelStats().speed)
+      * (1 + this.cookingBaseBonuses().velocidadeMovimento / 100)
       * (1 + this.local.druidBlessingSpeedBonus);
   }
 
@@ -3565,8 +3567,8 @@ export class GameEngine {
     const armorBonuses = CONFIG.rulesV2.enabled ? this.getArmorBonuses() : null;
     return {
       speed: CONFIG.rulesV2.enabled
-        ? getAttributeBaseValueEffect('velocidadeMovimento', this.cookingBaseBonuses().velocidadeMovimento + (weaponBonuses.velocidadeMovimento ?? 0)) + (armorBonuses?.mobilidade ?? 0)
-        : getAttributeBaseValueEffect('velocidadeMovimento', this.cookingBaseBonuses().velocidadeMovimento + (weaponBonuses.velocidadeMovimento ?? 0)),
+        ? getAttributeBaseValueEffect('velocidadeMovimento', weaponBonuses.velocidadeMovimento ?? 0) + (armorBonuses?.mobilidade ?? 0)
+        : getAttributeBaseValueEffect('velocidadeMovimento', weaponBonuses.velocidadeMovimento ?? 0),
       armor: CONFIG.rulesV2.enabled
         ? getAttributeBaseValueEffect('armadura', weaponBonuses.armadura ?? 0) + (armorBonuses?.armadura ?? 0)
         : getAttributeBonus(classId, player.level, 'armadura', this.pointsPerLevel())
@@ -3888,7 +3890,7 @@ export class GameEngine {
     if (this.state.cart.carried) return;
     const weapon = CONFIG.weapons[this.state.weapon];
     const effectiveAttackSpeed = weapon.attackSpeed
-      * (1 + getAttributeBaseValueEffect('velocidadeAtaque', this.cookingBaseBonuses().velocidadeAtaque));
+      * (1 + this.cookingBaseBonuses().velocidadeAtaque / 100);
     if (this.local.attackTimer < 1 / effectiveAttackSpeed) return;
     const p = this.state.player;
     const targets = this.state.enemies
@@ -4019,13 +4021,17 @@ export class GameEngine {
     return this.state.player.x <= tx ? 0 : Math.PI;
   }
 
+  private getCookingGatheringInterval(): number {
+    return CONFIG.gathering.baseInterval / (1 + this.cookingBaseBonuses().velocidadeColeta / 100);
+  }
+
   private autoGather() {
     if (this.state.cart.carried || this.local.combatLockTimer > 0 || this.state.knifeSwingTimer > 0) return;
     const weapon = CONFIG.weapons[this.state.weapon];
     const p = this.state.player;
     // Combate tem prioridade, mas sua velocidade não determina a cadência de coleta.
     if (this.state.enemies.some(enemy => !enemy.animalKind && Math.hypot(enemy.x - p.x, enemy.y - p.y) <= weapon.range)) return;
-    if (this.local.gatheringTimer < CONFIG.gathering.baseInterval) return;
+    if (this.local.gatheringTimer < this.getCookingGatheringInterval()) return;
 
     const jabuticabaTarget = this.state.jabuticabaTree && this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) <= CONFIG.trees.cutRange
       ? { tree: this.state.jabuticabaTree, d: this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) }
