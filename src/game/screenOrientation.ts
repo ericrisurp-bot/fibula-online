@@ -84,7 +84,10 @@ async function applyLock(target: ScreenOrientationTarget): Promise<boolean> {
         await lockNative(target);
       } else {
         if (typeof window === 'undefined') throw new Error('A API de orientação do navegador não está disponível.');
-        const orientation = window.screen.orientation;
+        const orientation = window.screen.orientation as unknown as {
+          type: string;
+          lock: (value: ScreenOrientationTarget) => Promise<void>;
+        };
         if (target === 'portrait' && orientation.type.startsWith('portrait')) {
           if (generation === lockGeneration) lastSuccessfulLock = key;
           return true;
