@@ -49,3 +49,22 @@ export function writeGameZoom(zoom: number): void {
     // O zoom permanece aplicado na partida atual mesmo sem persistência local.
   }
 }
+
+
+const LANDSCAPE_MODE_KEY = 'fibula-landscape-mode';
+
+export function readLandscapeMode(): boolean {
+  try {
+    return window.localStorage.getItem(LANDSCAPE_MODE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeLandscapeMode(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(LANDSCAPE_MODE_KEY, enabled ? '1' : '0');
+  } catch {
+    // A preferência continua valendo durante a sessão se o armazenamento estiver indisponível.
+  }
+}
