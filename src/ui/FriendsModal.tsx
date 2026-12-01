@@ -810,7 +810,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       ? <div className="friends-side-count">{accepted.length} {accepted.length === 1 ? 'amigo' : 'amigos'}</div>
       : <header className="lobby-friends-header">
           <div><span>SUA COMUNIDADE</span><h2 id="lobby-friends-title">Amigos</h2></div>
-          <div className="lobby-friends-count">{accepted.length} amigos</div>
+          <div className="lobby-friends-count">{accepted.length} {accepted.length === 1 ? "amigo" : "amigos"}</div>
           <button type="button" className="lobby-friends-close" aria-label="Fechar amigos" onClick={onClose}>×</button>
         </header>}
     <div className="lobby-friends-content friends-side-content-body">
