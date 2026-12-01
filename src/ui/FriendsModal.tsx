@@ -856,7 +856,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       <form className="lobby-friends-search friends-side-search" onSubmit={sendRequest}>
         <label htmlFor="friend-search-name">Adicionar amigo pelo nome de jogador</label>
         <div><input id="friend-search-name" value={searchName} onChange={event => setSearchName(event.target.value)} minLength={3} maxLength={20} placeholder="Digite o nome exato" />
-          <button type="submit" disabled={searching || searchName.trim().length < 3}>{searching ? 'Buscando...' : 'Enviar pedido'}</button></div>
+          <button type="submit" aria-label={searching ? 'Buscando jogador' : 'Enviar pedido'} disabled={searching || searchName.trim().length < 3}>{searching ? <LoadingSpinner size={18} label="Buscando jogador" /> : 'Enviar pedido'}</button></div>
       </form>
       {error && <p className="lobby-friends-feedback error" role="alert">{error}</p>}
       {notice && <p className="lobby-friends-feedback" role="status">{notice}</p>}
