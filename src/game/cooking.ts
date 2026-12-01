@@ -30,7 +30,8 @@ export type CookingConsumeResult = CookingServerState & { meal: CookingMeal };
 
 const RARITY_INDEX: Record<ItemRarity | 'normal', number> = { normal: 0, common: 1, uncommon: 2, rare: 3, legendary: 4 };
 const RARITY_PERCENTAGE = { normal: 2, common: 4, uncommon: 6, rare: 9, legendary: 12 } as const;
-const HERB_MINUTES_PER_UNIT = { normal: 2, common: 4, uncommon: 6, rare: 8, legendary: 10 } as const;
+const HERB_BONUS_PERCENTAGE = { normal: 2, common: 4, uncommon: 6, rare: 8, legendary: 10 } as const;
+export const MAX_COOKING_EFFECT_PERCENT = 20;
 const FISH_ITEMS = ['tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare'];
 export const FISH_RARITY: Record<string, ItemRarity | 'normal'> = {
   tilapia: 'normal', tambaqui: 'common', pintado_surubim: 'uncommon',
@@ -168,7 +169,7 @@ export function getQuickRecipe(itemId: string, quantity: number): CookingMeal | 
   } else return null;
   return {
     id: 'quick-' + Date.now() + '-' + base, slot: 'quick', name, icon, rarity,
-    effects, effectVersion: 2, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
+    effects, effectVersion: 3, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
   };
 }
 export function getPanMealError(ingredients: Array<{ itemId: string; quantity: number }>): string | null {
@@ -207,7 +208,8 @@ export function getPanMealError(ingredients: Array<{ itemId: string; quantity: n
 
 export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number }>): CookingMeal | null {
   if (getPanMealError(ingredients) !== null) return null;
-  const rarity = getCookingRarity(ingredients[0].itemId);
+  const principalIngredients = ingredients.filter(item => getBaseItemId(item.itemId) !== 'herbs');
+  const rarity = getCookingRarity(principalIngredients[0].itemId);
   const bonusIngredients = ingredients.filter(item => getBaseItemId(item.itemId) !== 'herbs');
   const divisor = bonusIngredients.length;
   const effects: CookingEffects = {};
@@ -228,7 +230,14 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
   }
 
   const herbs = ingredients.find(item => getBaseItemId(item.itemId) === 'herbs');
-  const durationSeconds = QUICK_MEAL_SECONDS + (herbs ? HERB_MINUTES_PER_UNIT[rarity] * herbs.quantity * 60 : 0);
+  if (herbs) {
+    const herbRarity = getCookingRarity(herbs.itemId);
+    const herbBonus = HERB_BONUS_PERCENTAGE[herbRarity] * herbs.quantity / 10;
+    for (const key of Object.keys(effects) as Array<keyof CookingEffects>) {
+      effects[key] = Math.min((effects[key] ?? 0) + herbBonus, MAX_COOKING_EFFECT_PERCENT);
+    }
+  }
+  const durationSeconds = QUICK_MEAL_SECONDS;
   const bases = bonusIngredients.map(item => getBaseItemId(item.itemId));
   const proteins = bases.filter(base => FISH_ITEMS.includes(base) || MEAT_ITEMS.includes(base) || base === 'chicken_meat');
   const vegetables = bases.filter(base => base === 'tomato' || base === 'cabbage');
@@ -258,16 +267,16 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
   return {
     id: 'cooking-' + Date.now(), slot: bonusIngredients.length === 1 ? 'quick' : 'pan',
     name, icon, rarity, effects, ingredients: ingredients.map(item => ({ ...item })),
-    durationSeconds, herbExtended: !!herbs, effectVersion: 2,
+    durationSeconds, herbExtended: !!herbs, effectVersion: 3,
   };
 }
 
 export function normalizeCookingMealEffects(meal: CookingMeal): CookingMeal {
-  if (meal.effectVersion === 2) return meal;
+  if (meal.effectVersion !== undefined && meal.effectVersion >= 3) return meal;
   const rebuilt = meal.slot === 'quick' && meal.ingredients.length === 1
     ? getQuickRecipe(meal.ingredients[0].itemId, meal.ingredients[0].quantity)
     : getPanMeal(meal.ingredients);
-  return rebuilt ? { ...meal, effects: rebuilt.effects, effectVersion: 2 } : meal;
+  return { ...meal, effects: rebuilt?.effects ?? {}, effectVersion: 3 };
 }
 
 export function consumeCookingIngredients(inventory: InventoryStack[], meal: CookingMeal): InventoryStack[] | null {

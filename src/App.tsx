@@ -6524,7 +6524,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             const seconds = remainingSeconds % 60;
             const remainingLabel = `${minutes} minutos e ${seconds} segundos restantes`;
             return <div className="cooking-active-meal" key={meal.id} title={`${meal.name}, ${remainingLabel}`} aria-label={`${meal.name}, ${remainingLabel}`}>
-              <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Duração estendida por ervas">✦</i>}</span>
+              <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Potencializada por ervas">✦</i>}</span>
               <small>{minutes}:{String(seconds).padStart(2, '0')}</small>
             </div>;
           })}
