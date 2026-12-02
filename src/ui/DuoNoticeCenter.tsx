@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 export type DuoNoticeAction = {
@@ -22,12 +22,14 @@ type Props = {
 
 export default function DuoNoticeCenter({ notices, onDismiss }: Props) {
   const notice = notices[0] ?? null;
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
   useEffect(() => {
     if (!notice || notice.kind !== 'info') return;
-    const timeout = window.setTimeout(() => onDismiss(notice.id), notice.durationMs ?? 6000);
+    const timeout = window.setTimeout(() => onDismissRef.current(notice.id), notice.durationMs ?? 6000);
     return () => window.clearTimeout(timeout);
-  }, [notice, onDismiss]);
+  }, [notice]);
 
   if (!notice || typeof document === 'undefined') return null;
 
