@@ -112,12 +112,13 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     const previous = lastSnapshotRef.current;
     const nextOwn = next.hostId === userId ? next.hostOffer : next.guestOffer;
     const nextPeer = next.hostId === userId ? next.guestOffer : next.hostOffer;
-    const previousPeer = previous
-      ? previous.hostId === userId ? previous.guestOffer : previous.hostOffer
-      : [];
+    const offersChanged = Boolean(previous && (
+      JSON.stringify(previous.hostOffer) !== JSON.stringify(next.hostOffer)
+      || JSON.stringify(previous.guestOffer) !== JSON.stringify(next.guestOffer)
+    ));
     const previousHadConfirmation = Boolean(previous?.hostConfirmed || previous?.guestConfirmed);
     if (previous?.id === next.id && next.revision !== revisionRef.current
-      && JSON.stringify(previousPeer) !== JSON.stringify(nextPeer) && previousHadConfirmation) {
+      && offersChanged && previousHadConfirmation) {
       setNotice('Oferta alterada, confirme de novo.');
     }
     revisionRef.current = next.revision;
@@ -400,9 +401,9 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       data-rarity={itemRarityKey(stack.itemId)}
       disabled={offered || ownOffer.length >= 5}
       onClick={() => addUniqueItem({ kind: 'stack', itemId: stack.itemId, quantity: 1 })}
-      aria-label={itemLabel(stack.itemId) + (offered ? ', já na oferta' : ', adicionar à oferta')}>
+      aria-label={tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], []) + (offered ? ', já na oferta' : ', adicionar à oferta')}>
       <span style={itemRarityGlow(stack.itemId)}>{inventoryItemIcon(stack.itemId)}</span>
-      <small>{itemLabel(stack.itemId)}</small>
+      <small>{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
       <b>×1</b>
       {offered && <i>Na oferta</i>}
     </button>;
