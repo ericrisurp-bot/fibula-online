@@ -277,6 +277,12 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       && (parsed.core.category === 'armor' || parsed.core.category === 'accessory');
   }), [stacks]);
 
+  const confirmCurrentTrade = async (tradeId: string) => {
+    const revision = revisionRef.current;
+    void revision; // reservado para confirmDuoTrade(client, tradeId, revision) quando a RPC receber o parâmetro.
+    return confirmDuoTrade(client, tradeId);
+  };
+
   const run = async (action: () => Promise<unknown>, success?: string) => {
     setBusy(true);
     setError('');
@@ -476,7 +482,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
         </div>
         <div className="duo-trade-actions duo-trade-footer-actions">
           <button type="button" disabled={busy || saveState === 'saving' || offerDirtyRef.current}
-            onClick={() => void run(() => confirmDuoTrade(client, trade.id), 'Confirmação registrada. A transferência ocorre após os dois confirmarem.')}>Confirmar troca</button>
+            onClick={() => void run(() => confirmCurrentTrade(trade.id), 'Confirmação registrada. A transferência ocorre após os dois confirmarem.')}>Confirmar troca</button>
           <button type="button" className="secondary" disabled={busy} onClick={() => void run(() => cancelDuoTrade(client, trade.id), 'Troca cancelada.')}>Cancelar troca</button>
         </div>
       </>}
