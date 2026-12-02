@@ -106,8 +106,12 @@ export async function setDuoTradeOffer(client: RpcClient, tradeId: string, offer
   return data as number;
 }
 
-export async function confirmDuoTrade(client: RpcClient, tradeId: string): Promise<boolean> {
-  const data = await callTradeRpc(client, 'fibula_duo_trade_confirm', { p_trade_id: tradeId });
+const DUO_TRADE_REVISION_ENABLED = false;
+
+export async function confirmDuoTrade(client: RpcClient, tradeId: string, revision?: number): Promise<boolean> {
+  const args: Record<string, unknown> = { p_trade_id: tradeId };
+  if (DUO_TRADE_REVISION_ENABLED && revision !== undefined) args.p_revision = revision;
+  const data = await callTradeRpc(client, 'fibula_duo_trade_confirm', args);
   if (typeof data !== 'boolean') throw new Error('O servidor retornou uma confirmação inválida.');
   return data;
 }
