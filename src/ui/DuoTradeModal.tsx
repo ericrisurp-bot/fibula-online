@@ -2,7 +2,8 @@ import LoadingSpinner from './LoadingSpinner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCookingServerState, type CookingMeal } from '../game/cooking';
-import { parseCoreItemId } from '../game/cores';
+import { parseCoreItemId, type CoreAttributeKey } from '../game/cores';
+import { WEAPON_CORE_POINTS_PER_VALUE } from '../game/weapons';
 import { getBaseItemId } from '../game/inventory';
 import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey } from '../game/itemPresentation';
 import {
@@ -12,7 +13,7 @@ import {
 
 type Stack = { itemId: string; quantity: number };
 const CORE_RARITY_LABELS = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Raro', legendary: 'Lendário' } as const;
-type Weapon = { id: string; model: string; rarity: string; tier: number; damage: number; surp: boolean; core_surp: boolean };
+type Weapon = { id: string; model: 'espada' | 'arco' | 'cajado' | 'bastao'; rarity: string; tier: number; damage: number; surp: boolean; core_surp: boolean; core_affinity: 'dano' | 'natureza' | null; attributes: Array<{ key: CoreAttributeKey; value: number }>; crafted_by: string | null };
 type MealEntry = CookingMeal & { mealState: 'prepared' | 'ready' | 'pending' };
 type Tab = 'resources' | 'equipment' | 'meals';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -21,6 +22,8 @@ type Props = {
   userId: string;
   roomId: string;
   friendName: string;
+  equippedWeaponIds: Partial<Record<'guerreiro' | 'mago' | 'arqueiro' | 'druida', string>>;
+  equipmentHydrated: boolean;
   onClose: () => void;
   onCompleted: () => void;
   onStatusSeen?: (tradeId: string, status: DuoTradeStatus) => void;
@@ -36,18 +39,26 @@ function itemKey(item: DuoTradeItem): string {
   return 'meal:' + item.mealId;
 }
 
+const WEAPON_ARTWORK: Record<string, string> = {
+  espada: 'sword-stone.png', arco: 'arch-stone.png', cajado: 'staff-stone.png', bastao: 'rod-nature.png',
+};
+
+function weaponModelFromLabel(label: string | undefined): string {
+  const normalized = (label ?? '').toLocaleLowerCase('pt-BR');
+  return normalized.includes('arco') ? 'arco' : normalized.includes('bast') ? 'bastao'
+    : normalized.includes('cajado') ? 'cajado' : 'espada';
+}
+
 function WeaponArtwork({ model }: { model: string }) {
-  if (model === 'arco') return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 5Q31 20 9 35M9 5l4 2M9 35l4-2M11 20h17m-5-5 5 5-5 5" fill="none" stroke="#e7d4a7" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M9 5Q23 20 9 35" fill="none" stroke="#9b6b42" strokeWidth="1.5"/></svg>;
-  if (model === 'cajado' || model === 'bastao') return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 35 27 7" stroke="#a9794e" strokeWidth="4" strokeLinecap="round"/><circle cx="28" cy="7" r="5" fill="#a78bdb" stroke="#e8dcff" strokeWidth="1.5"/><path d="m28 0 1 3m6 4-3 1m-7 4 1-3" stroke="#e8dcff" strokeWidth="1.5" strokeLinecap="round"/></svg>;
-  return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 3 5 24-5 9-5-9Z" fill="#d9e5f3" stroke="#7b9ab9" strokeWidth="1.5"/><path d="M20 8v23M12 25h16M20 31v6" stroke="#c99a56" strokeWidth="2.5" strokeLinecap="round"/></svg>;
+  const artwork = WEAPON_ARTWORK[model] ?? WEAPON_ARTWORK.espada;
+  return <img src={'/assets/weapons/' + artwork} alt="" aria-hidden="true" draggable={false} />;
 }
 
 function TradeItemArtwork({ item, weapons, meals }: { item: DuoTradeItem; weapons: Weapon[]; meals: MealEntry[] }) {
   if (item.kind === 'stack') return <>{inventoryItemIcon(item.itemId)}</>;
   if (item.kind === 'weapon') {
     const weapon = weapons.find(entry => entry.id === item.weaponId);
-    const label = item.label?.toLowerCase() ?? '';
-    const model = weapon?.model ?? (label.includes('arco') ? 'arco' : label.includes('bast') ? 'bastao' : label.includes('cajado') ? 'cajado' : 'espada');
+    const model = weapon?.model ?? weaponModelFromLabel(item.label);
     return <WeaponArtwork model={model} />;
   }
   const meal = meals.find(entry => entry.id === item.mealId);
@@ -89,7 +100,7 @@ function StackRarity({ itemId }: { itemId: string }) {
   return <em className="duo-trade-rarity" data-rarity={rarityKey}>{CORE_RARITY_LABELS[rarityKey]}</em>;
 }
 
-export default function DuoTradeModal({ client, userId, roomId, friendName, onClose, onCompleted, onStatusSeen }: Props) {
+export default function DuoTradeModal({ client, userId, roomId, friendName, equippedWeaponIds, equipmentHydrated, onClose, onCompleted, onStatusSeen }: Props) {
   const [trade, setTrade] = useState<DuoTradeSnapshot | null>(null);
   const [snapshotLoaded, setSnapshotLoaded] = useState(false);
   const [stacks, setStacks] = useState<Stack[]>([]);
@@ -97,6 +108,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   const [meals, setMeals] = useState<MealEntry[]>([]);
   const [tab, setTab] = useState<Tab>('resources');
   const [selectedStackId, setSelectedStackId] = useState('');
+  const [selectedWeaponId, setSelectedWeaponId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [busy, setBusy] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -177,13 +189,13 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
         const weaponPageSize = 500;
         for (let offset = 0; ; offset += weaponPageSize) {
           const weaponPage = await client.from('fibula_weapons')
-            .select('id,model,rarity,tier,damage,surp,core_surp')
+            .select('id,model,rarity,tier,damage,surp,core_surp,core_affinity,attributes,crafted_by')
             .eq('user_id', userId)
             .order('created_at', { ascending: false })
             .range(offset, offset + weaponPageSize - 1);
           if (weaponPage.error) throw weaponPage.error;
           const page = Array.isArray(weaponPage.data) ? weaponPage.data as Weapon[] : [];
-          allWeapons.push(...page);
+          allWeapons.push(...page.map(weapon => ({ ...weapon, attributes: Array.isArray(weapon.attributes) ? weapon.attributes : [] })));
           if (page.length < weaponPageSize) break;
         }
         if (!active) return;
@@ -315,6 +327,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   const removeOfferItem = (item: DuoTradeItem) => updateOffer(ownOffer.filter(entry => itemKey(entry) !== itemKey(item)));
 
   const selectedStack = stacks.find(stack => stack.itemId === selectedStackId);
+  const selectedWeapon = weapons.find(weapon => weapon.id === selectedWeaponId);
+  const isWeaponEquipped = (weapon: Weapon) => Object.values(equippedWeaponIds).includes(weapon.id);
   const selectedStackOffered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === selectedStackId);
   const availableSelected = selectedStack ? Math.max(0, selectedStack.quantity - (selectedStackOffered?.quantity ?? 0)) : 0;
 
@@ -395,10 +409,14 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     setError('');
   };
 
-  const addWeapon = (weapon: Weapon) => addUniqueItem({
-    kind: 'weapon', weaponId: weapon.id,
-    label: weaponNames[weapon.model] ?? 'Arma', rarity: weapon.rarity, tier: weapon.tier,
-  });
+  const addWeapon = (weapon: Weapon) => {
+    if (!equipmentHydrated || isWeaponEquipped(weapon)) {
+      setError('Armas equipadas não podem ser oferecidas.');
+      return;
+    }
+    addUniqueItem({ kind: 'weapon', weaponId: weapon.id, label: weaponNames[weapon.model] ?? 'Arma', rarity: weapon.rarity, tier: weapon.tier });
+    setSelectedWeaponId('');
+  };
   const addMeal = (meal: MealEntry) => addUniqueItem({
     kind: 'meal', mealId: meal.id, mealState: meal.mealState,
     label: meal.name, icon: meal.icon, rarity: meal.rarity,
@@ -464,18 +482,20 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       ? <>
         {weapons.map(weapon => {
           const offered = ownOffer.some(item => item.kind === 'weapon' && item.weaponId === weapon.id);
+          const equipped = isWeaponEquipped(weapon);
+          const selected = selectedWeaponId === weapon.id;
           return <button type="button" key={weapon.id}
-            className={'quick-slot lobby-chest-slot filled duo-trade-inventory-slot' + (offered ? ' is-offered' : '')}
+            className={'quick-slot lobby-chest-slot filled duo-trade-inventory-slot duo-trade-weapon-slot' + (offered ? ' is-offered' : '') + (selected ? ' is-selected' : '') + (equipped ? ' is-equipped' : '')}
             data-rarity={weapon.rarity}
-            disabled={offered || ownOffer.length >= 5}
-            onClick={() => addWeapon(weapon)}
-            title={`${weaponNames[weapon.model] ?? 'Arma'} · ${CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}`}
-            aria-label={`${weaponNames[weapon.model] ?? 'Arma'} · ${CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}`}>
+            disabled={!equipmentHydrated || equipped || offered || ownOffer.length >= 5}
+            onClick={() => { setSelectedWeaponId(weapon.id); setSelectedStackId(''); setError(''); }}
+            title={weaponNames[weapon.model] + ' · ' + (CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal') + ' · T' + weapon.tier}
+            aria-label={weaponNames[weapon.model] + ' · ' + (CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal') + ' · T' + weapon.tier + (equipped ? ', equipada e indisponível para troca' : ', ver detalhes')}>
             <span><WeaponArtwork model={weapon.model} /></span>
             <small className="duo-trade-item-name">{weaponNames[weapon.model] ?? 'Arma'}</small>
             <em className="duo-trade-rarity" data-rarity={weapon.rarity}>{CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</em>
             <b>T{weapon.tier}</b>
-            {offered && <i>Na oferta</i>}
+            {equipped ? <i>Equipado</i> : offered ? <i>Na oferta</i> : null}
           </button>;
         })}
         {coreEquipment.map(renderUniqueCore)}
@@ -536,17 +556,33 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
         <section className="duo-trade-chest">
           <div className="duo-trade-chest-heading"><h3>Seu Baú</h3><small>Seleção {ownOffer.length}/5</small></div>
           <nav className="duo-trade-tabs" aria-label="Categorias do Baú">
-            <button type="button" className={tab === 'resources' ? 'active' : ''} onClick={() => { setTab('resources'); setSelectedStackId(''); }}>Recursos</button>
-            <button type="button" className={tab === 'equipment' ? 'active' : ''} onClick={() => { setTab('equipment'); setSelectedStackId(''); }}>Equipamentos</button>
-            <button type="button" className={tab === 'meals' ? 'active' : ''} onClick={() => { setTab('meals'); setSelectedStackId(''); }}>Refeições</button>
+            <button type="button" className={tab === 'resources' ? 'active' : ''} onClick={() => { setTab('resources'); setSelectedStackId(''); setSelectedWeaponId(''); }}>Recursos</button>
+            <button type="button" className={tab === 'equipment' ? 'active' : ''} onClick={() => { setTab('equipment'); setSelectedStackId(''); setSelectedWeaponId(''); }}>Equipamentos</button>
+            <button type="button" className={tab === 'meals' ? 'active' : ''} onClick={() => { setTab('meals'); setSelectedStackId(''); setSelectedWeaponId(''); }}>Refeições</button>
           </nav>
           <div className="duo-trade-chest-scroll">
+            {!equipmentHydrated && tab === 'equipment' && <p className="duo-trade-equipment-loading" role="status">Verificando quais armas estão equipadas…</p>}
             <div className="lobby-chest-grid duo-trade-inventory-grid">
               {inventoryContent}
               {tab === 'resources' && resources.length === 0 && <p className="duo-trade-empty">Nenhum recurso disponível.</p>}
               {tab === 'equipment' && weapons.length + coreEquipment.length === 0 && <p className="duo-trade-empty">Nenhum equipamento disponível.</p>}
               {tab === 'meals' && meals.length === 0 && <p className="duo-trade-empty">Nenhuma refeição disponível.</p>}
             </div>
+            {selectedWeapon && <section className="duo-trade-weapon-details" aria-label="Detalhes da arma selecionada">
+              <div className="duo-trade-weapon-details-heading">
+                <span><WeaponArtwork model={selectedWeapon.model} /></span>
+                <div><strong>{weaponNames[selectedWeapon.model] ?? 'Arma'}</strong><small>T{selectedWeapon.tier} · {CORE_RARITY_LABELS[selectedWeapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</small></div>
+                <button type="button" className="secondary" aria-label="Fechar detalhes" onClick={() => setSelectedWeaponId('')}>×</button>
+              </div>
+              <div className="duo-trade-weapon-damage"><span>Dano</span><strong>{selectedWeapon.damage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</strong></div>
+              {selectedWeapon.attributes.length > 0 && <><h4>Atributos do núcleo</h4><ul>{selectedWeapon.attributes.map((attribute, index) => <li key={attribute.key + '-' + index}><span>{({ forca: 'Força', inteligencia: 'Inteligência', destreza: 'Destreza', velocidadeAtaque: 'Velocidade de ataque', vida: 'Vida', armadura: 'Armadura', resistenciaMagica: 'Resistência mágica', velocidadeMovimento: 'Velocidade de movimento', esquiva: 'Esquiva' } as Record<CoreAttributeKey, string>)[attribute.key]}</span><b>+{(attribute.value * WEAPON_CORE_POINTS_PER_VALUE).toFixed(1).replace('.', ',')}</b></li>)}</ul></>}
+              {selectedWeapon.surp && <small className="duo-trade-weapon-core-note">Arma SURP</small>}
+              {selectedWeapon.core_surp && <small className="duo-trade-weapon-core-note">Núcleo SURP</small>}
+              {selectedWeapon.core_affinity && <small className="duo-trade-weapon-core-note">Afinidade: {selectedWeapon.core_affinity === 'natureza' ? 'Natureza' : 'Dano'}</small>}
+              {isWeaponEquipped(selectedWeapon)
+                ? <p className="duo-trade-weapon-blocked">Esta arma está equipada e não pode ser enviada.</p>
+                : <button type="button" className="duo-trade-weapon-add" disabled={!equipmentHydrated || ownOffer.length >= 5 || ownOffer.some(item => item.kind === 'weapon' && item.weaponId === selectedWeapon.id)} onClick={() => addWeapon(selectedWeapon)}>Adicionar à oferta</button>}
+            </section>}
           </div>
           {selectedStack && availableSelected > 0 && <div className="duo-trade-quantity-bar">
             <strong>{itemLabel(selectedStack.itemId)}</strong>
