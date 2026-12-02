@@ -308,11 +308,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       setError('Escolha uma quantidade disponível no Baú.');
       return;
     }
-    const existingIndex = ownOffer.findIndex(item => item.kind === 'stack' && item.itemId === selectedStack.itemId);
-    const next = [...ownOffer];
-    const stackItem: DuoTradeItem = { kind: 'stack', itemId: selectedStack.itemId, quantity: amount + (existingIndex >= 0 && next[existingIndex].kind === 'stack' ? next[existingIndex].quantity : 0) };
-    if (existingIndex >= 0) next[existingIndex] = stackItem;
-    else next.push(stackItem);
+    const next: DuoTradeItem[] = [...ownOffer, { kind: 'stack', itemId: selectedStack.itemId, quantity: amount }];
     updateOffer(next);
     setSelectedStackId('');
     setQuantity('1');
