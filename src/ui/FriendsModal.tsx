@@ -289,8 +289,11 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const acceptedFriends = friendIdsRef.current;
     const invite = invites.find(item => acceptedFriends.includes(item.host_id) && !dismissedInvitesRef.current.has(item.room_id));
     if (!invite) {
-      if (publishedLobbyInviteRef.current) onLobbyInviteDismissRef.current('duo-lobby-invite-' + publishedLobbyInviteRef.current);
-      publishedLobbyInviteRef.current = null;
+      if (publishedLobbyInviteRef.current) {
+        onLobbyInviteDismissRef.current('duo-lobby-invite-' + publishedLobbyInviteRef.current);
+        publishedLobbyInviteRef.current = null;
+        notify('O convite do Duo expirou ou foi encerrado.');
+      }
       setLobbyInvite(null);
       return;
     }
