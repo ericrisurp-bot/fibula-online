@@ -315,12 +315,20 @@ begin
   update public.fibula_duo_room_participants
      set left_at = v_now, ready = false
    where room_id = p_room_id
-     and user_id in (v_room.host_id, v_room.guest_id)
+     and user_id = v_room.guest_id
+     and role = 'guest'
      and left_at is null;
 
   if not found then
     raise exception 'O convidado não está mais ativo nesta sala.';
   end if;
+
+  update public.fibula_duo_room_participants
+     set left_at = v_now, ready = false
+   where room_id = p_room_id
+     and user_id = v_room.host_id
+     and role = 'host'
+     and left_at is null;
 
   update public.fibula_duo_rooms
      set phase = 'cancelled',
