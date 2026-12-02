@@ -497,7 +497,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
             <b>T{weapon.tier}</b>
             {equipped ? <i>Equipado</i> : offered ? <i>Na oferta</i> : null}
           </button>;
-        })
+        })}
         {coreEquipment.map(renderUniqueCore)}
       </>
       : meals.map(meal => {
