@@ -393,9 +393,21 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
     const offered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === source.itemId);
     return total + Math.max(0, source.quantity - (offered?.quantity ?? 0));
   }, 0);
-  const canOfferFromDisplayStack = (stack: DisplayStack) => ownOffer.length < 5
-    || stack.sourceStacks.some(source => ownOffer.some(item => item.kind === 'stack' && item.itemId === source.itemId));
-  const availableSelected = selectedStack ? availableForDisplayStack(selectedStack) : 0;
+  const offerableQuantityForDisplayStack = (stack: DisplayStack) => {
+    let freeSlots = Math.max(0, 5 - ownOffer.length);
+    let total = 0;
+    for (const source of stack.sourceStacks) {
+      const offered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === source.itemId);
+      const available = Math.max(0, source.quantity - (offered?.quantity ?? 0));
+      if (available <= 0) continue;
+      if (!offered && freeSlots <= 0) continue;
+      if (!offered) freeSlots -= 1;
+      total += available;
+    }
+    return total;
+  };
+  const canOfferFromDisplayStack = (stack: DisplayStack) => offerableQuantityForDisplayStack(stack) > 0;
+  const availableSelected = selectedStack ? offerableQuantityForDisplayStack(selectedStack) : 0;
 
   const resources = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
