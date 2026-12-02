@@ -19,7 +19,8 @@
     "test:proficiency": "node tools/proficiency-smoke-test.mjs",
     "test:duo-class-loadout": "node tools/duo-class-loadout-smoke-test.mjs",
     "test:cooking-effects": "node tools/cooking-effects-smoke-test.mjs",
-    "test:equipment-accessory-combat": "node tools/equipment-accessory-combat-smoke-test.mjs"
+    "test:equipment-accessory-combat": "node tools/equipment-accessory-combat-smoke-test.mjs",
+    "test:duo-enemy-scaling": "node tools/duo-enemy-scaling-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
