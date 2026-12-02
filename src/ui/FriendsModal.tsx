@@ -62,6 +62,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const [notice, setNotice] = useState('');
   const [onlineFriends, setOnlineFriends] = useState<string[]>([]);
   const [lobbyInvite, setLobbyInvite] = useState<{ room_id: string; from: string; sender_name: string } | null>(null);
+  const lobbyInviteRef = useRef(lobbyInvite);
+  lobbyInviteRef.current = lobbyInvite;
   const [activeDuo, setActiveDuo] = useState<DuoPeer | null>(null);
   const dismissedInvitesRef = useRef<Set<string>>(new Set());
   const notifiedLobbyInviteRef = useRef<string | null>(null);
@@ -273,9 +275,17 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const invites = await listDuoInvites();
     const acceptedFriends = friendIdsRef.current;
     const invite = invites.find(item => acceptedFriends.includes(item.host_id) && !dismissedInvitesRef.current.has(item.room_id));
+    const previousInvite = lobbyInviteRef.current;
     if (!invite) {
+      if (previousInvite && !dismissedInvitesRef.current.has(previousInvite.room_id)) {
+        notify('O convite de lobby expirou ou foi encerrado.');
+      }
       setLobbyInvite(null);
       return;
+    }
+    if (previousInvite && previousInvite.room_id !== invite.room_id
+      && !dismissedInvitesRef.current.has(previousInvite.room_id)) {
+      notify('O convite de lobby expirou ou foi encerrado.');
     }
     const profile = await loadPeerProfile(invite.host_id);
     setLobbyInvite({ room_id: invite.room_id, from: invite.host_id, sender_name: profile?.display_name || 'Seu amigo' });
