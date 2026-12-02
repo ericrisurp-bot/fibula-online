@@ -1091,6 +1091,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [duoNotices, setDuoNotices] = useState<DuoNotice[]>([]);
   const duoNoticeSequenceRef = useRef(0);
   const seenTradeRequestNoticesRef = useRef(new Set<string>());
+  const duoTradePollInFlightRef = useRef(false);
   const seenTradeTerminalNoticesRef = useRef(new Set<string>());
   const pushDuoNotice = (message: string, id?: string) => {
     const noticeId = id ?? 'duo-notice-' + (++duoNoticeSequenceRef.current);
@@ -1933,8 +1934,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       timeout = window.setTimeout(() => { void pollTradeSnapshot(); }, 3000);
     };
     const pollTradeSnapshot = async () => {
-      if (!active || running || document.visibilityState !== 'visible') return;
+      if (!active || document.visibilityState !== 'visible') return;
+      if (running || duoTradePollInFlightRef.current) { scheduleNextPoll(); return; }
       running = true;
+      duoTradePollInFlightRef.current = true;
       try {
         const snapshot = await getDuoTradeSnapshot(client, duoPeer.roomId);
         if (!active || !snapshot) return;
@@ -1965,6 +1968,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         // A próxima consulta tenta novamente; falhas transitórias não interrompem o lobby.
       } finally {
         running = false;
+        duoTradePollInFlightRef.current = false;
         scheduleNextPoll();
       }
     };
