@@ -328,6 +328,14 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
 
   const selectedStack = stacks.find(stack => stack.itemId === selectedStackId);
   const selectedWeapon = weapons.find(weapon => weapon.id === selectedWeaponId);
+  useEffect(() => {
+    if (!selectedWeapon) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedWeaponId('');
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedWeapon]);
   const isWeaponEquipped = (weapon: Weapon) => Object.values(equippedWeaponIds).includes(weapon.id);
   const selectedStackOffered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === selectedStackId);
   const availableSelected = selectedStack ? Math.max(0, selectedStack.quantity - (selectedStackOffered?.quantity ?? 0)) : 0;
@@ -571,21 +579,23 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
               {tab === 'equipment' && equipmentHydrated && tradeableWeapons.length + coreEquipment.length === 0 && <p className="duo-trade-empty">Nenhum equipamento disponível.</p>}
               {tab === 'meals' && meals.length === 0 && <p className="duo-trade-empty">Nenhuma refeição disponível.</p>}
             </div>
-            {selectedWeapon && <section className="duo-trade-weapon-details" aria-label="Detalhes da arma selecionada">
-              <div className="duo-trade-weapon-details-heading">
-                <span><WeaponArtwork model={selectedWeapon.model} /></span>
-                <div><strong>{weaponNames[selectedWeapon.model] ?? 'Arma'}</strong><small>T{selectedWeapon.tier} · {CORE_RARITY_LABELS[selectedWeapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</small></div>
-                <button type="button" className="secondary" aria-label="Fechar detalhes" onClick={() => setSelectedWeaponId('')}>×</button>
-              </div>
-              <div className="duo-trade-weapon-damage"><span>Dano</span><strong>{selectedWeapon.damage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</strong></div>
-              {selectedWeapon.attributes.length > 0 && <><h4>Atributos do núcleo</h4><ul>{selectedWeapon.attributes.map((attribute, index) => <li key={attribute.key + '-' + index}><span>{({ forca: 'Força', inteligencia: 'Inteligência', destreza: 'Destreza', velocidadeAtaque: 'Velocidade de ataque', vida: 'Vida', armadura: 'Armadura', resistenciaMagica: 'Resistência mágica', velocidadeMovimento: 'Velocidade de movimento', esquiva: 'Esquiva' } as Record<CoreAttributeKey, string>)[attribute.key]}</span><b>+{(attribute.value * WEAPON_CORE_POINTS_PER_VALUE).toFixed(1).replace('.', ',')}</b></li>)}</ul></>}
-              {selectedWeapon.surp && <small className="duo-trade-weapon-core-note">Arma SURP</small>}
-              {selectedWeapon.core_surp && <small className="duo-trade-weapon-core-note">Núcleo SURP</small>}
-              {selectedWeapon.core_affinity && <small className="duo-trade-weapon-core-note">Afinidade: {selectedWeapon.core_affinity === 'natureza' ? 'Natureza' : 'Dano'}</small>}
-              {isWeaponEquipped(selectedWeapon)
-                ? <p className="duo-trade-weapon-blocked">Esta arma está equipada e não pode ser enviada.</p>
-                : <button type="button" className="duo-trade-weapon-add" disabled={!equipmentHydrated || ownOffer.length >= 5 || ownOffer.some(item => item.kind === 'weapon' && item.weaponId === selectedWeapon.id)} onClick={() => addWeapon(selectedWeapon)}>Adicionar à oferta</button>}
-            </section>}
+            {selectedWeapon && <div className="duo-trade-weapon-modal-backdrop" role="presentation" onClick={event => { event.stopPropagation(); setSelectedWeaponId(''); }}>
+              <section className="duo-trade-weapon-details duo-trade-weapon-details-modal" role="dialog" aria-modal="true" aria-label="Detalhes da arma selecionada" onClick={event => event.stopPropagation()}>
+                <div className="duo-trade-weapon-details-heading">
+                  <span><WeaponArtwork model={selectedWeapon.model} /></span>
+                  <div><strong>{weaponNames[selectedWeapon.model] ?? 'Arma'}</strong><small>T{selectedWeapon.tier} · {CORE_RARITY_LABELS[selectedWeapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</small></div>
+                  <button type="button" className="secondary" aria-label="Fechar detalhes" autoFocus onClick={() => setSelectedWeaponId('')}>×</button>
+                </div>
+                <div className="duo-trade-weapon-damage"><span>Dano</span><strong>{selectedWeapon.damage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</strong></div>
+                {selectedWeapon.attributes.length > 0 && <><h4>Atributos do núcleo</h4><ul>{selectedWeapon.attributes.map((attribute, index) => <li key={attribute.key + '-' + index}><span>{({ forca: 'Força', inteligencia: 'Inteligência', destreza: 'Destreza', velocidadeAtaque: 'Velocidade de ataque', vida: 'Vida', armadura: 'Armadura', resistenciaMagica: 'Resistência mágica', velocidadeMovimento: 'Velocidade de movimento', esquiva: 'Esquiva' } as Record<CoreAttributeKey, string>)[attribute.key]}</span><b>+{(attribute.value * WEAPON_CORE_POINTS_PER_VALUE).toFixed(1).replace('.', ',')}</b></li>)}</ul></>}
+                {selectedWeapon.surp && <small className="duo-trade-weapon-core-note">Arma SURP</small>}
+                {selectedWeapon.core_surp && <small className="duo-trade-weapon-core-note">Núcleo SURP</small>}
+                {selectedWeapon.core_affinity && <small className="duo-trade-weapon-core-note">Afinidade: {selectedWeapon.core_affinity === 'natureza' ? 'Natureza' : 'Dano'}</small>}
+                {isWeaponEquipped(selectedWeapon)
+                  ? <p className="duo-trade-weapon-blocked">Esta arma está equipada e não pode ser enviada.</p>
+                  : <button type="button" className="duo-trade-weapon-add" disabled={!equipmentHydrated || ownOffer.length >= 5 || ownOffer.some(item => item.kind === 'weapon' && item.weaponId === selectedWeapon.id)} onClick={() => addWeapon(selectedWeapon)}>Adicionar à oferta</button>}
+              </section>
+            </div>}
           </div>
           {selectedStack && availableSelected > 0 && <div className="duo-trade-quantity-bar">
             <strong>{itemLabel(selectedStack.itemId)}</strong>
