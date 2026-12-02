@@ -34,6 +34,7 @@ type Props = {
   avatarCharacter: ClassId;
   onAvatarChange: (avatar: ClassId) => void;
   pageMode?: boolean;
+  autoEditIncomplete?: boolean;
   onClose: () => void;
 };
 
@@ -192,7 +193,7 @@ function AvatarPortrait({ classId }: { classId: ClassId }) {
 }
 
 export default function PlayerProfileModal({
-  userId, isOwner, currentCharacter, avatarCharacter, onAvatarChange, pageMode = false, onClose,
+  userId, isOwner, currentCharacter, avatarCharacter, onAvatarChange, pageMode = false, autoEditIncomplete = false, onClose,
 }: Props) {
   const { session } = useArenaAuth();
   const canEdit = isOwner && session.user.sub === userId;
@@ -437,6 +438,9 @@ export default function PlayerProfileModal({
   const createdAt = profile?.created_at ? new Date(profile.created_at) : null;
   const identityIncomplete = !!profile && (profile.display_name === null || profile.age === null || profile.sex === null);
   const canCompleteIdentity = canEdit && identityIncomplete;
+  useEffect(() => {
+    if (autoEditIncomplete && identityIncomplete) setEditing(true);
+  }, [autoEditIncomplete, identityIncomplete]);
   const accountDays = createdAt ? Math.max(0, Math.floor((Date.now() - createdAt.getTime()) / 86_400_000)) : 0;
 
   const profilePanel = <section className="player-profile-modal player-profile-page" role={pageMode ? undefined : 'dialog'} aria-modal={pageMode ? undefined : true} aria-labelledby="player-profile-title" onClick={event => event.stopPropagation()}>
