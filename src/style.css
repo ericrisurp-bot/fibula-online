@@ -12240,32 +12240,119 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 
 
 /* Bilateral Duo trade: o gatilho herda o box uniforme de .lobby-duo-peer-actions. */
-.duo-trade-backdrop{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:12px;background:#000b}
-.duo-trade-dialog{width:min(760px,100%);max-height:min(88dvh,850px);overflow:auto;padding:16px;border:1px solid #62513e;border-radius:14px;background:#222322;color:#eee9df;box-shadow:0 12px 45px #000b}
-.duo-trade-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.duo-trade-dialog>header small{color:#c7a77a;font-size:10px;font-weight:800;letter-spacing:.12em}
-.duo-trade-dialog h2{margin:2px 0;font-size:20px}
-.duo-trade-dialog>header button{border:0;background:transparent;color:#eee;font-size:28px}
-.duo-trade-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.duo-trade-columns>section{min-width:0;padding:10px;border:1px solid #49443b;border-radius:10px;background:#292a28}
-.duo-trade-columns h3{display:flex;justify-content:space-between;margin:0 0 8px;font-size:14px}
-.duo-trade-columns h3 small{color:#d0b58e}
-.duo-trade-columns h4{margin:12px 0 6px;font-size:12px;color:#d6c3a4}
-.duo-trade-columns ul{min-height:42px;margin:0;padding-left:18px;font-size:12px}
-.duo-trade-inventory{display:grid;gap:6px;max-height:260px;overflow:auto}
-.duo-trade-inventory>div{display:grid;grid-template-columns:minmax(0,1fr) 58px auto;align-items:center;gap:5px;padding:5px;border-bottom:1px solid #403d37;font-size:11px}
-.duo-trade-inventory input{width:58px;min-width:0;padding:5px;border:1px solid #635b4e;border-radius:5px;background:#171817;color:#fff}
-.duo-trade-dialog button{padding:7px 10px;border:1px solid #8a704e;border-radius:7px;background:#8a6841;color:#fff;font-size:11px;font-weight:750;cursor:pointer}
-.duo-trade-dialog button.secondary{background:#343532;border-color:#55534d}
-.duo-trade-dialog button:disabled{opacity:.5;cursor:not-allowed}
-.duo-trade-columns>section>button{margin-top:8px;width:100%}
-.duo-trade-private-note,.duo-trade-hint{font-size:11px;line-height:1.45;color:#c4b9a7}
-.duo-trade-confirmations{display:flex;justify-content:space-around;gap:8px;margin:12px 0;padding:9px;border-radius:8px;background:#30312e;font-size:11px}
-.duo-trade-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.duo-trade-error{color:#ff9b91;font-size:12px}
-.duo-trade-notice{color:#d8c49f;font-size:12px}
-.duo-trade-dialog footer{display:flex;justify-content:flex-end;margin-top:10px}
-@media(max-width:560px){.duo-trade-columns{grid-template-columns:1fr}.duo-trade-inventory>div{grid-template-columns:minmax(0,1fr) 52px auto}.duo-trade-dialog{padding:11px}.duo-trade-confirmations{flex-direction:column}}
+.duo-trade-backdrop{
+  position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;
+  padding:calc(8px + env(safe-area-inset-top)) 9px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(5,12,24,.78);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+}
+.duo-trade-dialog{
+  --duo-bg:var(--rl-bg,#344d77);--duo-panel:var(--rl-panel,#5d7fc8);
+  --duo-card:var(--rl-card,#eef5ff);--duo-fg:var(--rl-card-fg,#14305f);
+  --duo-muted:var(--rl-card-muted,#4b628f);--duo-border:var(--rl-border,#1f3a6e);
+  display:flex;flex-direction:column;gap:8px;width:min(680px,100%);
+  height:min(900px,calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  min-height:0;overflow:hidden;padding:12px;border:2px solid var(--duo-border);
+  border-radius:14px;background:var(--duo-bg);color:var(--rl-text,#fff);
+  box-shadow:0 18px 55px rgba(0,0,0,.48);
+}
+.duo-trade-header{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+.duo-trade-header small{color:var(--rl-gold,#f5b82e);font-size:10px;font-weight:950;letter-spacing:.14em}
+.duo-trade-header h2{margin:2px 0 0;color:var(--rl-text,#fff);font-size:18px;line-height:1.15}
+.duo-trade-dialog button{
+  display:inline-flex;min-width:44px;min-height:44px;align-items:center;justify-content:center;
+  gap:5px;padding:7px 11px;border:1px solid #203f65;border-radius:9px;
+  background:#315a83;color:#fff;font-size:12px;font-weight:850;line-height:1.15;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.duo-trade-dialog button.secondary{border-color:var(--duo-border);background:var(--rl-pill,#14305f);color:#fff}
+.duo-trade-dialog button:disabled{opacity:.42;cursor:not-allowed}
+.duo-trade-header>button{width:44px;height:44px;padding:0;background:transparent;border-color:transparent;font-size:27px}
+.duo-trade-error,.duo-trade-notice{flex:0 0 auto;margin:0;padding:7px 9px;border-radius:8px;font-size:11px;line-height:1.35}
+.duo-trade-error{background:rgba(174,46,46,.22);color:#ffe1df}
+.duo-trade-notice{background:rgba(245,184,46,.16);color:#fff0c2}
+.duo-trade-save-state{flex:0 0 auto;align-self:flex-end;color:#ffe3a1;font-size:10px;font-weight:800}
+.duo-trade-save-state.is-saved{color:#a8f0c0}
+.duo-trade-request{display:grid;flex:1 1 auto;align-content:center;justify-items:center;gap:10px;min-height:150px;padding:16px;border:1px solid var(--duo-border);border-radius:11px;background:var(--duo-panel);text-align:center}
+.duo-trade-request p{margin:0;color:var(--rl-muted,#e6efff);font-size:12px;line-height:1.4}
+.duo-trade-request strong{font-size:14px}
+.duo-trade-offers{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr);gap:7px}
+.duo-trade-offer-panel{min-width:0;padding:7px;border:1px solid var(--duo-border);border-radius:10px;background:var(--duo-panel)}
+.duo-trade-offer-panel h3,.duo-trade-chest-heading h3{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;
+  color:var(--rl-text,#fff);font-size:12px;font-weight:950
+}
+.duo-trade-offer-panel h3 small,.duo-trade-chest-heading small{color:var(--rl-muted,#e6efff);font-size:10px;font-weight:850}
+.duo-trade-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.duo-trade-dialog .duo-trade-slot{
+  position:relative;display:flex;min-width:0;min-height:0;width:100%;aspect-ratio:1;
+  flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;
+  padding:3px;border:1px solid rgba(215,230,255,.48);border-radius:8px;
+  background:rgba(14,32,57,.52);color:#fff
+}
+.duo-trade-dialog .duo-trade-slot.empty{border-style:dashed;background:rgba(14,32,57,.22);color:rgba(230,240,255,.55)}
+.duo-trade-dialog .duo-trade-slot:disabled{opacity:1;cursor:default}
+.duo-trade-slot[data-rarity="common"]{border-color:var(--rl-r-common,#5fe08f);box-shadow:inset 0 0 9px rgba(95,224,143,.16)}
+.duo-trade-slot[data-rarity="uncommon"]{border-color:var(--rl-r-uncommon,#6db3ff);box-shadow:inset 0 0 9px rgba(109,179,255,.18)}
+.duo-trade-slot[data-rarity="rare"]{border-color:var(--rl-r-rare,#c995ff);box-shadow:inset 0 0 9px rgba(201,149,255,.2)}
+.duo-trade-slot[data-rarity="legendary"]{border-color:var(--rl-r-legend,#ffaa4d);box-shadow:inset 0 0 10px rgba(255,170,77,.2)}
+.duo-trade-slot-art{display:grid;place-items:center;width:100%;min-height:22px;flex:1}
+.duo-trade-slot-art img,.duo-trade-slot-art svg{display:block;width:clamp(22px,6vw,34px);height:clamp(22px,6vw,34px);object-fit:contain;image-rendering:pixelated}
+.duo-trade-slot small{display:-webkit-box;max-width:100%;min-height:2.2em;overflow:hidden;color:#f1f6ff;font-size:clamp(7px,1.9vw,9px);font-weight:800;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.duo-trade-slot b{position:absolute;right:3px;top:3px;padding:1px 4px;border-radius:5px;background:rgba(8,20,38,.88);color:#fff;font-size:9px;font-variant-numeric:tabular-nums}
+.duo-trade-slot-placeholder{font-size:22px;font-weight:400;line-height:1}
+.duo-trade-meal-fallback{font-size:23px;line-height:1}
+.duo-trade-private-note{flex:0 0 auto;margin:0;color:var(--rl-muted,#e6efff);font-size:10px;line-height:1.35}
+.duo-trade-chest{
+  display:flex;flex:1 1 180px;flex-direction:column;gap:6px;min-width:0;min-height:155px;
+  overflow:hidden;padding:8px;border:1px solid var(--duo-border);border-radius:11px;background:var(--duo-panel)
+}
+.duo-trade-chest-heading{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px}
+.duo-trade-chest-heading h3{margin:0}
+.duo-trade-tabs{display:grid;flex:0 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.duo-trade-dialog .duo-trade-tabs button{min-width:0;min-height:44px;padding:5px 4px;border-color:rgba(255,255,255,.2);background:rgba(13,35,64,.5);font-size:10px}
+.duo-trade-dialog .duo-trade-tabs button.active{border-color:var(--rl-gold,#f5b82e);background:#315a83;color:#fff;box-shadow:inset 0 -3px var(--rl-gold,#f5b82e)}
+.duo-trade-chest-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--duo-border) transparent}
+.duo-trade-inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:6px;padding:2px;overflow:visible}
+.duo-trade-dialog .duo-trade-inventory-slot{
+  position:relative;min-height:0;width:100%;aspect-ratio:1;border:1px solid rgba(215,230,255,.4);
+  border-radius:8px;background:rgba(13,35,64,.5);color:#fff
+}
+.duo-trade-dialog .duo-trade-inventory-slot>span{display:grid;flex:1;min-height:20px;place-items:center}
+.duo-trade-dialog .duo-trade-inventory-slot>span img,.duo-trade-dialog .duo-trade-inventory-slot>span svg{display:block;width:clamp(23px,6vw,34px);height:clamp(23px,6vw,34px);object-fit:contain}
+.duo-trade-dialog .duo-trade-inventory-slot small{display:-webkit-box;max-width:100%;min-height:2.2em;overflow:hidden;color:#f1f6ff;font-size:clamp(8px,2vw,10px);font-weight:800;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.duo-trade-dialog .duo-trade-inventory-slot b{position:absolute;top:3px;right:3px;bottom:auto;left:auto;background:rgba(8,20,38,.88);color:#fff}
+.duo-trade-dialog .duo-trade-inventory-slot.is-offered{border-color:var(--rl-gold,#f5b82e);background:rgba(245,184,46,.16);opacity:.68}
+.duo-trade-dialog .duo-trade-inventory-slot.is-selected{outline:2px solid var(--rl-gold,#f5b82e);outline-offset:-2px}
+.duo-trade-dialog .duo-trade-inventory-slot i{position:absolute;inset:auto 0 0;padding:2px 1px;background:rgba(12,28,48,.9);color:#ffe3a1;font-size:7px;font-style:normal;font-weight:900}
+.duo-trade-empty{grid-column:1/-1;margin:8px 2px;color:var(--rl-muted,#e6efff);font-size:11px;text-align:center}
+.duo-trade-quantity-bar{display:flex;flex:0 0 auto;align-items:center;gap:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.18)}
+.duo-trade-quantity-bar strong{min-width:0;flex:1;overflow:hidden;color:#fff;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.duo-trade-dialog .duo-trade-quantity-bar button{min-width:36px;min-height:44px;padding:4px 7px}
+.duo-trade-quantity-bar input{width:48px;min-width:38px;height:44px;padding:4px;border:1px solid var(--duo-border);border-radius:7px;background:var(--duo-card);color:var(--duo-fg);font-size:13px;font-weight:850;text-align:center}
+.duo-trade-dialog .duo-trade-quantity-bar .max{min-width:42px;background:var(--rl-pill,#14305f)}
+.duo-trade-dialog .duo-trade-quantity-bar .add{min-width:76px;background:#315a83}
+.duo-trade-confirmations{display:flex;flex:0 0 auto;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--duo-border);border-radius:8px;background:rgba(13,35,64,.42);font-size:10px;font-weight:850}
+.duo-trade-confirmations span{min-width:0;color:var(--rl-text,#fff)}
+.duo-trade-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.duo-trade-footer-actions button{flex:1 1 145px}
+.duo-trade-dialog footer{display:flex;flex:0 0 auto;justify-content:flex-end}
+.duo-trade-dialog footer button{min-width:70px;min-height:44px}
+@media(max-width:420px){
+  .duo-trade-dialog{gap:6px;padding:9px;border-radius:11px}
+  .duo-trade-offer-panel{padding:6px}
+  .duo-trade-slots{gap:4px}
+  .duo-trade-dialog .duo-trade-slot{border-radius:6px}
+  .duo-trade-chest{padding:6px}
+  .duo-trade-inventory-grid{gap:4px}
+  .duo-trade-confirmations{padding:7px;font-size:9px}
+  .duo-trade-quantity-bar{gap:3px}
+  .duo-trade-dialog .duo-trade-quantity-bar button{min-width:32px;min-height:44px;padding:3px 5px}
+  .duo-trade-dialog .duo-trade-quantity-bar .add{min-width:68px}
+}
+@media(orientation:landscape){
+  .duo-trade-dialog>*{display:none!important}
+  .duo-trade-dialog::after{content:"Gire o celular para usar a Troca do Duo.";display:grid;min-height:180px;place-items:center;color:var(--rl-text,#fff);font-size:15px;font-weight:900;text-align:center}
+}
 
 
 /* A4.3b — abas da Bigorna para armas e armaduras de bronze. */
@@ -15994,3 +16081,41 @@ body:has(.tailor-page) {
 .lobby-friends-backdrop .friends-side-status.online i{background:var(--rl-green-fg)}
 .lobby-friends-backdrop .friends-side-status.offline{background:#9aa8c4!important;color:var(--rl-card-fg)!important}
 .lobby-friends-backdrop .friends-side-status.offline i{background:var(--rl-card-fg)}
+
+
+/* T1c — nome e raridade em linhas independentes nos tiles da Troca do Duo. */
+.duo-trade-dialog .duo-trade-slot{gap:1px}
+.duo-trade-dialog .duo-trade-slot .duo-trade-item-name,
+.duo-trade-dialog .duo-trade-inventory-slot .duo-trade-item-name{
+  display:block;flex:0 0 auto;width:100%;max-width:100%;height:2.2em;min-height:2.2em;
+  margin:0;padding:0;overflow:visible;color:#f1f6ff;font-size:clamp(7px,1.8vw,9px);
+  font-weight:850;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;
+  word-break:normal;-webkit-line-clamp:unset;-webkit-box-orient:initial;
+}
+.duo-trade-dialog .duo-trade-rarity{
+  display:block;flex:0 0 auto;max-width:100%;margin:0;padding:0 1px;
+  overflow:visible;font-size:clamp(6px,1.55vw,8px);font-style:normal;font-weight:900;
+  line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="normal"]{color:#d5dce5}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="common"]{color:var(--rl-r-common,#5fe08f)}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{color:var(--rl-r-uncommon,#6db3ff)}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{color:var(--rl-r-rare,#c995ff)}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{color:var(--rl-r-legend,#ffaa4d)}
+.duo-trade-dialog .duo-trade-slot-art{flex:0 0 22px;min-height:22px}
+.duo-trade-dialog .duo-trade-inventory-slot>span{flex:0 0 22px;min-height:22px}
+.duo-trade-dialog .duo-trade-inventory-slot .duo-trade-rarity{margin-bottom:2px}
+
+
+/* T1d — truncar apenas nomes que excedem duas linhas e garantir contraste AA. */
+.duo-trade-dialog .duo-trade-item-name{
+  display:-webkit-box!important;max-width:100%;max-height:2.2em;min-height:0;height:2.2em;
+  overflow:hidden!important;color:#fff!important;font-size:clamp(8px,1.9vw,10px);
+  font-weight:900;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;
+  text-overflow:ellipsis;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="normal"]{color:#fff!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="common"]{color:#b7ffd0!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{color:#c7e4ff!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{color:#ead4ff!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{color:#ffe1ad!important}
