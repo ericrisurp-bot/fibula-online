@@ -576,7 +576,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
               </div>
               <div className="duo-trade-weapon-damage"><span>Dano</span><strong>{selectedWeapon.damage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</strong></div>
               {selectedWeapon.attributes.length > 0 && <><h4>Atributos do núcleo</h4><ul>{selectedWeapon.attributes.map((attribute, index) => <li key={attribute.key + '-' + index}><span>{({ forca: 'Força', inteligencia: 'Inteligência', destreza: 'Destreza', velocidadeAtaque: 'Velocidade de ataque', vida: 'Vida', armadura: 'Armadura', resistenciaMagica: 'Resistência mágica', velocidadeMovimento: 'Velocidade de movimento', esquiva: 'Esquiva' } as Record<CoreAttributeKey, string>)[attribute.key]}</span><b>+{(attribute.value * WEAPON_CORE_POINTS_PER_VALUE).toFixed(1).replace('.', ',')}</b></li>)}</ul></>}
-              {selectedWeapon.core_surp && <small className="duo-trade-weapon-core-note">Núcleo surpresa</small>}
+              {selectedWeapon.surp && <small className="duo-trade-weapon-core-note">Arma SURP</small>}
+              {selectedWeapon.core_surp && <small className="duo-trade-weapon-core-note">Núcleo SURP</small>}
               {selectedWeapon.core_affinity && <small className="duo-trade-weapon-core-note">Afinidade: {selectedWeapon.core_affinity === 'natureza' ? 'Natureza' : 'Dano'}</small>}
               {isWeaponEquipped(selectedWeapon)
                 ? <p className="duo-trade-weapon-blocked">Esta arma está equipada e não pode ser enviada.</p>
