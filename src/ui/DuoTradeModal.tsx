@@ -43,7 +43,8 @@ function TradeItemArtwork({ item, weapons, meals }: { item: DuoTradeItem; weapon
   if (item.kind === 'stack') return <>{inventoryItemIcon(item.itemId)}</>;
   if (item.kind === 'weapon') {
     const weapon = weapons.find(entry => entry.id === item.weaponId);
-    const model = weapon?.model ?? (item.label?.toLowerCase().includes('arco') ? 'arco' : item.label?.toLowerCase().includes('cajado') ? 'cajado' : 'espada');
+    const label = item.label?.toLowerCase() ?? '';
+    const model = weapon?.model ?? (label.includes('arco') ? 'arco' : label.includes('bast') ? 'bastao' : label.includes('cajado') ? 'cajado' : 'espada');
     return <WeaponArtwork model={model} />;
   }
   const meal = meals.find(entry => entry.id === item.mealId);
@@ -54,8 +55,8 @@ function tradeItemLabel(item: DuoTradeItem, weapons: Weapon[], meals: MealEntry[
   if (item.kind === 'stack') return itemLabel(item.itemId);
   if (item.kind === 'weapon') {
     const weapon = weapons.find(entry => entry.id === item.weaponId);
-    const model = weapon?.model ?? (item.label?.toLowerCase().includes('arco') ? 'arco' : item.label?.toLowerCase().includes('cajado') ? 'cajado' : 'espada');
-    return weaponNames[model] ?? item.label ?? 'Arma';
+    if (!weapon) return item.label ?? 'Arma';
+    return weaponNames[weapon.model] ?? 'Arma';
   }
   return meals.find(entry => entry.id === item.mealId)?.name ?? item.label ?? 'Refeição';
 }
