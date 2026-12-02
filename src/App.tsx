@@ -16,7 +16,7 @@ import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch,
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
 import { clearLocalGameProgress, fetchResetEpoch, readLocalResetEpoch, writeLocalResetEpoch } from './game/resetEpoch';
 import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealError, getCookingServerState, startCookingProduction, collectCookingMeal, queueCookingMeal, returnCookingMeal, discardCookingMeal, consumeReadyCookingMeal as consumeReadyCookingMealOnServer, takePendingCookingMeals, getQuickRecipe, isCookingIngredient, normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from './game/cooking';
-import { duoHordeTotalForNight } from './game/coop/rules';
+import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE, duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
 import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
@@ -5087,6 +5087,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         engine.setEquippedAccessories(accessoryListReady ? equippedAccessoriesRef.current[duoSelectedClass] ?? {} : {});
         engine.configureCooperativeMatch(playerSeed as number, {
           waitForNightRelease: true,
+          enemyAttributeMultiplierForNight: night => night >= duoSoloFromNightRef.current
+            ? DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE
+            : DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE,
           hordeTargetForNight: night => night >= duoSoloFromNightRef.current
             ? duoHordeTotalForNight(night)
             : role === 'host'
