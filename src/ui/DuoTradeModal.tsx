@@ -2,7 +2,7 @@ import LoadingSpinner from './LoadingSpinner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCookingServerState, type CookingMeal } from '../game/cooking';
-import { parseCoreItemId, type CoreAttributeKey } from '../game/cores';
+import { closedCoreStackItemId, parseCoreItemId, type CoreAttributeKey, type CoreComposition } from '../game/cores';
 import { WEAPON_CORE_POINTS_PER_VALUE } from '../game/weapons';
 import { getBaseItemId } from '../game/inventory';
 import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey } from '../game/itemPresentation';
@@ -12,6 +12,7 @@ import {
 } from '../game/duoTrade';
 
 type Stack = { itemId: string; quantity: number };
+type DisplayStack = Stack & { sourceStacks: Stack[]; previewItemId: string; closedCore: boolean };
 const CORE_RARITY_LABELS = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Raro', legendary: 'Lendário' } as const;
 type Weapon = { id: string; model: 'espada' | 'arco' | 'cajado' | 'bastao'; rarity: string; tier: number; damage: number; surp: boolean; core_surp: boolean; core_affinity: 'dano' | 'natureza' | null; attributes: Array<{ key: CoreAttributeKey; value: number }>; crafted_by: string | null };
 type MealEntry = CookingMeal & { mealState: 'prepared' | 'ready' | 'pending' };
@@ -326,18 +327,63 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
 
   const removeOfferItem = (item: DuoTradeItem) => updateOffer(ownOffer.filter(entry => itemKey(entry) !== itemKey(item)));
 
-  const selectedStack = stacks.find(stack => stack.itemId === selectedStackId);
+  const selectedStack = displayStacks.find(stack => stack.itemId === selectedStackId);
   const selectedWeapon = weapons.find(weapon => weapon.id === selectedWeaponId);
   const isWeaponEquipped = (weapon: Weapon) => Object.values(equippedWeaponIds).includes(weapon.id);
-  const selectedStackOffered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === selectedStackId);
-  const availableSelected = selectedStack ? Math.max(0, selectedStack.quantity - (selectedStackOffered?.quantity ?? 0)) : 0;
+  const availableForDisplayStack = (stack: DisplayStack) => stack.sourceStacks.reduce((total, source) => {
+    const offered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === source.itemId);
+    return total + Math.max(0, source.quantity - (offered?.quantity ?? 0));
+  }, 0);
+  const availableSelected = selectedStack ? availableForDisplayStack(selectedStack) : 0;
 
   const displayStacks = useMemo(() => {
-    const grouped = new Map<string, Stack>();
+    const grouped = new Map<string, DisplayStack>();
+    const closedByRarity = new Map<string, { composition: CoreComposition; quantity: number; sourceStacks: Stack[] }>();
     for (const stack of stacks) {
-      const existing = grouped.get(stack.itemId);
-      if (existing) existing.quantity += stack.quantity;
-      else grouped.set(stack.itemId, { ...stack });
+      const parsed = parseCoreItemId(stack.itemId);
+      if (parsed?.kind === 'closed') {
+        const key = parsed.rarity;
+        const composition = parsed.grouped ? parsed.composition : {
+          espada: parsed.composition.espada * stack.quantity,
+          arco: parsed.composition.arco * stack.quantity,
+          cajado: parsed.composition.cajado * stack.quantity,
+          armor: parsed.composition.armor * stack.quantity,
+          accessory: parsed.composition.accessory * stack.quantity,
+        };
+        const current = closedByRarity.get(key);
+        if (current) {
+          current.composition = {
+            espada: current.composition.espada + composition.espada,
+            arco: current.composition.arco + composition.arco,
+            cajado: current.composition.cajado + composition.cajado,
+            armor: current.composition.armor + composition.armor,
+            accessory: current.composition.accessory + composition.accessory,
+          };
+          current.quantity += stack.quantity;
+          const source = current.sourceStacks.find(entry => entry.itemId === stack.itemId);
+          if (source) source.quantity += stack.quantity;
+          else current.sourceStacks.push({ ...stack });
+        } else {
+          closedByRarity.set(key, { composition: { ...composition }, quantity: stack.quantity, sourceStacks: [{ ...stack }] });
+        }
+        continue;
+      }
+      const key = 'item:' + stack.itemId;
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.quantity += stack.quantity;
+        const source = existing.sourceStacks[0];
+        source.quantity += stack.quantity;
+      } else {
+        grouped.set(key, { ...stack, sourceStacks: [{ ...stack }], previewItemId: stack.itemId, closedCore: false });
+      }
+    }
+    for (const [rarity, entry] of closedByRarity) {
+      const itemId = closedCoreStackItemId(rarity as keyof typeof CORE_RARITY_LABELS, entry.composition);
+      grouped.set('closed:' + rarity, {
+        itemId, quantity: entry.quantity, sourceStacks: entry.sourceStacks,
+        previewItemId: entry.sourceStacks[0].itemId, closedCore: true,
+      });
     }
     return [...grouped.values()].sort((a, b) =>
       getBaseItemId(a.itemId).localeCompare(getBaseItemId(b.itemId), 'pt-BR')
@@ -395,15 +441,38 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
       setError('Escolha uma quantidade disponível no Baú.');
       return;
     }
-    const next: DuoTradeItem[] = [...ownOffer, { kind: 'stack', itemId: selectedStack.itemId, quantity: amount }];
+    let remainingToAdd = amount;
+    const next: DuoTradeItem[] = [...ownOffer];
+    for (const source of selectedStack.sourceStacks) {
+      if (remainingToAdd <= 0) break;
+      const existingIndex = next.findIndex((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === source.itemId);
+      const alreadyOffered = existingIndex >= 0 ? (next[existingIndex] as Extract<DuoTradeItem, { kind: 'stack' }>).quantity : 0;
+      const available = Math.max(0, source.quantity - alreadyOffered);
+      const take = Math.min(available, remainingToAdd);
+      if (take <= 0) continue;
+      if (existingIndex >= 0) {
+        const existing = next[existingIndex] as Extract<DuoTradeItem, { kind: 'stack' }>;
+        next[existingIndex] = { ...existing, quantity: existing.quantity + take };
+      } else {
+        next.push({ kind: 'stack', itemId: source.itemId, quantity: take });
+      }
+      remainingToAdd -= take;
+    }
+    if (remainingToAdd > 0) {
+      setError('Não foi possível separar essa quantidade entre os núcleos disponíveis.');
+      return;
+    }
+    if (next.length > 5) {
+      setError('Essa quantidade usa mais de 5 espaços da oferta. Reduza a quantidade ou envie menos tipos de núcleo.');
+      return;
+    }
     updateOffer(next);
     setSelectedStackId('');
     setQuantity('1');
   };
 
-  const openStackPicker = (stack: Stack) => {
-    const alreadyOffered = ownOffer.some(item => item.kind === 'stack' && item.itemId === stack.itemId);
-    if (alreadyOffered || ownOffer.length >= 5) return;
+  const openStackPicker = (stack: DisplayStack) => {
+    if (availableForDisplayStack(stack) <= 0 || ownOffer.length >= 5) return;
     setSelectedStackId(stack.itemId);
     setQuantity('1');
     setError('');
@@ -440,21 +509,22 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
     </button>;
   });
 
-  const renderStack = (stack: Stack) => {
-    const offeredStack = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === stack.itemId);
-    const offered = Boolean(offeredStack);
-    const remaining = stack.quantity - (offeredStack?.quantity ?? 0);
+  const renderStack = (stack: DisplayStack) => {
+    const remaining = availableForDisplayStack(stack);
+    const offered = remaining <= 0;
+    const preview = stack.previewItemId;
+    const label = stack.closedCore ? 'Núcleos fechados' : tradeItemLabel({ kind: 'stack', itemId: preview, quantity: 1 }, [], []);
     return <button type="button" key={stack.itemId}
       className={'quick-slot lobby-chest-slot filled duo-trade-inventory-slot' + (offered ? ' is-offered' : selectedStackId === stack.itemId ? ' is-selected' : '')}
       data-rarity={itemRarityKey(stack.itemId)}
-      disabled={offered || ownOffer.length >= 5 || remaining <= 0}
+      disabled={offered || ownOffer.length >= 5}
       onClick={() => openStackPicker(stack)}
-      title={tradeItemDescription({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}
-      aria-label={tradeItemDescription({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], []) + ', disponível ' + remaining}>
-      <span style={itemRarityGlow(stack.itemId)}>{inventoryItemIcon(stack.itemId)}</span>
-      <small className="duo-trade-item-name">{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
+      title={label + ' · ' + tradeItemRarity({ kind: 'stack', itemId: stack.itemId, quantity: 1 })}
+      aria-label={label + ', disponível ' + remaining}>
+      <span style={itemRarityGlow(preview)}>{inventoryItemIcon(preview)}</span>
+      <small className="duo-trade-item-name">{label}</small>
       <StackRarity itemId={stack.itemId} />
-      <b>×{stack.quantity}</b>
+      <b>×{remaining}</b>
       {offered && <i>Na oferta</i>}
     </button>;
   };
@@ -570,7 +640,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
             </div>
           </div>
           {selectedStack && availableSelected > 0 && <div className="duo-trade-quantity-bar">
-            <strong>{itemLabel(selectedStack.itemId)}</strong>
+            <strong>{selectedStack.closedCore ? 'Núcleos fechados' : itemLabel(selectedStack.itemId)}</strong>
             <button type="button" aria-label="Diminuir quantidade" disabled={Number(quantity) <= 1} onClick={() => setQuantity(String(Math.max(1, Number(quantity || 1) - 1)))}>−</button>
             <input aria-label="Quantidade para adicionar" type="number" min="1" max={availableSelected} value={quantity}
               onChange={event => setQuantity(event.target.value)} />
