@@ -18,7 +18,7 @@ export default function LobbyMenu({ open, onClose, onOpenProfile, audioVolume, o
       <div className="lobby-menu-section"><h3>Jogo</h3>
         <button type="button" className="lobby-menu-toggle" aria-pressed={adventurerGuideEnabled} onClick={onGuideToggle}><span>Guia do Aventureiro</span><b>{adventurerGuideEnabled ? 'ATIVO' : 'OFF'}</b></button>
         <label htmlFor="lobby-game-zoom">Zoom do jogo <strong>{Math.round(zoomDraft * 100)}%</strong></label><input id="lobby-game-zoom" type="range" min="0.8" max="1.75" step="0.05" value={zoomDraft} onChange={event => { const next = Number(event.currentTarget.value); setZoomDraft(next); onZoomChange(next); }} />
-        <button type="button" className="lobby-menu-toggle" aria-pressed={landscapeMode} onClick={onToggleLandscape}><span>Jogar com celular deitado</span><b>{landscapeMode ? 'ATIVO' : 'TENTAR'}</b></button>
+        <button type="button" className="lobby-menu-toggle" aria-pressed={landscapeMode} onClick={onToggleLandscape}><span>Jogar com celular deitado</span><b>{landscapeMode ? 'DESATIVAR' : 'ATIVAR'}</b></button>
         <div className="lobby-menu-scale"><span>Escala dos controles</span><div>{([70, 100, 130] as const).map(scale => <button key={scale} type="button" className={interfaceScale === scale ? 'selected' : ''} aria-pressed={interfaceScale === scale} onClick={() => onInterfaceScaleChange(scale)}>{scale}%</button>)}</div></div>
       </div>
     </section>
