@@ -702,7 +702,11 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
     try {
       answeringInviteRef.current = invite.room_id;
-      const profile = await loadPeerProfile(invite.from);
+      let profile = profilesRef.current[invite.from] ?? null;
+      if (!profile) {
+        try { profile = await loadPeerProfile(invite.from); }
+        catch { /* O perfil é complementar; o nome do convite serve como fallback. */ }
+      }
       const roomId = await joinDuoRoom(invite.room_id);
       dismissedInvitesRef.current.add(invite.room_id);
       publishedLobbyInviteRef.current = null;
