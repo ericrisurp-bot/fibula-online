@@ -327,14 +327,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
 
   const removeOfferItem = (item: DuoTradeItem) => updateOffer(ownOffer.filter(entry => itemKey(entry) !== itemKey(item)));
 
-  const selectedStack = displayStacks.find(stack => stack.itemId === selectedStackId);
   const selectedWeapon = weapons.find(weapon => weapon.id === selectedWeaponId);
   const isWeaponEquipped = (weapon: Weapon) => Object.values(equippedWeaponIds).includes(weapon.id);
-  const availableForDisplayStack = (stack: DisplayStack) => stack.sourceStacks.reduce((total, source) => {
-    const offered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === source.itemId);
-    return total + Math.max(0, source.quantity - (offered?.quantity ?? 0));
-  }, 0);
-  const availableSelected = selectedStack ? availableForDisplayStack(selectedStack) : 0;
 
   const displayStacks = useMemo(() => {
     const grouped = new Map<string, DisplayStack>();
@@ -390,6 +384,13 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
       || itemRarityKey(a.itemId).localeCompare(itemRarityKey(b.itemId))
       || a.itemId.localeCompare(b.itemId));
   }, [stacks]);
+  const selectedStack = displayStacks.find(stack => stack.itemId === selectedStackId);
+  const availableForDisplayStack = (stack: DisplayStack) => stack.sourceStacks.reduce((total, source) => {
+    const offered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === source.itemId);
+    return total + Math.max(0, source.quantity - (offered?.quantity ?? 0));
+  }, 0);
+  const availableSelected = selectedStack ? availableForDisplayStack(selectedStack) : 0;
+
   const resources = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
     return !parsed || parsed.kind === 'closed';
