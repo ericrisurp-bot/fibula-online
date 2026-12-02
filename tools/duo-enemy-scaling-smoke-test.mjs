@@ -56,6 +56,8 @@ try {
   const oldCountB = engineB.state.enemies.length;
   bridgeA.reportPlayerDeath(playerB, 'defeated', 1);
   bridgeB.reportPlayerDeath(playerB, 'defeated', 1);
+  assert.equal(bridgeA.reportPartnerNightComplete(playerA, 1).nightReleased, true);
+  assert.equal(bridgeB.reportPartnerNightComplete(playerA, 1).nightReleased, true);
   assert.equal(slimeA.hp, oldHpA);
   assert.equal(slimeB.hp, oldHpB);
   assert.equal(engineA.spawnHordeEnemy(), true);
