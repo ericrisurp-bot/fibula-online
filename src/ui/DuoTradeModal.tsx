@@ -344,8 +344,9 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   });
 
   const renderStack = (stack: Stack) => {
-    const offered = ownOffer.some(item => item.kind === 'stack' && item.itemId === stack.itemId);
-    const remaining = stack.quantity - (ownOffer.find(item => item.kind === 'stack' && item.itemId === stack.itemId)?.quantity ?? 0);
+    const offeredStack = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === stack.itemId);
+    const offered = Boolean(offeredStack);
+    const remaining = stack.quantity - (offeredStack?.quantity ?? 0);
     return <button type="button" key={stack.itemId}
       className={'quick-slot lobby-chest-slot filled duo-trade-inventory-slot' + (offered ? ' is-offered' : selectedStackId === stack.itemId ? ' is-selected' : '')}
       data-rarity={itemRarityKey(stack.itemId)}
