@@ -16164,3 +16164,76 @@ body:has(.tailor-page) {
 .duo-trade-dialog .duo-trade-weapon-details li b{color:#b7ffd0;white-space:nowrap}
 .duo-trade-dialog .duo-trade-weapon-blocked{margin:0;color:#ffd0c9;font-size:10px}
 .duo-trade-dialog .duo-trade-weapon-add{min-height:40px;background:#315a83;color:#fff}
+
+
+/* T2b — detalhes da arma em modal independente, centralizado sobre a troca. */
+.duo-trade-weapon-modal-backdrop{
+  position:fixed!important;inset:0!important;z-index:1410!important;
+  display:grid!important;place-items:center!important;box-sizing:border-box!important;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important;
+  background:rgba(3,9,20,.84)!important;backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+.duo-trade-weapon-modal{
+  display:flex!important;flex-direction:column!important;gap:14px!important;
+  width:min(420px,100%)!important;max-width:100%!important;
+  max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;overflow:auto!important;padding:18px!important;
+  border:2px solid var(--rl-border,#1f3a6e)!important;border-radius:16px!important;
+  background:var(--rl-bg,#344d77)!important;color:#fff!important;
+  box-shadow:0 24px 72px rgba(0,0,0,.68),inset 0 1px rgba(255,255,255,.08)!important;
+}
+.duo-trade-weapon-modal-header{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+}
+.duo-trade-weapon-modal-header>div{display:grid;gap:3px;min-width:0}
+.duo-trade-weapon-modal-header small{color:var(--rl-gold,#f5b82e);font-size:9px;font-weight:950;letter-spacing:.14em}
+.duo-trade-weapon-modal-header h3{margin:0;color:#fff;font-size:19px;font-weight:950;line-height:1.2}
+.duo-trade-weapon-modal-header button{
+  display:grid!important;place-items:center!important;flex:0 0 40px!important;
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+  padding:0!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:10px!important;
+  background:rgba(255,255,255,.08)!important;color:#fff!important;font-size:25px!important;
+}
+.duo-trade-weapon-modal-identity{
+  display:flex;align-items:center;gap:14px;padding:12px;
+  border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(8,23,43,.48);
+}
+.duo-trade-weapon-modal-identity>span{
+  display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;
+  border-radius:10px;background:rgba(255,255,255,.08);
+}
+.duo-trade-weapon-modal-identity img{
+  display:block;width:68px;height:68px;max-width:100%;max-height:100%;
+  object-fit:contain;image-rendering:pixelated;
+}
+.duo-trade-weapon-modal-identity>div{display:grid;gap:5px}
+.duo-trade-weapon-modal-identity strong{color:#fff;font-size:16px;font-weight:950}
+.duo-trade-weapon-modal-identity small{color:#dce8f7;font-size:12px;font-weight:800}
+.duo-trade-weapon-modal .duo-trade-weapon-damage{padding:10px 12px;font-size:13px}
+.duo-trade-weapon-modal-attributes{display:grid;gap:8px}
+.duo-trade-weapon-modal-attributes h4{margin:0;color:#ffe3a1;font-size:12px;font-weight:950}
+.duo-trade-weapon-modal-attributes ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.duo-trade-weapon-modal-attributes li{
+  display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;
+  padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;
+  background:rgba(255,255,255,.055);color:#eaf1fc;font-size:11px;
+}
+.duo-trade-weapon-modal-attributes li b{color:#b7ffd0;font-size:12px;white-space:nowrap}
+.duo-trade-weapon-modal-bonuses{display:flex;flex-wrap:wrap;gap:7px}
+.duo-trade-weapon-modal-bonuses small{
+  padding:6px 9px;border:1px solid rgba(245,184,46,.35);border-radius:999px;
+  background:rgba(245,184,46,.12);color:#ffe3a1;font-size:10px;font-weight:850;
+}
+.duo-trade-weapon-modal .duo-trade-weapon-blocked{margin:0;padding:10px;border-radius:8px;background:rgba(174,46,46,.2);font-size:12px}
+.duo-trade-weapon-modal .duo-trade-weapon-add{
+  width:100%!important;min-height:48px!important;padding:12px 16px!important;
+  border:1px solid #173b63!important;border-radius:10px!important;
+  background:#315a83!important;color:#fff!important;font-size:14px!important;font-weight:950!important;
+}
+.duo-trade-weapon-modal .duo-trade-weapon-add:disabled{opacity:.45!important}
+@media(max-width:380px){
+  .duo-trade-weapon-modal{gap:11px!important;padding:14px!important}
+  .duo-trade-weapon-modal-attributes ul{grid-template-columns:1fr}
+}
