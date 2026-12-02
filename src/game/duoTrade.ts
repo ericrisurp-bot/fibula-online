@@ -106,7 +106,7 @@ export async function setDuoTradeOffer(client: RpcClient, tradeId: string, offer
   return data as number;
 }
 
-const DUO_TRADE_REVISION_ENABLED = false;
+const DUO_TRADE_REVISION_ENABLED = true;
 
 export async function confirmDuoTrade(client: RpcClient, tradeId: string, revision?: number): Promise<boolean> {
   const args: Record<string, unknown> = { p_trade_id: tradeId };

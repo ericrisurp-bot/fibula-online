@@ -74,6 +74,10 @@ function tradeItemRarity(item: DuoTradeItem): string {
   return CORE_RARITY_LABELS[rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal';
 }
 
+function tradeItemDescription(item: DuoTradeItem, weapons: Weapon[], meals: MealEntry[]): string {
+  return `${tradeItemLabel(item, weapons, meals)} · ${tradeItemRarity(item)}`;
+}
+
 function TradeRarity({ item }: { item: DuoTradeItem }) {
   const rarityKey = item.kind === 'stack' ? itemRarityKey(item.itemId) : item.rarity ?? 'normal';
   return <em className="duo-trade-rarity" data-rarity={rarityKey}>{tradeItemRarity(item)}</em>;
@@ -123,6 +127,10 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       return;
     }
     const previous = lastSnapshotRef.current;
+    if (previous?.id === next.id && previous.status !== 'cancelled' && next.status === 'cancelled') {
+      setNotice('Esta troca expirou por inatividade.');
+      setError('');
+    }
     const nextOwn = next.hostId === userId ? next.hostOffer : next.guestOffer;
     const offersChanged = Boolean(previous && (
       JSON.stringify(previous.hostOffer) !== JSON.stringify(next.hostOffer)
@@ -295,7 +303,10 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
 
   const addUniqueItem = (item: DuoTradeItem) => {
     if (ownOffer.length >= 5) { setError('Você pode oferecer no máximo 5 itens.'); return; }
-    if (ownOffer.some(entry => itemKey(entry) === itemKey(item))) return;
+    if (ownOffer.some(entry => itemKey(entry) === itemKey(item))) {
+      setError('Item duplicado na oferta. Remova o item repetido e tente novamente.');
+      return;
+    }
     updateOffer([...ownOffer, item]);
   };
 
@@ -337,7 +348,25 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       if (success) setNotice(success);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação.');
+      const message = cause instanceof Error ? cause.message : 'Não foi possível concluir a operação.';
+      const normalized = message.toLocaleLowerCase('pt-BR');
+      if (normalized.includes('oferta mudou')) {
+        try {
+          await refresh();
+          setNotice('A oferta mudou. Revise e confirme novamente.');
+          setError('');
+        } catch {
+          setError('A oferta mudou. Não foi possível atualizar os itens; tente atualizar a troca novamente.');
+        }
+      } else if (normalized.includes('item duplicado')) {
+        setError('Item duplicado na oferta. Remova o item repetido e tente novamente.');
+      } else if (normalized.includes('expir') || normalized.includes('inatividade')) {
+        try { await refresh(); } catch { /* mantém a tela aberta para permitir nova solicitação */ }
+        setNotice('Esta troca expirou por inatividade.');
+        setError('');
+      } else {
+        setError(message);
+      }
     } finally {
       setBusy(false);
     }
@@ -380,7 +409,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       data-rarity={item?.kind === 'stack' ? itemRarityKey(item.itemId) : item?.rarity ?? 'normal'}
       disabled={!item || readonly}
       onClick={() => { if (item) removeOfferItem(item); }}
-      aria-label={item ? (readonly ? tradeItemLabel(item, [], []) : 'Remover ' + tradeItemLabel(item, weapons, meals)) : 'Slot vazio'}>
+      title={item ? tradeItemDescription(item, weapons, meals) : undefined}
+      aria-label={item ? (readonly ? tradeItemDescription(item, weapons, meals) : 'Remover ' + tradeItemDescription(item, weapons, meals)) : 'Slot vazio'}>
       {item ? <>
         <span className="duo-trade-slot-art" style={item.kind === 'stack' ? itemRarityGlow(item.itemId) : {}}><TradeItemArtwork item={item} weapons={weapons} meals={meals} /></span>
         <small className="duo-trade-item-name">{tradeItemLabel(item, weapons, meals)}</small>
@@ -399,7 +429,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       data-rarity={itemRarityKey(stack.itemId)}
       disabled={offered || ownOffer.length >= 5 || remaining <= 0}
       onClick={() => openStackPicker(stack)}
-      aria-label={itemLabel(stack.itemId) + ', disponível ' + remaining}>
+      title={tradeItemDescription({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}
+      aria-label={tradeItemDescription({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], []) + ', disponível ' + remaining}>
       <span style={itemRarityGlow(stack.itemId)}>{inventoryItemIcon(stack.itemId)}</span>
       <small className="duo-trade-item-name">{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
       <StackRarity itemId={stack.itemId} />
@@ -415,7 +446,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       data-rarity={itemRarityKey(stack.itemId)}
       disabled={offered || ownOffer.length >= 5}
       onClick={() => addUniqueItem({ kind: 'stack', itemId: stack.itemId, quantity: 1 })}
-      aria-label={tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], []) + (offered ? ', já na oferta' : ', adicionar à oferta')}>
+      title={tradeItemDescription({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}
+      aria-label={tradeItemDescription({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], []) + (offered ? ', já na oferta' : ', adicionar à oferta')}>
       <span style={itemRarityGlow(stack.itemId)}>{inventoryItemIcon(stack.itemId)}</span>
       <small className="duo-trade-item-name">{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
       <StackRarity itemId={stack.itemId} />
@@ -435,7 +467,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
             data-rarity={weapon.rarity}
             disabled={offered || ownOffer.length >= 5}
             onClick={() => addWeapon(weapon)}
-            aria-label={weaponNames[weapon.model] ?? 'Arma'}>
+            title={`${weaponNames[weapon.model] ?? 'Arma'} · ${CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}`}
+            aria-label={`${weaponNames[weapon.model] ?? 'Arma'} · ${CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}`}>
             <span><WeaponArtwork model={weapon.model} /></span>
             <small className="duo-trade-item-name">{weaponNames[weapon.model] ?? 'Arma'}</small>
             <em className="duo-trade-rarity" data-rarity={weapon.rarity}>{CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</em>
@@ -452,7 +485,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
           data-rarity={meal.rarity}
           disabled={offered || ownOffer.length >= 5}
           onClick={() => addMeal(meal)}
-          aria-label={meal.name}>
+          title={`${meal.name} · ${CORE_RARITY_LABELS[meal.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}`}
+          aria-label={`${meal.name} · ${CORE_RARITY_LABELS[meal.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}`}>
           <span>{cookingMealArtwork(meal)}</span>
           <small className="duo-trade-item-name">{meal.name}</small>
           <em className="duo-trade-rarity" data-rarity={meal.rarity}>{CORE_RARITY_LABELS[meal.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</em>
@@ -534,7 +568,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
         </div>
       </>}
       {trade?.status === 'completed' && <p role="status">Troca concluída! Os itens foram transferidos.</p>}
-      {trade?.status === 'cancelled' && <p role="status">Esta solicitação de troca foi encerrada.</p>}
+      {trade?.status === 'cancelled' && <p role="status">Esta troca expirou por inatividade.</p>}
       {snapshotLoaded && !trade && <button type="button" disabled={busy} onClick={() => void run(() => requestDuoTrade(client, roomId), 'Solicitação enviada.')}>Solicitar troca</button>}
       {trade?.status === 'cancelled' && <button type="button" disabled={busy} onClick={() => void run(() => requestDuoTrade(client, roomId), 'Nova solicitação enviada.')}>Solicitar nova troca</button>}
       <footer><button type="button" className="secondary" onClick={onClose}>Fechar</button></footer>

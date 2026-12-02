@@ -16105,3 +16105,17 @@ body:has(.tailor-page) {
 .duo-trade-dialog .duo-trade-slot-art{flex:0 0 22px;min-height:22px}
 .duo-trade-dialog .duo-trade-inventory-slot>span{flex:0 0 22px;min-height:22px}
 .duo-trade-dialog .duo-trade-inventory-slot .duo-trade-rarity{margin-bottom:2px}
+
+
+/* T1d — truncar apenas nomes que excedem duas linhas e garantir contraste AA. */
+.duo-trade-dialog .duo-trade-item-name{
+  display:-webkit-box!important;max-width:100%;max-height:2.2em;min-height:0;height:2.2em;
+  overflow:hidden!important;color:#fff!important;font-size:clamp(8px,1.9vw,10px);
+  font-weight:900;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;
+  text-overflow:ellipsis;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="normal"]{color:#fff!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="common"]{color:#b7ffd0!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{color:#c7e4ff!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{color:#ead4ff!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{color:#ffe1ad!important}
