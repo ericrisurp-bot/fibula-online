@@ -397,8 +397,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       ? payload.displayName.trim()
       : current.friendName;
     current.friendName = current.displayName;
-    current.duoPower = Number.isSafeInteger(payload?.duoPower) && payload.duoPower >= 0 ? payload.duoPower : current.duoPower;
-    publishLobby();
+    current.duoPower = Number.isSafeInteger(payload?.duoPower) && payload.duoPower >= 0 ? payload.duoPower : current.duoPower;    publishLobby();
   };
 
   useEffect(() => {
@@ -703,11 +702,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
     try {
       answeringInviteRef.current = invite.room_id;
-      let profile = profilesRef.current[invite.from] ?? null;
-      if (!profile) {
-        try { profile = await loadPeerProfile(invite.from); }
-        catch { /* O perfil é complementar; o nome do convite serve como fallback. */ }
-      }
+      const profile = await loadPeerProfile(invite.from).catch(() => profilesRef.current[invite.from] ?? null);
       const roomId = await joinDuoRoom(invite.room_id);
       dismissedInvitesRef.current.add(invite.room_id);
       publishedLobbyInviteRef.current = null;
@@ -898,17 +893,3 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         </>}
       </div>
     </div>
-  </>;
-  return <>{open && (pageMode
-    ? <PageFrame eyebrow="" title="" onBack={onLobby} hideHeader stateClassName="side-page friends-side">
-        <div className="station-page-content side-page-content friends-side-content">
-          <section className="side-page-panel friends-side-panel" aria-label="Amigos">{friendsPanel}</section>
-        </div>
-        <SideNav current="amigos" onLobby={onLobby} onOpenPage={onOpenSidePage} />
-      </PageFrame>
-    : <div className="lobby-friends-backdrop" onClick={onClose}>
-        <section className="lobby-friends-modal" role="dialog" aria-modal="true" aria-labelledby="lobby-friends-title" onClick={event => event.stopPropagation()}>{friendsPanel}</section>
-      </div>)}
-
-  </>;
-}
