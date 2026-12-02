@@ -31,6 +31,7 @@ type Props = {
   myDisplayName: string;
   myDuoPower: number;
   open: boolean;
+  canReceiveLobbyInvites: boolean;
   pageMode?: boolean;
   onClose: () => void;
   onOpenSidePage: (id: SideNavId) => void;
@@ -51,7 +52,7 @@ const AVATARS = {
   druida: { label: 'Druida' },
 } as const;
 
-export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPower, open, pageMode = false, onClose, onOpenSidePage, onLobby, onOpenProfile, onLobbyChange, onLobbyConnected, onLobbyNotice, onLobbyInviteNotice, onLobbyInviteDismiss, onHouseInventoryChanged }: Props) {
+export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPower, open, canReceiveLobbyInvites, pageMode = false, onClose, onOpenSidePage, onLobby, onOpenProfile, onLobbyChange, onLobbyConnected, onLobbyNotice, onLobbyInviteNotice, onLobbyInviteDismiss, onHouseInventoryChanged }: Props) {
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FriendProfile>>({});
   const [searchName, setSearchName] = useState('');
@@ -76,6 +77,9 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const onLobbyInviteNoticeRef = useRef(onLobbyInviteNotice);
   const onLobbyInviteDismissRef = useRef(onLobbyInviteDismiss);
   const publishedLobbyInviteRef = useRef<string | null>(null);
+  const canReceiveLobbyInvitesRef = useRef(canReceiveLobbyInvites);
+  const answeringInviteRef = useRef<string | null>(null);
+  canReceiveLobbyInvitesRef.current = canReceiveLobbyInvites;
   const onHouseInventoryChangedRef = useRef(onHouseInventoryChanged);
   const friendIdsRef = useRef<string[]>([]);
   const friendListLoadSucceededRef = useRef(false);
@@ -284,8 +288,9 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   };
 
   const refreshDuoInvites = async () => {
-    if (lobbyRef.current) return;
+    if (!canReceiveLobbyInvitesRef.current || lobbyRef.current) return;
     const invites = await listDuoInvites();
+    if (!canReceiveLobbyInvitesRef.current || lobbyRef.current) return;
     const acceptedFriends = friendIdsRef.current;
     const invite = invites.find(item => acceptedFriends.includes(item.host_id) && !dismissedInvitesRef.current.has(item.room_id));
     if (!invite) {
@@ -298,6 +303,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       return;
     }
     const profile = await loadPeerProfile(invite.host_id);
+    if (!canReceiveLobbyInvitesRef.current || lobbyRef.current || dismissedInvitesRef.current.has(invite.room_id)) return;
     const senderName = profile?.display_name || 'Seu amigo';
     setLobbyInvite({ room_id: invite.room_id, from: invite.host_id, sender_name: senderName });
     if (publishedLobbyInviteRef.current !== invite.room_id) {
@@ -467,7 +473,15 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   }, [activeDuo?.roomId]);
 
   useEffect(() => {
-    if (activeDuo?.roomId) return;
+    if (canReceiveLobbyInvites) return;
+    const inviteId = publishedLobbyInviteRef.current;
+    if (inviteId) onLobbyInviteDismissRef.current('duo-lobby-invite-' + inviteId);
+    publishedLobbyInviteRef.current = null;
+    setLobbyInvite(null);
+  }, [canReceiveLobbyInvites]);
+
+  useEffect(() => {
+    if (activeDuo?.roomId || !canReceiveLobbyInvites) return;
     let active = true;
     let loadingInvites = false;
     const refresh = async () => {
@@ -484,7 +498,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     void refresh();
     const interval = setInterval(() => { void refresh(); }, 2000);
     return () => { active = false; clearInterval(interval); };
-  }, [activeDuo?.roomId, friendIdsKey]);
+  }, [activeDuo?.roomId, friendIdsKey, canReceiveLobbyInvites]);
 
   useEffect(() => {
     const supabase = fibulaSupabase;
@@ -662,12 +676,14 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   };
 
   const answerLobbyInvite = async (accepted: boolean) => {
+    if (!canReceiveLobbyInvitesRef.current) return;
     if (accepted && lobbyRef.current) {
       setError('Saia do Duo atual antes de aceitar outro convite.');
       return;
     }
     if (!lobbyInvite) return;
     const invite = lobbyInvite;
+    if (accepted && answeringInviteRef.current === invite.room_id) return;
     const channel = inboxChannels.current.get(invite.from);
     if (!accepted) {
       dismissedInvitesRef.current.add(invite.room_id);
@@ -685,11 +701,12 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       return;
     }
     try {
+      answeringInviteRef.current = invite.room_id;
+      const profile = await loadPeerProfile(invite.from);
+      const roomId = await joinDuoRoom(invite.room_id);
       dismissedInvitesRef.current.add(invite.room_id);
       publishedLobbyInviteRef.current = null;
       onLobbyInviteDismissRef.current('duo-lobby-invite-' + invite.room_id);
-      const roomId = await joinDuoRoom(invite.room_id);
-      const profile = await loadPeerProfile(invite.from);
       const peer: DuoPeer = {
         roomId, matchId: null, friendId: invite.from, duoPower: 0,
         friendName: profile?.display_name || invite.sender_name || 'Seu amigo',
@@ -719,7 +736,10 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       }
       await refreshDuoRoom();
     } catch (cause) {
+      publishedLobbyInviteRef.current = null;
       setError(cause instanceof Error ? cause.message : 'Não foi possível entrar na sala Duo.');
+    } finally {
+      if (answeringInviteRef.current === invite.room_id) answeringInviteRef.current = null;
     }
   };
 
