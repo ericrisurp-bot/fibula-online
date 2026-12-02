@@ -195,7 +195,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
             .range(offset, offset + weaponPageSize - 1);
           if (weaponPage.error) throw weaponPage.error;
           const page = Array.isArray(weaponPage.data) ? weaponPage.data as Weapon[] : [];
-          allWeapons.push(...page);
+          allWeapons.push(...page.map(weapon => ({ ...weapon, attributes: Array.isArray(weapon.attributes) ? weapon.attributes : [] })));
           if (page.length < weaponPageSize) break;
         }
         if (!active) return;
@@ -557,10 +557,11 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
           <div className="duo-trade-chest-heading"><h3>Seu Baú</h3><small>Seleção {ownOffer.length}/5</small></div>
           <nav className="duo-trade-tabs" aria-label="Categorias do Baú">
             <button type="button" className={tab === 'resources' ? 'active' : ''} onClick={() => { setTab('resources'); setSelectedStackId(''); setSelectedWeaponId(''); }}>Recursos</button>
-            <button type="button" className={tab === 'equipment' ? 'active' : ''} onClick={() => { setTab('equipment'); setSelectedStackId(''); }}>Equipamentos</button>
+            <button type="button" className={tab === 'equipment' ? 'active' : ''} onClick={() => { setTab('equipment'); setSelectedStackId(''); setSelectedWeaponId(''); }}>Equipamentos</button>
             <button type="button" className={tab === 'meals' ? 'active' : ''} onClick={() => { setTab('meals'); setSelectedStackId(''); setSelectedWeaponId(''); }}>Refeições</button>
           </nav>
           <div className="duo-trade-chest-scroll">
+            {!equipmentHydrated && tab === 'equipment' && <p className="duo-trade-equipment-loading" role="status">Verificando quais armas estão equipadas…</p>}
             <div className="lobby-chest-grid duo-trade-inventory-grid">
               {inventoryContent}
               {tab === 'resources' && resources.length === 0 && <p className="duo-trade-empty">Nenhum recurso disponível.</p>}
