@@ -5,6 +5,8 @@ export const DUO_HORDE_MULTIPLIER = 1.7 as const;
 export const DUO_HORDE_MULTIPLIER_NUMERATOR = 17 as const;
 export const DUO_HORDE_MULTIPLIER_DENOMINATOR = 10 as const;
 export const DUO_PLAYER_COUNT = 2 as const;
+export const DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE = 1.3 as const;
+export const DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE = 1.6 as const;
 
 export type DuoHordeAllocation = {
   userId: string;
