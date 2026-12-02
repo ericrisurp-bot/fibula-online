@@ -1128,7 +1128,8 @@ try {
   duoLuckEngine.nightNumber = soloLuckEngine.nightNumber = 30;
   duoLuckEngine.state.nightNumber = soloLuckEngine.state.nightNumber = 30;
   duoLuckEngine.random = soloLuckEngine.random = () => 0.001;
-  assert.equal(soloLuckEngine.rollResourceRarity('large'), 'uncommon' === 'common' ? 'common' : undefined);
+  assert.equal(soloLuckEngine.rollResourceRarity('large'), 'uncommon',
+    'Solo deve preservar o algoritmo cumulativo atual de raridade');
   assert.equal(duoLuckEngine.rollResourceRarity('large'), 'common',
     'Duo deve aplicar 1,16x à chance natural de raridade');
   duoLuckEngine.random = soloLuckEngine.random = () => 0.002;
