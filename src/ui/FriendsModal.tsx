@@ -446,7 +446,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       }
     };
     void refresh();
-    const interval = setInterval(() => { void refresh(); }, 10000);
+    const interval = setInterval(() => { void refresh(); }, 2000);
     return () => { active = false; clearInterval(interval); };
   }, [activeDuo?.roomId, friendIdsKey]);
 
