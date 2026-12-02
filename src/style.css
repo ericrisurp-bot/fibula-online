@@ -12320,7 +12320,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-dialog .duo-trade-inventory-slot>span{display:grid;flex:1;min-height:20px;place-items:center}
 .duo-trade-dialog .duo-trade-inventory-slot>span img,.duo-trade-dialog .duo-trade-inventory-slot>span svg{display:block;width:clamp(23px,6vw,34px);height:clamp(23px,6vw,34px);object-fit:contain}
 .duo-trade-dialog .duo-trade-inventory-slot small{display:-webkit-box;max-width:100%;min-height:2.2em;overflow:hidden;color:#f1f6ff;font-size:clamp(8px,2vw,10px);font-weight:800;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.duo-trade-dialog .duo-trade-inventory-slot b{top:3px;right:3px;bottom:auto;background:rgba(8,20,38,.88);color:#fff}
+.duo-trade-dialog .duo-trade-inventory-slot b{position:absolute;top:3px;right:3px;bottom:auto;left:auto;background:rgba(8,20,38,.88);color:#fff}
 .duo-trade-dialog .duo-trade-inventory-slot.is-offered{border-color:var(--rl-gold,#f5b82e);background:rgba(245,184,46,.16);opacity:.68}
 .duo-trade-dialog .duo-trade-inventory-slot.is-selected{outline:2px solid var(--rl-gold,#f5b82e);outline-offset:-2px}
 .duo-trade-dialog .duo-trade-inventory-slot i{position:absolute;inset:auto 0 0;padding:2px 1px;background:rgba(12,28,48,.9);color:#ffe3a1;font-size:7px;font-style:normal;font-weight:900}
