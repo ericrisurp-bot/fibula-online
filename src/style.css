@@ -16143,3 +16143,24 @@ body:has(.tailor-page) {
 .duo-notice-actions button.secondary{background:#315a83!important;color:#fff!important;border-color:#173b63!important}
 .duo-notice-actions button:focus-visible{outline:3px solid var(--rl-gold,#f4c65d)!important;outline-offset:3px!important}
 @media(orientation:landscape){.duo-notice-backdrop{display:none!important}}
+
+
+/* T2 — arte real das armas, bloqueio de equipadas e painel de detalhes na Troca Duo. */
+.duo-trade-dialog .duo-trade-weapon-slot.is-equipped{opacity:.58;filter:saturate(.55);cursor:not-allowed}
+.duo-trade-dialog .duo-trade-weapon-slot.is-selected{outline:2px solid var(--rl-gold,#f5b82e);outline-offset:-2px;background:rgba(245,184,46,.15)}
+.duo-trade-dialog .duo-trade-weapon-slot>span img,.duo-trade-dialog .duo-trade-slot-art img,.duo-trade-dialog .duo-trade-weapon-details-heading>span img{display:block;width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain;image-rendering:pixelated}
+.duo-trade-dialog .duo-trade-weapon-slot>span{width:100%;height:34px;flex:0 0 34px}
+.duo-trade-dialog .duo-trade-weapon-details{display:grid;gap:7px;margin:8px 2px 3px;padding:9px;border:1px solid var(--rl-gold,#f5b82e);border-radius:9px;background:rgba(11,29,53,.88)}
+.duo-trade-dialog .duo-trade-weapon-details-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.duo-trade-dialog .duo-trade-weapon-details-heading>span{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:7px;background:rgba(255,255,255,.08)}
+.duo-trade-dialog .duo-trade-weapon-details-heading>div{display:grid;gap:3px;min-width:0;flex:1}
+.duo-trade-dialog .duo-trade-weapon-details-heading strong{color:#fff;font-size:13px}
+.duo-trade-dialog .duo-trade-weapon-details-heading small,.duo-trade-dialog .duo-trade-weapon-core-note{color:#dce8f7;font-size:10px}
+.duo-trade-dialog .duo-trade-weapon-details-heading button{width:32px;min-width:32px;height:32px;min-height:32px;padding:0}
+.duo-trade-dialog .duo-trade-weapon-damage{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,.07);color:#fff;font-size:11px}
+.duo-trade-dialog .duo-trade-weapon-details h4{margin:0;color:#ffe3a1;font-size:10px}
+.duo-trade-dialog .duo-trade-weapon-details ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin:0;padding:0;list-style:none}
+.duo-trade-dialog .duo-trade-weapon-details li{display:flex;justify-content:space-between;gap:6px;color:#eaf1fc;font-size:10px}
+.duo-trade-dialog .duo-trade-weapon-details li b{color:#b7ffd0;white-space:nowrap}
+.duo-trade-dialog .duo-trade-weapon-blocked{margin:0;color:#ffd0c9;font-size:10px}
+.duo-trade-dialog .duo-trade-weapon-add{min-height:40px;background:#315a83;color:#fff}
