@@ -128,11 +128,11 @@ export const itemLabel = (itemId: string) => {
   return label;
 };
 
-export export const rarityGlowStyle = (rarity: string | null | undefined): CSSProperties => {
+export const rarityGlowStyle = (rarity: string | null | undefined): CSSProperties => {
   const color = rarity === 'common' ? '#36d66f' : rarity === 'uncommon' ? '#348cff' : rarity === 'rare' ? '#a34be8' : rarity === 'legendary' ? '#ff8a24' : null;
   return color ? { filter: `drop-shadow(0 0 5px ${color})` } : {};
 };
-const cleanItemName = (name: string) => name.replace(/\s*[·•]\s*(?:Normal|Comum|Incomum|Raro|Rara|Lendário|Lendária)$/i, '').trim();
+export const cleanItemName = (name: string) => name.replace(/\s*[·•]\s*(?:Normal|Comum|Incomum|Raro|Rara|Lendário|Lendária)$/i, '').trim();
 export const itemRarityGlow = (itemId: string): CSSProperties => {
   const parsedCore = parseCoreItemId(itemId);
   const rarity = parsedCore ? (parsedCore.kind === 'closed' ? parsedCore.rarity : parsedCore.core.rarity) : getItemRarity(itemId);
