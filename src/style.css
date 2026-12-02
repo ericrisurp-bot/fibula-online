@@ -16164,3 +16164,15 @@ body:has(.tailor-page) {
 .duo-trade-dialog .duo-trade-weapon-details li b{color:#b7ffd0;white-space:nowrap}
 .duo-trade-dialog .duo-trade-weapon-blocked{margin:0;color:#ffd0c9;font-size:10px}
 .duo-trade-dialog .duo-trade-weapon-add{min-height:40px;background:#315a83;color:#fff}
+
+
+/* T3 — detalhes da arma da Troca Duo em modal sobreposto à negociação. */
+.duo-trade-weapon-modal-backdrop{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(2,8,18,.76);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.duo-trade-dialog .duo-trade-weapon-details-modal{width:min(100%,360px);max-height:min(80dvh,520px);overflow-y:auto;margin:0;padding:14px;border:1px solid var(--rl-gold,#f5b82e);border-radius:14px;background:linear-gradient(155deg,#173657 0%,#0b1d35 72%);box-shadow:0 20px 60px rgba(0,0,0,.58)}
+.duo-trade-dialog .duo-trade-weapon-details-modal .duo-trade-weapon-details-heading>span{flex-basis:56px;width:56px;height:56px}
+.duo-trade-dialog .duo-trade-weapon-details-modal .duo-trade-weapon-details-heading>span img{max-width:48px;max-height:48px}
+.duo-trade-dialog .duo-trade-weapon-details-modal .duo-trade-weapon-damage{font-size:13px;padding:10px}
+.duo-trade-dialog .duo-trade-weapon-details-modal h4{font-size:11px}
+.duo-trade-dialog .duo-trade-weapon-details-modal li{font-size:12px}
+.duo-trade-dialog .duo-trade-weapon-details-modal .duo-trade-weapon-add{margin-top:4px;min-height:44px}
+@media(max-width:480px){.duo-trade-weapon-modal-backdrop{padding:16px}.duo-trade-dialog .duo-trade-weapon-details-modal{width:min(100%,340px);max-height:78dvh}}
