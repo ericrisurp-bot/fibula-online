@@ -110,7 +110,9 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     lastSnapshotRef.current = next;
     if (!offerDirtyRef.current) latestOfferRef.current = nextOwn;
     const merged = offerDirtyRef.current
-      ? next.hostId === userId ? { ...next, hostOffer: latestOfferRef.current } : { ...next, guestOffer: latestOfferRef.current }
+      ? next.hostId === userId
+        ? { ...next, hostOffer: latestOfferRef.current, hostConfirmed: false, guestConfirmed: false }
+        : { ...next, guestOffer: latestOfferRef.current, hostConfirmed: false, guestConfirmed: false }
       : next;
     setTrade(merged);
     setSnapshotLoaded(true);
