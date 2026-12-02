@@ -1,7 +1,6 @@
 import type { DuoPlayerDeathReason } from './protocol';
 import type { GameEngine, GameEngineOptions } from '../engine';
 import { DuoCycleSync, type DuoCycleTransition } from './DuoCycleSync';
-import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE } from './rules';
 
 /**
  * Adapta eventos de coordenação Duo ao gate de um único motor local.
@@ -26,12 +25,6 @@ export class DuoCycleEngineBridge {
   get engineOptions(): NonNullable<GameEngineOptions['cooperative']> {
     return {
       waitForNightRelease: true,
-      enemyAttributeMultiplierForNight: () => {
-        const livingPlayers = this.sync.getSnapshot().participants.filter(player => player.alive).length;
-        return livingPlayers === 1
-          ? DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE
-          : DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE;
-      },
       onNightComplete: nightNumber => {
         this.apply(this.sync.reportNightComplete(this.localUserId, nightNumber));
       },
