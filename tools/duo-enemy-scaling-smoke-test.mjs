@@ -12,32 +12,32 @@ const server = await createServer({
 try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { DuoCycleSync } = await server.ssrLoadModule('/src/game/coop/DuoCycleSync.ts');
-  const { DuoCycleEngineBridge } = await server.ssrLoadModule('/src/game/coop/DuoCycleEngineBridge.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const appSource = await readFile('src/App.tsx', 'utf8');
   assert.match(appSource, /enemyAttributeMultiplierForNight:\s*night\s*=>\s*night\s*>=\s*duoSoloFromNightRef\.current/,
     'a partida Duo real deve usar o multiplicador definido pela próxima noite solo no estado do servidor');
+  assert.match(appSource, /duoSoloFromNightRef\.current\s*=\s*localNight\s*<\s*serverState\.current_night\s*\?\s*serverState\.current_night\s*:\s*serverState\.current_night\s*\+\s*1/,
+    'a confirmação de morte deve agendar a nova escala somente para a próxima noite');
 
   const playerA = 'player-a';
   const playerB = 'player-b';
   const syncA = new DuoCycleSync({ participantIds: [playerA, playerB] });
   const syncB = new DuoCycleSync({ participantIds: [playerA, playerB] });
-  const bridgeA = new DuoCycleEngineBridge(syncA, playerA);
-  const bridgeB = new DuoCycleEngineBridge(syncB, playerB);
+  const duoOptions = sync => ({
+    enemyAttributeMultiplierForNight: () => sync.getSnapshot().participants.filter(player => player.alive).length === 1 ? 1.6 : 1.3,
+  });
   const engineA = new GameEngine(() => {}, {
     seed: 0x12345678,
     headless: true,
     houseInventory: [],
-    cooperative: bridgeA.engineOptions,
+    cooperative: duoOptions(syncA),
   });
   const engineB = new GameEngine(() => {}, {
     seed: 0x87654321,
     headless: true,
     houseInventory: [],
-    cooperative: bridgeB.engineOptions,
+    cooperative: duoOptions(syncB),
   });
-  bridgeA.attachEngine(engineA);
-  bridgeB.attachEngine(engineB);
 
   // Cada mundo começa com dois participantes vivos: 1,3x nos atributos.
   engineA.beginNight();
@@ -58,10 +58,10 @@ try {
   const oldHpB = slimeB.hp;
   const oldCountA = engineA.state.enemies.length;
   const oldCountB = engineB.state.enemies.length;
-  bridgeA.reportPlayerDeath(playerB, 'defeated', 1);
-  bridgeB.reportPlayerDeath(playerB, 'defeated', 1);
-  assert.equal(bridgeA.reportPartnerNightComplete(playerA, 1).nightReleased, true);
-  assert.equal(bridgeB.reportPartnerNightComplete(playerA, 1).nightReleased, true);
+  syncA.reportPlayerDeath(playerB, 'defeated', 1);
+  syncB.reportPlayerDeath(playerB, 'defeated', 1);
+  assert.equal(syncA.reportNightComplete(playerA, 1).nightReleased, true);
+  assert.equal(syncB.reportNightComplete(playerA, 1).nightReleased, true);
   assert.equal(slimeA.hp, oldHpA);
   assert.equal(slimeB.hp, oldHpB);
   assert.equal(engineA.spawnHordeEnemy(), true);
