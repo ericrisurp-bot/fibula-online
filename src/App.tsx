@@ -41,6 +41,7 @@ import { drawCart } from './game/cart';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
 import PlayerProfileModal from './ui/PlayerProfileModal';
+import LobbyMenu from './ui/LobbyMenu';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
 import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
@@ -1191,6 +1192,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const equipmentLoadout = activeArsenalClassId ? equipmentLoadouts[activeArsenalClassId] ?? {} : {};
   const [profileOpen, setProfileOpen] = useState(false);
   const [playerProfileOpen, setPlayerProfileOpen] = useState(false);
+  const [lobbyMenuOpen, setLobbyMenuOpen] = useState(false);
+  const profileAutoOpenedUserRef = useRef<string | null>(null);
   const [viewedProfileUserId, setViewedProfileUserId] = useState<string | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
   const [rankingOpen, setRankingOpen] = useState(false);
@@ -1619,6 +1622,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setJewelryFeedback('');
     setCookingFeedback(!cookingOnline && id === 'fogao' ? 'Sem conexão: cozinhar exige internet.' : '');
   };
+  const openOwnProfile = () => {
+    setLobbyMenuOpen(false);
+    navigateToPlayerProfile(session.user.sub);
+    setActiveGameRoute({ page: 'jogador', playerId: session.user.sub });
+    setViewedProfileUserId(session.user.sub);
+    setPlayerProfileOpen(true);
+  };
   const closeGamePage = () => {
     if (bauAction && !bauDeleteBusy) setBauAction(null);
     forgePreviewSessionRef.current += 1;
@@ -1986,6 +1996,23 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [duoPeer?.roomId, duoPeer?.friendName, duoPeer?.status, duoPeer?.matchId, duoTradeOpen, showStart, activeGameRoute.page, session.user.sub]);
   const [showLobbyTransition, setShowLobbyTransition] = useState(false);
   const [entryOpeningComplete, setEntryOpeningComplete] = useState(false);
+  useEffect(() => {
+    if (!entryOpeningComplete || !showStart || classChoice !== 'chosen' || classChoiceUserId !== session.user.sub
+      || activeGameRoute.page !== 'lobby' || profileAutoOpenedUserRef.current === session.user.sub || !fibulaSupabase) return;
+    let active = true;
+    void fibulaSupabase.from('fibula_profiles').select('display_name,age,sex').eq('user_id', session.user.sub).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error) return;
+        profileAutoOpenedUserRef.current = session.user.sub;
+        if (!data || data.display_name === null || data.age === null || data.sex === null) {
+          navigateToPlayerProfile(session.user.sub);
+          setActiveGameRoute({ page: 'jogador', playerId: session.user.sub });
+          setViewedProfileUserId(session.user.sub);
+          setPlayerProfileOpen(true);
+        }
+      });
+    return () => { active = false; };
+  }, [entryOpeningComplete, showStart, classChoice, classChoiceUserId, activeGameRoute.page, session.user.sub]);
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
   const [exitConfirmationError, setExitConfirmationError] = useState('');
   const [exitConfirmationBusy, setExitConfirmationBusy] = useState(false);
@@ -6613,9 +6640,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           <i className="lobby-comet" aria-hidden="true"/>
         </div>
         <AndroidReleaseButton />
+        {activeGameRoute.page === 'lobby' && <button type="button" className="lobby-menu-trigger" aria-label="Abrir menu do jogador" title="Menu" aria-expanded={lobbyMenuOpen} onClick={() => setLobbyMenuOpen(true)}><span aria-hidden="true">☰</span><b>MENU</b></button>}
         <canvas ref={lobbyGrassCanvasRef} className="lobby-grass-floor" aria-hidden="true"/>
         <i className="lobby-ground-light" aria-hidden="true"/>
-        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={() => { navigateToPlayerProfile(session.user.sub); setActiveGameRoute({ page: 'jogador', playerId: session.user.sub }); setViewedProfileUserId(session.user.sub); setPlayerProfileOpen(true); }}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="img" aria-label={`Parceiro: ${duoPeer.friendName}, PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`}><canvas ref={duoPeerCanvasRef} className="lobby-character-canvas lobby-duo-peer-avatar" aria-hidden="true"/></div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
+        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={openOwnProfile}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="img" aria-label={`Parceiro: ${duoPeer.friendName}, PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`}><canvas ref={duoPeerCanvasRef} className="lobby-character-canvas lobby-duo-peer-avatar" aria-hidden="true"/></div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
         
           {duoPeer?.status === 'connected' && duoPeer.matchId === null && <div className="lobby-duo-peer-actions lobby-duo-peer-actions-positioned">
           <button type="button" className="lobby-duo-trade-trigger" onClick={() => setDuoTradeOpen(true)}>Trocar</button>
@@ -6924,6 +6952,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           currentCharacter={characterPreferences[0] ?? state.classId}
           avatarCharacter={avatarCharacter}
           onAvatarChange={setAvatarCharacter}
+          autoEditIncomplete={viewedProfileUserId === session.user.sub}
           onClose={closeGamePage}
         />}
       {showHelp && <div className="help-card"><button className="close-help" onClick={() => setShowHelp(false)}>×</button><h3>Como sobreviver</h3><p><b>WASD / setas</b> movem o personagem. <b>1 Guerreiro, 2 Mago, 3 Arqueiro e 4 Druida</b> selecionam a classe, sua aparência, habilidades e arma correspondente. <b>A câmera mantém a visão limitada ao redor do personagem.</b> <b>R</b> liga/desliga o alcance e, no celular, <b>Zoom + / Zoom −</b> aproximam ou afastam a visão. O Druida regenera vida ao acertar ataques e guarda até 7 orbes, que são consumidos automaticamente quando a vida cai abaixo de 40%. <b>Espaço</b> pega/solta a carroça construída quando estiver perto. <b>T</b> abre a roda de bandeiras; 1–4 colocam a bandeira na direção correspondente, e T sobre uma bandeira a remove. <b>B</b> abre a mochila e o conteúdo do carrinho. Ao puxar o carrinho, o ataque automático fica desativado.</p><label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}><input type="checkbox" checked={perfTelemetryEnabled} onChange={event => { const enabled = event.currentTarget.checked; try { if (enabled) window.localStorage.setItem('fibula-perf', '1'); else window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência de telemetria indisponível. */ } setPerfTelemetryEnabled(enabled || new URLSearchParams(window.location.search).get('fps') === '1'); }} />Mostrar desempenho (FPS) — vale na próxima partida</label></div>}
@@ -7179,6 +7208,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     {duoTradeOpen && duoPeer?.status === 'connected' && duoPeer.matchId === null && fibulaSupabase && <DuoTradeModal client={fibulaSupabase} userId={session.user.sub} roomId={duoPeer.roomId} friendName={duoPeer.friendName} equippedWeaponIds={equippedWeaponIds} equipmentHydrated={equipmentHydratedUserId === session.user.sub} onClose={() => setDuoTradeOpen(false)} onStatusSeen={(tradeId, status) => { if (status === 'requested') seenTradeRequestNoticesRef.current.add(tradeId); if (status === 'cancelled' || status === 'completed') seenTradeTerminalNoticesRef.current.add(tradeId); }} onCompleted={() => { void (async () => { try { const ownedWeapons = await listMyWeapons(fibulaSupabase); setCraftedWeapons(ownedWeapons); const ownedIds = new Set(ownedWeapons.map(weapon => weapon.id)); setEquippedWeaponIds(current => { const next = { ...current }; (Object.keys(next) as ClassId[]).forEach(classId => { if (!ownedIds.has(next[classId]!)) delete next[classId]; }); return next; }); } catch { /* A próxima abertura do Arsenal fará nova leitura. */ } try { await refreshLobbyChestFromCloud(); } catch { /* A próxima abertura do Baú fará nova leitura. */ } try { await refreshCookingState(); } catch { /* A próxima abertura do Fogão fará nova leitura. */ } })(); }} />}
     <FriendsModal open={friendsOpen} canReceiveLobbyInvites={showStart && activeGameRoute.page === 'lobby' && entryOpeningComplete && !showLobbyTransition && !duoPeer} pageMode={activeGameRoute.page === 'amigos'} userId={session.user.sub} myClassId={characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro'} myDisplayName={session.user.name || 'Jogador'} myDuoPower={statusDuoPower} onClose={closeGamePage} onOpenSidePage={openSidePage} onLobby={closeGamePage} onOpenProfile={userId => { navigateToPlayerProfile(userId); setActiveGameRoute({ page: 'jogador', playerId: userId }); setViewedProfileUserId(userId); setFriendsOpen(false); setPlayerProfileOpen(true); }} onLobbyChange={(peer, leave, toggleReady, startMatch, notifyHouseInventoryChanged, kickGuest) => { setDuoPeer(peer); duoLeaveActionRef.current = leave ?? null; duoReadyActionRef.current = toggleReady ?? null; duoStartActionRef.current = startMatch ?? null; duoHouseNotifyActionRef.current = notifyHouseInventoryChanged ?? null; duoKickActionRef.current = kickGuest ?? null; if (!peer) { setDuoTradeOpen(false); duoStartActionRef.current = null; duoHouseNotifyActionRef.current = null; duoKickActionRef.current = null; duoStartedMatchIdRef.current = null; duoTransportRef.current?.disconnect(); duoTransportRef.current = null; duoSoloFromNightRef.current = Number.MAX_SAFE_INTEGER; setDuoNotice(''); } }} onLobbyConnected={closeGamePage} onLobbyNotice={setDuoNotice} onLobbyInviteNotice={notice => pushDuoActionNotice({ id: notice.id, kind: 'action', message: notice.message, actions: [{ label: 'Aceitar', onClick: notice.onAccept }, { label: 'Recusar', variant: 'secondary', onClick: notice.onReject }] })} onLobbyInviteDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} onHouseInventoryChanged={() => { void refreshLobbyChestFromCloud().then(success => { if (!success) setCookingFeedback('Não foi possível atualizar o Baú.'); }); }} />
     {showStart && activeGameRoute.page === 'lobby' && <DuoNoticeCenter notices={duoNotices} onDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} />}
+        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
         {bauAction && createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauDeleteBusy)setBauAction(null);}}>
           <section className={`bau-action-dialog${bauAction.view==='details'?' bau-action-details':''}${bauAction.view==='details' && bauAction.kind==='item' && (parseCoreItemId(bauAction.item.itemId) || bauAction.item.itemId.startsWith('jewelry-closed:')) ? ' bau-action-core-details' : ''}`} role="dialog" aria-modal="true"
             aria-label={bauAction.view==='confirm'?'Confirmar exclusão':bauAction.kind==='meal'?bauAction.meal.name:itemLabel(bauAction.item.itemId)}
