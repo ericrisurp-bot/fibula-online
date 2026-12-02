@@ -1222,6 +1222,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [duoPeer, setDuoPeer] = useState<LobbyDuoPeer | null>(null);
   const [duoTradeOpen, setDuoTradeOpen] = useState(false);
   const [duoNotice, setDuoNotice] = useState('');
+  useEffect(() => {
+    if (duoNotice !== 'O Duo foi encerrado.') return;
+    const timeout = window.setTimeout(() => {
+      setDuoNotice(current => current === 'O Duo foi encerrado.' ? '' : current);
+    }, 3000);
+    return () => window.clearTimeout(timeout);
+  }, [duoNotice]);
   const duoLeaveActionRef = useRef<(() => void | Promise<boolean>) | null>(null);
   const duoReadyActionRef = useRef<(() => void) | null>(null);
   const duoStartActionRef = useRef<(() => void) | null>(null);
@@ -6680,7 +6687,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           Jogar
         </button>}
         {updateAvailable && <p className="lobby-update-required" role="status">Atualização obrigatória: baixe a nova versão para jogar.</p>}
-        {duoNotice && <p className="lobby-duo-notice" role="status">{duoNotice}</p>}
+        {duoNotice && <p className={`lobby-duo-notice${duoNotice === 'O Duo foi encerrado.' ? ' is-ended' : ''}`} role="status">{duoNotice}</p>}
         <div className="lobby-workshop">
           <button className="lobby-workshop-trigger" type="button" aria-label="Abrir Oficina: Bigorna" title="Oficina — Bigorna" onClick={() => openStation('bigorna')}>
             <span className="lobby-workshop-icon" aria-hidden="true">🔨</span>
