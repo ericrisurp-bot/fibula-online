@@ -7,7 +7,7 @@ import { getBaseItemId } from '../game/inventory';
 import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey } from '../game/itemPresentation';
 import {
   answerDuoTradeRequest, cancelDuoTrade, confirmDuoTrade, getDuoTradeSnapshot,
-  requestDuoTrade, setDuoTradeOffer, type DuoTradeItem, type DuoTradeSnapshot,
+  requestDuoTrade, setDuoTradeOffer, type DuoTradeItem, type DuoTradeSnapshot, type DuoTradeStatus,
 } from '../game/duoTrade';
 
 type Stack = { itemId: string; quantity: number };
@@ -23,6 +23,7 @@ type Props = {
   friendName: string;
   onClose: () => void;
   onCompleted: () => void;
+  onStatusSeen?: (tradeId: string, status: DuoTradeStatus) => void;
 };
 
 const weaponNames: Record<string, string> = {
@@ -88,7 +89,7 @@ function StackRarity({ itemId }: { itemId: string }) {
   return <em className="duo-trade-rarity" data-rarity={rarityKey}>{CORE_RARITY_LABELS[rarityKey]}</em>;
 }
 
-export default function DuoTradeModal({ client, userId, roomId, friendName, onClose, onCompleted }: Props) {
+export default function DuoTradeModal({ client, userId, roomId, friendName, onClose, onCompleted, onStatusSeen }: Props) {
   const [trade, setTrade] = useState<DuoTradeSnapshot | null>(null);
   const [snapshotLoaded, setSnapshotLoaded] = useState(false);
   const [stacks, setStacks] = useState<Stack[]>([]);
@@ -127,6 +128,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       return;
     }
     const previous = lastSnapshotRef.current;
+    onStatusSeen?.(next.id, next.status);
     if (previous?.id === next.id && previous.status !== 'cancelled' && next.status === 'cancelled') {
       setNotice('Esta troca expirou por inatividade.');
       setError('');
@@ -155,7 +157,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       completedNotifiedRef.current = true;
       onCompleted();
     }
-  }, [onCompleted, userId]);
+  }, [onCompleted, onStatusSeen, userId]);
 
   const refresh = useCallback(async () => {
     const next = await getDuoTradeSnapshot(client, roomId);
