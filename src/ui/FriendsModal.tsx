@@ -305,7 +305,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const profile = await loadPeerProfile(invite.host_id);
     if (!canReceiveLobbyInvitesRef.current || lobbyRef.current || dismissedInvitesRef.current.has(invite.room_id)) return;
     const senderName = profile?.display_name || 'Seu amigo';
-    setLobbyInvite({ room_id: invite.room_id, from: invite.host_id, sender_name: senderName });
+    const receivedInvite = { room_id: invite.room_id, from: invite.host_id, sender_name: senderName };
+    setLobbyInvite(receivedInvite);
     if (publishedLobbyInviteRef.current !== invite.room_id) {
       if (publishedLobbyInviteRef.current) onLobbyInviteDismissRef.current('duo-lobby-invite-' + publishedLobbyInviteRef.current);
       publishedLobbyInviteRef.current = invite.room_id;
@@ -313,8 +314,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       onLobbyInviteNoticeRef.current({
         id: noticeId,
         message: senderName + ' convidou você para o lobby Duo.',
-        onAccept: () => { void answerLobbyInvite(true); },
-        onReject: () => { void answerLobbyInvite(false); },
+        onAccept: () => { void answerLobbyInvite(true, receivedInvite); },
+        onReject: () => { void answerLobbyInvite(false, receivedInvite); },
       });
     }
   };
@@ -675,14 +676,14 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
   };
 
-  const answerLobbyInvite = async (accepted: boolean) => {
+  const answerLobbyInvite = async (accepted: boolean, inviteOverride?: { room_id: string; from: string; sender_name: string }) => {
     if (!canReceiveLobbyInvitesRef.current) return;
     if (accepted && lobbyRef.current) {
       setError('Saia do Duo atual antes de aceitar outro convite.');
       return;
     }
-    if (!lobbyInvite) return;
-    const invite = lobbyInvite;
+    const invite = inviteOverride ?? lobbyInvite;
+    if (!invite) return;
     if (accepted && answeringInviteRef.current === invite.room_id) return;
     const channel = inboxChannels.current.get(invite.from);
     if (!accepted) {
