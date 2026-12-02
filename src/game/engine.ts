@@ -65,7 +65,7 @@ function persistHouseStorage(inventory: InventoryStack[]) {
   if (typeof window === 'undefined') return;
   try { window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify(inventory)); } catch { /* Armazenamento local indisponível. */ }
 }
-type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number };
+type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number };
 type Tree = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
 type Rock = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; clusterId: number; rarity?: ResourceRarity };
 type CottonPlant = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
@@ -315,6 +315,8 @@ export type GameEngineOptions = {
     waitForNightRelease?: boolean;
     /** Emite uma única notificação quando a horda local é limpa e entra em espera. */
     onNightComplete?: (nightNumber: number) => void;
+    /** Multiplicador dos atributos dos slimes, capturado uma vez no início de cada noite. */
+    enemyAttributeMultiplierForNight?: (nightNumber: number) => number;
   };
 };
 
@@ -367,6 +369,7 @@ export class GameEngine {
   private armorBonusCache: { classId: ClassId; bonuses: ArmorBonuses } | null = null;
   private appliedEquipmentHealth = 0;
   private waitingForCooperativeNightRelease = false;
+  private nightEnemyAttributeMultiplier = 1;
   private pendingRockRemovalId: number | null = null;
   private lakeCollisionCircles: LakeCircle[] = [];
   private lakeAvoidanceCircles: LakeCircle[] = [];
@@ -3487,6 +3490,11 @@ export class GameEngine {
     this.nightNumber += 1;
     this.state.nightNumber = this.nightNumber;
     this.state.wave = this.nightNumber;
+    const enemyAttributeMultiplier = this.cooperativeOptions?.enemyAttributeMultiplierForNight?.(this.nightNumber) ?? 1;
+    if (!Number.isFinite(enemyAttributeMultiplier) || enemyAttributeMultiplier <= 0) {
+      throw new RangeError('O multiplicador dos atributos dos slimes deve ser positivo e finito.');
+    }
+    this.nightEnemyAttributeMultiplier = enemyAttributeMultiplier;
     const externalTarget = this.cooperativeOptions?.hordeTargetForNight?.(this.nightNumber);
     if (externalTarget !== undefined && (!Number.isSafeInteger(externalTarget) || externalTarget < 0)) {
       throw new RangeError('O alvo externo da horda deve ser um inteiro seguro não negativo.');
@@ -3536,7 +3544,9 @@ export class GameEngine {
       }
     }
     if (isInsideLake(this.state.lake, x, y, CONFIG.enemy.radius + 6)) return false;
-    this.state.enemies.push({ id: this.nextId++, x, y, hp: CONFIG.enemy.health + (this.state.wave - 1) * CONFIG.enemy.healthPerWave, hitWait: 0, wobble: this.random() * 8 });
+    const attributeMultiplier = this.nightEnemyAttributeMultiplier;
+    const baseHealth = CONFIG.enemy.health + (this.state.wave - 1) * CONFIG.enemy.healthPerWave;
+    this.state.enemies.push({ id: this.nextId++, x, y, hp: baseHealth * attributeMultiplier, hitWait: 0, wobble: this.random() * 8, attributeMultiplier });
     return true;
   }
 
@@ -3642,7 +3652,8 @@ export class GameEngine {
       const dx = feet.x - e.x, dy = feet.y - e.y;
       const distanceToPlayer = Math.hypot(dx, dy);
       // A onda é o número da noite: a primeira noite já recebe o primeiro incremento.
-      const speed = CONFIG.enemy.speed + Math.floor(this.state.wave / CONFIG.enemy.speedEveryWaves) * CONFIG.enemy.speedIncrease;
+      const speed = (CONFIG.enemy.speed + Math.floor(this.state.wave / CONFIG.enemy.speedEveryWaves) * CONFIG.enemy.speedIncrease)
+        * (e.attributeMultiplier ?? 1);
       const slowRemaining = e.slowRemaining ?? 0;
       const speedMultiplier = slowRemaining > 0 ? CONFIG.druidSlow.speedMultiplier : 1;
       e.slowRemaining = Math.max(0, slowRemaining - dt);
@@ -3674,7 +3685,8 @@ export class GameEngine {
         // Slimes que não escolheram a carroça mantêm a regra normal de dano ao jogador.
         e.hitWait = CONFIG.enemy.contactCooldown;
         if (this.random() > this.getDodgeChance()) {
-          const waveDamage = CONFIG.enemy.contactDamage + Math.floor((this.state.wave - 1) / CONFIG.enemy.contactDamageEveryWaves) * CONFIG.enemy.contactDamageIncrease;
+          const waveDamage = (CONFIG.enemy.contactDamage + Math.floor((this.state.wave - 1) / CONFIG.enemy.contactDamageEveryWaves) * CONFIG.enemy.contactDamageIncrease)
+            * (e.attributeMultiplier ?? 1);
           const rawDamage = waveDamage * (this.getDayNightState().isNight ? 1 : 1.5);
           const damage = applyArmorToDamage(rawDamage, this.getFinalArmor())
             * (1 - this.local.druidBlessingDamageReduction);
