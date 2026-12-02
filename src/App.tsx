@@ -43,6 +43,8 @@ import Controls from './ui/Controls';
 import PlayerProfileModal from './ui/PlayerProfileModal';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
+import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
+import { answerDuoTradeRequest, getDuoTradeSnapshot } from './game/duoTrade';
 import { useArenaAuth } from './auth/AuthGate';
 import { fibulaSupabase } from './auth/supabase';
 import { audioManager } from './audio/audioManager';
@@ -1086,14 +1088,35 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [duoPeer, setDuoPeer] = useState<LobbyDuoPeer | null>(null);
   const [duoTradeOpen, setDuoTradeOpen] = useState(false);
-  const [duoNotice, setDuoNotice] = useState('');
-  useEffect(() => {
-    if (duoNotice !== 'O Duo foi encerrado.') return;
-    const timeout = window.setTimeout(() => {
-      setDuoNotice(current => current === 'O Duo foi encerrado.' ? '' : current);
-    }, 3000);
-    return () => window.clearTimeout(timeout);
-  }, [duoNotice]);
+  const [duoNotices, setDuoNotices] = useState<DuoNotice[]>([]);
+  const duoNoticeSequenceRef = useRef(0);
+  const seenTradeRequestNoticesRef = useRef(new Set<string>());
+  const duoTradePollInFlightRef = useRef(false);
+  const seenTradeTerminalNoticesRef = useRef(new Set<string>());
+  const pushDuoNotice = (message: string, id?: string) => {
+    const noticeId = id ?? 'duo-notice-' + (++duoNoticeSequenceRef.current);
+    setDuoNotices(current => {
+      if (current.some(notice => notice.id === noticeId || (notice.kind === 'info' && notice.message === message))) return current;
+      return [...current, { id: noticeId, message, kind: 'info', durationMs: message === 'O Duo foi encerrado.' ? 3000 : 6000 }];
+    });
+  };
+  const pushDuoActionNotice = (notice: DuoNotice) => {
+    setDuoNotices(current => current.some(item => item.id === notice.id) ? current : [...current, notice]);
+  };
+  const setDuoNotice = (message: string) => {
+    if (!message) { setDuoNotices([]); return; }
+    pushDuoNotice(message);
+  };
+  const answerTradeRequestFromNotice = async (tradeId: string, accept: boolean) => {
+    if (!fibulaSupabase) return;
+    try {
+      await answerDuoTradeRequest(fibulaSupabase, tradeId, accept);
+      if (accept) setDuoTradeOpen(true);
+    } catch (cause) {
+      pushDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível responder à solicitação de troca.');
+    }
+  };
+
   const duoLeaveActionRef = useRef<(() => void | Promise<boolean>) | null>(null);
   const duoReadyActionRef = useRef<(() => void) | null>(null);
   const duoStartActionRef = useRef<(() => void) | null>(null);
@@ -1894,6 +1917,73 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [audioMuted, setAudioMuted] = useState(() => audioManager.isMuted());
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
   const [showStart, setShowStart] = useState(true);
+  useEffect(() => {
+    const client = fibulaSupabase;
+    if (!client || !duoPeer || duoPeer.status !== 'connected' || duoPeer.matchId !== null
+      || duoTradeOpen || !showStart || activeGameRoute.page !== 'lobby') return;
+    let active = true;
+    let running = false;
+    let timeout: number | null = null;
+    const clearScheduledPoll = () => {
+      if (timeout !== null) window.clearTimeout(timeout);
+      timeout = null;
+    };
+    const scheduleNextPoll = () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      clearScheduledPoll();
+      timeout = window.setTimeout(() => { void pollTradeSnapshot(); }, 3000);
+    };
+    const pollTradeSnapshot = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      if (running || duoTradePollInFlightRef.current) { scheduleNextPoll(); return; }
+      running = true;
+      duoTradePollInFlightRef.current = true;
+      try {
+        const snapshot = await getDuoTradeSnapshot(client, duoPeer.roomId);
+        if (!active || !snapshot) return;
+        if (snapshot.status === 'requested' && snapshot.requesterId !== session.user.sub
+          && !seenTradeRequestNoticesRef.current.has(snapshot.id)) {
+          seenTradeRequestNoticesRef.current.add(snapshot.id);
+          pushDuoActionNotice({
+            id: 'duo-trade-request-' + snapshot.id,
+            kind: 'action',
+            message: duoPeer.friendName + ' quer trocar itens com você.',
+            actions: [
+              { label: 'Aceitar', onClick: () => answerTradeRequestFromNotice(snapshot.id, true) },
+              { label: 'Recusar', variant: 'secondary', onClick: () => answerTradeRequestFromNotice(snapshot.id, false) },
+            ],
+          });
+        }
+        if ((snapshot.status === 'cancelled' || snapshot.status === 'completed')
+          && !seenTradeTerminalNoticesRef.current.has(snapshot.id)) {
+          seenTradeTerminalNoticesRef.current.add(snapshot.id);
+          pushDuoNotice(
+            snapshot.status === 'completed'
+              ? 'A troca com ' + duoPeer.friendName + ' foi concluída.'
+              : 'A troca com ' + duoPeer.friendName + ' foi encerrada (recusada, cancelada ou expirada).',
+            'duo-trade-terminal-' + snapshot.id,
+          );
+        }
+      } catch {
+        // A próxima consulta tenta novamente; falhas transitórias não interrompem o lobby.
+      } finally {
+        running = false;
+        duoTradePollInFlightRef.current = false;
+        scheduleNextPoll();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') clearScheduledPoll();
+      else { clearScheduledPoll(); void pollTradeSnapshot(); }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    void pollTradeSnapshot();
+    return () => {
+      active = false;
+      clearScheduledPoll();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [duoPeer?.roomId, duoPeer?.friendName, duoPeer?.status, duoPeer?.matchId, duoTradeOpen, showStart, activeGameRoute.page, session.user.sub]);
   const [showLobbyTransition, setShowLobbyTransition] = useState(false);
   const [entryOpeningComplete, setEntryOpeningComplete] = useState(false);
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
@@ -6552,7 +6642,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           Jogar
         </button>}
         {updateAvailable && <p className="lobby-update-required" role="status">Atualização obrigatória: baixe a nova versão para jogar.</p>}
-        {duoNotice && <p className={`lobby-duo-notice${duoNotice === 'O Duo foi encerrado.' ? ' is-ended' : ''}`} role="status">{duoNotice}</p>}
+
         <div className="lobby-workshop">
           <button className="lobby-workshop-trigger" type="button" aria-label="Abrir Oficina: Bigorna" title="Oficina — Bigorna" onClick={() => openStation('bigorna')}>
             <span className="lobby-workshop-icon" aria-hidden="true">🔨</span>
@@ -7083,8 +7173,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         </div>
       </section>
     </div>}
-    {duoTradeOpen && duoPeer?.status === 'connected' && duoPeer.matchId === null && fibulaSupabase && <DuoTradeModal client={fibulaSupabase} userId={session.user.sub} roomId={duoPeer.roomId} friendName={duoPeer.friendName} onClose={() => setDuoTradeOpen(false)} onCompleted={() => { void (async () => { try { const ownedWeapons = await listMyWeapons(fibulaSupabase); setCraftedWeapons(ownedWeapons); const ownedIds = new Set(ownedWeapons.map(weapon => weapon.id)); setEquippedWeaponIds(current => { const next = { ...current }; (Object.keys(next) as ClassId[]).forEach(classId => { if (!ownedIds.has(next[classId]!)) delete next[classId]; }); return next; }); } catch { /* A próxima abertura do Arsenal fará nova leitura. */ } try { await refreshLobbyChestFromCloud(); } catch { /* A próxima abertura do Baú fará nova leitura. */ } try { await refreshCookingState(); } catch { /* A próxima abertura do Fogão fará nova leitura. */ } })(); }} />}
-    <FriendsModal open={friendsOpen} pageMode={activeGameRoute.page === 'amigos'} userId={session.user.sub} myClassId={characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro'} myDisplayName={session.user.name || 'Jogador'} myDuoPower={statusDuoPower} onClose={closeGamePage} onOpenSidePage={openSidePage} onLobby={closeGamePage} onOpenProfile={userId => { navigateToPlayerProfile(userId); setActiveGameRoute({ page: 'jogador', playerId: userId }); setViewedProfileUserId(userId); setFriendsOpen(false); setPlayerProfileOpen(true); }} onLobbyChange={(peer, leave, toggleReady, startMatch, notifyHouseInventoryChanged, kickGuest) => { setDuoPeer(peer); duoLeaveActionRef.current = leave ?? null; duoReadyActionRef.current = toggleReady ?? null; duoStartActionRef.current = startMatch ?? null; duoHouseNotifyActionRef.current = notifyHouseInventoryChanged ?? null; duoKickActionRef.current = kickGuest ?? null; if (!peer) { setDuoTradeOpen(false); duoStartActionRef.current = null; duoHouseNotifyActionRef.current = null; duoKickActionRef.current = null; duoStartedMatchIdRef.current = null; duoTransportRef.current?.disconnect(); duoTransportRef.current = null; duoSoloFromNightRef.current = Number.MAX_SAFE_INTEGER; setDuoNotice(''); } }} onLobbyConnected={closeGamePage} onLobbyNotice={setDuoNotice} onHouseInventoryChanged={() => { void refreshLobbyChestFromCloud().then(success => { if (!success) setCookingFeedback('Não foi possível atualizar o Baú.'); }); }} />
+    {duoTradeOpen && duoPeer?.status === 'connected' && duoPeer.matchId === null && fibulaSupabase && <DuoTradeModal client={fibulaSupabase} userId={session.user.sub} roomId={duoPeer.roomId} friendName={duoPeer.friendName} onClose={() => setDuoTradeOpen(false)} onStatusSeen={(tradeId, status) => { if (status === 'requested') seenTradeRequestNoticesRef.current.add(tradeId); if (status === 'cancelled' || status === 'completed') seenTradeTerminalNoticesRef.current.add(tradeId); }} onCompleted={() => { void (async () => { try { const ownedWeapons = await listMyWeapons(fibulaSupabase); setCraftedWeapons(ownedWeapons); const ownedIds = new Set(ownedWeapons.map(weapon => weapon.id)); setEquippedWeaponIds(current => { const next = { ...current }; (Object.keys(next) as ClassId[]).forEach(classId => { if (!ownedIds.has(next[classId]!)) delete next[classId]; }); return next; }); } catch { /* A próxima abertura do Arsenal fará nova leitura. */ } try { await refreshLobbyChestFromCloud(); } catch { /* A próxima abertura do Baú fará nova leitura. */ } try { await refreshCookingState(); } catch { /* A próxima abertura do Fogão fará nova leitura. */ } })(); }} />}
+    <FriendsModal open={friendsOpen} pageMode={activeGameRoute.page === 'amigos'} userId={session.user.sub} myClassId={characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro'} myDisplayName={session.user.name || 'Jogador'} myDuoPower={statusDuoPower} onClose={closeGamePage} onOpenSidePage={openSidePage} onLobby={closeGamePage} onOpenProfile={userId => { navigateToPlayerProfile(userId); setActiveGameRoute({ page: 'jogador', playerId: userId }); setViewedProfileUserId(userId); setFriendsOpen(false); setPlayerProfileOpen(true); }} onLobbyChange={(peer, leave, toggleReady, startMatch, notifyHouseInventoryChanged, kickGuest) => { setDuoPeer(peer); duoLeaveActionRef.current = leave ?? null; duoReadyActionRef.current = toggleReady ?? null; duoStartActionRef.current = startMatch ?? null; duoHouseNotifyActionRef.current = notifyHouseInventoryChanged ?? null; duoKickActionRef.current = kickGuest ?? null; if (!peer) { setDuoTradeOpen(false); duoStartActionRef.current = null; duoHouseNotifyActionRef.current = null; duoKickActionRef.current = null; duoStartedMatchIdRef.current = null; duoTransportRef.current?.disconnect(); duoTransportRef.current = null; duoSoloFromNightRef.current = Number.MAX_SAFE_INTEGER; setDuoNotice(''); } }} onLobbyConnected={closeGamePage} onLobbyNotice={setDuoNotice} onLobbyInviteNotice={notice => pushDuoActionNotice({ id: notice.id, kind: 'action', message: notice.message, actions: [{ label: 'Aceitar', onClick: notice.onAccept }, { label: 'Recusar', variant: 'secondary', onClick: notice.onReject }] })} onLobbyInviteDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} onHouseInventoryChanged={() => { void refreshLobbyChestFromCloud().then(success => { if (!success) setCookingFeedback('Não foi possível atualizar o Baú.'); }); }} />
+    {showStart && activeGameRoute.page === 'lobby' && <DuoNoticeCenter notices={duoNotices} onDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} />}
         {bauAction && createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauDeleteBusy)setBauAction(null);}}>
           <section className={`bau-action-dialog${bauAction.view==='details'?' bau-action-details':''}${bauAction.view==='details' && bauAction.kind==='item' && (parseCoreItemId(bauAction.item.itemId) || bauAction.item.itemId.startsWith('jewelry-closed:')) ? ' bau-action-core-details' : ''}`} role="dialog" aria-modal="true"
             aria-label={bauAction.view==='confirm'?'Confirmar exclusão':bauAction.kind==='meal'?bauAction.meal.name:itemLabel(bauAction.item.itemId)}

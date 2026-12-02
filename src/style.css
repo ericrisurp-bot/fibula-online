@@ -4063,11 +4063,7 @@ button, button * {
 /* Presença e convites de lobby Duo. */
 .lobby-friend-online-dot{display:inline-block;flex:0 0 9px;width:9px;height:9px;margin:0 2px;border:1px solid #777d75;border-radius:50%;background:#555a55}
 .lobby-friend-online-dot.online{border-color:#72c98a;background:#38b85d;box-shadow:0 0 7px rgba(56,184,93,.45)}
-.duo-lobby-invite-toast{position:fixed;z-index:12000;right:16px;bottom:18px;display:flex;width:min(340px,calc(100vw - 32px));flex-direction:column;gap:12px;padding:14px;border:1px solid #697168;border-radius:12px;background:#222322;color:#f2f3ef;box-shadow:0 16px 48px rgba(0,0,0,.55)}
-.duo-lobby-invite-toast strong{font-size:13px;line-height:1.4}
-.duo-lobby-invite-toast>div{display:flex;gap:8px}
-.duo-lobby-invite-toast button,.duo-lobby-modal>button{min-height:36px;padding:8px 13px;border:1px solid #d0d4ce;border-radius:8px;background:#d0d4ce;color:#222322;font-weight:800}
-.duo-lobby-invite-toast button.secondary{border-color:#62685f;background:#303330;color:#f2f3ef}
+.duo-lobby-modal>button{min-height:36px;padding:8px 13px;border:1px solid #d0d4ce;border-radius:8px;background:#d0d4ce;color:#222322;font-weight:800}
 .duo-lobby-backdrop{position:fixed;inset:0;z-index:11900;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .duo-lobby-modal{display:flex;width:min(360px,100%);flex-direction:column;gap:14px;padding:16px;border:1px solid #697168;border-radius:14px;background:#222322;color:#f2f3ef;box-shadow:0 22px 70px rgba(0,0,0,.62)}
 .duo-lobby-modal>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -4076,7 +4072,7 @@ button, button * {
 .duo-lobby-modal>p{margin:0;color:#c0c5bd;font-size:12px}
 .duo-lobby-members{display:flex;min-height:54px;flex-direction:column;gap:8px;padding:12px;border:1px solid #4d554c;border-radius:9px;background:#2b2e2b}
 .duo-lobby-members span{color:#e4e8e1;font-size:13px}
-@media(max-width:520px){.duo-lobby-invite-toast{right:10px;bottom:10px}.duo-lobby-modal{padding:13px}}
+@media(max-width:520px){.duo-lobby-modal{padding:13px}}
 
 
 /* L6a-v2 — o parceiro reutiliza a caixa e a transformação do personagem principal. */
@@ -4094,8 +4090,6 @@ button, button * {
 .lobby-duo-peer-ready{color:#8fd39a;font-weight:950;text-shadow:0 0 8px rgba(89,190,111,.3)}
 .lobby-play-trigger:disabled{border-color:#666b65!important;background:#555a55!important;color:#aeb4aa!important;box-shadow:none!important;opacity:.72;cursor:not-allowed}
 .lobby-play-trigger.duo-ready-trigger[aria-pressed="true"]{border-color:#8fc79a;background:#355b3e;color:#f2f3ef}
-.lobby-duo-notice{position:absolute;left:50%;top:calc(90dvh + 48px);z-index:8;width:min(320px,calc(100vw - 32px));margin:0;transform:translateX(-50%);padding:7px 10px;border:1px solid rgba(190,214,198,.35);border-radius:8px;background:rgba(24,35,29,.9);color:#d8e2d4;font-size:10px;text-align:center;pointer-events:none}
-@media(max-width:650px){.lobby-duo-notice{top:calc(90dvh + 40px);font-size:9px}}
 
 /* Transferência de itens do Baú durante o lobby Duo. */
 .lobby-chest-send-button{display:block;width:100%;min-height:30px;padding:5px 9px;border:1px solid rgba(220,220,220,.28);border-radius:7px;background:#343634;color:#eee;font-size:11px;font-weight:700}
@@ -8155,13 +8149,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 .lobby-screen .lobby-character-profile-trigger:focus-visible{outline:2px solid #fff1c9;outline-offset:2px}
 
 /* L6a-v2: sem overrides posteriores que neutralizem o estado connecting ou os botões Royale. */
-.lobby-screen .lobby-duo-notice{border-color:#e0d9ca;background:rgba(255,253,248,.92);color:#292720;box-shadow:0 3px 12px #0005;font-size:11px}
-.lobby-screen .lobby-duo-notice.is-ended{position:fixed;top:50%;left:50%;z-index:1200;width:min(320px,calc(100vw - 40px));margin:0;padding:12px 16px;transform:translate(-50%,-50%);font-size:13px;line-height:1.35;pointer-events:none}
 .lobby-screen .lobby-character-profile-trigger:focus-visible{outline:2px solid #8a744c;outline-offset:2px}
-.duo-lobby-invite-toast{border-color:#e0d9ca;background:#fffdf8;color:#292720;box-shadow:0 12px 32px #29272040}
-.duo-lobby-invite-toast button,.duo-lobby-invite-toast button.secondary{border-color:#cfc6b3;background:#f1ece0;color:#292720}
-.duo-lobby-invite-toast button:first-child{border-color:#292720;background:#292720;color:#fffdf8}
-.duo-lobby-invite-toast button:focus-visible{outline:2px solid #8a744c;outline-offset:2px}
 
 /* SP6.3 — Atalhos das estações no mesmo vidro escuro translúcido. */
 .lobby-screen .lobby-crafting-stations{
@@ -16119,3 +16107,39 @@ body:has(.tailor-page) {
 .duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{color:#c7e4ff!important}
 .duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{color:#ead4ff!important}
 .duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{color:#ffe1ad!important}
+
+
+/* N1 — Central única de notificações do Duo, acima de qualquer camada do lobby. */
+.duo-notice-backdrop{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:grid!important;place-items:center!important;box-sizing:border-box!important;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+    max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
+  background:rgba(5,13,29,.78)!important;backdrop-filter:blur(5px)!important;
+  -webkit-backdrop-filter:blur(5px)!important;
+}
+.duo-notice-dialog{
+  display:flex!important;flex-direction:column!important;gap:18px!important;
+  width:min(420px,100%)!important;max-width:100%!important;
+  max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;overflow:auto!important;padding:clamp(18px,5vw,24px)!important;
+  border:2px solid var(--rl-border,#1f3a6e)!important;border-radius:16px!important;
+  background:var(--rl-card,#eef5ff)!important;color:var(--rl-card-fg,#14305f)!important;
+  box-shadow:0 22px 70px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.7)!important;
+}
+.duo-notice-dialog p{
+  margin:0!important;color:var(--rl-card-fg,#14305f)!important;
+  font-size:clamp(15px,4vw,18px)!important;font-weight:850!important;
+  line-height:1.4!important;text-align:center!important;overflow-wrap:anywhere!important;
+}
+.duo-notice-actions{display:flex!important;justify-content:center!important;gap:10px!important;flex-wrap:wrap!important}
+.duo-notice-actions button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:1 1 112px!important;min-width:104px!important;min-height:44px!important;
+  box-sizing:border-box!important;padding:10px 16px!important;border:1px solid #203f68!important;
+  border-radius:10px!important;background:#315a83!important;color:#fff!important;
+  font-size:14px!important;font-weight:900!important;line-height:1.2!important;
+}
+.duo-notice-actions button.secondary{background:#315a83!important;color:#fff!important;border-color:#173b63!important}
+.duo-notice-actions button:focus-visible{outline:3px solid var(--rl-gold,#f4c65d)!important;outline-offset:3px!important}
+@media(orientation:landscape){.duo-notice-backdrop{display:none!important}}
