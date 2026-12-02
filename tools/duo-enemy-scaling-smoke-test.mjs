@@ -13,7 +13,14 @@ try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { DuoCycleSync } = await server.ssrLoadModule('/src/game/coop/DuoCycleSync.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const { DUO_HORDE_MULTIPLIER } = await server.ssrLoadModule('/src/game/coop/rules.ts');
   const appSource = await readFile('src/App.tsx', 'utf8');
+  const engineSource = await readFile('src/game/engine.ts', 'utf8');
+  assert.equal(DUO_HORDE_MULTIPLIER, 1.7, 'a quantidade da horda Duo deve continuar em 1,7x');
+  assert.match(engineSource, /const speed = \(CONFIG\.enemy\.speed[\s\S]*?\* \(e\.attributeMultiplier \?\? 1\);/,
+    'a velocidade deve usar o multiplicador capturado no nascimento do slime');
+  assert.match(engineSource, /const waveDamage = \(CONFIG\.enemy\.contactDamage[\s\S]*?\* \(e\.attributeMultiplier \?\? 1\);/,
+    'o dano de contato deve usar o multiplicador capturado no nascimento do slime');
   assert.match(appSource, /enemyAttributeMultiplierForNight:\s*night\s*=>\s*night\s*>=\s*duoSoloFromNightRef\.current/,
     'a partida Duo real deve usar o multiplicador definido pela próxima noite solo no estado do servidor');
   assert.match(appSource, /duoSoloFromNightRef\.current\s*=\s*localNight\s*<\s*serverState\.current_night\s*\?\s*serverState\.current_night\s*:\s*serverState\.current_night\s*\+\s*1/,
