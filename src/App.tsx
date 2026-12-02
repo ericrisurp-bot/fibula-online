@@ -1297,7 +1297,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           seenTerminalTradesRef.current.add(snapshot.id);
           setDuoNotice(snapshot.status === 'completed'
             ? 'A troca foi concluída.'
-            : 'A troca foi cancelada ou expirou.');
+            : 'A solicitação de troca foi recusada, cancelada ou expirou.');
         }
       } catch {
         // Falhas transitórias são tentadas novamente na próxima consulta.
