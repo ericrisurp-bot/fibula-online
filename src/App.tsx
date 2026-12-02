@@ -34,7 +34,7 @@ import { craftAccessory, deleteAccessory, listMyAccessories, type AccessoryType,
 import { computeAccessoryAttributeBonuses, equipAccessoryForClass, readEquippedAccessorySelections, removeAccessoryFromSelections, resolveEquippedAccessories, sanitizeEquippedAccessorySelections, unequipAccessoryForClass, writeEquippedAccessorySelections, type EquippedAccessorySelections } from './game/accessoryEquipment';
 import { ARMOR_PIECE_ORDER, computeArmorBonuses, equipArmorForClass, readEquippedArmorSelections, removeArmorFromSelections, resolveEquippedArmors, sanitizeEquippedArmorSelections, unequipArmorForClass, writeEquippedArmorSelections, type EquippedArmorSelections } from './game/armorEquipment';
 import type { ArmorPiece } from './game/armor';
-import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey } from './game/itemPresentation';
+import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey, rarityGlowStyle } from './game/itemPresentation';
 
 import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
