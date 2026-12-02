@@ -2516,16 +2516,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, []);
 
   useEffect(() => {
-    if (Capacitor.getPlatform() !== 'web') return;
-    const syncFullscreenOrientation = () => {
-      if (!document.fullscreenElement && landscapeMode) {
-        writeLandscapeMode(false);
-        setLandscapeMode(false);
-      }
-    };
-    document.addEventListener('fullscreenchange', syncFullscreenOrientation);
-    return () => document.removeEventListener('fullscreenchange', syncFullscreenOrientation);
-  }, [landscapeMode]);
+    if (Capacitor.getPlatform() !== 'web' || !showStart || !document.fullscreenElement) return;
+    void document.exitFullscreen().catch(error => {
+      console.warn('[Fíbula] Não foi possível sair da tela cheia ao voltar ao lobby.', error);
+    });
+  }, [showStart]);
 
   useLayoutEffect(() => {
     let active = true;
@@ -4962,6 +4957,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
   const handleLobbyPlay = () => {
     if (updateAvailable) return;
+    if (landscapeMode && Capacitor.getPlatform() === 'web') {
+      const stage = canvasRef.current?.parentElement;
+      if (stage?.requestFullscreen && !document.fullscreenElement) {
+        void stage.requestFullscreen().catch(error => {
+          console.warn('[Fíbula] Não foi possível abrir a partida em tela cheia.', error);
+        });
+      }
+    }
     if (duoPeer) {
       if (duoPeer.role === 'host' && duoPeer.status === 'connected' && duoPeer.peerReady) {
         duoStartActionRef.current?.();
@@ -5876,18 +5879,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     flagHoldRef.current = null;
   };
   const onFlagContextMenu = (event: MouseEvent<HTMLCanvasElement>) => { event.preventDefault(); };
-  const toggleLandscapeMode = async () => {
+  const toggleLandscapeMode = () => {
     const next = !landscapeMode;
-    if (next && Capacitor.getPlatform() === 'web') {
-      const stage = canvasRef.current?.parentElement;
-      if (stage?.requestFullscreen && !document.fullscreenElement) {
-        try {
-          await stage.requestFullscreen();
-        } catch (error) {
-          console.warn('[Fíbula] Não foi possível abrir tela cheia antes de travar a orientação horizontal.', error);
-        }
-      }
-    }
     writeLandscapeMode(next);
     setLandscapeMode(next);
   };
