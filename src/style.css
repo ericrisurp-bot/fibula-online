@@ -16081,3 +16081,27 @@ body:has(.tailor-page) {
 .lobby-friends-backdrop .friends-side-status.online i{background:var(--rl-green-fg)}
 .lobby-friends-backdrop .friends-side-status.offline{background:#9aa8c4!important;color:var(--rl-card-fg)!important}
 .lobby-friends-backdrop .friends-side-status.offline i{background:var(--rl-card-fg)}
+
+
+/* T1c — nome e raridade em linhas independentes nos tiles da Troca do Duo. */
+.duo-trade-dialog .duo-trade-slot{gap:1px}
+.duo-trade-dialog .duo-trade-slot .duo-trade-item-name,
+.duo-trade-dialog .duo-trade-inventory-slot .duo-trade-item-name{
+  display:block;flex:0 0 auto;width:100%;max-width:100%;height:2.2em;min-height:2.2em;
+  margin:0;padding:0;overflow:visible;color:#f1f6ff;font-size:clamp(7px,1.8vw,9px);
+  font-weight:850;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;
+  word-break:normal;-webkit-line-clamp:unset;-webkit-box-orient:initial;
+}
+.duo-trade-dialog .duo-trade-rarity{
+  display:block;flex:0 0 auto;max-width:100%;margin:0;padding:0 1px;
+  overflow:visible;font-size:clamp(6px,1.55vw,8px);font-style:normal;font-weight:900;
+  line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="normal"]{color:#d5dce5}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="common"]{color:var(--rl-r-common,#5fe08f)}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{color:var(--rl-r-uncommon,#6db3ff)}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{color:var(--rl-r-rare,#c995ff)}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{color:var(--rl-r-legend,#ffaa4d)}
+.duo-trade-dialog .duo-trade-slot-art{flex:0 0 22px;min-height:22px}
+.duo-trade-dialog .duo-trade-inventory-slot>span{flex:0 0 22px;min-height:22px}
+.duo-trade-dialog .duo-trade-inventory-slot .duo-trade-rarity{margin-bottom:2px}

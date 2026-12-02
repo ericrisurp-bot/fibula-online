@@ -56,12 +56,9 @@ function TradeItemArtwork({ item, weapons, meals }: { item: DuoTradeItem; weapon
 function tradeItemLabel(item: DuoTradeItem, weapons: Weapon[], meals: MealEntry[]): string {
   if (item.kind === 'stack') {
     const parsed = parseCoreItemId(item.itemId);
-    if (parsed?.kind === 'revealed') return `${itemLabel(item.itemId)} · ${coreRarityLabel(parsed.core.rarity)}`;
-    if (parsed?.kind === 'closed' || item.itemId.startsWith('jewelry-closed:') || item.itemId.startsWith('core:')) {
-      const rarity = parsed?.kind === 'closed' ? parsed.rarity : itemRarityKey(item.itemId);
-      return `Núcleo fechado · ${CORE_RARITY_LABELS[rarity] ?? 'Normal'}`;
-    }
-    if (item.itemId.startsWith('rcore:')) return `Núcleo revelado · ${CORE_RARITY_LABELS[itemRarityKey(item.itemId)] ?? 'Normal'}`;
+    if (parsed?.kind === 'revealed') return itemLabel(item.itemId);
+    if (parsed?.kind === 'closed' || item.itemId.startsWith('jewelry-closed:') || item.itemId.startsWith('core:')) return 'Núcleo fechado';
+    if (item.itemId.startsWith('rcore:')) return 'Núcleo revelado';
     return itemLabel(item.itemId);
   }
   if (item.kind === 'weapon') {
@@ -70,6 +67,21 @@ function tradeItemLabel(item: DuoTradeItem, weapons: Weapon[], meals: MealEntry[
     return weaponNames[weapon.model] ?? 'Arma';
   }
   return meals.find(entry => entry.id === item.mealId)?.name ?? item.label ?? 'Refeição';
+}
+
+function tradeItemRarity(item: DuoTradeItem): string {
+  const rarity = item.kind === 'stack' ? itemRarityKey(item.itemId) : item.rarity ?? 'normal';
+  return CORE_RARITY_LABELS[rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal';
+}
+
+function TradeRarity({ item }: { item: DuoTradeItem }) {
+  const rarityKey = item.kind === 'stack' ? itemRarityKey(item.itemId) : item.rarity ?? 'normal';
+  return <em className="duo-trade-rarity" data-rarity={rarityKey}>{tradeItemRarity(item)}</em>;
+}
+
+function StackRarity({ itemId }: { itemId: string }) {
+  const rarityKey = itemRarityKey(itemId);
+  return <em className="duo-trade-rarity" data-rarity={rarityKey}>{CORE_RARITY_LABELS[rarityKey]}</em>;
 }
 
 export default function DuoTradeModal({ client, userId, roomId, friendName, onClose, onCompleted }: Props) {
@@ -371,7 +383,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       aria-label={item ? (readonly ? tradeItemLabel(item, [], []) : 'Remover ' + tradeItemLabel(item, weapons, meals)) : 'Slot vazio'}>
       {item ? <>
         <span className="duo-trade-slot-art" style={item.kind === 'stack' ? itemRarityGlow(item.itemId) : {}}><TradeItemArtwork item={item} weapons={weapons} meals={meals} /></span>
-        <small>{tradeItemLabel(item, weapons, meals)}</small>
+        <small className="duo-trade-item-name">{tradeItemLabel(item, weapons, meals)}</small>
+        <TradeRarity item={item} />
         <b>{item.kind === 'stack' ? '×' + item.quantity : '1'}</b>
       </> : <span className="duo-trade-slot-placeholder">+</span>}
     </button>;
@@ -388,7 +401,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       onClick={() => openStackPicker(stack)}
       aria-label={itemLabel(stack.itemId) + ', disponível ' + remaining}>
       <span style={itemRarityGlow(stack.itemId)}>{inventoryItemIcon(stack.itemId)}</span>
-      <small>{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
+      <small className="duo-trade-item-name">{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
+      <StackRarity itemId={stack.itemId} />
       <b>×{stack.quantity}</b>
       {offered && <i>Na oferta</i>}
     </button>;
@@ -403,7 +417,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       onClick={() => addUniqueItem({ kind: 'stack', itemId: stack.itemId, quantity: 1 })}
       aria-label={tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], []) + (offered ? ', já na oferta' : ', adicionar à oferta')}>
       <span style={itemRarityGlow(stack.itemId)}>{inventoryItemIcon(stack.itemId)}</span>
-      <small>{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
+      <small className="duo-trade-item-name">{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
+      <StackRarity itemId={stack.itemId} />
       <b>×1</b>
       {offered && <i>Na oferta</i>}
     </button>;
@@ -422,7 +437,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
             onClick={() => addWeapon(weapon)}
             aria-label={weaponNames[weapon.model] ?? 'Arma'}>
             <span><WeaponArtwork model={weapon.model} /></span>
-            <small>{weaponNames[weapon.model] ?? 'Arma'}</small>
+            <small className="duo-trade-item-name">{weaponNames[weapon.model] ?? 'Arma'}</small>
+            <em className="duo-trade-rarity" data-rarity={weapon.rarity}>{CORE_RARITY_LABELS[weapon.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</em>
             <b>T{weapon.tier}</b>
             {offered && <i>Na oferta</i>}
           </button>;
@@ -438,7 +454,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
           onClick={() => addMeal(meal)}
           aria-label={meal.name}>
           <span>{cookingMealArtwork(meal)}</span>
-          <small>{meal.name}</small>
+          <small className="duo-trade-item-name">{meal.name}</small>
+          <em className="duo-trade-rarity" data-rarity={meal.rarity}>{CORE_RARITY_LABELS[meal.rarity as keyof typeof CORE_RARITY_LABELS] ?? 'Normal'}</em>
           <b>1</b>
           {offered && <i>Na oferta</i>}
         </button>;
