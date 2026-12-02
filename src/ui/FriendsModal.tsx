@@ -194,18 +194,32 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     if (!room) {
       if (current) {
         clearLobby();
-        notify('O Duo foi encerrado.');
+        notify(current.status === 'connecting' && current.role === 'host'
+          ? 'O convite do Duo expirou ou a sala foi encerrada.'
+          : current.role === 'guest'
+            ? 'Você foi removido ou o grupo Duo foi encerrado.'
+            : 'O Duo foi encerrado.');
       }
       return;
     }
     if (room.phase !== 'lobby' && room.phase !== 'playing') {
       clearLobby();
-      notify('O Duo foi encerrado.');
+      notify(current?.status === 'connecting' && current.role === 'host'
+        ? 'O convite do Duo expirou ou a sala foi encerrada.'
+        : 'O Duo foi encerrado.');
       return;
     }
     const self = room.participants.find(participant => participant.user_id === userId);
-    if (!self) throw new Error('Sua conta não consta entre os participantes da sala Duo.');
+    if (!self) {
+      clearLobby();
+      notify('Você foi removido do grupo Duo.');
+      return;
+    }
     const other = room.participants.find(participant => participant.user_id !== userId);
+    const previous = lobbyRef.current;
+    if (!other && previous?.roomId === room.id && previous.status === 'connected') {
+      notify('Seu parceiro saiu ou foi removido do lobby Duo.');
+    }
     let invitedUserId = current?.roomId === room.id ? current.friendId : null;
     let invitationLookupError: string | null = null;
     if (!other && !invitedUserId && self.role === 'host' && fibulaSupabase) {
@@ -246,7 +260,6 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       return;
     }
     const profile = await loadPeerProfile(friendId);
-    const previous = lobbyRef.current;
     const peer: DuoPeer = {
       roomId: room.id,
       matchId: room.match_id,
