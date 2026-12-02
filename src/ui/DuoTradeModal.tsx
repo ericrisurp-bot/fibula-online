@@ -57,10 +57,11 @@ function tradeItemLabel(item: DuoTradeItem, weapons: Weapon[], meals: MealEntry[
   if (item.kind === 'stack') {
     const parsed = parseCoreItemId(item.itemId);
     if (parsed?.kind === 'revealed') return `${itemLabel(item.itemId)} · ${coreRarityLabel(parsed.core.rarity)}`;
-    if (parsed?.kind === 'closed' || item.itemId.startsWith('jewelry-closed:')) {
+    if (parsed?.kind === 'closed' || item.itemId.startsWith('jewelry-closed:') || item.itemId.startsWith('core:')) {
       const rarity = parsed?.kind === 'closed' ? parsed.rarity : itemRarityKey(item.itemId);
       return `Núcleo fechado · ${CORE_RARITY_LABELS[rarity] ?? 'Normal'}`;
     }
+    if (item.itemId.startsWith('rcore:')) return `Núcleo revelado · ${CORE_RARITY_LABELS[itemRarityKey(item.itemId)] ?? 'Normal'}`;
     return itemLabel(item.itemId);
   }
   if (item.kind === 'weapon') {
@@ -307,7 +308,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   }, [stacks]);
   const resources = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
-    return (!parsed || parsed.kind === 'closed') && !stack.itemId.startsWith('rcore:');
+    return !parsed || parsed.kind === 'closed';
   }), [displayStacks]);
   const coreEquipment = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
