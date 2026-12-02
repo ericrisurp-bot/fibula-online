@@ -1262,14 +1262,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [activeGameRoute, setActiveGameRoute] = useState<GameRoute>(() => readGameRoute() ?? { page: 'lobby' });
   useEffect(() => {
     const peer = duoPeer;
-    if (!fibulaSupabase || !peer || peer.status !== 'connected' || peer.matchId !== null
+    const client = fibulaSupabase;
+    if (!client || !peer || peer.status !== 'connected' || peer.matchId !== null
       || duoTradeOpen || activeGameRoute.page !== 'lobby') return;
     let active = true;
     const pollTrade = async () => {
       if (!active || duoTradePollInFlightRef.current || document.visibilityState === 'hidden') return;
       duoTradePollInFlightRef.current = true;
       try {
-        const snapshot = await getDuoTradeSnapshot(fibulaSupabase, peer.roomId);
+        const snapshot = await getDuoTradeSnapshot(client, peer.roomId);
         if (!active || !snapshot) return;
         if (snapshot.status === 'requested' && snapshot.requesterId !== session.user.sub
           && !seenTradeRequestsRef.current.has(snapshot.id)) {
@@ -1278,7 +1279,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             { label: 'Aceitar', onClick: () => {
               void (async () => {
                 try {
-                  await answerDuoTradeRequest(fibulaSupabase, snapshot.id, true);
+                  await answerDuoTradeRequest(client, snapshot.id, true);
                   setDuoTradeOpen(true);
                 } catch (cause) {
                   setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível aceitar a troca.');
@@ -1286,7 +1287,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               })();
             } },
             { label: 'Recusar', variant: 'secondary', onClick: () => {
-              void answerDuoTradeRequest(fibulaSupabase, snapshot.id, false).catch(cause => {
+              void answerDuoTradeRequest(client, snapshot.id, false).catch(cause => {
                 setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível recusar a troca.');
               });
             } },
