@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -13,6 +14,9 @@ try {
   const { DuoCycleSync } = await server.ssrLoadModule('/src/game/coop/DuoCycleSync.ts');
   const { DuoCycleEngineBridge } = await server.ssrLoadModule('/src/game/coop/DuoCycleEngineBridge.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const appSource = await readFile('src/App.tsx', 'utf8');
+  assert.match(appSource, /enemyAttributeMultiplierForNight:\s*night\s*=>\s*night\s*>=\s*duoSoloFromNightRef\.current/,
+    'a partida Duo real deve usar o multiplicador definido pela próxima noite solo no estado do servidor');
 
   const playerA = 'player-a';
   const playerB = 'player-b';
