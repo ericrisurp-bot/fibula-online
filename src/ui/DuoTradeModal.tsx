@@ -476,11 +476,14 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
     </button>;
   };
 
+  const tradeableWeapons = equipmentHydrated
+    ? weapons.filter(weapon => !isWeaponEquipped(weapon))
+    : [];
   const inventoryContent = tab === 'resources'
     ? resources.map(renderStack)
     : tab === 'equipment'
       ? <>
-        {weapons.map(weapon => {
+        {tradeableWeapons.map(weapon => {
           const offered = ownOffer.some(item => item.kind === 'weapon' && item.weaponId === weapon.id);
           const equipped = isWeaponEquipped(weapon);
           const selected = selectedWeaponId === weapon.id;
@@ -565,7 +568,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
             <div className="lobby-chest-grid duo-trade-inventory-grid">
               {inventoryContent}
               {tab === 'resources' && resources.length === 0 && <p className="duo-trade-empty">Nenhum recurso disponível.</p>}
-              {tab === 'equipment' && weapons.length + coreEquipment.length === 0 && <p className="duo-trade-empty">Nenhum equipamento disponível.</p>}
+              {tab === 'equipment' && equipmentHydrated && tradeableWeapons.length + coreEquipment.length === 0 && <p className="duo-trade-empty">Nenhum equipamento disponível.</p>}
               {tab === 'meals' && meals.length === 0 && <p className="duo-trade-empty">Nenhuma refeição disponível.</p>}
             </div>
             {selectedWeapon && <section className="duo-trade-weapon-details" aria-label="Detalhes da arma selecionada">
