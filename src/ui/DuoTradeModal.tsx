@@ -328,6 +328,14 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
 
   const selectedStack = stacks.find(stack => stack.itemId === selectedStackId);
   const selectedWeapon = weapons.find(weapon => weapon.id === selectedWeaponId);
+  useEffect(() => {
+    if (!selectedWeapon) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedWeaponId('');
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedWeapon]);
   const isWeaponEquipped = (weapon: Weapon) => Object.values(equippedWeaponIds).includes(weapon.id);
   const selectedStackOffered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === selectedStackId);
   const availableSelected = selectedStack ? Math.max(0, selectedStack.quantity - (selectedStackOffered?.quantity ?? 0)) : 0;
@@ -571,7 +579,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
               {tab === 'equipment' && equipmentHydrated && tradeableWeapons.length + coreEquipment.length === 0 && <p className="duo-trade-empty">Nenhum equipamento disponível.</p>}
               {tab === 'meals' && meals.length === 0 && <p className="duo-trade-empty">Nenhuma refeição disponível.</p>}
             </div>
-            {selectedWeapon && <div className="duo-trade-weapon-modal-backdrop" role="presentation" onClick={() => setSelectedWeaponId('')}>
+            {selectedWeapon && <div className="duo-trade-weapon-modal-backdrop" role="presentation" onClick={event => { event.stopPropagation(); setSelectedWeaponId(''); }}>
               <section className="duo-trade-weapon-details duo-trade-weapon-details-modal" role="dialog" aria-modal="true" aria-label="Detalhes da arma selecionada" onClick={event => event.stopPropagation()}>
                 <div className="duo-trade-weapon-details-heading">
                   <span><WeaponArtwork model={selectedWeapon.model} /></span>
