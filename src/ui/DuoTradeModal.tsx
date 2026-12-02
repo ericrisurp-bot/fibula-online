@@ -564,7 +564,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
             <button type="button" className={tab === 'meals' ? 'active' : ''} onClick={() => { setTab('meals'); setSelectedStackId(''); setSelectedWeaponId(''); }}>Refeições</button>
           </nav>
           <div className="duo-trade-chest-scroll">
-            {!equipmentHydrated && tab === 'equipment' && !equipmentHydrated && <p className="duo-trade-equipment-loading" role="status">Verificando quais armas estão equipadas…</p>}
+            {!equipmentHydrated && tab === 'equipment' && <p className="duo-trade-equipment-loading" role="status">Verificando quais armas estão equipadas…</p>}
             <div className="lobby-chest-grid duo-trade-inventory-grid">
               {inventoryContent}
               {tab === 'resources' && resources.length === 0 && <p className="duo-trade-empty">Nenhum recurso disponível.</p>}
