@@ -1091,6 +1091,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [duoNotices, setDuoNotices] = useState<DuoNoticeItem[]>([]);
   const duoNoticeIdRef = useRef(0);
   const seenTradeRequestsRef = useRef(new Set<string>());
+  const duoTradePollInFlightRef = useRef(false);
   const seenTerminalTradesRef = useRef(new Set<string>());
   const setDuoNotice = (message: string) => {
     if (!message) { setDuoNotices([]); return; }
@@ -1107,10 +1108,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!fibulaSupabase || !peer || peer.status !== 'connected' || peer.matchId !== null
       || duoTradeOpen || activeGameRoute.page !== 'lobby') return;
     let active = true;
-    let running = false;
     const pollTrade = async () => {
-      if (!active || running || document.visibilityState === 'hidden') return;
-      running = true;
+      if (!active || duoTradePollInFlightRef.current || document.visibilityState === 'hidden') return;
+      duoTradePollInFlightRef.current = true;
       try {
         const snapshot = await getDuoTradeSnapshot(fibulaSupabase, peer.roomId);
         if (!active || !snapshot) return;
@@ -1145,7 +1145,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       } catch {
         // Falhas transitórias são tentadas novamente na próxima consulta.
       } finally {
-        running = false;
+        duoTradePollInFlightRef.current = false;
       }
     };
     const onVisibilityChange = () => {
@@ -6619,7 +6619,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           Jogar
         </button>}
         {updateAvailable && <p className="lobby-update-required" role="status">Atualização obrigatória: baixe a nova versão para jogar.</p>}
-        {duoNotice && <p className={`lobby-duo-notice${duoNotice === 'O Duo foi encerrado.' ? ' is-ended' : ''}`} role="status">{duoNotice}</p>}
         <div className="lobby-workshop">
           <button className="lobby-workshop-trigger" type="button" aria-label="Abrir Oficina: Bigorna" title="Oficina — Bigorna" onClick={() => openStation('bigorna')}>
             <span className="lobby-workshop-icon" aria-hidden="true">🔨</span>
