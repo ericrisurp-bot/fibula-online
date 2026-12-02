@@ -525,7 +525,7 @@ export function AndroidReleaseButton() {
   const [modalOpen, setModalOpen] = useState(false);
   const closeModal = useCallback(() => setModalOpen(false), []);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  if (!isSupported) return null;
+  if (!isSupported || !updateAvailable || checkFailed) return null;
 
   const label = downloading
     ? `Baixando APK: ${downloadProgress}%`
