@@ -112,7 +112,6 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     }
     const previous = lastSnapshotRef.current;
     const nextOwn = next.hostId === userId ? next.hostOffer : next.guestOffer;
-    const nextPeer = next.hostId === userId ? next.guestOffer : next.hostOffer;
     const offersChanged = Boolean(previous && (
       JSON.stringify(previous.hostOffer) !== JSON.stringify(next.hostOffer)
       || JSON.stringify(previous.guestOffer) !== JSON.stringify(next.guestOffer)
