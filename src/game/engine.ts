@@ -2367,6 +2367,10 @@ export class GameEngine {
     this.state.house = { x: this.world * 0.25, y: this.world * 0.25, woodDelivered: 0, built: false, inventory: [] };
   }
 
+  private duoRarityChanceMultiplier(): number {
+    return this.cooperativeOptions ? 1.16 : 1;
+  }
+
   private rollResourceRarity(size: 'small' | 'medium' | 'large', mediumMineral = false): ResourceRarity | undefined {
     if (size === 'small' || (size === 'medium' && !mediumMineral)) return undefined;
     const rules = [
@@ -2379,7 +2383,7 @@ export class GameEngine {
     for (const [rarity, rule] of rules) {
       if (size === 'medium' && rarity !== 'common' && rarity !== 'uncommon') continue;
       if (this.nightNumber < rule.minNight) continue;
-      roll -= rule.chancePercent / 100;
+      roll -= rule.chancePercent / 100 * this.duoRarityChanceMultiplier();
       if (roll < 0) return rarity;
     }
     return undefined;
@@ -2415,7 +2419,8 @@ export class GameEngine {
     if (eligible.length === 0 || totalWeight <= 0) return undefined;
 
     const bonusChance = CONFIG.lake.fishingProficiencyBonus.maxChance
-      * level / CONFIG.lake.fishingProficiencyBonus.maxLevel;
+      * level / CONFIG.lake.fishingProficiencyBonus.maxLevel
+      * this.duoRarityChanceMultiplier();
     if (this.random() >= bonusChance) return undefined;
 
     const selectionRoll = this.random();
@@ -2431,7 +2436,7 @@ export class GameEngine {
     const total = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
     const level = getProficiencyProgression(key, total, this.proficiencyBaselines[key]).level;
     if (level <= 0) return undefined;
-    if (this.random() >= CONFIG.proficiencyRarityBonus.maxChance * level / CONFIG.proficiencyRarityBonus.maxLevel) return undefined;
+    if (this.random() >= CONFIG.proficiencyRarityBonus.maxChance * level / CONFIG.proficiencyRarityBonus.maxLevel * this.duoRarityChanceMultiplier()) return undefined;
     const targetRank = targetRarity ? (['common', 'uncommon', 'rare', 'legendary'] as const).indexOf(targetRarity) : -1;
     const weights = CONFIG.proficiencyRarityBonus.weights;
     const bands = [
@@ -3164,7 +3169,7 @@ export class GameEngine {
   private vegetableRarity() {
     const rules = VEGETABLE_RARITY_RULES;
     const eligible = (Object.entries(rules) as [ResourceRarity, { chancePercent: number; minNight: number }][]).filter(([, rule]) => this.state.nightNumber >= rule.minNight);
-    for (const [rarity, rule] of eligible) if (this.random() < rule.chancePercent / 100) return rarity;
+    for (const [rarity, rule] of eligible) if (this.random() < rule.chancePercent / 100 * this.duoRarityChanceMultiplier()) return rarity;
     return undefined;
   }
 
