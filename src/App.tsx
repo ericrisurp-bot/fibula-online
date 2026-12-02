@@ -1115,69 +1115,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       pushDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível responder à solicitação de troca.');
     }
   };
-  useEffect(() => {
-    if (!fibulaSupabase || !duoPeer || duoPeer.status !== 'connected' || duoPeer.matchId !== null
-      || duoTradeOpen || !showStart || activeGameRoute.page !== 'lobby') return;
-    let active = true;
-    let running = false;
-    let timeout: number | null = null;
-    const clearScheduledPoll = () => {
-      if (timeout !== null) window.clearTimeout(timeout);
-      timeout = null;
-    };
-    const scheduleNextPoll = () => {
-      if (!active || document.visibilityState !== 'visible') return;
-      clearScheduledPoll();
-      timeout = window.setTimeout(() => { void pollTradeSnapshot(); }, 3000);
-    };
-    const pollTradeSnapshot = async () => {
-      if (!active || running || document.visibilityState !== 'visible') return;
-      running = true;
-      try {
-        const snapshot = await getDuoTradeSnapshot(fibulaSupabase, duoPeer.roomId);
-        if (!active || !snapshot) return;
-        if (snapshot.status === 'requested' && snapshot.requesterId !== session.user.sub
-          && !seenTradeRequestNoticesRef.current.has(snapshot.id)) {
-          seenTradeRequestNoticesRef.current.add(snapshot.id);
-          pushDuoActionNotice({
-            id: 'duo-trade-request-' + snapshot.id,
-            kind: 'action',
-            message: duoPeer.friendName + ' quer trocar itens com você.',
-            actions: [
-              { label: 'Aceitar', onClick: () => answerTradeRequestFromNotice(snapshot.id, true) },
-              { label: 'Recusar', variant: 'secondary', onClick: () => answerTradeRequestFromNotice(snapshot.id, false) },
-            ],
-          });
-        }
-        if ((snapshot.status === 'cancelled' || snapshot.status === 'completed')
-          && !seenTradeTerminalNoticesRef.current.has(snapshot.id)) {
-          seenTradeTerminalNoticesRef.current.add(snapshot.id);
-          pushDuoNotice(
-            snapshot.status === 'completed'
-              ? 'A troca com ' + duoPeer.friendName + ' foi concluída.'
-              : 'A troca com ' + duoPeer.friendName + ' foi encerrada (recusada, cancelada ou expirada).',
-            'duo-trade-terminal-' + snapshot.id,
-          );
-        }
-      } catch {
-        // A próxima consulta tenta novamente; falhas transitórias não interrompem o lobby.
-      } finally {
-        running = false;
-        scheduleNextPoll();
-      }
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') clearScheduledPoll();
-      else { clearScheduledPoll(); void pollTradeSnapshot(); }
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    void pollTradeSnapshot();
-    return () => {
-      active = false;
-      clearScheduledPoll();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [duoPeer?.roomId, duoPeer?.friendName, duoPeer?.status, duoPeer?.matchId, duoTradeOpen, showStart, activeGameRoute.page, session.user.sub]);
+
   const duoLeaveActionRef = useRef<(() => void | Promise<boolean>) | null>(null);
   const duoReadyActionRef = useRef<(() => void) | null>(null);
   const duoStartActionRef = useRef<(() => void) | null>(null);
@@ -1978,6 +1916,70 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [audioMuted, setAudioMuted] = useState(() => audioManager.isMuted());
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
   const [showStart, setShowStart] = useState(true);
+  useEffect(() => {
+    const client = fibulaSupabase;
+    if (!client || !duoPeer || duoPeer.status !== 'connected' || duoPeer.matchId !== null
+      || duoTradeOpen || !showStart || activeGameRoute.page !== 'lobby') return;
+    let active = true;
+    let running = false;
+    let timeout: number | null = null;
+    const clearScheduledPoll = () => {
+      if (timeout !== null) window.clearTimeout(timeout);
+      timeout = null;
+    };
+    const scheduleNextPoll = () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      clearScheduledPoll();
+      timeout = window.setTimeout(() => { void pollTradeSnapshot(); }, 3000);
+    };
+    const pollTradeSnapshot = async () => {
+      if (!active || running || document.visibilityState !== 'visible') return;
+      running = true;
+      try {
+        const snapshot = await getDuoTradeSnapshot(client, duoPeer.roomId);
+        if (!active || !snapshot) return;
+        if (snapshot.status === 'requested' && snapshot.requesterId !== session.user.sub
+          && !seenTradeRequestNoticesRef.current.has(snapshot.id)) {
+          seenTradeRequestNoticesRef.current.add(snapshot.id);
+          pushDuoActionNotice({
+            id: 'duo-trade-request-' + snapshot.id,
+            kind: 'action',
+            message: duoPeer.friendName + ' quer trocar itens com você.',
+            actions: [
+              { label: 'Aceitar', onClick: () => answerTradeRequestFromNotice(snapshot.id, true) },
+              { label: 'Recusar', variant: 'secondary', onClick: () => answerTradeRequestFromNotice(snapshot.id, false) },
+            ],
+          });
+        }
+        if ((snapshot.status === 'cancelled' || snapshot.status === 'completed')
+          && !seenTradeTerminalNoticesRef.current.has(snapshot.id)) {
+          seenTradeTerminalNoticesRef.current.add(snapshot.id);
+          pushDuoNotice(
+            snapshot.status === 'completed'
+              ? 'A troca com ' + duoPeer.friendName + ' foi concluída.'
+              : 'A troca com ' + duoPeer.friendName + ' foi encerrada (recusada, cancelada ou expirada).',
+            'duo-trade-terminal-' + snapshot.id,
+          );
+        }
+      } catch {
+        // A próxima consulta tenta novamente; falhas transitórias não interrompem o lobby.
+      } finally {
+        running = false;
+        scheduleNextPoll();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') clearScheduledPoll();
+      else { clearScheduledPoll(); void pollTradeSnapshot(); }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    void pollTradeSnapshot();
+    return () => {
+      active = false;
+      clearScheduledPoll();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [duoPeer?.roomId, duoPeer?.friendName, duoPeer?.status, duoPeer?.matchId, duoTradeOpen, showStart, activeGameRoute.page, session.user.sub]);
   const [showLobbyTransition, setShowLobbyTransition] = useState(false);
   const [entryOpeningComplete, setEntryOpeningComplete] = useState(false);
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
