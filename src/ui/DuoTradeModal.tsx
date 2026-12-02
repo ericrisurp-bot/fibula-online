@@ -313,11 +313,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     return parsed?.kind === 'revealed';
   }), [displayStacks]);
 
-  const confirmCurrentTrade = async (tradeId: string) => {
-    const revision = revisionRef.current;
-    void revision; // reservado para confirmDuoTrade(client, tradeId, revision) quando a RPC receber o parâmetro.
-    return confirmDuoTrade(client, tradeId);
-  };
+  const confirmCurrentTrade = async (tradeId: string) => confirmDuoTrade(client, tradeId, revisionRef.current);
 
   const run = async (action: () => Promise<unknown>, success?: string) => {
     setBusy(true);
