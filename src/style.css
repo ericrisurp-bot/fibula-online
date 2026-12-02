@@ -12309,7 +12309,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-chest-heading{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px}
 .duo-trade-chest-heading h3{margin:0}
 .duo-trade-tabs{display:grid;flex:0 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.duo-trade-dialog .duo-trade-tabs button{min-width:0;min-height:40px;padding:5px 4px;border-color:rgba(255,255,255,.2);background:rgba(13,35,64,.5);font-size:10px}
+.duo-trade-dialog .duo-trade-tabs button{min-width:0;min-height:44px;padding:5px 4px;border-color:rgba(255,255,255,.2);background:rgba(13,35,64,.5);font-size:10px}
 .duo-trade-dialog .duo-trade-tabs button.active{border-color:var(--rl-gold,#f5b82e);background:#315a83;color:#fff;box-shadow:inset 0 -3px var(--rl-gold,#f5b82e)}
 .duo-trade-chest-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--duo-border) transparent}
 .duo-trade-inventory-grid{grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;gap:6px;padding:2px}
@@ -12327,8 +12327,8 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-empty{grid-column:1/-1;margin:8px 2px;color:var(--rl-muted,#e6efff);font-size:11px;text-align:center}
 .duo-trade-quantity-bar{display:flex;flex:0 0 auto;align-items:center;gap:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.18)}
 .duo-trade-quantity-bar strong{min-width:0;flex:1;overflow:hidden;color:#fff;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
-.duo-trade-dialog .duo-trade-quantity-bar button{min-width:36px;min-height:40px;padding:4px 7px}
-.duo-trade-quantity-bar input{width:48px;min-width:38px;height:40px;padding:4px;border:1px solid var(--duo-border);border-radius:7px;background:var(--duo-card);color:var(--duo-fg);font-size:13px;font-weight:850;text-align:center}
+.duo-trade-dialog .duo-trade-quantity-bar button{min-width:36px;min-height:44px;padding:4px 7px}
+.duo-trade-quantity-bar input{width:48px;min-width:38px;height:44px;padding:4px;border:1px solid var(--duo-border);border-radius:7px;background:var(--duo-card);color:var(--duo-fg);font-size:13px;font-weight:850;text-align:center}
 .duo-trade-dialog .duo-trade-quantity-bar .max{min-width:42px;background:var(--rl-pill,#14305f)}
 .duo-trade-dialog .duo-trade-quantity-bar .add{min-width:76px;background:#315a83}
 .duo-trade-confirmations{display:flex;flex:0 0 auto;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--duo-border);border-radius:8px;background:rgba(13,35,64,.42);font-size:10px;font-weight:850}
@@ -12336,7 +12336,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .duo-trade-footer-actions button{flex:1 1 145px}
 .duo-trade-dialog footer{display:flex;flex:0 0 auto;justify-content:flex-end}
-.duo-trade-dialog footer button{min-width:70px;min-height:40px}
+.duo-trade-dialog footer button{min-width:70px;min-height:44px}
 @media(max-width:420px){
   .duo-trade-dialog{gap:6px;padding:9px;border-radius:11px}
   .duo-trade-offer-panel{padding:6px}
@@ -12346,7 +12346,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   .duo-trade-inventory-grid{gap:4px}
   .duo-trade-confirmations{padding:7px;font-size:9px}
   .duo-trade-quantity-bar{gap:3px}
-  .duo-trade-dialog .duo-trade-quantity-bar button{min-width:32px;padding:3px 5px}
+  .duo-trade-dialog .duo-trade-quantity-bar button{min-width:32px;min-height:44px;padding:3px 5px}
   .duo-trade-dialog .duo-trade-quantity-bar .add{min-width:68px}
 }
 @media(orientation:landscape){
