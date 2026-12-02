@@ -128,7 +128,7 @@ export const itemLabel = (itemId: string) => {
   return label;
 };
 
-const rarityGlowStyle = (rarity: string | null | undefined): CSSProperties => {
+export const rarityGlowStyle = (rarity: string | null | undefined): CSSProperties => {
   const color = rarity === 'common' ? '#36d66f' : rarity === 'uncommon' ? '#348cff' : rarity === 'rare' ? '#a34be8' : rarity === 'legendary' ? '#ff8a24' : null;
   return color ? { filter: `drop-shadow(0 0 5px ${color})` } : {};
 };
