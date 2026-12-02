@@ -2,7 +2,7 @@ import LoadingSpinner from './LoadingSpinner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCookingServerState, type CookingMeal } from '../game/cooking';
-import { coreRarityLabel, parseCoreItemId } from '../game/cores';
+import { parseCoreItemId } from '../game/cores';
 import { getBaseItemId } from '../game/inventory';
 import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey } from '../game/itemPresentation';
 import {
