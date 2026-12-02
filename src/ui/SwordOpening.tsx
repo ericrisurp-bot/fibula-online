@@ -50,6 +50,19 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
     return () => style.remove();
   }, [duration]);
 
+  useEffect(() => {
+    if (mode !== 'transition') return;
+    const audio = new Audio('/cofres/sons/sword.mp3');
+    audio.preload = 'auto';
+    audio.volume = volume;
+    audioRef.current = audio;
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+      if (audioRef.current === audio) audioRef.current = null;
+    };
+  }, [mode, volume]);
+
   useEffect(() => () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     audioRef.current?.pause();
@@ -67,7 +80,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
   }, [started, duration]);
 
   const playSwordSound = () => {
-    if (mode !== 'entry' || !audioRef.current) return;
+    if (!audioRef.current) return;
     audioRef.current.currentTime = 0;
     audioRef.current.volume = volume;
     audioRef.current.muted = false;
