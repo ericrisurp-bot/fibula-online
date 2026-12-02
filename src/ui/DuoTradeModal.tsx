@@ -93,6 +93,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
 
   const applySnapshot = useCallback((next: DuoTradeSnapshot | null) => {
     if (!next) {
+      lastSnapshotRef.current = null;
+      revisionRef.current = 0;
       setTrade(null);
       setSnapshotLoaded(true);
       return;
@@ -103,7 +105,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     const previousPeer = previous
       ? previous.hostId === userId ? previous.guestOffer : previous.hostOffer
       : [];
-    if (previous && next.revision !== revisionRef.current && JSON.stringify(previousPeer) !== JSON.stringify(nextPeer)) {
+    if (previous?.id === next.id && next.revision !== revisionRef.current && JSON.stringify(previousPeer) !== JSON.stringify(nextPeer)) {
       setNotice('Oferta alterada, confirme de novo.');
     }
     revisionRef.current = next.revision;
