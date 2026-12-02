@@ -2,7 +2,8 @@ import LoadingSpinner from './LoadingSpinner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCookingServerState, type CookingMeal } from '../game/cooking';
-import { parseCoreItemId } from '../game/cores';
+import { coreRarityLabel, parseCoreItemId } from '../game/cores';
+import { getBaseItemId } from '../game/inventory';
 import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey } from '../game/itemPresentation';
 import {
   answerDuoTradeRequest, cancelDuoTrade, confirmDuoTrade, getDuoTradeSnapshot,
@@ -10,6 +11,7 @@ import {
 } from '../game/duoTrade';
 
 type Stack = { itemId: string; quantity: number };
+const CORE_RARITY_LABELS = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Raro', legendary: 'Lendário' } as const;
 type Weapon = { id: string; model: string; rarity: string; tier: number; damage: number; surp: boolean; core_surp: boolean };
 type MealEntry = CookingMeal & { mealState: 'prepared' | 'ready' | 'pending' };
 type Tab = 'resources' | 'equipment' | 'meals';
@@ -52,7 +54,15 @@ function TradeItemArtwork({ item, weapons, meals }: { item: DuoTradeItem; weapon
 }
 
 function tradeItemLabel(item: DuoTradeItem, weapons: Weapon[], meals: MealEntry[]): string {
-  if (item.kind === 'stack') return itemLabel(item.itemId);
+  if (item.kind === 'stack') {
+    const parsed = parseCoreItemId(item.itemId);
+    if (parsed?.kind === 'revealed') return `${itemLabel(item.itemId)} · ${coreRarityLabel(parsed.core.rarity)}`;
+    if (parsed?.kind === 'closed' || item.itemId.startsWith('jewelry-closed:')) {
+      const rarity = parsed?.kind === 'closed' ? parsed.rarity : itemRarityKey(item.itemId);
+      return `Núcleo fechado · ${CORE_RARITY_LABELS[rarity] ?? 'Normal'}`;
+    }
+    return itemLabel(item.itemId);
+  }
   if (item.kind === 'weapon') {
     const weapon = weapons.find(entry => entry.id === item.weaponId);
     if (!weapon) return item.label ?? 'Arma';
@@ -105,7 +115,9 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     const previousPeer = previous
       ? previous.hostId === userId ? previous.guestOffer : previous.hostOffer
       : [];
-    if (previous?.id === next.id && next.revision !== revisionRef.current && JSON.stringify(previousPeer) !== JSON.stringify(nextPeer)) {
+    const previousHadConfirmation = Boolean(previous?.hostConfirmed || previous?.guestConfirmed);
+    if (previous?.id === next.id && next.revision !== revisionRef.current
+      && JSON.stringify(previousPeer) !== JSON.stringify(nextPeer) && previousHadConfirmation) {
       setNotice('Oferta alterada, confirme de novo.');
     }
     revisionRef.current = next.revision;
@@ -133,13 +145,24 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     let active = true;
     const load = async () => {
       try {
-        const [house, weaponRows, cooking] = await Promise.all([
+        const [house, cooking] = await Promise.all([
           client.from('fibula_house_storage').select('inventory').eq('user_id', userId).maybeSingle(),
-          client.from('fibula_weapons').select('id,model,rarity,tier,damage,surp,core_surp').eq('user_id', userId).order('created_at', { ascending: false }).limit(50),
           getCookingServerState(client),
         ]);
         if (house.error) throw house.error;
-        if (weaponRows.error) throw weaponRows.error;
+        const allWeapons: Weapon[] = [];
+        const weaponPageSize = 500;
+        for (let offset = 0; ; offset += weaponPageSize) {
+          const weaponPage = await client.from('fibula_weapons')
+            .select('id,model,rarity,tier,damage,surp,core_surp')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .range(offset, offset + weaponPageSize - 1);
+          if (weaponPage.error) throw weaponPage.error;
+          const page = Array.isArray(weaponPage.data) ? weaponPage.data as Weapon[] : [];
+          allWeapons.push(...page);
+          if (page.length < weaponPageSize) break;
+        }
         if (!active) return;
         setStacks(Array.isArray(house.data?.inventory)
           ? house.data.inventory.filter((value: unknown): value is Stack => {
@@ -148,7 +171,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
             return typeof row.itemId === 'string' && Number.isSafeInteger(row.quantity) && (row.quantity as number) > 0;
           })
           : []);
-        setWeapons(Array.isArray(weaponRows.data) ? weaponRows.data as Weapon[] : []);
+        setWeapons(allWeapons);
         const entries: MealEntry[] = [];
         for (const mealState of ['prepared', 'ready', 'pending'] as const) {
           for (const meal of cooking[mealState] ?? []) entries.push({ ...meal, mealState });
@@ -252,7 +275,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       hostConfirmed: false,
       guestConfirmed: false,
     } : current);
-    setNotice('Oferta alterada, confirme de novo.');
+    if (selfConfirmed || peerConfirmed) setNotice('Oferta alterada, confirme de novo.');
+    else setNotice('');
     setError('');
   };
 
@@ -268,15 +292,26 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   const selectedStackOffered = ownOffer.find((item): item is Extract<DuoTradeItem, { kind: 'stack' }> => item.kind === 'stack' && item.itemId === selectedStackId);
   const availableSelected = selectedStack ? Math.max(0, selectedStack.quantity - (selectedStackOffered?.quantity ?? 0)) : 0;
 
-  const resources = useMemo(() => stacks.filter(stack => {
+  const displayStacks = useMemo(() => {
+    const grouped = new Map<string, Stack>();
+    for (const stack of stacks) {
+      const existing = grouped.get(stack.itemId);
+      if (existing) existing.quantity += stack.quantity;
+      else grouped.set(stack.itemId, { ...stack });
+    }
+    return [...grouped.values()].sort((a, b) =>
+      getBaseItemId(a.itemId).localeCompare(getBaseItemId(b.itemId), 'pt-BR')
+      || itemRarityKey(a.itemId).localeCompare(itemRarityKey(b.itemId))
+      || a.itemId.localeCompare(b.itemId));
+  }, [stacks]);
+  const resources = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
-    return (!parsed || parsed.kind === 'closed') && !stack.itemId.startsWith('rcore:');
-  }), [stacks]);
-  const coreEquipment = useMemo(() => stacks.filter(stack => {
+    return !parsed && !stack.itemId.startsWith('rcore:');
+  }), [displayStacks]);
+  const coreEquipment = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
-    return stack.itemId.startsWith('rcore:') && parsed?.kind === 'revealed'
-      && (parsed.core.category === 'armor' || parsed.core.category === 'accessory');
-  }), [stacks]);
+    return parsed?.kind === 'revealed';
+  }), [displayStacks]);
 
   const confirmCurrentTrade = async (tradeId: string) => {
     const revision = revisionRef.current;
@@ -356,7 +391,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       onClick={() => openStackPicker(stack)}
       aria-label={itemLabel(stack.itemId) + ', disponível ' + remaining}>
       <span style={itemRarityGlow(stack.itemId)}>{inventoryItemIcon(stack.itemId)}</span>
-      <small>{itemLabel(stack.itemId)}</small>
+      <small>{tradeItemLabel({ kind: 'stack', itemId: stack.itemId, quantity: 1 }, [], [])}</small>
       <b>×{stack.quantity}</b>
       {offered && <i>Na oferta</i>}
     </button>;
