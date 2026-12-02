@@ -306,7 +306,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   }, [stacks]);
   const resources = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
-    return !parsed && !stack.itemId.startsWith('rcore:');
+    return (!parsed || parsed.kind === 'closed') && !stack.itemId.startsWith('rcore:');
   }), [displayStacks]);
   const coreEquipment = useMemo(() => displayStacks.filter(stack => {
     const parsed = parseCoreItemId(stack.itemId);
