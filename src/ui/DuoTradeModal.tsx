@@ -2,7 +2,6 @@ import LoadingSpinner from './LoadingSpinner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCookingServerState, type CookingMeal } from '../game/cooking';
-import { getBaseItemId } from '../game/inventory';
 import { parseCoreItemId } from '../game/cores';
 import { cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey } from '../game/itemPresentation';
 import {
@@ -76,6 +75,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   const [notice, setNotice] = useState('');
   const completedNotifiedRef = useRef(false);
   const revisionRef = useRef(0);
+  const lastSnapshotRef = useRef<DuoTradeSnapshot | null>(null);
   const latestOfferRef = useRef<DuoTradeItem[]>([]);
   const offerVersionRef = useRef(0);
   const offerDirtyRef = useRef(false);
@@ -97,7 +97,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       setSnapshotLoaded(true);
       return;
     }
-    const previous = trade;
+    const previous = lastSnapshotRef.current;
     const nextOwn = next.hostId === userId ? next.hostOffer : next.guestOffer;
     const nextPeer = next.hostId === userId ? next.guestOffer : next.hostOffer;
     const previousPeer = previous
@@ -107,6 +107,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       setNotice('Oferta alterada, confirme de novo.');
     }
     revisionRef.current = next.revision;
+    lastSnapshotRef.current = next;
     if (!offerDirtyRef.current) latestOfferRef.current = nextOwn;
     const merged = offerDirtyRef.current
       ? next.hostId === userId ? { ...next, hostOffer: latestOfferRef.current } : { ...next, guestOffer: latestOfferRef.current }
@@ -117,7 +118,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       completedNotifiedRef.current = true;
       onCompleted();
     }
-  }, [onCompleted, trade, userId]);
+  }, [onCompleted, userId]);
 
   const refresh = useCallback(async () => {
     const next = await getDuoTradeSnapshot(client, roomId);
@@ -452,7 +453,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
           </nav>
           <div className="duo-trade-chest-scroll">
             <div className="lobby-chest-grid duo-trade-inventory-grid">
-              {Array.isArray(inventoryContent) ? inventoryContent : inventoryContent}
+              {inventoryContent}
               {tab === 'resources' && resources.length === 0 && <p className="duo-trade-empty">Nenhum recurso disponível.</p>}
               {tab === 'equipment' && weapons.length + coreEquipment.length === 0 && <p className="duo-trade-empty">Nenhum equipamento disponível.</p>}
               {tab === 'meals' && meals.length === 0 && <p className="duo-trade-empty">Nenhuma refeição disponível.</p>}
