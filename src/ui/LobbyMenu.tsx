@@ -2,14 +2,14 @@ import { useState } from 'react';
 import type { ClassId } from '../game/config';
 import { ClassFace } from './ClassStatBars';
 type Props = {
-  open: boolean; onClose: () => void; onOpenProfile: () => void; avatarCharacter: ClassId;
+  open: boolean; onClose: () => void; onOpenProfile: () => void; avatarCharacter?: ClassId;
   audioVolume: number; onAudioVolumeChange: (volume: number) => void;
   adventurerGuideEnabled: boolean; onGuideToggle: () => void;
   zoom: number; onZoomChange: (zoom: number) => void;
   interfaceScale: 70 | 100 | 130; onInterfaceScaleChange: (scale: 70 | 100 | 130) => void;
   landscapeMode: boolean; onToggleLandscape: () => void;
 };
-export default function LobbyMenu({ open, onClose, onOpenProfile, audioVolume, onAudioVolumeChange, adventurerGuideEnabled, onGuideToggle, zoom, onZoomChange, interfaceScale, onInterfaceScaleChange, landscapeMode, onToggleLandscape, avatarCharacter }: Props) {
+export default function LobbyMenu({ open, onClose, onOpenProfile, audioVolume, onAudioVolumeChange, adventurerGuideEnabled, onGuideToggle, zoom, onZoomChange, interfaceScale, onInterfaceScaleChange, landscapeMode, onToggleLandscape, avatarCharacter = 'guerreiro' }: Props) {
   const [zoomDraft, setZoomDraft] = useState(zoom);
   if (!open) return null;
   return <div className="lobby-menu-backdrop" role="presentation" onClick={onClose}>
