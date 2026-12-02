@@ -34,6 +34,9 @@ jobs:
       - name: Testes do motor
         run: npm run test:engine
 
+      - name: Teste de escala dos slimes Duo
+        run: npm run test:duo-enemy-scaling
+
       - name: Testes de efeitos das refeições
         run: npm run test:cooking-effects
 
