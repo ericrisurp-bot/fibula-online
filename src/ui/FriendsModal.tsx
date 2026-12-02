@@ -545,7 +545,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
           notify('Você foi removido do grupo Duo pelo anfitrião.');
         });
         inbox.on('broadcast', { event: 'duo_left' }, ({ payload }) => {
-          if (!validPeerEvent(payload) || lobbyRef.current?.friendId !== friendId) return;
+          if (!validPeerEvent(payload) || payload?.room_id !== lobbyRef.current?.roomId || lobbyRef.current?.friendId !== friendId) return;
           clearLobby();
           notify('Seu parceiro saiu do grupo Duo.');
         });
