@@ -482,10 +482,11 @@ try {
 
   // GameEngine headless: os métodos privados TypeScript permanecem acessíveis
   // como propriedades JavaScript no runtime, permitindo dirigir os caminhos reais.
-  const makeEngine = () => new GameEngine(() => {}, {
+  const makeEngine = (options = {}) => new GameEngine(() => {}, {
     seed: 0x12345678,
     headless: true,
     houseInventory: [],
+    ...options,
   });
 
   // Bônus de combate: cada nível concede exatamente +1% de dano na arma/classe correspondente.
@@ -1119,6 +1120,51 @@ try {
       `vegetableRarity mudou na noite ${night}, roll ${roll}`);
   }
   wildlifeRarityEngine.stop();
+
+  // Duo: bônus relativo de 16% somente nas chances de raridade/espécie;
+  // o Solo mantém exatamente os limiares anteriores.
+  const duoLuckEngine = makeEngine({ cooperative: {} });
+  const soloLuckEngine = makeEngine();
+  duoLuckEngine.nightNumber = soloLuckEngine.nightNumber = 30;
+  duoLuckEngine.state.nightNumber = soloLuckEngine.state.nightNumber = 30;
+  duoLuckEngine.random = soloLuckEngine.random = () => 0.001;
+  assert.equal(soloLuckEngine.rollResourceRarity('large'), 'uncommon' === 'common' ? 'common' : undefined);
+  assert.equal(duoLuckEngine.rollResourceRarity('large'), 'common',
+    'Duo deve aplicar 1,16x à chance natural de raridade');
+  duoLuckEngine.random = soloLuckEngine.random = () => 0.002;
+  assert.equal(soloLuckEngine.vegetableRarity(), undefined,
+    'Solo deve preservar a chance natural anterior dos vegetais');
+  assert.equal(duoLuckEngine.vegetableRarity(), 'common',
+    'Duo deve aplicar 1,16x à chance natural de raridade dos vegetais');
+
+  const duoAxeTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
+    .find(table => table.key === 'machado_madeira').milestones
+    .find(milestone => milestone.level === 100).totalRequired;
+  soloLuckEngine.setProficiencyTotal('machado_madeira', duoAxeTotal100);
+  duoLuckEngine.setProficiencyTotal('machado_madeira', duoAxeTotal100);
+  soloLuckEngine.random = () => 0.075;
+  duoLuckEngine.random = () => 0.075;
+  assert.equal(soloLuckEngine.rollProficiencyRarityBonus('machado_madeira'), undefined,
+    'Solo deve preservar o teto atual de 7% da proficiência');
+  assert.equal(duoLuckEngine.rollProficiencyRarityBonus('machado_madeira'), 'common',
+    'Duo deve aplicar 1,16x à chance de bônus da proficiência sem remover o drop extra');
+
+  const duoFishingTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
+    .find(table => table.key === 'vara_pesca').milestones
+    .find(milestone => milestone.level === 100).totalRequired;
+  soloLuckEngine.setProficiencyTotal('vara_pesca', duoFishingTotal100);
+  duoLuckEngine.setProficiencyTotal('vara_pesca', duoFishingTotal100);
+  soloLuckEngine.state.lake = { ...soloLuckEngine.state.lake, size: 'large' };
+  duoLuckEngine.state.lake = { ...duoLuckEngine.state.lake, size: 'large' };
+  soloLuckEngine.random = () => 0.032;
+  duoLuckEngine.random = () => 0.032;
+  assert.equal(soloLuckEngine.rollFishingSpeciesBonus('tilapia'), undefined,
+    'Solo deve preservar o teto atual de 3% da pesca');
+  duoLuckEngine.random = () => 0.032;
+  assert.ok(duoLuckEngine.rollFishingSpeciesBonus('tilapia'),
+    'Duo deve aplicar 1,16x à chance de espécie melhor da pesca');
+  duoLuckEngine.stop();
+  soloLuckEngine.stop();
 
   // Integração: lobo e galinha recebem rare no nascimento e preservam a raridade no drop.
   for (const kind of ['wolf', 'chicken']) {
