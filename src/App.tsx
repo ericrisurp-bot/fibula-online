@@ -1265,12 +1265,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const client = fibulaSupabase;
     if (!client || !peer || peer.status !== 'connected' || peer.matchId !== null
       || duoTradeOpen || activeGameRoute.page !== 'lobby') return;
+    // Capture the guarded client with a non-null type for async callbacks.
+    const rpcClient: NonNullable<typeof fibulaSupabase> = client;
     let active = true;
     const pollTrade = async () => {
       if (!active || duoTradePollInFlightRef.current || document.visibilityState === 'hidden') return;
       duoTradePollInFlightRef.current = true;
       try {
-        const snapshot = await getDuoTradeSnapshot(client, peer.roomId);
+        const snapshot = await getDuoTradeSnapshot(rpcClient, peer.roomId);
         if (!active || !snapshot) return;
         if (snapshot.status === 'requested' && snapshot.requesterId !== session.user.sub
           && !seenTradeRequestsRef.current.has(snapshot.id)) {
@@ -1279,7 +1281,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             { label: 'Aceitar', onClick: () => {
               void (async () => {
                 try {
-                  await answerDuoTradeRequest(client, snapshot.id, true);
+                  await answerDuoTradeRequest(rpcClient, snapshot.id, true);
                   setDuoTradeOpen(true);
                 } catch (cause) {
                   setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível aceitar a troca.');
@@ -1287,7 +1289,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               })();
             } },
             { label: 'Recusar', variant: 'secondary', onClick: () => {
-              void answerDuoTradeRequest(client, snapshot.id, false).catch(cause => {
+              void answerDuoTradeRequest(rpcClient, snapshot.id, false).catch(cause => {
                 setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível recusar a troca.');
               });
             } },
