@@ -1103,63 +1103,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setDuoNotices(current => [...current, { id, message, actions }]);
   };
   const dismissDuoNotice = (id: string) => setDuoNotices(current => current.filter(notice => notice.id !== id));
-  useEffect(() => {
-    const peer = duoPeer;
-    if (!fibulaSupabase || !peer || peer.status !== 'connected' || peer.matchId !== null
-      || duoTradeOpen || activeGameRoute.page !== 'lobby') return;
-    let active = true;
-    const pollTrade = async () => {
-      if (!active || duoTradePollInFlightRef.current || document.visibilityState === 'hidden') return;
-      duoTradePollInFlightRef.current = true;
-      try {
-        const snapshot = await getDuoTradeSnapshot(fibulaSupabase, peer.roomId);
-        if (!active || !snapshot) return;
-        if (snapshot.status === 'requested' && snapshot.requesterId !== session.user.sub
-          && !seenTradeRequestsRef.current.has(snapshot.id)) {
-          seenTradeRequestsRef.current.add(snapshot.id);
-          enqueueDuoActionNotice(`${peer.friendName} quer trocar itens com você.`, [
-            { label: 'Aceitar', onClick: () => {
-              void (async () => {
-                try {
-                  await answerDuoTradeRequest(fibulaSupabase, snapshot.id, true);
-                  setDuoTradeOpen(true);
-                } catch (cause) {
-                  setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível aceitar a troca.');
-                }
-              })();
-            } },
-            { label: 'Recusar', variant: 'secondary', onClick: () => {
-              void answerDuoTradeRequest(fibulaSupabase, snapshot.id, false).catch(cause => {
-                setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível recusar a troca.');
-              });
-            } },
-          ]);
-        }
-        if ((snapshot.status === 'cancelled' || snapshot.status === 'completed')
-          && !seenTerminalTradesRef.current.has(snapshot.id)) {
-          seenTerminalTradesRef.current.add(snapshot.id);
-          setDuoNotice(snapshot.status === 'completed'
-            ? 'A troca foi concluída.'
-            : 'A troca foi cancelada ou expirou.');
-        }
-      } catch {
-        // Falhas transitórias são tentadas novamente na próxima consulta.
-      } finally {
-        duoTradePollInFlightRef.current = false;
-      }
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void pollTrade();
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    void pollTrade();
-    const interval = window.setInterval(() => { void pollTrade(); }, 3000);
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.clearInterval(interval);
-    };
-  }, [duoPeer?.roomId, duoPeer?.status, duoPeer?.matchId, duoTradeOpen, activeGameRoute.page, session.user.sub]);
+
 
   const duoLeaveActionRef = useRef<(() => void | Promise<boolean>) | null>(null);
   const duoReadyActionRef = useRef<(() => void) | null>(null);
@@ -1316,6 +1260,63 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [rankingOpen, rankingMode, rankingCategory, session.user.sub]);
 
   const [activeGameRoute, setActiveGameRoute] = useState<GameRoute>(() => readGameRoute() ?? { page: 'lobby' });
+  useEffect(() => {
+    const peer = duoPeer;
+    if (!fibulaSupabase || !peer || peer.status !== 'connected' || peer.matchId !== null
+      || duoTradeOpen || activeGameRoute.page !== 'lobby') return;
+    let active = true;
+    const pollTrade = async () => {
+      if (!active || duoTradePollInFlightRef.current || document.visibilityState === 'hidden') return;
+      duoTradePollInFlightRef.current = true;
+      try {
+        const snapshot = await getDuoTradeSnapshot(fibulaSupabase, peer.roomId);
+        if (!active || !snapshot) return;
+        if (snapshot.status === 'requested' && snapshot.requesterId !== session.user.sub
+          && !seenTradeRequestsRef.current.has(snapshot.id)) {
+          seenTradeRequestsRef.current.add(snapshot.id);
+          enqueueDuoActionNotice(`${peer.friendName} quer trocar itens com você.`, [
+            { label: 'Aceitar', onClick: () => {
+              void (async () => {
+                try {
+                  await answerDuoTradeRequest(fibulaSupabase, snapshot.id, true);
+                  setDuoTradeOpen(true);
+                } catch (cause) {
+                  setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível aceitar a troca.');
+                }
+              })();
+            } },
+            { label: 'Recusar', variant: 'secondary', onClick: () => {
+              void answerDuoTradeRequest(fibulaSupabase, snapshot.id, false).catch(cause => {
+                setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível recusar a troca.');
+              });
+            } },
+          ]);
+        }
+        if ((snapshot.status === 'cancelled' || snapshot.status === 'completed')
+          && !seenTerminalTradesRef.current.has(snapshot.id)) {
+          seenTerminalTradesRef.current.add(snapshot.id);
+          setDuoNotice(snapshot.status === 'completed'
+            ? 'A troca foi concluída.'
+            : 'A troca foi cancelada ou expirou.');
+        }
+      } catch {
+        // Falhas transitórias são tentadas novamente na próxima consulta.
+      } finally {
+        duoTradePollInFlightRef.current = false;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void pollTrade();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    void pollTrade();
+    const interval = window.setInterval(() => { void pollTrade(); }, 3000);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearInterval(interval);
+    };
+  }, [duoPeer?.roomId, duoPeer?.status, duoPeer?.matchId, duoTradeOpen, activeGameRoute.page, session.user.sub]);
   useEffect(() => {
     if (activeGameRoute.page !== 'joalheria') {
       jewelryPreviewSessionRef.current += 1;
