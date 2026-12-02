@@ -103,6 +103,8 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const completedNotifiedRef = useRef(false);
+  const onTradeStateSeenRef = useRef(onTradeStateSeen);
+  onTradeStateSeenRef.current = onTradeStateSeen;
   const revisionRef = useRef(0);
   const lastSnapshotRef = useRef<DuoTradeSnapshot | null>(null);
   const latestOfferRef = useRef<DuoTradeItem[]>([]);
@@ -129,7 +131,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     }
     const previous = lastSnapshotRef.current;
     if (next.status === 'requested' || next.status === 'cancelled' || next.status === 'completed') {
-      onTradeStateSeen(next.id, next.status);
+      onTradeStateSeenRef.current(next.id, next.status);
     }
     if (previous?.id === next.id && previous.status !== 'cancelled' && next.status === 'cancelled') {
       setNotice('Esta troca expirou por inatividade.');
@@ -159,7 +161,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       completedNotifiedRef.current = true;
       onCompleted();
     }
-  }, [onCompleted, onTradeStateSeen, userId]);
+  }, [onCompleted, userId]);
 
   const refresh = useCallback(async () => {
     const next = await getDuoTradeSnapshot(client, roomId);
