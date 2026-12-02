@@ -39,6 +39,8 @@ type Props = {
   onLobbyChange: (peer: DuoPeer | null, leave?: (() => void | Promise<boolean>) | null, toggleReady?: (() => void) | null, startMatch?: (() => void) | null, notifyHouseInventoryChanged?: (() => Promise<void>) | null, kickGuest?: (() => Promise<boolean>) | null) => void;
   onLobbyConnected: () => void;
   onLobbyNotice: (message: string) => void;
+  onLobbyInviteNotice: (notice: { id: string; message: string; onAccept: () => void; onReject: () => void }) => void;
+  onLobbyInviteDismiss: (id: string) => void;
   onHouseInventoryChanged: () => void;
 };
 
@@ -49,7 +51,7 @@ const AVATARS = {
   druida: { label: 'Druida' },
 } as const;
 
-export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPower, open, pageMode = false, onClose, onOpenSidePage, onLobby, onOpenProfile, onLobbyChange, onLobbyConnected, onLobbyNotice, onHouseInventoryChanged }: Props) {
+export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPower, open, pageMode = false, onClose, onOpenSidePage, onLobby, onOpenProfile, onLobbyChange, onLobbyConnected, onLobbyNotice, onLobbyInviteNotice, onLobbyInviteDismiss, onHouseInventoryChanged }: Props) {
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FriendProfile>>({});
   const [searchName, setSearchName] = useState('');
@@ -71,6 +73,9 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const onLobbyChangeRef = useRef(onLobbyChange);
   const onLobbyConnectedRef = useRef(onLobbyConnected);
   const onLobbyNoticeRef = useRef(onLobbyNotice);
+  const onLobbyInviteNoticeRef = useRef(onLobbyInviteNotice);
+  const onLobbyInviteDismissRef = useRef(onLobbyInviteDismiss);
+  const publishedLobbyInviteRef = useRef<string | null>(null);
   const onHouseInventoryChangedRef = useRef(onHouseInventoryChanged);
   const friendIdsRef = useRef<string[]>([]);
   const friendListLoadSucceededRef = useRef(false);
@@ -79,6 +84,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   onLobbyChangeRef.current = onLobbyChange;
   onLobbyConnectedRef.current = onLobbyConnected;
   onLobbyNoticeRef.current = onLobbyNotice;
+  onLobbyInviteNoticeRef.current = onLobbyInviteNotice;
+  onLobbyInviteDismissRef.current = onLobbyInviteDismiss;
   onHouseInventoryChangedRef.current = onHouseInventoryChanged;
   const notifyHouseInventoryChanged = async () => {
     const current = lobbyRef.current;
@@ -161,7 +168,6 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const friendIdsKey = friendIds.join('|');
 
   const notify = (message: string) => {
-    setNotice(message);
     onLobbyNoticeRef.current(message);
   };
 
@@ -270,11 +276,25 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const acceptedFriends = friendIdsRef.current;
     const invite = invites.find(item => acceptedFriends.includes(item.host_id) && !dismissedInvitesRef.current.has(item.room_id));
     if (!invite) {
+      if (publishedLobbyInviteRef.current) onLobbyInviteDismissRef.current('duo-lobby-invite-' + publishedLobbyInviteRef.current);
+      publishedLobbyInviteRef.current = null;
       setLobbyInvite(null);
       return;
     }
     const profile = await loadPeerProfile(invite.host_id);
-    setLobbyInvite({ room_id: invite.room_id, from: invite.host_id, sender_name: profile?.display_name || 'Seu amigo' });
+    const senderName = profile?.display_name || 'Seu amigo';
+    setLobbyInvite({ room_id: invite.room_id, from: invite.host_id, sender_name: senderName });
+    if (publishedLobbyInviteRef.current !== invite.room_id) {
+      if (publishedLobbyInviteRef.current) onLobbyInviteDismissRef.current('duo-lobby-invite-' + publishedLobbyInviteRef.current);
+      publishedLobbyInviteRef.current = invite.room_id;
+      const noticeId = 'duo-lobby-invite-' + invite.room_id;
+      onLobbyInviteNoticeRef.current({
+        id: noticeId,
+        message: senderName + ' convidou você para o lobby Duo.',
+        onAccept: () => { void answerLobbyInvite(true); },
+        onReject: () => { void answerLobbyInvite(false); },
+      });
+    }
   };
 
   async function leaveLobby(): Promise<boolean> {
@@ -312,7 +332,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       if (result !== 'ok') setError('O parceiro foi removido no servidor, mas o aviso imediato não foi entregue.');
     }
     clearLobby();
-    setNotice('Parceiro removido do lobby Duo.');
+    notify('Parceiro removido do lobby Duo.');
     return true;
   }
 
@@ -538,8 +558,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         inbox.on('broadcast', { event: 'duo_kicked' }, ({ payload }) => {
           if (!validPeerEvent(payload) || payload?.room_id !== lobbyRef.current?.roomId || lobbyRef.current?.friendId !== friendId) return;
           clearLobby();
-          setNotice('Você foi removido do grupo Duo pelo anfitrião.');
-          onLobbyNoticeRef.current('Você foi removido do grupo Duo pelo anfitrião.');
+          notify('Você foi removido do grupo Duo pelo anfitrião.');
         });
         inbox.on('broadcast', { event: 'duo_left' }, ({ payload }) => {
           if (!validPeerEvent(payload) || lobbyRef.current?.friendId !== friendId) return;
@@ -606,7 +625,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       };
       lobbyRef.current = peer;
       publishLobby();
-      setNotice(`Convite enviado para ${peer.friendName}. Aguardando resposta.`);
+      notify(`Convite enviado para ${peer.friendName}. Aguardando resposta.`);
       try {
         if (!channel || !connectedInboxFriends.includes(friendId)) throw new Error('Canal de aviso indisponível.');
         const result = await channel.send({
@@ -619,7 +638,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         });
         if (result !== 'ok') setError('O convite foi salvo no servidor, mas o aviso imediato não foi entregue. O amigo ainda poderá recebê-lo pela lista de convites.');
       } catch {
-        setNotice('O convite foi salvo no servidor. O amigo poderá recebê-lo pela lista de convites.');
+        notify('O convite foi salvo no servidor. O amigo poderá recebê-lo pela lista de convites.');
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível criar a sala Duo.');
@@ -636,6 +655,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const channel = inboxChannels.current.get(invite.from);
     if (!accepted) {
       dismissedInvitesRef.current.add(invite.room_id);
+      publishedLobbyInviteRef.current = null;
+      onLobbyInviteDismissRef.current('duo-lobby-invite-' + invite.room_id);
       setLobbyInvite(null);
       if (channel) {
         try {
@@ -649,6 +670,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
     try {
       dismissedInvitesRef.current.add(invite.room_id);
+      publishedLobbyInviteRef.current = null;
+      onLobbyInviteDismissRef.current('duo-lobby-invite-' + invite.room_id);
       const roomId = await joinDuoRoom(invite.room_id);
       const profile = await loadPeerProfile(invite.from);
       const peer: DuoPeer = {
@@ -700,7 +723,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         if (result !== 'ok') setError('A partida foi iniciada no servidor, mas o aviso imediato ao convidado não foi entregue.');
       }
       await refreshDuoRoom();
-      setNotice('Partida iniciada. Preparando seu mundo…');
+      notify('Partida iniciada. Preparando seu mundo…');
     } catch (cause) {
       setNotice('');
       setError(cause instanceof Error ? cause.message : 'Não foi possível iniciar a partida Duo.');
@@ -845,6 +868,6 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     : <div className="lobby-friends-backdrop" onClick={onClose}>
         <section className="lobby-friends-modal" role="dialog" aria-modal="true" aria-labelledby="lobby-friends-title" onClick={event => event.stopPropagation()}>{friendsPanel}</section>
       </div>)}
-    {lobbyInvite && !activeDuo && <div className="duo-lobby-invite-toast" role="dialog"><strong>{lobbyInvite.sender_name || 'Seu amigo'} convidou você para o lobby</strong><div><button type="button" onClick={() => void answerLobbyInvite(true)}>Aceitar</button><button type="button" className="secondary" onClick={() => void answerLobbyInvite(false)}>Recusar</button></div></div>}
+
   </>;
 }
