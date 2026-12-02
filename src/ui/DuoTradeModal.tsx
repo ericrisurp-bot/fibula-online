@@ -82,7 +82,6 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
   const offerDirtyRef = useRef(false);
   const saveInFlightRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
-  const saveErrorRef = useRef('');
 
   const isHost = trade?.hostId === userId;
   const ownOffer = isHost ? trade?.hostOffer ?? [] : trade?.guestOffer ?? [];
@@ -200,13 +199,11 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
       await setDuoTradeOffer(client, trade.id, sentOffer);
       if (version === offerVersionRef.current) {
         offerDirtyRef.current = false;
-        saveErrorRef.current = '';
         setSaveState('saved');
         await refresh();
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Não foi possível salvar sua oferta.';
-      saveErrorRef.current = message;
       if (version === offerVersionRef.current) {
         setSaveState('error');
         setError(message);
@@ -227,7 +224,6 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, onCl
     latestOfferRef.current = nextOffer;
     offerVersionRef.current += 1;
     offerDirtyRef.current = true;
-    saveErrorRef.current = '';
     setSaveState('idle');
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
