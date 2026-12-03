@@ -62,6 +62,16 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   }, [peerId, updateBubble, userId]);
 
   useEffect(() => {
+    setMessages([]);
+    messagesRef.current = [];
+    initializedRef.current = false;
+    lastIdRef.current = 0;
+    setUnread(0);
+    setDraft('');
+    setError('');
+    setBubble(null);
+    setOpen(false);
+    openRef.current = false;
     let active = true;
     let inFlight = false;
     let timeout: number | null = null;
