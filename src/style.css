@@ -12237,6 +12237,13 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   --duo-bg:var(--rl-bg,#344d77);--duo-panel:var(--rl-panel,#5d7fc8);
   --duo-card:var(--rl-card,#eef5ff);--duo-fg:var(--rl-card-fg,#14305f);
   --duo-muted:var(--rl-card-muted,#4b628f);--duo-border:var(--rl-border,#1f3a6e);
+  --duo-panel-soft:var(--rl-panel-soft,#4a68a8);
+  --duo-gold:var(--rl-gold,#f5b82e);
+  --duo-muted-on-panel:var(--rl-muted,#dce8ff);
+  --duo-r-common:#187a3b;
+  --duo-r-uncommon:#245eaa;
+  --duo-r-rare:#7135a6;
+  --duo-r-legend:#965000;
   display:flex;flex-direction:column;gap:8px;width:min(680px,100%);
   height:min(900px,calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   min-height:0;overflow:hidden;padding:12px;border:2px solid var(--duo-border);
@@ -12248,8 +12255,8 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-header h2{margin:2px 0 0;color:var(--rl-text,#fff);font-size:18px;line-height:1.15}
 .duo-trade-dialog button{
   display:inline-flex;min-width:44px;min-height:44px;align-items:center;justify-content:center;
-  gap:5px;padding:7px 11px;border:1px solid var(--rl-border);border-radius:9px;
-  background:var(--rl-bg);color:#fff;font-size:12px;font-weight:850;line-height:1.15;
+  gap:5px;padding:7px 11px;border:1px solid var(--duo-border);border-radius:9px;
+  background:var(--duo-bg);color:#fff;font-size:12px;font-weight:850;line-height:1.15;
   cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 .duo-trade-dialog button.secondary{border-color:var(--duo-border);background:var(--rl-pill,#14305f);color:#fff}
@@ -12274,10 +12281,10 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-dialog .duo-trade-slot{
   position:relative;display:flex;min-width:0;min-height:0;width:100%;aspect-ratio:1;
   flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;
-  padding:3px;border:1px solid var(--rl-border);border-radius:8px;
+  padding:3px;border:1px solid var(--duo-border);border-radius:8px;
   background:var(--duo-card);color:var(--duo-fg)
 }
-.duo-trade-dialog .duo-trade-slot.empty{border-style:dashed;background:var(--rl-panel-soft);color:var(--duo-muted)}
+.duo-trade-dialog .duo-trade-slot.empty{border-style:dashed;background:var(--duo-panel-soft);color:var(--duo-muted)}
 .duo-trade-dialog .duo-trade-slot:disabled{opacity:1;cursor:default}
 .duo-trade-slot[data-rarity="common"]{border-color:var(--rl-r-common,#5fe08f);box-shadow:inset 0 0 9px rgba(95,224,143,.16)}
 .duo-trade-slot[data-rarity="uncommon"]{border-color:var(--rl-r-uncommon,#6db3ff);box-shadow:inset 0 0 9px rgba(109,179,255,.18)}
@@ -12297,28 +12304,28 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-chest-heading{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px}
 .duo-trade-chest-heading h3{margin:0}
 .duo-trade-tabs{display:grid;flex:0 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.duo-trade-dialog .duo-trade-tabs button{min-width:0;min-height:44px;padding:5px 4px;border-color:var(--rl-border);background:var(--rl-panel-soft);font-size:10px}
-.duo-trade-dialog .duo-trade-tabs button.active{border-color:var(--rl-gold,#f5b82e);background:var(--rl-bg);color:#fff;box-shadow:inset 0 -3px var(--rl-gold,#f5b82e)}
+.duo-trade-dialog .duo-trade-tabs button{min-width:0;min-height:44px;padding:5px 4px;border-color:var(--duo-border);background:var(--duo-panel-soft);font-size:10px}
+.duo-trade-dialog .duo-trade-tabs button.active{border-color:var(--rl-gold,#f5b82e);background:var(--duo-bg);color:#fff;box-shadow:inset 0 -3px var(--rl-gold,#f5b82e)}
 .duo-trade-chest-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--duo-border) transparent}
 .duo-trade-inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:6px;padding:2px;overflow:visible}
 .duo-trade-dialog .duo-trade-inventory-slot{
-  position:relative;min-height:0;width:100%;aspect-ratio:1;border:1px solid var(--rl-border);
+  position:relative;min-height:0;width:100%;aspect-ratio:1;border:1px solid var(--duo-border);
   border-radius:8px;background:var(--duo-card);color:var(--duo-fg)
 }
 .duo-trade-dialog .duo-trade-inventory-slot>span{display:grid;flex:1;min-height:20px;place-items:center}
 .duo-trade-dialog .duo-trade-inventory-slot>span img,.duo-trade-dialog .duo-trade-inventory-slot>span svg{display:block;width:clamp(23px,6vw,34px);height:clamp(23px,6vw,34px);object-fit:contain}
  .duo-trade-dialog .duo-trade-inventory-slot small{display:-webkit-box;max-width:100%;min-height:2.2em;overflow:hidden;color:var(--duo-fg);font-size:clamp(8px,2vw,10px);font-weight:800;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.duo-trade-dialog .duo-trade-inventory-slot b{position:absolute;top:3px;right:3px;bottom:auto;left:auto;background:var(--rl-bg);color:#fff}
+.duo-trade-dialog .duo-trade-inventory-slot b{position:absolute;top:3px;right:3px;bottom:auto;left:auto;background:var(--duo-bg);color:#fff}
 .duo-trade-dialog .duo-trade-inventory-slot.is-offered{border-color:var(--rl-gold,#f5b82e);background:rgba(245,184,46,.16);opacity:.68}
 .duo-trade-dialog .duo-trade-inventory-slot.is-selected{outline:2px solid var(--rl-gold,#f5b82e);outline-offset:-2px}
-.duo-trade-dialog .duo-trade-inventory-slot i{position:absolute;inset:auto 0 0;padding:2px 1px;background:var(--rl-bg);color:#ffe3a1;font-size:7px;font-style:normal;font-weight:900}
+.duo-trade-dialog .duo-trade-inventory-slot i{position:absolute;inset:auto 0 0;padding:2px 1px;background:var(--duo-bg);color:#ffe3a1;font-size:7px;font-style:normal;font-weight:900}
 .duo-trade-empty{grid-column:1/-1;margin:8px 2px;color:var(--rl-muted,#e6efff);font-size:11px;text-align:center}
 .duo-trade-quantity-bar{display:flex;flex:0 0 auto;align-items:center;gap:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.18)}
 .duo-trade-quantity-bar strong{min-width:0;flex:1;overflow:hidden;color:#fff;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .duo-trade-dialog .duo-trade-quantity-bar button{min-width:36px;min-height:44px;padding:4px 7px}
 .duo-trade-quantity-bar input{width:48px;min-width:38px;height:44px;padding:4px;border:1px solid var(--duo-border);border-radius:7px;background:var(--duo-card);color:var(--duo-fg);font-size:13px;font-weight:850;text-align:center}
 .duo-trade-dialog .duo-trade-quantity-bar .max{min-width:42px;background:var(--rl-pill,#14305f)}
-.duo-trade-dialog .duo-trade-quantity-bar .add{min-width:76px;background:var(--rl-bg)}
+.duo-trade-dialog .duo-trade-quantity-bar .add{min-width:76px;background:var(--duo-bg)}
 .duo-trade-confirmations{display:flex;flex:0 0 auto;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--duo-border);border-radius:8px;background:var(--rl-panel-soft);font-size:10px;font-weight:850}
 .duo-trade-confirmations span{min-width:0;color:var(--rl-text,#fff)}
 .duo-trade-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
@@ -16335,91 +16342,59 @@ body:has(.tailor-page) {
 }
 
 
-/* K1b — contraste AA e superfícies uniformes na Troca do Duo (360 px+). */
-.duo-trade-dialog{
-  /* As variantes r-* são tons de raridade para texto sobre cartão claro. */
-  --rl-r-common:#187a3b;
-  --rl-r-uncommon:#245eaa;
-  --rl-r-rare:#7135a6;
-  --rl-r-legend:#965000;
-}
-
-/* Painéis internos: contraste visual com o diálogo Royale, sem mudar o layout. */
+/* K1b/K1c — superfícies claras e tokens locais com fallback na Troca do Duo. */
 .duo-trade-dialog .duo-trade-request,
 .duo-trade-dialog .duo-trade-offer-panel,
 .duo-trade-dialog .duo-trade-chest,
 .duo-trade-dialog .duo-trade-confirmations{
-  border:1px solid var(--rl-border)!important;
-  background:var(--rl-panel-soft)!important;
+  border:1px solid var(--duo-border)!important;
+  background:var(--duo-panel-soft)!important;
 }
 
-/* Um único cartão claro para as duas ofertas e para os itens do Baú. */
+/* Cartão claro único para ofertas próprias, do parceiro e itens do Baú. */
 .duo-trade-dialog .duo-trade-slot.filled,
 .duo-trade-dialog .duo-trade-inventory-slot{
-  border:1px solid var(--rl-border)!important;
-  background:var(--rl-card)!important;
-  color:var(--rl-card-fg)!important;
+  border:1px solid var(--duo-border)!important;
+  background:var(--duo-card)!important;
+  color:var(--duo-fg)!important;
 }
 .duo-trade-dialog .duo-trade-slot.empty{
-  border:1px dashed var(--rl-border)!important;
-  background:var(--rl-panel-soft)!important;
-  color:var(--rl-muted)!important;
+  border:1px dashed var(--duo-border)!important;
+  background:var(--duo-panel-soft)!important;
+  color:var(--duo-muted)!important;
 }
 .duo-trade-dialog .duo-trade-inventory-slot.is-offered{
-  border-color:var(--rl-border)!important;
-  background:var(--rl-card)!important;
-  color:var(--rl-card-fg)!important;
+  border-color:var(--duo-border)!important;
+  background:var(--duo-card)!important;
+  color:var(--duo-fg)!important;
   opacity:1!important;
 }
 
-/* Nome, raridade e quantidade: nunca herdar texto branco no cartão claro. */
+/* Texto dos cartões claros e raridades com tons próprios, sem tocar --rl-r-*. */
 .duo-trade-dialog .duo-trade-slot .duo-trade-item-name,
 .duo-trade-dialog .duo-trade-inventory-slot .duo-trade-item-name{
-  color:var(--rl-card-fg)!important;
+  color:var(--duo-fg)!important;
 }
-.duo-trade-dialog .duo-trade-rarity[data-rarity="normal"]{
-  color:var(--rl-card-muted)!important;
-}
-.duo-trade-dialog .duo-trade-rarity[data-rarity="common"]{
-  color:var(--rl-r-common)!important;
-}
-.duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{
-  color:var(--rl-r-uncommon)!important;
-}
-.duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{
-  color:var(--rl-r-rare)!important;
-}
-.duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{
-  color:var(--rl-r-legend)!important;
-}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="normal"]{color:var(--duo-muted)!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="common"]{color:var(--duo-r-common)!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{color:var(--duo-r-uncommon)!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{color:var(--duo-r-rare)!important}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{color:var(--duo-r-legend)!important}
 .duo-trade-dialog .duo-trade-slot b,
 .duo-trade-dialog .duo-trade-inventory-slot b{
-  background:var(--rl-bg)!important;
-  color:#fff!important;
+  background:var(--duo-bg)!important;color:#fff!important;
 }
 
-/* Confirmação primária dourada; cancelar permanece secundário azul. */
+/* Confirmação dourada; cancelamento e ações do lobby permanecem em azul. */
 .duo-trade-dialog .duo-trade-footer-actions button:first-child{
-  border:1px solid var(--rl-gold)!important;
-  background:var(--rl-gold)!important;
-  color:var(--rl-card-fg)!important;
+  border:1px solid var(--duo-gold)!important;
+  background:var(--duo-gold)!important;
+  color:var(--duo-fg)!important;
 }
-.duo-trade-dialog .duo-trade-footer-actions button:first-child:hover:not(:disabled){
-  filter:brightness(1.06)!important;
-}
+.duo-trade-dialog .duo-trade-footer-actions button:first-child:hover:not(:disabled){filter:brightness(1.06)!important}
 .duo-trade-dialog .duo-trade-footer-actions button.secondary{
-  border:1px solid var(--rl-border)!important;
-  background:#315a83!important;
-  color:#fff!important;
+  border:1px solid var(--duo-border)!important;background:#315a83!important;color:#fff!important;
 }
 .duo-trade-dialog button:disabled,
-.duo-trade-dialog .duo-trade-footer-actions button:disabled{
-  opacity:.48!important;
-  cursor:not-allowed!important;
-}
-
-/* Decisão preservada: ações Trocar/Expulsar do lobby em azul noturno. */
-.lobby-duo-peer-actions button{
-  background:#315a83!important;
-  color:#fff!important;
-}
+.duo-trade-dialog .duo-trade-footer-actions button:disabled{opacity:.48!important;cursor:not-allowed!important}
+.lobby-duo-peer-actions button{background:#315a83!important;color:#fff!important}
