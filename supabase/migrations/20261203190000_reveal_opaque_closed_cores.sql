@@ -176,7 +176,7 @@ begin
   for v_entry in select value from jsonb_array_elements(v_inv) as entry(value) loop
     if (v_entry->>'itemId' = p_item_id
       or (v_is_opaque and coalesce(v_entry->>'itemId', '') ~ ('^core:' || split_part(p_item_id, ':', 2) ||
-        ':(bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+|weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$'))
+        ':(bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+|weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$')))
       and v_left > 0 then
       v_q := (v_entry->>'quantity')::bigint;
       v_take := least(v_q, v_left);
