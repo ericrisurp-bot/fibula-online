@@ -1414,6 +1414,7 @@ try {
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 2 });
     assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'wood', quantity: 5 }], 'O depósito deve somar ao stack existente do mesmo itemId.');
 
+    houseDeposit.state.house.inventory = [];
     houseDeposit.state.inventory = [
       { itemId: 'core:common:bag:1-0-0-0-0', quantity: 1 },
       { itemId: 'core:common:bag:0-1-0-0-0', quantity: 1 },
