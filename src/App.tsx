@@ -212,12 +212,7 @@ function readSavedHouseStorage(): HouseStorageStack[] {
   try {
     const saved = JSON.parse(window.localStorage.getItem(HOUSE_STORAGE_KEY) ?? '[]');
     if (!Array.isArray(saved)) return [];
-    const merged = new Map<string, number>();
-    for (const item of saved) {
-      if (!item || typeof item.itemId !== 'string' || !Number.isFinite(item.quantity) || item.quantity <= 0) continue;
-      merged.set(item.itemId, (merged.get(item.itemId) ?? 0) + Math.floor(item.quantity));
-    }
-    return Array.from(merged, ([itemId, quantity]) => ({ itemId, quantity })).slice(0, 50);
+    return normalizeHouseInventory(saved).slice(0, 50);
   } catch { return []; }
 }
 
@@ -1710,12 +1705,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, []);
   const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
   const sortedLobbyChestItems = sortHouseStorageStacks(normalizeHouseInventory(lobbyChestItems), 'alphabetical');
-  const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId)).reduce<HouseStorageStack[]>((items, stack) => {
-    const existing = items.find(item => item.itemId === stack.itemId);
-    if (existing) existing.quantity += stack.quantity;
-    else items.push({ ...stack });
-    return items;
-  }, []);
+  const visibleMatchHouseItems = normalizeHouseInventory(state.house.inventory.filter(item => isMatchChestItem(item.itemId)));
   const sortedMatchHouseItems = sortHouseStorageStacks(visibleMatchHouseItems, houseSortMode);
   const hiddenMatchHouseItemTypes = new Set(state.house.inventory.filter(item => !isMatchChestItem(item.itemId)).map(item => item.itemId)).size;
   const cookingSelectedTotal = panCookingSelections.reduce((sum, item) => sum + item.quantity, 0);
@@ -4184,7 +4174,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     nextInventory: HouseStorageStack[],
     options: { advanceGeneration?: boolean } = {},
   ) => {
-    const inventory = nextInventory.map(item => ({ ...item }));
+    const inventory = normalizeHouseInventory(nextInventory);
     const serverSnapshot = JSON.stringify(inventory);
     if (options.advanceGeneration !== false) houseInventoryGenerationRef.current += 1;
     guardHouseServerSnapshot(serverSnapshot);
