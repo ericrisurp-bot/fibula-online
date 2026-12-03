@@ -19,6 +19,15 @@ try {
   assert.deepEqual(parseCoreItemId('core:rare:weapon:arco'), {
     kind: 'closed', rarity: 'rare', composition: { espada: 0, arco: 1, cajado: 0, armor: 0, accessory: 0 }, grouped: false,
   }, 'IDs antigos continuam preservando a categoria e o modelo.');
+  for (const [itemId, composition] of [
+    ['core:rare:weapon', { espada: 1, arco: 0, cajado: 0, armor: 0, accessory: 0 }],
+    ['core:rare:armor:capacete', { espada: 0, arco: 0, cajado: 0, armor: 1, accessory: 0 }],
+    ['core:rare:accessory:colar', { espada: 0, arco: 0, cajado: 0, armor: 0, accessory: 1 }],
+  ]) {
+    assert.deepEqual(parseCoreItemId(itemId), {
+      kind: 'closed', rarity: 'rare', composition, grouped: false,
+    }, `O ID legado ${itemId} deve continuar sendo revelável.`);
+  }
   const firstCore = addClosedCoreToInventory([], { category: 'weapon', rarity: 'rare', weaponModel: 'arco' }, { maxSlots: 3, maxPerSlot: 5 });
   const secondCore = addClosedCoreToInventory(firstCore.inventory, { category: 'armor', rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
   assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:bag:0-1-0-1-0', quantity: 2 }],
