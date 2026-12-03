@@ -1,6 +1,7 @@
 export type InventoryStack = {
   itemId: string;
   quantity: number;
+  coreContents?: import('./cores').ClosedCoreContents[];
 };
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legendary';
