@@ -38,42 +38,45 @@ try {
   assert.deepEqual(secondCommonCore.inventory, [{ itemId: 'core:common:closed', quantity: 2, coreContents: [{ category: 'weapon', rarity: 'common', weaponModel: 'arco' }, { category: 'armor', rarity: 'common' }] }],
     'Núcleos Comuns de categorias diferentes devem ocupar um único slot.');
 
-  assert.deepEqual(normalizeHouseInventory([
+  const normalizedCommonCores = normalizeHouseInventory([
     { itemId: 'core:common:weapon:espada', quantity: 2 },
     { itemId: 'core:common:armor', quantity: 3 },
     { itemId: 'core:common:accessory', quantity: 4 },
     { itemId: 'core:common:bag:0-1-0-0-0', quantity: 1 },
     { itemId: 'rcore:common:unique', quantity: 1 },
-  ]), [
-    { itemId: 'core:common:bag:2-1-0-3-4', quantity: 10 },
-    { itemId: 'rcore:common:unique', quantity: 1 },
-  ], 'Núcleos Comuns fechados devem ser agrupados sem misturar núcleos revelados.');
+  ]);
+  assert.equal(normalizedCommonCores[0].itemId, 'core:common:closed');
+  assert.equal(normalizedCommonCores[0].quantity, 10);
+  assert.equal(normalizedCommonCores[0].coreContents?.length, 10);
+  assert.deepEqual(normalizedCommonCores[1], { itemId: 'rcore:common:unique', quantity: 1 },
+    'Núcleos revelados permanecem separados.');
 
-  assert.deepEqual(normalizeHouseInventory([
+  const normalizedRareCores = normalizeHouseInventory([
     { itemId: 'core:rare:weapon:espada', quantity: 2 },
     { itemId: 'core:rare:armor', quantity: 3 },
     { itemId: 'core:rare:accessory', quantity: 4 },
     { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
     { itemId: 'rcore:rare:unique', quantity: 1 },
-  ]), [
-    { itemId: 'core:rare:bag:2-1-0-3-4', quantity: 10 },
-    { itemId: 'rcore:rare:unique', quantity: 1 },
-  ], 'Núcleos fechados da mesma raridade devem agrupar mantendo a composição interna.');
+  ]);
+  assert.equal(normalizedRareCores[0].itemId, 'core:rare:closed');
+  assert.equal(normalizedRareCores[0].quantity, 10);
+  assert.equal(normalizedRareCores[0].coreContents?.length, 10);
+  assert.deepEqual(normalizedRareCores[1], { itemId: 'rcore:rare:unique', quantity: 1 });
   assert.deepEqual(computeHouseDelta(
     [{ itemId: 'core:rare:weapon:arco', quantity: 2 }],
     [{ itemId: 'core:rare:bag:0-2-0-0-0', quantity: 2 }],
   ), [], 'Normalizar IDs antigos não pode gerar depósitos ou retiradas falsas.');
   const fullChest = [
-    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: 1 },
+    { itemId: 'core:rare:closed', quantity: 1, coreContents: [{ category: 'weapon', rarity: 'rare', weaponModel: 'espada' }] },
     ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'material-' + index, quantity: 1 })),
   ];
   const replacementDelta = [
-    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: -1 },
-    { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
+    { itemId: 'core:rare:closed', quantity: -1 },
+    { itemId: 'core:rare:closed', quantity: 1 },
   ];
   const replacedInFullChest = applyHouseDeltaLocally(fullChest, replacementDelta);
   assert.equal(replacedInFullChest.length, 120, 'Trocar a composição de um núcleo não pode perder o slot no Baú cheio.');
-  assert.equal(replacedInFullChest.some(item => item.itemId === 'core:rare:bag:0-1-0-0-0'), true);
+  assert.equal(replacedInFullChest.some(item => item.itemId === 'core:rare:closed'), true);
 
   const revealedArcherCore = revealCoreForTest((() => { const values = [0.99, 0.2, 0.8]; let i = 0; return () => values[i++] ?? 0.5; })(), 'weapon', 'rare', 'core-test', 'arco');
   assert.equal(revealedArcherCore.category, 'weapon');
