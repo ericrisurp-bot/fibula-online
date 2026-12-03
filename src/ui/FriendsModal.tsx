@@ -63,7 +63,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [onlineFriends, setOnlineFriends] = useState<string[]>([]);
-  const [presenceReady, setPresenceReady] = useState(false);
+  const [presenceReadyForKey, setPresenceReadyForKey] = useState<string | null>(null);
   const [lobbyInvite, setLobbyInvite] = useState<{ room_id: string; from: string; sender_name: string } | null>(null);
   const [activeDuo, setActiveDuo] = useState<DuoPeer | null>(null);
   const dismissedInvitesRef = useRef<Set<string>>(new Set());
@@ -172,6 +172,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const outgoing = useMemo(() => requests.filter(row => row.status === 'pending' && row.sender_id === userId), [requests, userId]);
   const friendIds = useMemo(() => [...new Set(accepted.map(row => row.sender_id === userId ? row.receiver_id : row.sender_id))], [accepted, userId]);
   const friendIdsKey = friendIds.join('|');
+  const presenceKey = `${userId}:${friendIdsKey}`;
+  const presenceReady = presenceReadyForKey === presenceKey;
 
   const friendGroups = useMemo(() => groupAndSortFriends(accepted.map(request => {
     const friendId = request.sender_id === userId ? request.receiver_id : request.sender_id;
@@ -511,9 +513,9 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   useEffect(() => {
     const supabase = fibulaSupabase;
     let active = true;
-    setPresenceReady(false);
+    setPresenceReadyForKey(null);
     if (!friendIds.length || !supabase) {
-      setPresenceReady(true);
+      setPresenceReadyForKey(presenceKey);
       return () => { active = false; };
     }
     const channels: any[] = [];
