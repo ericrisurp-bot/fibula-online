@@ -12,51 +12,52 @@ try {
   const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
   const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError, normalizeHouseInventory } = await server.ssrLoadModule('/src/game/persistence.ts');
   const { createClosedCore, closedCoreItemId, parseCoreItemId, addClosedCoreToInventory, revealCore: revealCoreForTest } = await server.ssrLoadModule('/src/game/cores.ts');
-  const droppedSword = createClosedCore(() => 0.01);
-  assert.deepEqual(droppedSword, { category: 'weapon', rarity: 'normal', weaponModel: 'espada' });
-  assert.deepEqual(createClosedCore(() => 0.99), { category: 'accessory', rarity: 'legendary' });
-  assert.equal(closedCoreItemId({ category: 'weapon', rarity: 'rare', weaponModel: 'arco' }), 'core:rare:bag:0-1-0-0-0');
+  let dropRandomCalls = 0;
+  const droppedNormal = createClosedCore(() => { dropRandomCalls += 1; return 0.01; });
+  assert.deepEqual(droppedNormal, { rarity: 'normal' },
+    'O drop deve sortear somente a raridade, sem categoria, modelo ou atributos.');
+  assert.equal(dropRandomCalls, 1, 'O drop fechado deve consumir somente uma rolagem: a raridade.');
+  assert.deepEqual(createClosedCore(() => 0.5), { rarity: 'common' });
+  assert.deepEqual(createClosedCore(() => 0.75), { rarity: 'uncommon' });
+  assert.deepEqual(createClosedCore(() => 0.9), { rarity: 'rare' });
+  assert.deepEqual(createClosedCore(() => 0.99), { rarity: 'legendary' });
+  assert.equal(closedCoreItemId({ rarity: 'rare' }), 'core:rare:closed');
+  assert.deepEqual(parseCoreItemId('core:rare:closed'), {
+    kind: 'closed', rarity: 'rare', grouped: true,
+  });
   assert.deepEqual(parseCoreItemId('core:rare:weapon:arco'), {
     kind: 'closed', rarity: 'rare', composition: { espada: 0, arco: 1, cajado: 0, armor: 0, accessory: 0 }, grouped: false,
-  }, 'IDs antigos continuam preservando a categoria e o modelo.');
-  for (const [itemId, composition] of [
-    ['core:rare:weapon', { espada: 1, arco: 0, cajado: 0, armor: 0, accessory: 0 }],
-    ['core:rare:armor:capacete', { espada: 0, arco: 0, cajado: 0, armor: 1, accessory: 0 }],
-    ['core:rare:accessory:colar', { espada: 0, arco: 0, cajado: 0, armor: 0, accessory: 1 }],
-  ]) {
-    assert.deepEqual(parseCoreItemId(itemId), {
-      kind: 'closed', rarity: 'rare', composition, grouped: false,
-    }, `O ID legado ${itemId} deve continuar sendo revelável.`);
-  }
-  const firstCore = addClosedCoreToInventory([], { category: 'weapon', rarity: 'rare', weaponModel: 'arco' }, { maxSlots: 3, maxPerSlot: 5 });
-  const secondCore = addClosedCoreToInventory(firstCore.inventory, { category: 'armor', rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
-  assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:bag:0-1-0-1-0', quantity: 2 }],
-    'Categorias diferentes da mesma raridade devem ocupar um único slot sem perder a composição.');
+  }, 'IDs antigos continuam aceitos para compatibilidade.');
+  const firstCore = addClosedCoreToInventory([], { rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
+  const secondCore = addClosedCoreToInventory(firstCore.inventory, { rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
+  assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:closed', quantity: 2 }],
+    'Núcleos da mesma raridade devem agrupar sem carregar composição.');
   assert.deepEqual(normalizeHouseInventory([
     { itemId: 'core:rare:weapon:espada', quantity: 2 },
     { itemId: 'core:rare:armor', quantity: 3 },
     { itemId: 'core:rare:accessory', quantity: 4 },
     { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
+    { itemId: 'core:rare:closed', quantity: 5 },
     { itemId: 'rcore:rare:unique', quantity: 1 },
   ]), [
-    { itemId: 'core:rare:bag:2-1-0-3-4', quantity: 10 },
+    { itemId: 'core:rare:closed', quantity: 15 },
     { itemId: 'rcore:rare:unique', quantity: 1 },
-  ], 'Núcleos fechados da mesma raridade devem agrupar mantendo a composição interna.');
+  ], 'Núcleos fechados antigos e novos da mesma raridade devem agrupar sem composição.');
   assert.deepEqual(computeHouseDelta(
     [{ itemId: 'core:rare:weapon:arco', quantity: 2 }],
-    [{ itemId: 'core:rare:bag:0-2-0-0-0', quantity: 2 }],
-  ), [], 'Normalizar IDs antigos não pode gerar depósitos ou retiradas falsas.');
+    [{ itemId: 'core:rare:closed', quantity: 2 }],
+  ), [], 'Normalizar IDs antigos para o formato opaco não pode gerar deltas falsos.');
   const fullChest = [
-    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: 1 },
+    { itemId: 'core:rare:closed', quantity: 1 },
     ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'material-' + index, quantity: 1 })),
   ];
   const replacementDelta = [
-    { itemId: 'core:rare:bag:1-0-0-0-0', quantity: -1 },
-    { itemId: 'core:rare:bag:0-1-0-0-0', quantity: 1 },
+    { itemId: 'core:rare:closed', quantity: -1 },
+    { itemId: 'rcore:rare:unique', quantity: 1 },
   ];
   const replacedInFullChest = applyHouseDeltaLocally(fullChest, replacementDelta);
-  assert.equal(replacedInFullChest.length, 120, 'Trocar a composição de um núcleo não pode perder o slot no Baú cheio.');
-  assert.equal(replacedInFullChest.some(item => item.itemId === 'core:rare:bag:0-1-0-0-0'), true);
+  assert.equal(replacedInFullChest.length, 120, 'Revelar um núcleo deve reutilizar o slot no Baú cheio.');
+  assert.equal(replacedInFullChest.some(item => item.itemId === 'rcore:rare:unique'), true);
 
   const revealedArcherCore = revealCoreForTest((() => { const values = [0.99, 0.2, 0.8]; let i = 0; return () => values[i++] ?? 0.5; })(), 'weapon', 'rare', 'core-test', 'arco');
   assert.equal(revealedArcherCore.category, 'weapon');
@@ -1406,7 +1407,7 @@ try {
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
     assert.deepEqual(houseDeposit.state.house.inventory, [
-      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+      { itemId: 'core:common:closed', quantity: 3 },
     ], 'Depósitos de núcleos antigos de arma, armadura e acessório devem ocupar um único slot por raridade.');
 
     houseDeposit.state.house.inventory = [];
@@ -1417,7 +1418,7 @@ try {
     ];
     houseDeposit.storeAllBagToHouse();
     assert.deepEqual(houseDeposit.state.house.inventory, [
-      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+      { itemId: 'core:common:closed', quantity: 3 },
     ], 'Guardar tudo deve agrupar os núcleos antigos por raridade no mesmo slot.');
 
     houseDeposit.state.house.inventory = [
@@ -1429,7 +1430,7 @@ try {
       'Baú cheio deve aceitar um núcleo da mesma raridade porque ele ocupa a pilha existente.');
     assert.equal(houseDeposit.state.house.inventory.length, 120);
     assert.deepEqual(houseDeposit.state.house.inventory[0], {
-      itemId: 'core:rare:bag:1-0-0-1-0', quantity: 2,
+      itemId: 'core:rare:closed', quantity: 2,
     });
 
     houseDeposit.state.house.inventory = [
@@ -1484,7 +1485,7 @@ try {
       assert.ok(hiddenHouseItems.state.house.inventory.some(stack => stack.itemId === item.itemId && stack.quantity === item.quantity));
     }
     assert.ok(hiddenHouseItems.state.house.inventory.some(stack =>
-      stack.itemId === 'core:rare:bag:0-0-0-1-0' && stack.quantity === 1),
+      stack.itemId === 'core:rare:closed' && stack.quantity === 1),
     'O núcleo legado deve continuar no Baú, mas já agrupado no formato canônico por raridade.');
   } finally { hiddenHouseItems.stop(); }
 
@@ -1944,7 +1945,7 @@ try {
     { itemId: 'tomato', quantity: 20 },
     { itemId: 'herbs', quantity: 20 },
     { itemId: 'jabuticaba', quantity: 20 },
-    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: 4 },
+    { itemId: 'core:normal:closed', quantity: 4 },
     { itemId: 'core:normal:armor:capacete', quantity: 4 },
     { itemId: 'core:normal:accessory:colar', quantity: 4 },
     { itemId: 'rcore:normal:espada', quantity: 4 },
@@ -2091,8 +2092,8 @@ try {
   // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
   await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', delta: [
     { itemId: 'cotton', quantity: -5 },
-    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: -4 },
-    { itemId: 'core:normal:bag:3-0-0-0-0', quantity: 3 },
+    { itemId: 'core:normal:closed', quantity: -1 },
+    { itemId: 'rcore:normal:revealed-test', quantity: 1 },
   ] });
   // 6. Cozinha — iniciar produção consome ingredientes; collect/queue/return só alteram cooking state.
   await runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [

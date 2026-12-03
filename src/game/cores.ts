@@ -7,7 +7,7 @@ export type CoreWeaponModel = 'espada' | 'arco' | 'cajado';
 export type CoreEquipmentType = 'capacete' | 'peitoral' | 'leggings' | 'bota' | 'luva' | 'colar' | 'pulseira' | 'cinto';
 export type CoreAttributeKey = 'forca' | 'velocidadeAtaque' | 'inteligencia' | 'destreza' | 'vida' | 'armadura' | 'resistenciaMagica' | 'velocidadeMovimento' | 'esquiva';
 export type CoreAttribute = { key: CoreAttributeKey; value: number };
-export type ClosedCore = { category: CoreCategory; rarity: CoreRarity; weaponModel?: CoreWeaponModel };
+export type ClosedCore = { rarity: CoreRarity };
 export type CoreComposition = { espada: number; arco: number; cajado: number; armor: number; accessory: number };
 export type Core = { id: string; category: CoreCategory; rarity: CoreRarity; surp: boolean; attributes: CoreAttribute[]; weaponModel?: CoreWeaponModel; affinity?: 'dano' | 'natureza'; equipmentType?: CoreEquipmentType };
 export type CoreDrop = { id: number; x: number; y: number; age: number; core: ClosedCore };
@@ -15,9 +15,6 @@ export const CORE_DROP_CHANCE = 0.02;
 // Após o teste de drop de 2%, somente 1/3.6 das tentativas gera um núcleo.
 export const CORE_DROP_APPEARANCE_CHANCE = 1 / 3.6;
 export const CORE_SURP_CHANCE = 0.02;
-export const CORE_CATEGORY_CHANCES: ReadonlyArray<{ category: CoreCategory; chance: number }> = [
-  { category: 'weapon', chance: 1 / 3 }, { category: 'armor', chance: 1 / 3 }, { category: 'accessory', chance: 1 / 3 },
-];
 export const CORE_RARITY_CHANCES: ReadonlyArray<{ rarity: CoreRarity; chance: number }> = [
   { rarity: 'normal', chance: 50 }, { rarity: 'common', chance: 25 }, { rarity: 'uncommon', chance: 15 }, { rarity: 'rare', chance: 8 }, { rarity: 'legendary', chance: 2 },
 ];
@@ -51,14 +48,13 @@ const randomEquipmentType = (random: () => number, category: Exclude<CoreCategor
 };
 const poolFor = (category: CoreCategory) => category === 'weapon' ? WEAPON_ATTRIBUTES : category === 'armor' ? ARMOR_ATTRIBUTES : ACCESSORY_ATTRIBUTES;
 export function createClosedCore(random: () => number): ClosedCore {
-  const categoryRoll = random(); let categoryTotal = 0;
-  const category = CORE_CATEGORY_CHANCES.find(entry => { categoryTotal += entry.chance; return categoryRoll < categoryTotal; })?.category ?? 'accessory';
-  const weaponModel = category === 'weapon'
-    ? (['espada', 'arco', 'cajado'] as const)[Math.min(2, Math.floor(random() * 3))]
-    : undefined;
-  const rarityRoll = random() * 100; let rarityTotal = 0;
-  const rarity = CORE_RARITY_CHANCES.find(entry => { rarityTotal += entry.chance; return rarityRoll < rarityTotal; })?.rarity ?? 'normal';
-  return { category, rarity, ...(weaponModel ? { weaponModel } : {}) };
+  const rarityRoll = random() * 100;
+  let rarityTotal = 0;
+  const rarity = CORE_RARITY_CHANCES.find(entry => {
+    rarityTotal += entry.chance;
+    return rarityRoll < rarityTotal;
+  })?.rarity ?? 'normal';
+  return { rarity };
 }
 export function coreCompositionCount(c: CoreComposition): number {
   return c.espada + c.arco + c.cajado + c.armor + c.accessory;
@@ -69,17 +65,11 @@ export function addCoreCompositions(a: CoreComposition, b: CoreComposition): Cor
 export function scaleCoreComposition(c: CoreComposition, quantity: number): CoreComposition {
   return { espada: c.espada * quantity, arco: c.arco * quantity, cajado: c.cajado * quantity, armor: c.armor * quantity, accessory: c.accessory * quantity };
 }
-export function closedCoreStackItemId(rarity: CoreRarity, c: CoreComposition): string {
-  return 'core:' + rarity + ':bag:' + [c.espada, c.arco, c.cajado, c.armor, c.accessory].join('-');
+export function closedCoreStackItemId(rarity: CoreRarity): string {
+  return 'core:' + rarity + ':closed';
 }
 export function closedCoreItemId(core: ClosedCore): string {
-  return closedCoreStackItemId(core.rarity, {
-    espada: core.category === 'weapon' && (core.weaponModel ?? 'espada') === 'espada' ? 1 : 0,
-    arco: core.category === 'weapon' && core.weaponModel === 'arco' ? 1 : 0,
-    cajado: core.category === 'weapon' && core.weaponModel === 'cajado' ? 1 : 0,
-    armor: core.category === 'armor' ? 1 : 0,
-    accessory: core.category === 'accessory' ? 1 : 0,
-  });
+  return closedCoreStackItemId(core.rarity);
 }
 export function revealCore(random: () => number, category: CoreCategory, rarity: CoreRarity, id: string, weaponModel?: CoreWeaponModel): Core {
   const surp = random() < CORE_SURP_CHANCE;
@@ -211,11 +201,14 @@ function parseNewCore(encoded: string, rarityPart: string): Core | null {
   } catch { return null; }
 }
 export type ParsedCoreItemId =
-  | { kind: 'closed'; rarity: CoreRarity; composition: CoreComposition; grouped: boolean }
+  | { kind: 'closed'; rarity: CoreRarity; composition?: CoreComposition; grouped: boolean }
   | { kind: 'revealed'; core: Core };
 export function parseCoreItemId(itemId: string): ParsedCoreItemId | null {
   const parts = itemId.split(':');
   if (parts[0] === 'core' && isRarity(parts[1])) {
+    if (parts.length === 3 && parts[2] === 'closed') {
+      return { kind: 'closed', rarity: parts[1], grouped: true };
+    }
     const bag = /^core:(normal|common|uncommon|rare|legendary):bag:(\d+)-(\d+)-(\d+)-(\d+)-(\d+)$/.exec(itemId);
     if (bag) {
       const composition: CoreComposition = { espada: Number(bag[2]), arco: Number(bag[3]), cajado: Number(bag[4]), armor: Number(bag[5]), accessory: Number(bag[6]) };
@@ -251,18 +244,19 @@ export function parseCoreItemId(itemId: string): ParsedCoreItemId | null {
 
 export function addClosedCoreToInventory(inventory: InventoryStack[], core: ClosedCore, limits: InventoryLimits): AddItemResult {
   const next = inventory.map(stack => ({ ...stack }));
-  const incoming = parseCoreItemId(closedCoreItemId(core));
-  if (incoming?.kind !== 'closed') return { inventory: next, added: 0 };
-  for (let index = 0; index < next.length; index++) {
-    const stack = next[index], parsed = parseCoreItemId(stack.itemId);
-    if (parsed?.kind !== 'closed' || parsed.rarity !== core.rarity || stack.quantity >= limits.maxPerSlot) continue;
-    const current = parsed.grouped ? parsed.composition : scaleCoreComposition(parsed.composition, stack.quantity);
-    if (coreCompositionCount(current) !== stack.quantity) continue;
-    next[index] = { itemId: closedCoreStackItemId(core.rarity, addCoreCompositions(current, incoming.composition)), quantity: stack.quantity + 1 };
+  const itemId = closedCoreItemId(core);
+  const existing = next.findIndex(stack => {
+    const parsed = parseCoreItemId(stack.itemId);
+    return parsed?.kind === 'closed' && parsed.rarity === core.rarity;
+  });
+  if (existing >= 0) {
+    const stack = next[existing];
+    if (stack.quantity >= limits.maxPerSlot) return { inventory: next, added: 0 };
+    next[existing] = { itemId, quantity: stack.quantity + 1 };
     return { inventory: next, added: 1 };
   }
   if (next.length >= limits.maxSlots) return { inventory: next, added: 0 };
-  next.push({ itemId: closedCoreItemId(core), quantity: 1 });
+  next.push({ itemId, quantity: 1 });
   return { inventory: next, added: 1 };
 }
 

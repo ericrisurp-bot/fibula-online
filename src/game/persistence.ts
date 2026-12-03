@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ClassId } from './config';
-import { addCoreCompositions, closedCoreStackItemId, coreCompositionCount, parseCoreItemId, scaleCoreComposition, type CoreComposition, type CoreRarity } from './cores';
+import { closedCoreStackItemId, parseCoreItemId, type CoreRarity } from './cores';
 import { isValidMatchStatsPayload, type MatchStatsPayload } from './matchStats';
 
 export type PersistedHouseStack = { itemId: string; quantity: number };
@@ -19,23 +19,18 @@ export function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
   if (!Array.isArray(value)) return [];
   const result: PersistedHouseStack[] = [];
   const ordinaryIndexes = new Map<string, number>();
-  const coreGroups = new Map<CoreRarity, { index: number; quantity: number; composition: CoreComposition }>();
+  const coreGroups = new Map<CoreRarity, { index: number; quantity: number }>();
   for (const item of value) {
     if (!item || typeof item.itemId !== 'string' || !item.itemId.trim() || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) continue;
     const parsed = parseCoreItemId(item.itemId);
     if (parsed?.kind === 'closed') {
-      const composition = parsed.grouped ? parsed.composition : scaleCoreComposition(parsed.composition, item.quantity);
-      if (coreCompositionCount(composition) === item.quantity) {
-        const group = coreGroups.get(parsed.rarity);
-        if (group) {
-          group.quantity += item.quantity;
-          group.composition = addCoreCompositions(group.composition, composition);
-        } else {
-          coreGroups.set(parsed.rarity, { index: result.length, quantity: item.quantity, composition });
-          result.push({ itemId: '', quantity: 0 });
-        }
-        continue;
+      const group = coreGroups.get(parsed.rarity);
+      if (group) group.quantity += item.quantity;
+      else {
+        coreGroups.set(parsed.rarity, { index: result.length, quantity: item.quantity });
+        result.push({ itemId: '', quantity: 0 });
       }
+      continue;
     }
     const existing = ordinaryIndexes.get(item.itemId);
     if (existing !== undefined) result[existing].quantity += item.quantity;
@@ -45,7 +40,7 @@ export function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
     }
   }
   for (const [rarity, group] of coreGroups) result[group.index] = {
-    itemId: closedCoreStackItemId(rarity, group.composition), quantity: group.quantity,
+    itemId: closedCoreStackItemId(rarity), quantity: group.quantity,
   };
   return result.slice(0, 120);
 }

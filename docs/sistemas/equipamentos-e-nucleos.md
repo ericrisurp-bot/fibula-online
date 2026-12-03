@@ -11,7 +11,8 @@ O sistema deve permitir escolhas reais: o jogador compara os atributos do núcle
 ## 2. Vocabulário
 
 - **Atributo:** um dos atributos formais já existentes no jogo.
-- **Núcleo:** item obtido por drop que carrega atributos, raridade e potência.
+- **Núcleo fechado:** item obtido por drop que guarda somente a raridade, sem categoria, modelo, peça, atributos ou potência sorteados.
+- **Núcleo revelado:** resultado da revelação na Joalheria, com categoria, tipo, atributos e potências.
 - **Estrutura:** peça fabricada que recebe um núcleo.
 - **Compatibilidade:** relação entre os atributos do núcleo e os atributos aceitos pela estrutura/material.
 - **Potência:** percentual sorteado dentro da faixa permitida para a raridade.
@@ -62,7 +63,7 @@ Os identificadores internos do núcleo são traduzidos para os identificadores d
 | `velocidadeMovimento` | `mobilidade` |
 | Demais identificadores | Sem alteração |
 
-O tipo de equipamento do núcleo é escolhido na geração; a peça e o tipo/material da armadura são escolhidos na fabricação. A lista de atributos do núcleo é derivada de `ARMOR_PIECE_ATTRIBUTES`, pela união dos atributos de couro e bronze para a peça correspondente.
+O tipo de equipamento do núcleo revelado é definido somente na revelação da Joalheria; a peça e o tipo/material da armadura são escolhidos na fabricação. A lista de atributos do núcleo é derivada de `ARMOR_PIECE_ATTRIBUTES`, pela união dos atributos de couro e bronze para a peça correspondente.
 
 ### 4.2 Núcleos de armas
 
@@ -231,13 +232,12 @@ As chances de refino, o estoque e a capacidade da Tecelaria para esse processo a
 
 Fluxo conceitual:
 
-1. O jogador obtém um núcleo por drop.
-2. O núcleo possui raridade, dois ou quatro atributos conforme as regras acima e uma potência por atributo/efeito.
-3. O jogador escolhe uma estrutura e os materiais.
-4. O sistema valida a compatibilidade.
-5. A fabricação preserva os dados originais do núcleo, especialmente no caso SURP.
-6. Somente os atributos compatíveis produzem efeito no equipamento final.
-7. Ao trocar/remover equipamento, retirar os efeitos da peça anterior antes de aplicar os da nova. Não permitir acúmulo indevido de bônus antigos.
+1. O jogador obtém um núcleo fechado por drop; o item armazena somente a raridade.
+2. Núcleos fechados são agrupados no Baú por raridade, sem composição interna.
+3. Na Joalheria, o jogador seleciona o núcleo e cinco algodões da mesma raridade.
+4. Somente após confirmar a revelação o servidor sorteia categoria, modelo/tipo, atributos, potências e SURP.
+5. O núcleo revelado permanece no Baú e passa a seguir as regras de compatibilidade e fabricação correspondentes.
+6. Ao trocar/remover equipamento, retirar os efeitos da peça anterior antes de aplicar os da nova. Não permitir acúmulo indevido de bônus antigos.
 
 ## 11. Regras de balanceamento que devem ser preservadas
 
@@ -289,11 +289,13 @@ A Joalheria usa uma única lista do Baú, sem abas ou faixa separada de núcleos
 ### 15.1 Revelação de núcleos fechados
 
 - Núcleos fechados são agrupados por raridade na lista do Baú e podem ser selecionados individualmente por grupo.
-- A categoria e o modelo da arma são sorteados no drop e preservados na composição interna do agrupamento. Tipo de peça, atributos, valores e SURP continuam sendo definidos aleatoriamente pelo servidor no momento da revelação.
+- O drop sorteia somente a raridade. O núcleo fechado não contém categoria, modelo, tipo de peça, atributos, valores, potência ou SURP.
+- O Baú agrupa todos os núcleos fechados da mesma raridade em um único identificador opaco, sem composição interna.
+- Depois da confirmação da revelação, o servidor sorteia categoria, modelo da arma ou tipo de peça, atributos, valores e SURP. O resultado é então persistido como núcleo revelado.
 - Ao selecionar um núcleo fechado, o slot **Núcleo fechado 1/1** é preenchido e aparece o slot **Algodão ×5**.
 - Somente algodão da mesma raridade do núcleo pode ser selecionado. O slot mostra a quantidade selecionada no formato X/5; clicar no slot devolve a seleção ao Baú.
 - A revelação exige cinco algodões da mesma raridade, Baú carregado e conexão ativa.
-- A operação continua usando exclusivamente a RPC existente `fibula_core_reveal`, por meio do fluxo `revealCoreFromChest`. Esta etapa não altera a RPC, seu contrato, o custo do polimento nem a persistência.
+- A operação continua usando exclusivamente a RPC `fibula_core_reveal`, por meio do fluxo `revealCoreFromChest`. A implementação da RPC passa a aceitar o identificador opaco `core:<raridade>:closed`; o contrato de entrada/saída e o custo de cinco algodões permanecem iguais. IDs fechados antigos continuam aceitos para compatibilidade.
 - Após a revelação, o núcleo revelado permanece no Baú e seus atributos são exibidos no cartão de atributos da Joalheria.
 
 ### 15.2 Núcleos revelados no Baú
