@@ -224,11 +224,22 @@ export function parseCoreItemId(itemId: string): ParsedCoreItemId | null {
       }
       return null;
     }
+    if (parts.length === 3 && parts[2] === 'weapon') {
+      return { kind: 'closed', rarity: parts[1], composition: { espada: 1, arco: 0, cajado: 0, armor: 0, accessory: 0 }, grouped: false };
+    }
     if (parts.length === 4 && parts[2] === 'weapon' && isWeaponModel(parts[3])) {
       return { kind: 'closed', rarity: parts[1], composition: { espada: parts[3] === 'espada' ? 1 : 0, arco: parts[3] === 'arco' ? 1 : 0, cajado: parts[3] === 'cajado' ? 1 : 0, armor: 0, accessory: 0 }, grouped: false };
     }
     if (parts.length === 3 && (parts[2] === 'armor' || parts[2] === 'accessory')) {
       return { kind: 'closed', rarity: parts[1], composition: { espada: 0, arco: 0, cajado: 0, armor: parts[2] === 'armor' ? 1 : 0, accessory: parts[2] === 'accessory' ? 1 : 0 }, grouped: false };
+    }
+    if (parts.length === 4 && parts[2] === 'armor'
+      && ['capacete', 'peitoral', 'leggings', 'bota', 'luva'].includes(parts[3])) {
+      return { kind: 'closed', rarity: parts[1], composition: { espada: 0, arco: 0, cajado: 0, armor: 1, accessory: 0 }, grouped: false };
+    }
+    if (parts.length === 4 && parts[2] === 'accessory'
+      && ['colar', 'pulseira', 'cinto'].includes(parts[3])) {
+      return { kind: 'closed', rarity: parts[1], composition: { espada: 0, arco: 0, cajado: 0, armor: 0, accessory: 1 }, grouped: false };
     }
     const legacy = parseOldCore(parts.slice(2).join(':')); return legacy ? { kind: 'revealed', core: legacy } : null;
   }
