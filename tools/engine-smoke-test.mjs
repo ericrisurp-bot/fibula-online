@@ -1431,6 +1431,20 @@ try {
     assert.deepEqual(houseDeposit.state.house.inventory[0], {
       itemId: 'core:rare:bag:1-0-0-1-0', quantity: 2,
     });
+
+    houseDeposit.state.house.inventory = [
+      { itemId: 'core:rare:weapon:espada', quantity: 1 },
+      ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'house-full-mismatch-' + index, quantity: 1 })),
+    ];
+    houseDeposit.state.inventory = [{ itemId: 'core:common:armor', quantity: 1 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: false, moved: 0, reason: 'full' },
+      'Baú cheio não deve aceitar núcleo de raridade sem pilha correspondente.');
+    assert.equal(houseDeposit.state.inventory[0].quantity, 1);
+
+    houseDeposit.storeAllBagToHouse();
+    assert.equal(houseDeposit.state.inventory[0].quantity, 1,
+      'Guardar tudo não pode consumir nem descartar núcleo quando o Baú está cheio e não há pilha da raridade.');
+    assert.equal(houseDeposit.state.house.inventory.length, 120);
   } finally { houseDeposit.stop(); }
 
   const houseDepositFull = makeHouseTransferEngine(0x2b000005);
