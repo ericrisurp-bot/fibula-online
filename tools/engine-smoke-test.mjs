@@ -12,9 +12,14 @@ try {
   const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
   const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError, normalizeHouseInventory } = await server.ssrLoadModule('/src/game/persistence.ts');
   const { createClosedCore, closedCoreItemId, parseCoreItemId, addClosedCoreToInventory, revealCore: revealCoreForTest } = await server.ssrLoadModule('/src/game/cores.ts');
-  const droppedNormal = createClosedCore(() => 0.01);
+  let dropRandomCalls = 0;
+  const droppedNormal = createClosedCore(() => { dropRandomCalls += 1; return 0.01; });
   assert.deepEqual(droppedNormal, { rarity: 'normal' },
     'O drop deve sortear somente a raridade, sem categoria, modelo ou atributos.');
+  assert.equal(dropRandomCalls, 1, 'O drop fechado deve consumir somente uma rolagem: a raridade.');
+  assert.deepEqual(createClosedCore(() => 0.5), { rarity: 'common' });
+  assert.deepEqual(createClosedCore(() => 0.75), { rarity: 'uncommon' });
+  assert.deepEqual(createClosedCore(() => 0.9), { rarity: 'rare' });
   assert.deepEqual(createClosedCore(() => 0.99), { rarity: 'legendary' });
   assert.equal(closedCoreItemId({ rarity: 'rare' }), 'core:rare:closed');
   assert.deepEqual(parseCoreItemId('core:rare:closed'), {
