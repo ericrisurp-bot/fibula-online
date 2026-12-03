@@ -1641,9 +1641,13 @@ export class GameEngine {
       for (const stack of items) {
         const parsedCore = parseCoreItemId(stack.itemId);
         if (parsedCore?.kind === 'closed') {
-          const merged = normalizeHouseInventory([...stored, stack]);
-          if (merged.length <= HOUSE_STORAGE_SLOTS) stored = merged;
-          else remaining.push({ ...stack });
+          const hasMatchingRarity = stored.some(item => {
+            const existingCore = parseCoreItemId(item.itemId);
+            return existingCore?.kind === 'closed' && existingCore.rarity === parsedCore.rarity;
+          });
+          if (stored.length < HOUSE_STORAGE_SLOTS || hasMatchingRarity) {
+            stored = normalizeHouseInventory([...stored, stack]);
+          } else remaining.push({ ...stack });
           continue;
         }
         const existing = stored.find(item => item.itemId === stack.itemId);
@@ -1709,14 +1713,23 @@ export class GameEngine {
     if (!stack || stack.quantity <= 0) return { ok: false, moved: 0, reason: 'empty' };
     const normalizedHouse = normalizeHouseInventory(house.inventory);
     const parsedCore = parseCoreItemId(stack.itemId);
-    const result = parsedCore?.kind === 'closed'
-      ? { inventory: normalizeHouseInventory([...normalizedHouse, stack]), added: stack.quantity }
-      : addToInventory(normalizedHouse, stack.itemId, stack.quantity, {
+    if (parsedCore?.kind === 'closed') {
+      const hasMatchingRarity = normalizedHouse.some(item => {
+        const existingCore = parseCoreItemId(item.itemId);
+        return existingCore?.kind === 'closed' && existingCore.rarity === parsedCore.rarity;
+      });
+      if (normalizedHouse.length >= HOUSE_STORAGE_SLOTS && !hasMatchingRarity) {
+        return { ok: false, moved: 0, reason: 'full' };
+      }
+      house.inventory = normalizeHouseInventory([...normalizedHouse, stack]);
+    } else {
+      const result = addToInventory(normalizedHouse, stack.itemId, stack.quantity, {
         maxSlots: HOUSE_STORAGE_SLOTS,
         maxPerSlot: CONFIG.inventory.maxPerSlot,
       });
-    if (result.added <= 0 || result.inventory.length > HOUSE_STORAGE_SLOTS) return { ok: false, moved: 0, reason: 'full' };
-    house.inventory = normalizeHouseInventory(result.inventory);
+      if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
+      house.inventory = normalizeHouseInventory(result.inventory);
+    }
     const remaining = stack.quantity - result.added;
     this.state.inventory = this.state.inventory.flatMap((item, index) => index !== bagIndex ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
     persistHouseStorage(house.inventory);
