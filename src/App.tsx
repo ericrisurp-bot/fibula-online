@@ -1709,7 +1709,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => window.removeEventListener('popstate', syncGameRoute);
   }, []);
   const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
-  const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, 'alphabetical');
+  const sortedLobbyChestItems = sortHouseStorageStacks(normalizeHouseInventory(lobbyChestItems), 'alphabetical');
   const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId)).reduce<HouseStorageStack[]>((items, stack) => {
     const existing = items.find(item => item.itemId === stack.itemId);
     if (existing) existing.quantity += stack.quantity;
