@@ -1480,9 +1480,12 @@ try {
     hiddenHouseItems.state.inventory = [{ itemId: 'cotton', quantity: 2 }];
     assert.equal(hiddenHouseItems.transferHouseToBag('wood').ok, true);
     assert.equal(hiddenHouseItems.depositBagStackToHouse(0).ok, true);
-    for (const item of [{ itemId: 'tilapia', quantity: 4 }, { itemId: 'herbs', quantity: 3 }, { itemId: 'core:rare:armor:capacete', quantity: 1 }]) {
+    for (const item of [{ itemId: 'tilapia', quantity: 4 }, { itemId: 'herbs', quantity: 3 }]) {
       assert.ok(hiddenHouseItems.state.house.inventory.some(stack => stack.itemId === item.itemId && stack.quantity === item.quantity));
     }
+    assert.ok(hiddenHouseItems.state.house.inventory.some(stack =>
+      stack.itemId === 'core:rare:bag:0-0-0-1-0' && stack.quantity === 1),
+    'O núcleo legado deve continuar no Baú, mas já agrupado no formato canônico por raridade.');
   } finally { hiddenHouseItems.stop(); }
 
 
