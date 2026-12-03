@@ -1,0 +1,229 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { classifyDuoChatBatch, mergeDuoChatMessages } from '../game/duoChatLogic.js';
+import { listDuoChatMessages, sendDuoChatMessage, type DuoChatMessage } from '../game/duoChat';
+
+type Props = {
+  roomId: string;
+  userId: string;
+  displayName: string;
+  peerId: string;
+  peerName: string;
+};
+
+type Bubble = { side: 'self' | 'peer'; body: string };
+
+function shortBubbleText(value: string) {
+  return value.length > 40 ? value.slice(0, 39) + '…' : value;
+}
+
+export default function DuoChat({ roomId, userId, displayName, peerId, peerName }: Props) {
+  const [messages, setMessages] = useState<DuoChatMessage[]>([]);
+  const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const [bubble, setBubble] = useState<Bubble | null>(null);
+  const [viewport, setViewport] = useState(() => ({
+    height: typeof window !== 'undefined' ? window.visualViewport?.height ?? window.innerHeight : 640,
+    offsetTop: typeof window !== 'undefined' ? window.visualViewport?.offsetTop ?? 0 : 0,
+  }));
+  const messagesRef = useRef<DuoChatMessage[]>([]);
+  const initializedRef = useRef(false);
+  const lastIdRef = useRef(0);
+  const openRef = useRef(open);
+  const listRef = useRef<HTMLDivElement>(null);
+  const atBottomRef = useRef(true);
+  const bubbleTimerRef = useRef<number | null>(null);
+
+  openRef.current = open;
+
+  const updateBubble = useCallback((side: 'self' | 'peer', body: string) => {
+    if (openRef.current) return;
+    setBubble({ side, body: shortBubbleText(body) });
+    if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
+    bubbleTimerRef.current = window.setTimeout(() => setBubble(null), 5000);
+  }, []);
+
+  const acceptBatch = useCallback((rows: DuoChatMessage[]) => {
+    const allowed = rows.filter(message => message.senderId === userId || message.senderId === peerId);
+    const batch = classifyDuoChatBatch(messagesRef.current, allowed, initializedRef.current);
+    const merged = mergeDuoChatMessages(messagesRef.current, allowed);
+    messagesRef.current = merged;
+    setMessages(merged);
+    for (const message of batch.notifications) {
+      if (openRef.current) continue;
+      updateBubble(message.senderId === userId ? 'self' : 'peer', message.body);
+    }
+    if (!openRef.current && batch.notifications.length) {
+      setUnread(current => current + batch.notifications.filter(message => message.senderId === peerId).length);
+    }
+    for (const message of allowed) lastIdRef.current = Math.max(lastIdRef.current, message.id);
+  }, [peerId, updateBubble, userId]);
+
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+    let timeout: number | null = null;
+
+    const clearPoll = () => {
+      if (timeout !== null) window.clearTimeout(timeout);
+      timeout = null;
+    };
+    const schedule = () => {
+      clearPoll();
+      if (active && document.visibilityState === 'visible') {
+        timeout = window.setTimeout(() => { void poll(); }, 2000);
+      }
+    };
+    const poll = async () => {
+      if (!active || document.visibilityState !== 'visible' || inFlight) return;
+      inFlight = true;
+      try {
+        const rows = await listDuoChatMessages(roomId, initializedRef.current ? lastIdRef.current : 0, 50);
+        if (!active) return;
+        acceptBatch(rows);
+        initializedRef.current = true;
+        setError('');
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'Chat indisponível no momento.');
+      } finally {
+        inFlight = false;
+        schedule();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') clearPoll();
+      else { clearPoll(); void poll(); }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    void poll();
+    return () => {
+      active = false;
+      clearPoll();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
+      messagesRef.current = [];
+      initializedRef.current = false;
+      lastIdRef.current = 0;
+    };
+  }, [roomId, userId, peerId, acceptBatch]);
+
+  useEffect(() => {
+    const visual = window.visualViewport;
+    const update = () => setViewport({
+      height: visual?.height ?? window.innerHeight,
+      offsetTop: visual?.offsetTop ?? 0,
+    });
+    update();
+    visual?.addEventListener('resize', update);
+    visual?.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => {
+      visual?.removeEventListener('resize', update);
+      visual?.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open || !listRef.current || !atBottomRef.current) return;
+    listRef.current.scrollTop = listRef.current.scrollHeight;
+  }, [messages, open]);
+
+  const openPanel = () => {
+    setOpen(true);
+    openRef.current = true;
+    setUnread(0);
+    setBubble(null);
+    atBottomRef.current = true;
+  };
+  const closePanel = () => {
+    setOpen(false);
+    openRef.current = false;
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body || sending) return;
+    setSending(true);
+    setError('');
+    try {
+      const message = await sendDuoChatMessage(roomId, body);
+      if (message.senderId === userId || message.senderId === peerId) {
+        const merged = mergeDuoChatMessages(messagesRef.current, [message]);
+        messagesRef.current = merged;
+        setMessages(merged);
+        lastIdRef.current = Math.max(lastIdRef.current, message.id);
+      }
+      setDraft('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível enviar a mensagem.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const panelStyle: CSSProperties = {
+    top: Math.max(4, viewport.offsetTop + 8),
+    height: Math.max(220, Math.min(560, viewport.height - 16)),
+  };
+
+  const getBubbleStyle = (side: 'self' | 'peer'): CSSProperties => {
+    const screen = document.querySelector<HTMLElement>('.lobby-screen:not(.is-page-backdrop)');
+    if (!screen) return { display: 'none' };
+    if (side === 'peer') {
+      const x = Number.parseFloat(screen.style.getPropertyValue('--duo-peer-x')) || window.innerWidth * 0.68;
+      const feet = Number.parseFloat(screen.style.getPropertyValue('--duo-peer-feet-y')) || window.innerHeight * 0.65;
+      return { left: x, top: Math.max(8, feet - 150) };
+    }
+    const canvas = screen.querySelector<HTMLElement>('.lobby-character-wrap > .lobby-character-canvas');
+    if (!canvas) return { display: 'none' };
+    const rect = canvas.getBoundingClientRect();
+    return { left: rect.left + rect.width / 2, top: Math.max(8, rect.top + rect.height * 0.82 - 150) };
+  };
+
+  return <div className="duo-chat-layer">
+    <button type="button" className="lobby-duo-chat-trigger" aria-label="Abrir chat do Duo" title="Chat do Duo" aria-expanded={open} onClick={openPanel}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.2a2.5 2.5 0 0 1-1-2V5.5Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="M8 8h8M8 12h5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
+      <span>CHAT</span>
+      {unread > 0 && !open && <b className="duo-chat-unread" aria-label={unread + ' mensagens não lidas'}>{unread > 99 ? '99+' : unread}</b>}
+    </button>
+
+    {!open && bubble && <div className="duo-chat-bubble" style={getBubbleStyle(bubble.side)} aria-live="polite">{bubble.body}</div>}
+
+    {open && <section className="duo-chat-panel" style={panelStyle} role="dialog" aria-modal="false" aria-label={'Chat com ' + peerName}>
+      <header className="duo-chat-header">
+        <div><span>LOBBY DUO</span><strong>Chat com {peerName}</strong></div>
+        <button type="button" aria-label="Fechar chat" onClick={closePanel}>×</button>
+      </header>
+      <div className="duo-chat-history" ref={listRef} onScroll={event => {
+        const element = event.currentTarget;
+        atBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 36;
+      }}>
+        {messages.length === 0 && <p className="duo-chat-empty">Converse com seu parceiro enquanto aguardam a partida.</p>}
+        {messages.map(message => {
+          const own = message.senderId === userId;
+          return <article className={own ? 'duo-chat-message own' : 'duo-chat-message'} key={message.id}>
+            <strong>{own ? 'Você' : displayNameForPeer(peerName)}</strong>
+            <p>{message.body}</p>
+            <time>{new Date(message.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time>
+          </article>;
+        })}
+      </div>
+      {error && <p className="duo-chat-error" role="status">{error}</p>}
+      <form className="duo-chat-compose" onSubmit={event => void submit(event)}>
+        <div className="duo-chat-input-wrap">
+          <input value={draft} onChange={event => setDraft(event.currentTarget.value.slice(0, 120))} maxLength={120} placeholder="Digite uma mensagem…" aria-label="Mensagem" />
+          <small>{draft.length}/120</small>
+        </div>
+        <button type="submit" disabled={!draft.trim() || sending}>{sending ? '…' : 'Enviar'}</button>
+      </form>
+    </section>}
+  </div>;
+}
+
+function displayNameForPeer(name: string) {
+  return name || 'Amigo';
+}
