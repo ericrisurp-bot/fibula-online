@@ -47,18 +47,23 @@ export function addToInventory(
   if (!itemId || amount === 0) return { inventory: next, added: 0 };
 
   let remaining = amount;
+  let coreContentOffset = 0;
   for (const stack of next) {
     if (stack.itemId !== itemId || remaining <= 0) continue;
     const room = Math.max(0, limits.maxPerSlot - stack.quantity);
     const added = Math.min(room, remaining);
     stack.quantity += added;
-    if (coreContents?.length && stack.itemId === itemId) stack.coreContents = [...(stack.coreContents ?? []), ...coreContents.slice(0, added)];
+    if (coreContents?.length && added > 0) {
+      stack.coreContents = [...(stack.coreContents ?? []), ...coreContents.slice(coreContentOffset, coreContentOffset + added)];
+      coreContentOffset += added;
+    }
     remaining -= added;
   }
 
   while (remaining > 0 && next.length < limits.maxSlots) {
     const added = Math.min(limits.maxPerSlot, remaining);
-    next.push({ itemId, quantity: added, ...(coreContents?.length ? { coreContents: coreContents.slice(amount - remaining, amount - remaining + added) } : {}) });
+    next.push({ itemId, quantity: added, ...(coreContents?.length ? { coreContents: coreContents.slice(coreContentOffset, coreContentOffset + added) } : {}) });
+    coreContentOffset += added;
     remaining -= added;
   }
 
