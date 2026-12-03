@@ -16333,3 +16333,93 @@ body:has(.tailor-page) {
   width:100%;
   height:100%;
 }
+
+
+/* K1b — contraste AA e superfícies uniformes na Troca do Duo (360 px+). */
+.duo-trade-dialog{
+  /* As variantes r-* são tons de raridade para texto sobre cartão claro. */
+  --rl-r-common:#187a3b;
+  --rl-r-uncommon:#245eaa;
+  --rl-r-rare:#7135a6;
+  --rl-r-legend:#965000;
+}
+
+/* Painéis internos: contraste visual com o diálogo Royale, sem mudar o layout. */
+.duo-trade-dialog .duo-trade-request,
+.duo-trade-dialog .duo-trade-offer-panel,
+.duo-trade-dialog .duo-trade-chest,
+.duo-trade-dialog .duo-trade-confirmations{
+  border:1px solid var(--rl-border)!important;
+  background:var(--rl-panel-soft)!important;
+}
+
+/* Um único cartão claro para as duas ofertas e para os itens do Baú. */
+.duo-trade-dialog .duo-trade-slot.filled,
+.duo-trade-dialog .duo-trade-inventory-slot{
+  border:1px solid var(--rl-border)!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+}
+.duo-trade-dialog .duo-trade-slot.empty{
+  border:1px dashed var(--rl-border)!important;
+  background:var(--rl-panel-soft)!important;
+  color:var(--rl-muted)!important;
+}
+.duo-trade-dialog .duo-trade-inventory-slot.is-offered{
+  border-color:var(--rl-border)!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
+  opacity:1!important;
+}
+
+/* Nome, raridade e quantidade: nunca herdar texto branco no cartão claro. */
+.duo-trade-dialog .duo-trade-slot .duo-trade-item-name,
+.duo-trade-dialog .duo-trade-inventory-slot .duo-trade-item-name{
+  color:var(--rl-card-fg)!important;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="normal"]{
+  color:var(--rl-card-muted)!important;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="common"]{
+  color:var(--rl-r-common)!important;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="uncommon"]{
+  color:var(--rl-r-uncommon)!important;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="rare"]{
+  color:var(--rl-r-rare)!important;
+}
+.duo-trade-dialog .duo-trade-rarity[data-rarity="legendary"]{
+  color:var(--rl-r-legend)!important;
+}
+.duo-trade-dialog .duo-trade-slot b,
+.duo-trade-dialog .duo-trade-inventory-slot b{
+  background:var(--rl-bg)!important;
+  color:#fff!important;
+}
+
+/* Confirmação primária dourada; cancelar permanece secundário azul. */
+.duo-trade-dialog .duo-trade-footer-actions button:first-child{
+  border:1px solid var(--rl-gold)!important;
+  background:var(--rl-gold)!important;
+  color:var(--rl-card-fg)!important;
+}
+.duo-trade-dialog .duo-trade-footer-actions button:first-child:hover:not(:disabled){
+  filter:brightness(1.06)!important;
+}
+.duo-trade-dialog .duo-trade-footer-actions button.secondary{
+  border:1px solid var(--rl-border)!important;
+  background:#315a83!important;
+  color:#fff!important;
+}
+.duo-trade-dialog button:disabled,
+.duo-trade-dialog .duo-trade-footer-actions button:disabled{
+  opacity:.48!important;
+  cursor:not-allowed!important;
+}
+
+/* Decisão preservada: ações Trocar/Expulsar do lobby em azul noturno. */
+.lobby-duo-peer-actions button{
+  background:#315a83!important;
+  color:#fff!important;
+}
