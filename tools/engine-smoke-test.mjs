@@ -1397,6 +1397,40 @@ try {
     houseDeposit.state.house.inventory = [{ itemId: 'wood', quantity: 3 }];
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 2 });
     assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'wood', quantity: 5 }], 'O depósito deve somar ao stack existente do mesmo itemId.');
+
+    houseDeposit.state.house.inventory = [{ itemId: 'core:common:weapon:espada', quantity: 1 }];
+    houseDeposit.state.inventory = [
+      { itemId: 'core:common:armor', quantity: 1 },
+      { itemId: 'core:common:accessory', quantity: 1 },
+    ];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
+    assert.deepEqual(houseDeposit.state.house.inventory, [
+      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+    ], 'Depósitos de núcleos antigos de arma, armadura e acessório devem ocupar um único slot por raridade.');
+
+    houseDeposit.state.house.inventory = [];
+    houseDeposit.state.inventory = [
+      { itemId: 'core:common:weapon:espada', quantity: 1 },
+      { itemId: 'core:common:armor', quantity: 1 },
+      { itemId: 'core:common:accessory', quantity: 1 },
+    ];
+    houseDeposit.storeAllBagToHouse();
+    assert.deepEqual(houseDeposit.state.house.inventory, [
+      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+    ], 'Guardar tudo deve agrupar os núcleos antigos por raridade no mesmo slot.');
+
+    houseDeposit.state.house.inventory = [
+      { itemId: 'core:rare:weapon:espada', quantity: 1 },
+      ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'house-full-' + index, quantity: 1 })),
+    ];
+    houseDeposit.state.inventory = [{ itemId: 'core:rare:armor', quantity: 1 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 },
+      'Baú cheio deve aceitar um núcleo da mesma raridade porque ele ocupa a pilha existente.');
+    assert.equal(houseDeposit.state.house.inventory.length, 120);
+    assert.deepEqual(houseDeposit.state.house.inventory[0], {
+      itemId: 'core:rare:bag:1-0-0-1-0', quantity: 2,
+    });
   } finally { houseDeposit.stop(); }
 
   const houseDepositFull = makeHouseTransferEngine(0x2b000005);
