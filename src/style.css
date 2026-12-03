@@ -16234,7 +16234,7 @@ body:has(.tailor-page) {
 .lobby-menu-profile:hover,
 .lobby-menu-toggle:hover,
 .lobby-menu-scale button:hover{
-  background:#315a83!important;
+  background:var(--rl-bg)!important;
   filter:brightness(1.12);
 }
 .lobby-menu-profile small{color:#e0ebf8!important}
