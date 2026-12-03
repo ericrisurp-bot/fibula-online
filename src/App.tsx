@@ -287,6 +287,12 @@ const houseItemRarityRank = (itemId: string) => {
   return HOUSE_ITEM_RARITY_ORDER[rarity ?? 'normal'] ?? 0;
 };
 
+const compareHouseStorageStacks = (a: HouseStorageStack, b: HouseStorageStack) => {
+  const nameOrder = itemLabel(a.itemId).localeCompare(itemLabel(b.itemId), 'pt-BR', { sensitivity: 'base' });
+  const rarityOrder = houseItemRarityRank(a.itemId) - houseItemRarityRank(b.itemId);
+  return nameOrder || rarityOrder || a.itemId.localeCompare(b.itemId);
+};
+
 const sortHouseStorageStacks = (
   items: HouseStorageStack[],
   mode: 'rarity' | 'alphabetical',
@@ -297,6 +303,13 @@ const sortHouseStorageStacks = (
     ? rarityOrder || nameOrder || a.itemId.localeCompare(b.itemId)
     : nameOrder || rarityOrder || a.itemId.localeCompare(b.itemId);
 });
+
+const sortStationStorageStacks = (
+  items: HouseStorageStack[],
+  priority: (itemId: string) => number,
+): HouseStorageStack[] => [...items].sort((a, b) =>
+  priority(a.itemId) - priority(b.itemId) || compareHouseStorageStacks(a, b),
+);
 
 
 const forgeChestItemLabel = (itemId: string) => {
@@ -1703,7 +1716,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     syncGameRoute();
     return () => window.removeEventListener('popstate', syncGameRoute);
   }, []);
-  const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
+  const cookingIngredientStacks = sortHouseStorageStacks(getCookingIngredientStacks(lobbyChestItems), 'alphabetical');
   const sortedLobbyChestItems = sortHouseStorageStacks(normalizeHouseInventory(lobbyChestItems), 'alphabetical');
   const visibleMatchHouseItems = normalizeHouseInventory(state.house.inventory.filter(item => isMatchChestItem(item.itemId)));
   const sortedMatchHouseItems = sortHouseStorageStacks(visibleMatchHouseItems, houseSortMode);
@@ -1717,12 +1730,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (existing) existing.quantity += item.quantity;
     else stacks.push({ itemId: item.itemId, quantity: item.quantity });
     return stacks;
-  }, []).sort((a, b) => {
-    const rank = (itemId: string) => {
-      const kind = parseCoreItemId(itemId)?.kind;
-      return kind === 'closed' ? 0 : kind === 'revealed' ? 1 : 2;
-    };
-    return rank(a.itemId) - rank(b.itemId) || a.itemId.localeCompare(b.itemId);
+  }, []);
+  const sortedJewelryChestStacks = sortStationStorageStacks(jewelryChestStacks, itemId => {
+    const kind = parseCoreItemId(itemId)?.kind;
+    return kind === 'closed' ? 0 : kind === 'revealed' ? 1 : 2;
   });
   const selectedJewelryCoreParsed = selectedJewelryCoreId ? parseCoreItemId(selectedJewelryCoreId) : null;
   const selectedJewelryCoreStack = selectedJewelryCoreParsed?.kind === 'closed'
@@ -1760,7 +1771,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const jewelryCanCraft = !!jewelryAccessoryCore && !!jewelryAccessoryStack && !!jewelryAccessoryTypeLabel
     && jewelryAccessoryBronzeSelected >= jewelryAccessoryBronzeRequired
     && jewelryAccessoryLiningSelected >= jewelryAccessoryLiningRequired;
-  const jewelryChestVisibleStacks = jewelryChestStacks.filter(item => {
+  const jewelryChestVisibleStacks = sortedJewelryChestStacks.filter(item => {
     const kind = parseCoreItemId(item.itemId)?.kind;
     if (kind === 'closed' || kind === 'revealed') return true;
     if (jewelryAccessoryCore) return item.itemId === jewelryAccessoryBronzeItemId || item.itemId === jewelryAccessoryLiningItemId;
@@ -1777,21 +1788,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (existing) existing.quantity += item.quantity;
     else stacks.push({ itemId: item.itemId, quantity: item.quantity });
     return stacks;
-  }, []).sort((a, b) => {
-    const aKind = parseCoreItemId(a.itemId)?.kind;
-    const bKind = parseCoreItemId(b.itemId)?.kind;
-    const aIsCore = aKind === 'revealed' || aKind === 'closed';
-    const bIsCore = bKind === 'revealed' || bKind === 'closed';
-    return Number(bIsCore) - Number(aIsCore);
+  }, []);
+  const sortedAnvilChestStacks = sortStationStorageStacks(anvilChestStacks, itemId => {
+    const kind = parseCoreItemId(itemId)?.kind;
+    return kind === 'revealed' || kind === 'closed' ? 0 : 1;
   });
-  const tailorFabricStacks = lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
+  const tailorFabricStacks = sortHouseStorageStacks(lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
     const base = getBaseItemId(item.itemId);
     if (!['cotton', 'linen', 'refined_leather'].includes(base) || item.quantity <= 0) return stacks;
-    const existing = stacks.find(stack => getBaseItemId(stack.itemId) === base);
+    const existing = stacks.find(stack => stack.itemId === item.itemId);
     if (existing) existing.quantity += item.quantity;
     else stacks.push({ itemId: item.itemId, quantity: item.quantity });
     return stacks;
-  }, []);
+  }, []), 'alphabetical');
   const tailorChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
     if (item.quantity <= 0) return stacks;
     const parsed = parseCoreItemId(item.itemId);
@@ -1802,12 +1811,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (existing) existing.quantity += item.quantity;
     else stacks.push({ itemId: item.itemId, quantity: item.quantity });
     return stacks;
-  }, []).sort((a, b) => {
-    const aKind = parseCoreItemId(a.itemId)?.kind;
-    const bKind = parseCoreItemId(b.itemId)?.kind;
-    const aIsCore = aKind === 'revealed' || aKind === 'closed';
-    const bIsCore = bKind === 'revealed' || bKind === 'closed';
-    return Number(bIsCore) - Number(aIsCore);
+  }, []);
+  const sortedTailorChestStacks = sortStationStorageStacks(tailorChestStacks, itemId => {
+    const kind = parseCoreItemId(itemId)?.kind;
+    return kind === 'revealed' || kind === 'closed' ? 0 : 1;
   });
   const selectedTailorCoreParsed = selectedTailorCoreId ? parseCoreItemId(selectedTailorCoreId) : null;
   const selectedTailorCore = CONFIG.rulesV2.armorCraftingEnabled && selectedTailorCoreParsed?.kind === 'revealed'
@@ -6046,7 +6053,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       <section className="forge-zone forge-chest-zone tailor-chest-zone" aria-label="Baú da Alfaiataria">
                         <div className="forge-panel-heading"><strong>BAÚ</strong><span>Núcleos revelados · Couro e forros</span></div>
                         <div className="forge-material-grid forge-chest-grid tailor-chest-grid" aria-label="Núcleos e materiais no Baú">
-                          {tailorChestStacks.map(item => {
+                          {sortedTailorChestStacks.map(item => {
                             const parsed = parseCoreItemId(item.itemId);
                             if (parsed?.kind === 'closed') return <button type="button" key={item.itemId}
                               className="forge-material-item forge-core-item"
@@ -6448,7 +6455,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                       <span>Núcleos revelados · Materiais para equipamentos</span>
                     </div>
                     <div className="forge-material-grid forge-chest-grid" aria-label="Núcleos revelados e materiais para equipamentos no Baú">
-                      {anvilChestStacks.map(item => {
+                      {sortedAnvilChestStacks.map(item => {
                         const parsedCore = parseCoreItemId(item.itemId);
                         if (parsedCore) {
                           const isCraftableCore = parsedCore.kind === 'revealed'
