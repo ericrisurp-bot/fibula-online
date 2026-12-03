@@ -6537,7 +6537,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                             <span className="cooking-production-icon" style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span>
                             <b>{meal.name}</b>
                             {remaining > 0 ? <small>{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</small>
-                              : <button type="button" disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={() => void collectPreparedCookingMeal(meal)}>Pronta · Guardar no Baú</button>}
+                              : <button type="button" disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={() => void collectPreparedCookingMeal(meal)}>Pronto</button>}
                           </> : <small>Livre</small>}
                         </div>;
                       })}
