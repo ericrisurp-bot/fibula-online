@@ -3423,11 +3423,11 @@ export class GameEngine {
       ...this.state.refinedLeatherDrops.map(drop => ({ drop, itemId: 'refined_leather', amount: 1 })),
       ...this.state.bronzeDrops.map(drop => ({ drop, itemId: 'bronze', amount: 1 })),
       ...this.state.wildlifeDrops.map(drop => ({ drop, itemId: getRarityItemId(drop.kind, drop.rarity), amount: drop.amount })),
-      ...this.state.coreDrops.map(drop => ({ drop, itemId: closedCoreItemId(drop.core), amount: 1 })),
+      ...this.state.coreDrops.map(drop => ({ drop, itemId: closedCoreItemId(drop.core), amount: 1, coreContents: [{ category: drop.core.category, rarity: drop.core.rarity, ...(drop.core.weaponModel ? { weaponModel: drop.core.weaponModel } : {}) }] })),
       ...this.state.jabuticabaDrops.map(drop => ({ drop, itemId: 'jabuticaba', amount: 1 })),
     ];
     let availableInventory = this.state.inventory;
-    for (const { drop, itemId, amount } of drops) {
+    for (const { drop, itemId, amount, coreContents } of drops) {
       drop.age += dt;
       if (drop.age >= MATERIAL_DROP_LIFETIME) continue;
       if (drop.age < MATERIAL_ATTRACTION_DELAY) continue;
@@ -3435,7 +3435,7 @@ export class GameEngine {
       const dy = feet.y - drop.y;
       const distance = Math.hypot(dx, dy) || 1;
       if (distance > MATERIAL_ATTRACTION_RADIUS) continue;
-      const result = addToInventory(availableInventory, itemId, amount, CONFIG.inventory);
+      const result = addToInventory(availableInventory, itemId, amount, CONFIG.inventory, coreContents);
       if (result.added === 0) continue;
       availableInventory = result.inventory;
       const step = Math.min(distance, (CONFIG.xp.attractionSpeed + playerSpeed) * dt);
