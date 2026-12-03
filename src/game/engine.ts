@@ -1713,6 +1713,7 @@ export class GameEngine {
     if (!stack || stack.quantity <= 0) return { ok: false, moved: 0, reason: 'empty' };
     const normalizedHouse = normalizeHouseInventory(house.inventory);
     const parsedCore = parseCoreItemId(stack.itemId);
+    let moved = 0;
     if (parsedCore?.kind === 'closed') {
       const hasMatchingRarity = normalizedHouse.some(item => {
         const existingCore = parseCoreItemId(item.itemId);
@@ -1722,6 +1723,7 @@ export class GameEngine {
         return { ok: false, moved: 0, reason: 'full' };
       }
       house.inventory = normalizeHouseInventory([...normalizedHouse, stack]);
+      moved = stack.quantity;
     } else {
       const result = addToInventory(normalizedHouse, stack.itemId, stack.quantity, {
         maxSlots: HOUSE_STORAGE_SLOTS,
@@ -1729,12 +1731,13 @@ export class GameEngine {
       });
       if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
       house.inventory = normalizeHouseInventory(result.inventory);
+      moved = result.added;
     }
-    const remaining = stack.quantity - result.added;
+    const remaining = stack.quantity - moved;
     this.state.inventory = this.state.inventory.flatMap((item, index) => index !== bagIndex ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
     persistHouseStorage(house.inventory);
     this.emit();
-    return { ok: true, moved: result.added };
+    return { ok: true, moved };
   }
   transferCartToBag(index: number) {
     if (!this.isCartAccessible()) return;
