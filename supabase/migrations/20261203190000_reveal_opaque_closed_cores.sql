@@ -264,8 +264,9 @@ begin
   end if;
   if p_item_id is null
     or not (
-      p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+$'
-      or p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):(weapon:(espada|arco|cajado)|armor|accessory)$'
+      p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):closed$'
+      or p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+$'
+      or p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):(weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$'
     ) then
     raise exception 'Núcleo inválido.';
   end if;
@@ -293,20 +294,25 @@ begin
     v_pos := v_pos + 1;
   end loop;
   if v_idx < 0 then raise exception 'Este núcleo não está mais no Baú.'; end if;
+  if p_item_id ~ ':closed$' then v_is_opaque := true; end if;
 
-  if v_source_item_id ~ ':bag:' then
-    v_parts := string_to_array(split_part(v_source_item_id, ':', 4), '-');
-    v_swords := v_parts[1]::bigint; v_bows := v_parts[2]::bigint; v_staffs := v_parts[3]::bigint;
-    v_armors := v_parts[4]::bigint; v_accessories := v_parts[5]::bigint;
-  elsif v_source_item_id ~ ':weapon:espada$' then v_swords := v_qty;
-  elsif v_source_item_id ~ ':weapon:arco$' then v_bows := v_qty;
-  elsif v_source_item_id ~ ':weapon:cajado$' then v_staffs := v_qty;
-  elsif v_source_item_id ~ ':armor$' then v_armors := v_qty;
-  elsif v_source_item_id ~ ':accessory$' then v_accessories := v_qty;
-  else raise exception 'Composição do núcleo inválida.'; end if;
+  if v_is_opaque then
+    v_total := v_qty;
+  else
+    if v_source_item_id ~ ':bag:' then
+      v_parts := string_to_array(split_part(v_source_item_id, ':', 4), '-');
+      v_swords := v_parts[1]::bigint; v_bows := v_parts[2]::bigint; v_staffs := v_parts[3]::bigint;
+      v_armors := v_parts[4]::bigint; v_accessories := v_parts[5]::bigint;
+    elsif v_source_item_id ~ ':weapon$' or v_source_item_id ~ ':weapon:espada$' then v_swords := v_qty;
+    elsif v_source_item_id ~ ':weapon:arco$' then v_bows := v_qty;
+    elsif v_source_item_id ~ ':weapon:cajado$' then v_staffs := v_qty;
+    elsif v_source_item_id ~ ':armor$' or v_source_item_id ~ ':armor:(capacete|peitoral|leggings|bota|luva)$' then v_armors := v_qty;
+    elsif v_source_item_id ~ ':accessory$' or v_source_item_id ~ ':accessory:(colar|pulseira|cinto)$' then v_accessories := v_qty;
+    else raise exception 'Composição do núcleo inválida.'; end if;
 
-  v_total := v_swords + v_bows + v_staffs + v_armors + v_accessories;
-  if v_total <> v_qty or v_total < 1 then raise exception 'Composição do núcleo inválida.'; end if;
+    v_total := v_swords + v_bows + v_staffs + v_armors + v_accessories;
+    if v_total <> v_qty or v_total < 1 then raise exception 'Composição do núcleo inválida.'; end if;
+  end if;
   if v_qty > 1 and jsonb_array_length(v_inv) >= 120 then raise exception 'Baú cheio: libere um espaço para revelar o núcleo'; end if;
 
   v_cotton := case when v_rarity = 'normal' then 'cotton' else 'cotton:' || v_rarity end;
@@ -318,17 +324,31 @@ begin
   end loop;
   if v_ctotal < 5 then raise exception 'Faltam % algodões % para polir.', 5 - v_ctotal, v_clabel; end if;
 
-  -- Choose one unit from the preserved drop-time composition.
-  v_roll := floor(random() * v_total)::bigint;
-  if v_roll < v_swords then v_category := 'weapon'; v_model := 'espada'; v_swords := v_swords - 1;
-  elsif v_roll < v_swords + v_bows then v_category := 'weapon'; v_model := 'arco'; v_bows := v_bows - 1;
-  elsif v_roll < v_swords + v_bows + v_staffs then v_category := 'weapon'; v_model := 'cajado'; v_staffs := v_staffs - 1;
-  elsif v_roll < v_swords + v_bows + v_staffs + v_armors then v_category := 'armor'; v_armors := v_armors - 1;
-  else v_category := 'accessory'; v_accessories := v_accessories - 1;
+  if v_is_opaque then
+    -- Categoria e modelo só são sorteados depois da confirmação da revelação.
+    v_roll := floor(random() * 3)::bigint;
+    if v_roll = 0 then
+      v_category := 'weapon';
+      v_types := array['espada','arco','cajado'];
+      v_model := v_types[1 + floor(random() * array_length(v_types, 1))::int];
+    elsif v_roll = 1 then
+      v_category := 'armor';
+    else
+      v_category := 'accessory';
+    end if;
+    v_remaining_id := p_item_id;
+  else
+    -- IDs legados mantêm sua composição histórica ao serem revelados diretamente.
+    v_roll := floor(random() * v_total)::bigint;
+    if v_roll < v_swords then v_category := 'weapon'; v_model := 'espada'; v_swords := v_swords - 1;
+    elsif v_roll < v_swords + v_bows then v_category := 'weapon'; v_model := 'arco'; v_bows := v_bows - 1;
+    elsif v_roll < v_swords + v_bows + v_staffs then v_category := 'weapon'; v_model := 'cajado'; v_staffs := v_staffs - 1;
+    elsif v_roll < v_swords + v_bows + v_staffs + v_armors then v_category := 'armor'; v_armors := v_armors - 1;
+    else v_category := 'accessory'; v_accessories := v_accessories - 1;
+    end if;
+    v_remaining_id := 'core:' || v_rarity || ':bag:' || v_swords::text || '-' || v_bows::text || '-' ||
+      v_staffs::text || '-' || v_armors::text || '-' || v_accessories::text;
   end if;
-
-  v_remaining_id := 'core:' || v_rarity || ':bag:' || v_swords::text || '-' || v_bows::text || '-' ||
-    v_staffs::text || '-' || v_armors::text || '-' || v_accessories::text;
   v_ref := case v_rarity when 'normal' then 0.2 when 'common' then 0.4 when 'uncommon' then 0.6 when 'rare' then 0.8 else 1 end;
   v_surp := random() < 0.02;
 
