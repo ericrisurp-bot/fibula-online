@@ -15,7 +15,7 @@ export default function LobbyMenu({ open, onClose, onOpenProfile, classId, audio
   return <div className="lobby-menu-backdrop" role="presentation" onClick={onClose}>
     <section className="lobby-menu-dialog" role="dialog" aria-modal="true" aria-label="Menu do jogador" onClick={event => event.stopPropagation()}>
       <header className="lobby-menu-header"><div><span>FÍBULA ONLINE</span><h2>Menu do jogador</h2></div><button type="button" aria-label="Fechar menu" onClick={onClose}>×</button></header>
-      <button type="button" className="lobby-menu-profile" onClick={onOpenProfile}><span className="lobby-menu-profile-icon"><ClassFace classId={classId} size={36} /></span><span><strong>Meu perfil</strong><small>Nome, personagem e proficiências</small></span><b aria-hidden="true">›</b></button>
+      <button type="button" className="lobby-menu-profile" onClick={onOpenProfile}><span className="lobby-menu-profile-frame"><ClassFace classId={classId} size={36} compact /></span><span><strong>Meu perfil</strong><small>Nome, personagem e proficiências</small></span><b aria-hidden="true">›</b></button>
       <div className="lobby-menu-section"><h3>Áudio</h3><label htmlFor="lobby-master-volume">Volume geral <strong>{Math.round(audioVolume * 100)}%</strong></label><input id="lobby-master-volume" type="range" min="0" max="1" step="0.01" value={audioVolume} onChange={event => onAudioVolumeChange(Number(event.currentTarget.value))} /></div>
       <div className="lobby-menu-section"><h3>Jogo</h3>
         <button type="button" className="lobby-menu-toggle" aria-pressed={adventurerGuideEnabled} onClick={onGuideToggle}><span>Guia do Aventureiro</span><b>{adventurerGuideEnabled ? 'ATIVO' : 'OFF'}</b></button>
