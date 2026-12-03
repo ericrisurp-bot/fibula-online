@@ -40,6 +40,7 @@ export function addToInventory(
   itemId: string,
   requested: number,
   limits: InventoryLimits,
+  coreContents?: import('./cores').ClosedCoreContents[],
 ): AddItemResult {
   const amount = Math.max(0, Math.floor(requested));
   const next = inventory.map(stack => ({ ...stack }));
@@ -51,12 +52,13 @@ export function addToInventory(
     const room = Math.max(0, limits.maxPerSlot - stack.quantity);
     const added = Math.min(room, remaining);
     stack.quantity += added;
+    if (coreContents?.length && stack.itemId === itemId) stack.coreContents = [...(stack.coreContents ?? []), ...coreContents.slice(0, added)];
     remaining -= added;
   }
 
   while (remaining > 0 && next.length < limits.maxSlots) {
     const added = Math.min(limits.maxPerSlot, remaining);
-    next.push({ itemId, quantity: added });
+    next.push({ itemId, quantity: added, ...(coreContents?.length ? { coreContents: coreContents.slice(amount - remaining, amount - remaining + added) } : {}) });
     remaining -= added;
   }
 
