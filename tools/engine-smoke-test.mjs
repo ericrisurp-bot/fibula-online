@@ -1402,7 +1402,7 @@ try {
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
     assert.deepEqual(houseDeposit.state.house.inventory, [
-      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+      { itemId: 'core:common:closed', quantity: 3 },
     ], 'Depósitos de núcleos antigos de arma, armadura e acessório devem ocupar um único slot por raridade.');
 
     houseDeposit.state.house.inventory = [];
@@ -1413,7 +1413,7 @@ try {
     ];
     houseDeposit.storeAllBagToHouse();
     assert.deepEqual(houseDeposit.state.house.inventory, [
-      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+      { itemId: 'core:common:closed', quantity: 3 },
     ], 'Guardar tudo deve agrupar os núcleos antigos por raridade no mesmo slot.');
 
     houseDeposit.state.house.inventory = [
@@ -1425,7 +1425,7 @@ try {
       'Baú cheio deve aceitar um núcleo da mesma raridade porque ele ocupa a pilha existente.');
     assert.equal(houseDeposit.state.house.inventory.length, 120);
     assert.deepEqual(houseDeposit.state.house.inventory[0], {
-      itemId: 'core:rare:bag:1-0-0-1-0', quantity: 2,
+      itemId: 'core:rare:closed', quantity: 2,
     });
 
     houseDeposit.state.house.inventory = [
@@ -1480,7 +1480,7 @@ try {
       assert.ok(hiddenHouseItems.state.house.inventory.some(stack => stack.itemId === item.itemId && stack.quantity === item.quantity));
     }
     assert.ok(hiddenHouseItems.state.house.inventory.some(stack =>
-      stack.itemId === 'core:rare:bag:0-0-0-1-0' && stack.quantity === 1),
+      stack.itemId === 'core:rare:closed' && stack.quantity === 1),
     'O núcleo legado deve continuar no Baú, mas já agrupado no formato canônico por raridade.');
   } finally { hiddenHouseItems.stop(); }
 
