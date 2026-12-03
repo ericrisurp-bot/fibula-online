@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ClassFace } from './ClassStatBars';
+import type { ClassId } from '../game/config';
 type Props = {
-  open: boolean; onClose: () => void; onOpenProfile: () => void; classId: import('../game/types').ClassId;
+  open: boolean; onClose: () => void; onOpenProfile: () => void; classId: ClassId;
   audioVolume: number; onAudioVolumeChange: (volume: number) => void;
   adventurerGuideEnabled: boolean; onGuideToggle: () => void;
   zoom: number; onZoomChange: (zoom: number) => void;
