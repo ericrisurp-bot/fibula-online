@@ -12240,16 +12240,16 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   display:flex;flex-direction:column;gap:8px;width:min(680px,100%);
   height:min(900px,calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   min-height:0;overflow:hidden;padding:12px;border:2px solid var(--duo-border);
-  border-radius:14px;background:var(--duo-bg);color:var(--rl-text,#fff);
+  border-radius:14px;background:var(--duo-panel);color:var(--rl-text,#fff);
   box-shadow:0 18px 55px rgba(0,0,0,.48);
 }
-.duo-trade-header{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+.duo-trade-header{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;min-height:46px;background:var(--duo-bg)}
 .duo-trade-header small{color:var(--rl-gold,#f5b82e);font-size:10px;font-weight:950;letter-spacing:.14em}
 .duo-trade-header h2{margin:2px 0 0;color:var(--rl-text,#fff);font-size:18px;line-height:1.15}
 .duo-trade-dialog button{
   display:inline-flex;min-width:44px;min-height:44px;align-items:center;justify-content:center;
-  gap:5px;padding:7px 11px;border:1px solid #203f65;border-radius:9px;
-  background:#315a83;color:#fff;font-size:12px;font-weight:850;line-height:1.15;
+  gap:5px;padding:7px 11px;border:1px solid var(--rl-border);border-radius:9px;
+  background:var(--rl-bg);color:#fff;font-size:12px;font-weight:850;line-height:1.15;
   cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 .duo-trade-dialog button.secondary{border-color:var(--duo-border);background:var(--rl-pill,#14305f);color:#fff}
@@ -12260,11 +12260,11 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-notice{background:rgba(245,184,46,.16);color:#fff0c2}
 .duo-trade-save-state{flex:0 0 auto;align-self:flex-end;color:#ffe3a1;font-size:10px;font-weight:800}
 .duo-trade-save-state.is-saved{color:#a8f0c0}
-.duo-trade-request{display:grid;flex:1 1 auto;align-content:center;justify-items:center;gap:10px;min-height:150px;padding:16px;border:1px solid var(--duo-border);border-radius:11px;background:var(--duo-panel);text-align:center}
+.duo-trade-request{display:grid;flex:1 1 auto;align-content:center;justify-items:center;gap:10px;min-height:150px;padding:16px;border:1px solid var(--duo-border);border-radius:11px;background:var(--rl-panel-soft);text-align:center}
 .duo-trade-request p{margin:0;color:var(--rl-muted,#e6efff);font-size:12px;line-height:1.4}
 .duo-trade-request strong{font-size:14px}
 .duo-trade-offers{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr);gap:7px}
-.duo-trade-offer-panel{min-width:0;padding:7px;border:1px solid var(--duo-border);border-radius:10px;background:var(--duo-panel)}
+.duo-trade-offer-panel{min-width:0;padding:7px;border:1px solid var(--duo-border);border-radius:10px;background:var(--rl-panel-soft)}
 .duo-trade-offer-panel h3,.duo-trade-chest-heading h3{
   display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;
   color:var(--rl-text,#fff);font-size:12px;font-weight:950
@@ -12274,10 +12274,10 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-dialog .duo-trade-slot{
   position:relative;display:flex;min-width:0;min-height:0;width:100%;aspect-ratio:1;
   flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;
-  padding:3px;border:1px solid rgba(215,230,255,.48);border-radius:8px;
-  background:rgba(14,32,57,.52);color:#fff
+  padding:3px;border:1px solid var(--rl-border);border-radius:8px;
+  background:var(--duo-card);color:var(--duo-fg)
 }
-.duo-trade-dialog .duo-trade-slot.empty{border-style:dashed;background:rgba(14,32,57,.22);color:rgba(230,240,255,.55)}
+.duo-trade-dialog .duo-trade-slot.empty{border-style:dashed;background:var(--rl-panel-soft);color:var(--duo-muted)}
 .duo-trade-dialog .duo-trade-slot:disabled{opacity:1;cursor:default}
 .duo-trade-slot[data-rarity="common"]{border-color:var(--rl-r-common,#5fe08f);box-shadow:inset 0 0 9px rgba(95,224,143,.16)}
 .duo-trade-slot[data-rarity="uncommon"]{border-color:var(--rl-r-uncommon,#6db3ff);box-shadow:inset 0 0 9px rgba(109,179,255,.18)}
@@ -12286,7 +12286,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-slot-art{display:grid;place-items:center;width:100%;min-height:22px;flex:1}
 .duo-trade-slot-art img,.duo-trade-slot-art svg{display:block;width:clamp(22px,6vw,34px);height:clamp(22px,6vw,34px);object-fit:contain;image-rendering:pixelated}
 .duo-trade-slot small{display:-webkit-box;max-width:100%;min-height:2.2em;overflow:hidden;color:#f1f6ff;font-size:clamp(7px,1.9vw,9px);font-weight:800;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.duo-trade-slot b{position:absolute;right:3px;top:3px;padding:1px 4px;border-radius:5px;background:rgba(8,20,38,.88);color:#fff;font-size:9px;font-variant-numeric:tabular-nums}
+.duo-trade-slot b{position:absolute;right:3px;top:3px;padding:1px 4px;border-radius:5px;background:var(--rl-bg);color:#fff;font-size:9px;font-variant-numeric:tabular-nums}
 .duo-trade-slot-placeholder{font-size:22px;font-weight:400;line-height:1}
 .duo-trade-meal-fallback{font-size:23px;line-height:1}
 .duo-trade-private-note{flex:0 0 auto;margin:0;color:var(--rl-muted,#e6efff);font-size:10px;line-height:1.35}
@@ -12297,18 +12297,18 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-chest-heading{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px}
 .duo-trade-chest-heading h3{margin:0}
 .duo-trade-tabs{display:grid;flex:0 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.duo-trade-dialog .duo-trade-tabs button{min-width:0;min-height:44px;padding:5px 4px;border-color:rgba(255,255,255,.2);background:rgba(13,35,64,.5);font-size:10px}
-.duo-trade-dialog .duo-trade-tabs button.active{border-color:var(--rl-gold,#f5b82e);background:#315a83;color:#fff;box-shadow:inset 0 -3px var(--rl-gold,#f5b82e)}
+.duo-trade-dialog .duo-trade-tabs button{min-width:0;min-height:44px;padding:5px 4px;border-color:var(--rl-border);background:var(--rl-panel-soft);font-size:10px}
+.duo-trade-dialog .duo-trade-tabs button.active{border-color:var(--rl-gold,#f5b82e);background:var(--rl-bg);color:#fff;box-shadow:inset 0 -3px var(--rl-gold,#f5b82e)}
 .duo-trade-chest-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--duo-border) transparent}
 .duo-trade-inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:6px;padding:2px;overflow:visible}
 .duo-trade-dialog .duo-trade-inventory-slot{
-  position:relative;min-height:0;width:100%;aspect-ratio:1;border:1px solid rgba(215,230,255,.4);
-  border-radius:8px;background:rgba(13,35,64,.5);color:#fff
+  position:relative;min-height:0;width:100%;aspect-ratio:1;border:1px solid var(--rl-border);
+  border-radius:8px;background:var(--duo-card);color:var(--duo-fg)
 }
 .duo-trade-dialog .duo-trade-inventory-slot>span{display:grid;flex:1;min-height:20px;place-items:center}
 .duo-trade-dialog .duo-trade-inventory-slot>span img,.duo-trade-dialog .duo-trade-inventory-slot>span svg{display:block;width:clamp(23px,6vw,34px);height:clamp(23px,6vw,34px);object-fit:contain}
 .duo-trade-dialog .duo-trade-inventory-slot small{display:-webkit-box;max-width:100%;min-height:2.2em;overflow:hidden;color:#f1f6ff;font-size:clamp(8px,2vw,10px);font-weight:800;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.duo-trade-dialog .duo-trade-inventory-slot b{position:absolute;top:3px;right:3px;bottom:auto;left:auto;background:rgba(8,20,38,.88);color:#fff}
+.duo-trade-dialog .duo-trade-inventory-slot b{position:absolute;top:3px;right:3px;bottom:auto;left:auto;background:var(--rl-bg);color:#fff}
 .duo-trade-dialog .duo-trade-inventory-slot.is-offered{border-color:var(--rl-gold,#f5b82e);background:rgba(245,184,46,.16);opacity:.68}
 .duo-trade-dialog .duo-trade-inventory-slot.is-selected{outline:2px solid var(--rl-gold,#f5b82e);outline-offset:-2px}
 .duo-trade-dialog .duo-trade-inventory-slot i{position:absolute;inset:auto 0 0;padding:2px 1px;background:rgba(12,28,48,.9);color:#ffe3a1;font-size:7px;font-style:normal;font-weight:900}
@@ -12318,8 +12318,8 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .duo-trade-dialog .duo-trade-quantity-bar button{min-width:36px;min-height:44px;padding:4px 7px}
 .duo-trade-quantity-bar input{width:48px;min-width:38px;height:44px;padding:4px;border:1px solid var(--duo-border);border-radius:7px;background:var(--duo-card);color:var(--duo-fg);font-size:13px;font-weight:850;text-align:center}
 .duo-trade-dialog .duo-trade-quantity-bar .max{min-width:42px;background:var(--rl-pill,#14305f)}
-.duo-trade-dialog .duo-trade-quantity-bar .add{min-width:76px;background:#315a83}
-.duo-trade-confirmations{display:flex;flex:0 0 auto;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--duo-border);border-radius:8px;background:rgba(13,35,64,.42);font-size:10px;font-weight:850}
+.duo-trade-dialog .duo-trade-quantity-bar .add{min-width:76px;background:var(--rl-bg)}
+.duo-trade-confirmations{display:flex;flex:0 0 auto;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--duo-border);border-radius:8px;background:var(--rl-panel-soft);font-size:10px;font-weight:850}
 .duo-trade-confirmations span{min-width:0;color:var(--rl-text,#fff)}
 .duo-trade-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .duo-trade-footer-actions button{flex:1 1 145px}
@@ -16255,16 +16255,16 @@ body:has(.tailor-page) {
 
 /* Notificações do Duo: mesma família azul Royale do lobby. */
 .duo-notice-dialog{
-  border-color:#6f91b8!important;
-  background:linear-gradient(160deg,#1b3555 0%,#101f35 75%)!important;
-  color:#f2f6ff!important;
+  border-color:var(--rl-border)!important;
+  background:var(--rl-panel)!important;
+  color:var(--rl-text)!important;
   box-shadow:0 22px 70px rgba(0,0,0,.58),inset 0 1px rgba(255,255,255,.08)!important;
 }
-.duo-notice-dialog p{color:#f2f6ff!important}
+.duo-notice-dialog p{color:var(--rl-text)!important}
 .duo-notice-actions button,
 .duo-notice-actions button.secondary{
-  border-color:#6f91b8!important;
-  background:#315a83!important;
+  border-color:var(--rl-border)!important;
+  background:var(--rl-bg)!important;
   color:#fff!important;
 }
 .duo-notice-actions button:hover{
@@ -16272,33 +16272,33 @@ body:has(.tailor-page) {
   filter:brightness(1.12);
 }
 .duo-notice-actions button:focus-visible{
-  outline:3px solid #a9c9ec!important;
+  outline:3px solid var(--rl-gold)!important;
   outline-offset:3px!important;
 }
 
 
 /* Menu do jogador — painel Royale claro, mantendo os botões em azul noturno. */
 .lobby-menu-dialog{
-  border:2px solid #1f3a6e!important;
-  background:#5d7fc8!important;
+  border:2px solid var(--rl-border)!important;
+  background:var(--rl-panel)!important;
   color:#fff!important;
   box-shadow:0 18px 55px rgba(0,0,0,.48)!important;
 }
 .lobby-menu-header span{color:#e6efff!important}
 .lobby-menu-header h2{color:#fff!important}
 .lobby-menu-section{
-  border:1px solid #1f3a6e!important;
-  background:#eef5ff!important;
-  color:#14305f!important;
+  border:1px solid var(--rl-border)!important;
+  background:var(--rl-card)!important;
+  color:var(--rl-card-fg)!important;
 }
-.lobby-menu-section h3{color:#14305f!important}
+.lobby-menu-section h3{color:var(--rl-card-fg)!important}
 .lobby-menu-section label,
-.lobby-menu-scale{color:#14305f!important}
-.lobby-menu-section label strong{color:#1f3a6e!important}
-.lobby-menu-section input[type=range]{accent-color:#315a83!important}
+.lobby-menu-scale{color:var(--rl-card-fg)!important}
+.lobby-menu-section label strong{color:var(--rl-border)!important}
+.lobby-menu-section input[type=range]{accent-color:var(--rl-bg)!important}
 .lobby-menu-profile{
-  border-color:#1f3a6e!important;
-  background:#315a83!important;
+  border-color:var(--rl-border)!important;
+  background:var(--rl-bg)!important;
   color:#fff!important;
 }
 .lobby-menu-profile small{color:#e6efff!important}
