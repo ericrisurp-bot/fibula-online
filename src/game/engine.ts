@@ -6,6 +6,7 @@ import { ATTRIBUTE_USAGE, applyArmorToDamage, getAccountPointsPerLevel, getAttri
 import { COOKING_DURATION_SECONDS, normalizeCookingMealEffects, type ActiveCookingMeal, type CookingMeal } from './cooking';
 import { addToInventory, getBaseItemId, getItemRarity, getRarityItemId, type InventoryStack } from './inventory';
 import { isMatchChestItem } from './houseMatchItems';
+import { normalizeHouseInventory } from './persistence';
 import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, addClosedCoreToInventory, closedCoreItemId, createClosedCore, type CoreDrop } from './cores';
 import { constructDonkeyCart, damageDonkeyCart, type DonkeyCartState } from './donkeyCart';
 import { getDrawnMuzzle, markArrowReleased, rangedMuzzle } from './rangedWeapons';
@@ -1637,9 +1638,10 @@ export class GameEngine {
     const store = (items: InventoryStack[]) => {
       const remaining: InventoryStack[] = [];
       for (const stack of items) {
-        const existing = house.inventory.find(item => item.itemId === stack.itemId);
-        if (existing) existing.quantity += stack.quantity;
-        else if (house.inventory.length < HOUSE_STORAGE_SLOTS) house.inventory.push({ ...stack });
+        // Normalize after every insertion so closed cores of the same rarity
+        // merge by composition, even when their original itemIds differ.
+        const nextInventory = normalizeHouseInventory([...house.inventory, stack]);
+        if (nextInventory.length <= HOUSE_STORAGE_SLOTS) house.inventory = nextInventory;
         else remaining.push({ ...stack });
       }
       return remaining;
@@ -1696,12 +1698,18 @@ export class GameEngine {
     }
     const stack = this.state.inventory[bagIndex];
     if (!stack || stack.quantity <= 0) return { ok: false, moved: 0, reason: 'empty' };
-    const result = addToInventory(house.inventory, stack.itemId, stack.quantity, {
-      maxSlots: HOUSE_STORAGE_SLOTS,
-      maxPerSlot: CONFIG.inventory.maxPerSlot,
-    });
+    const normalizedHouse = normalizeHouseInventory(house.inventory);
+    const mergedHouse = normalizeHouseInventory([...normalizedHouse, stack]);
+    const canMergeClosedCore = mergedHouse.length <= HOUSE_STORAGE_SLOTS
+      && parseCoreItemId(stack.itemId)?.kind === 'closed';
+    const result = canMergeClosedCore
+      ? { inventory: mergedHouse, added: stack.quantity }
+      : addToInventory(normalizedHouse, stack.itemId, stack.quantity, {
+        maxSlots: HOUSE_STORAGE_SLOTS,
+        maxPerSlot: CONFIG.inventory.maxPerSlot,
+      });
     if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
-    house.inventory = result.inventory;
+    house.inventory = normalizeHouseInventory(result.inventory);
     const remaining = stack.quantity - result.added;
     this.state.inventory = this.state.inventory.flatMap((item, index) => index !== bagIndex ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
     persistHouseStorage(house.inventory);
