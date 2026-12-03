@@ -11,7 +11,8 @@ O sistema deve permitir escolhas reais: o jogador compara os atributos do núcle
 ## 2. Vocabulário
 
 - **Atributo:** um dos atributos formais já existentes no jogo.
-- **Núcleo:** item obtido por drop que carrega atributos, raridade e potência.
+- **Núcleo fechado:** item obtido por drop que guarda somente a raridade, sem categoria, modelo, peça, atributos ou potência sorteados.
+- **Núcleo revelado:** resultado da revelação na Joalheria, com categoria, tipo, atributos e potências.
 - **Estrutura:** peça fabricada que recebe um núcleo.
 - **Compatibilidade:** relação entre os atributos do núcleo e os atributos aceitos pela estrutura/material.
 - **Potência:** percentual sorteado dentro da faixa permitida para a raridade.
