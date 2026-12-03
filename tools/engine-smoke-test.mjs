@@ -1940,7 +1940,7 @@ try {
     { itemId: 'tomato', quantity: 20 },
     { itemId: 'herbs', quantity: 20 },
     { itemId: 'jabuticaba', quantity: 20 },
-    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: 4 },
+    { itemId: 'core:normal:closed', quantity: 4 },
     { itemId: 'core:normal:armor:capacete', quantity: 4 },
     { itemId: 'core:normal:accessory:colar', quantity: 4 },
     { itemId: 'rcore:normal:espada', quantity: 4 },
@@ -2087,8 +2087,8 @@ try {
   // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
   await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', delta: [
     { itemId: 'cotton', quantity: -5 },
-    { itemId: 'core:normal:bag:4-0-0-0-0', quantity: -4 },
-    { itemId: 'core:normal:bag:3-0-0-0-0', quantity: 3 },
+    { itemId: 'core:normal:closed', quantity: -1 },
+    { itemId: 'rcore:normal:revealed-test', quantity: 1 },
   ] });
   // 6. Cozinha — iniciar produção consome ingredientes; collect/queue/return só alteram cooking state.
   await runB1RouteRegression({ name: '6 Cozinha / startCookingProduction + ciclo da refeição', consumed: [
