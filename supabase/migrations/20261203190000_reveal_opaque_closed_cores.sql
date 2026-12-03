@@ -107,7 +107,7 @@ begin
   update public.fibula_house_storage set inventory = v_next, updated_at = now() where user_id = v_uid;
   return jsonb_build_object('inventory', v_next, 'applied', true, 'overflow', v_overflow, 'shortfall', v_shortfall);
 end;
-$function$
+$function$;
 
 create or replace function public.fibula_house_discard(p_item_id text, p_quantity integer)
 returns jsonb
@@ -211,7 +211,7 @@ begin
   update public.fibula_house_storage set inventory = v_next, updated_at = now() where user_id = v_uid;
   return jsonb_build_object('inventory', v_next);
 end;
-$function$
+$function$;
 
 create or replace function public.fibula_core_reveal(p_item_id text)
 returns jsonb
@@ -400,4 +400,4 @@ begin
   update public.fibula_house_storage set inventory = v_next, updated_at = now() where user_id = v_uid;
   return jsonb_build_object('inventory', v_next, 'itemId', v_new_id);
 end;
-$function$
+$function$;
