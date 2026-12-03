@@ -43,3 +43,52 @@ export async function listDuoChatMessages(roomId: string, afterId = 0, limit = 5
   if (!Array.isArray(data)) throw new Error('O servidor retornou um histórico inválido.');
   return data.map(parseMessage);
 }
+
+export function watchDuoChatMessages(
+  roomId: string,
+  onMessages: (messages: DuoChatMessage[], initial: boolean) => void,
+  onError: (error: Error | null) => void,
+): () => void {
+  let active = true;
+  let inFlight = false;
+  let initialized = false;
+  let afterId = 0;
+  let timeout: number | null = null;
+
+  const clearPoll = () => {
+    if (timeout !== null) window.clearTimeout(timeout);
+    timeout = null;
+  };
+  const schedule = () => {
+    clearPoll();
+    if (active && !document.hidden) timeout = window.setTimeout(() => { void poll(); }, 2000);
+  };
+  const poll = async () => {
+    if (!active || document.hidden || inFlight) return;
+    inFlight = true;
+    try {
+      const rows = await listDuoChatMessages(roomId, initialized ? afterId : 0, 50);
+      if (!active || document.hidden) return;
+      for (const message of rows) afterId = Math.max(afterId, message.id);
+      onMessages(rows, !initialized);
+      initialized = true;
+      onError(null);
+    } catch (cause) {
+      if (active) onError(cause instanceof Error ? cause : new Error('Chat indisponível no momento.'));
+    } finally {
+      inFlight = false;
+      schedule();
+    }
+  };
+  const onVisibilityChange = () => {
+    if (document.hidden) clearPoll();
+    else { clearPoll(); void poll(); }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  void poll();
+  return () => {
+    active = false;
+    clearPoll();
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  };
+}
