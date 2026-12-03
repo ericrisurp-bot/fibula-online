@@ -15,9 +15,6 @@ export const CORE_DROP_CHANCE = 0.02;
 // Após o teste de drop de 2%, somente 1/3.6 das tentativas gera um núcleo.
 export const CORE_DROP_APPEARANCE_CHANCE = 1 / 3.6;
 export const CORE_SURP_CHANCE = 0.02;
-export const CORE_CATEGORY_CHANCES: ReadonlyArray<{ category: CoreCategory; chance: number }> = [
-  { category: 'weapon', chance: 1 / 3 }, { category: 'armor', chance: 1 / 3 }, { category: 'accessory', chance: 1 / 3 },
-];
 export const CORE_RARITY_CHANCES: ReadonlyArray<{ rarity: CoreRarity; chance: number }> = [
   { rarity: 'normal', chance: 50 }, { rarity: 'common', chance: 25 }, { rarity: 'uncommon', chance: 15 }, { rarity: 'rare', chance: 8 }, { rarity: 'legendary', chance: 2 },
 ];
