@@ -212,7 +212,7 @@ export function parseCoreItemId(itemId: string): ParsedCoreItemId | null {
     if (parts.length === 3 && parts[2] === 'closed') {
       return { kind: 'closed', rarity: parts[1], grouped: true };
     }
-    const bag = /^core:(normal|common|uncommon|rare|legendary):bag:(\\d+)-(\\d+)-(\\d+)-(\\d+)-(\\d+)$/.exec(itemId);
+    const bag = /^core:(normal|common|uncommon|rare|legendary):bag:(\d+)-(\d+)-(\d+)-(\d+)-(\d+)$/.exec(itemId);
     if (bag) {
       const composition: CoreComposition = { espada: Number(bag[2]), arco: Number(bag[3]), cajado: Number(bag[4]), armor: Number(bag[5]), accessory: Number(bag[6]) };
       if (Object.values(composition).every(Number.isSafeInteger) && Object.values(composition).every(value => value >= 0) && coreCompositionCount(composition) > 0) {
