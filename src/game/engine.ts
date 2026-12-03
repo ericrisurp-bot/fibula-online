@@ -1640,8 +1640,16 @@ export class GameEngine {
       for (const stack of items) {
         // Normalize after every insertion so closed cores of the same rarity
         // merge by composition, even when their original itemIds differ.
-        const nextInventory = normalizeHouseInventory([...house.inventory, stack]);
-        if (nextInventory.length <= HOUSE_STORAGE_SLOTS) house.inventory = nextInventory;
+        const currentInventory = normalizeHouseInventory(house.inventory);
+        const incomingCore = parseCoreItemId(stack.itemId);
+        const hasMatchingCore = incomingCore?.kind === 'closed'
+          && currentInventory.some(item => {
+            const existingCore = parseCoreItemId(item.itemId);
+            return existingCore?.kind === 'closed' && existingCore.rarity === incomingCore.rarity;
+          });
+        const hasRoom = currentInventory.length < HOUSE_STORAGE_SLOTS || hasMatchingCore;
+        const nextInventory = normalizeHouseInventory([...currentInventory, stack]);
+        if (hasRoom && nextInventory.length <= HOUSE_STORAGE_SLOTS) house.inventory = nextInventory;
         else remaining.push({ ...stack });
       }
       return remaining;
@@ -1699,9 +1707,16 @@ export class GameEngine {
     const stack = this.state.inventory[bagIndex];
     if (!stack || stack.quantity <= 0) return { ok: false, moved: 0, reason: 'empty' };
     const normalizedHouse = normalizeHouseInventory(house.inventory);
+    const incomingCore = parseCoreItemId(stack.itemId);
+    const hasMatchingCore = incomingCore?.kind === 'closed'
+      && normalizedHouse.some(item => {
+        const existingCore = parseCoreItemId(item.itemId);
+        return existingCore?.kind === 'closed' && existingCore.rarity === incomingCore.rarity;
+      });
     const mergedHouse = normalizeHouseInventory([...normalizedHouse, stack]);
-    const canMergeClosedCore = mergedHouse.length <= HOUSE_STORAGE_SLOTS
-      && parseCoreItemId(stack.itemId)?.kind === 'closed';
+    const canMergeClosedCore = incomingCore?.kind === 'closed'
+      && (normalizedHouse.length < HOUSE_STORAGE_SLOTS || hasMatchingCore)
+      && mergedHouse.length <= HOUSE_STORAGE_SLOTS;
     const result = canMergeClosedCore
       ? { inventory: mergedHouse, added: stack.quantity }
       : addToInventory(normalizedHouse, stack.itemId, stack.quantity, {
