@@ -5,8 +5,9 @@ import type { SoundEvent } from '../audio/types';
 import { ATTRIBUTE_USAGE, applyArmorToDamage, getAccountPointsPerLevel, getAttributeBaseValueEffect, getAttributeBonus, getAttributeEffectPerLevel, getDamageMultiplier, getDerivedArmor, type AttributeBaseBonuses } from './attributes';
 import { COOKING_DURATION_SECONDS, normalizeCookingMealEffects, type ActiveCookingMeal, type CookingMeal } from './cooking';
 import { addToInventory, getBaseItemId, getItemRarity, getRarityItemId, type InventoryStack } from './inventory';
+import { normalizeHouseInventory } from './persistence';
 import { isMatchChestItem } from './houseMatchItems';
-import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, addClosedCoreToInventory, closedCoreItemId, createClosedCore, type CoreDrop } from './cores';
+import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, addClosedCoreToInventory, closedCoreItemId, createClosedCore, parseCoreItemId, type CoreDrop } from './cores';
 import { constructDonkeyCart, damageDonkeyCart, type DonkeyCartState } from './donkeyCart';
 import { getDrawnMuzzle, markArrowReleased, rangedMuzzle } from './rangedWeapons';
 import { distanceToLakeEdge, isInsideLake, lakeColliderCircles, lakeSteeringCircles, lakeSlideDirection, pushOutOfLake, type Lake, type LakeCircle } from './lake';
@@ -1636,12 +1637,26 @@ export class GameEngine {
     const cartNearHouse = Math.hypot(this.state.cart.x - house.x, this.state.cart.y - house.y) <= CONFIG.house.cartDeliveryRadius;
     const store = (items: InventoryStack[]) => {
       const remaining: InventoryStack[] = [];
+      let stored = normalizeHouseInventory(house.inventory);
       for (const stack of items) {
-        const existing = house.inventory.find(item => item.itemId === stack.itemId);
+        const parsedCore = parseCoreItemId(stack.itemId);
+        if (parsedCore?.kind === 'closed') {
+          const hasMatchingRarity = stored.some(item => {
+            const existingCore = parseCoreItemId(item.itemId);
+            return existingCore?.kind === 'closed' && existingCore.rarity === parsedCore.rarity;
+          });
+          if (stored.length < HOUSE_STORAGE_SLOTS || hasMatchingRarity) {
+            stored = normalizeHouseInventory([...stored, stack]);
+          } else remaining.push({ ...stack });
+          continue;
+        }
+        const existing = stored.find(item => item.itemId === stack.itemId);
         if (existing) existing.quantity += stack.quantity;
-        else if (house.inventory.length < HOUSE_STORAGE_SLOTS) house.inventory.push({ ...stack });
+        else if (stored.length < HOUSE_STORAGE_SLOTS) stored.push({ ...stack });
         else remaining.push({ ...stack });
+        stored = normalizeHouseInventory(stored);
       }
+      house.inventory = stored;
       return remaining;
     };
     this.state.inventory = store(this.state.inventory);
@@ -1696,17 +1711,33 @@ export class GameEngine {
     }
     const stack = this.state.inventory[bagIndex];
     if (!stack || stack.quantity <= 0) return { ok: false, moved: 0, reason: 'empty' };
-    const result = addToInventory(house.inventory, stack.itemId, stack.quantity, {
-      maxSlots: HOUSE_STORAGE_SLOTS,
-      maxPerSlot: CONFIG.inventory.maxPerSlot,
-    });
-    if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
-    house.inventory = result.inventory;
-    const remaining = stack.quantity - result.added;
+    const normalizedHouse = normalizeHouseInventory(house.inventory);
+    const parsedCore = parseCoreItemId(stack.itemId);
+    let moved = 0;
+    if (parsedCore?.kind === 'closed') {
+      const hasMatchingRarity = normalizedHouse.some(item => {
+        const existingCore = parseCoreItemId(item.itemId);
+        return existingCore?.kind === 'closed' && existingCore.rarity === parsedCore.rarity;
+      });
+      if (normalizedHouse.length >= HOUSE_STORAGE_SLOTS && !hasMatchingRarity) {
+        return { ok: false, moved: 0, reason: 'full' };
+      }
+      house.inventory = normalizeHouseInventory([...normalizedHouse, stack]);
+      moved = stack.quantity;
+    } else {
+      const result = addToInventory(normalizedHouse, stack.itemId, stack.quantity, {
+        maxSlots: HOUSE_STORAGE_SLOTS,
+        maxPerSlot: CONFIG.inventory.maxPerSlot,
+      });
+      if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
+      house.inventory = normalizeHouseInventory(result.inventory);
+      moved = result.added;
+    }
+    const remaining = stack.quantity - moved;
     this.state.inventory = this.state.inventory.flatMap((item, index) => index !== bagIndex ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
     persistHouseStorage(house.inventory);
     this.emit();
-    return { ok: true, moved: result.added };
+    return { ok: true, moved };
   }
   transferCartToBag(index: number) {
     if (!this.isCartAccessible()) return;

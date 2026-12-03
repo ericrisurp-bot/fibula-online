@@ -1397,6 +1397,54 @@ try {
     houseDeposit.state.house.inventory = [{ itemId: 'wood', quantity: 3 }];
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 2 });
     assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'wood', quantity: 5 }], 'O depósito deve somar ao stack existente do mesmo itemId.');
+
+    houseDeposit.state.house.inventory = [{ itemId: 'core:common:weapon:espada', quantity: 1 }];
+    houseDeposit.state.inventory = [
+      { itemId: 'core:common:armor', quantity: 1 },
+      { itemId: 'core:common:accessory', quantity: 1 },
+    ];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
+    assert.deepEqual(houseDeposit.state.house.inventory, [
+      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+    ], 'Depósitos de núcleos antigos de arma, armadura e acessório devem ocupar um único slot por raridade.');
+
+    houseDeposit.state.house.inventory = [];
+    houseDeposit.state.inventory = [
+      { itemId: 'core:common:weapon:espada', quantity: 1 },
+      { itemId: 'core:common:armor', quantity: 1 },
+      { itemId: 'core:common:accessory', quantity: 1 },
+    ];
+    houseDeposit.storeAllBagToHouse();
+    assert.deepEqual(houseDeposit.state.house.inventory, [
+      { itemId: 'core:common:bag:1-0-0-1-1', quantity: 3 },
+    ], 'Guardar tudo deve agrupar os núcleos antigos por raridade no mesmo slot.');
+
+    houseDeposit.state.house.inventory = [
+      { itemId: 'core:rare:weapon:espada', quantity: 1 },
+      ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'house-full-' + index, quantity: 1 })),
+    ];
+    houseDeposit.state.inventory = [{ itemId: 'core:rare:armor', quantity: 1 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 },
+      'Baú cheio deve aceitar um núcleo da mesma raridade porque ele ocupa a pilha existente.');
+    assert.equal(houseDeposit.state.house.inventory.length, 120);
+    assert.deepEqual(houseDeposit.state.house.inventory[0], {
+      itemId: 'core:rare:bag:1-0-0-1-0', quantity: 2,
+    });
+
+    houseDeposit.state.house.inventory = [
+      { itemId: 'core:rare:weapon:espada', quantity: 1 },
+      ...Array.from({ length: 119 }, (_, index) => ({ itemId: 'house-full-mismatch-' + index, quantity: 1 })),
+    ];
+    houseDeposit.state.inventory = [{ itemId: 'core:common:armor', quantity: 1 }];
+    assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: false, moved: 0, reason: 'full' },
+      'Baú cheio não deve aceitar núcleo de raridade sem pilha correspondente.');
+    assert.equal(houseDeposit.state.inventory[0].quantity, 1);
+
+    houseDeposit.storeAllBagToHouse();
+    assert.equal(houseDeposit.state.inventory[0].quantity, 1,
+      'Guardar tudo não pode consumir nem descartar núcleo quando o Baú está cheio e não há pilha da raridade.');
+    assert.equal(houseDeposit.state.house.inventory.length, 120);
   } finally { houseDeposit.stop(); }
 
   const houseDepositFull = makeHouseTransferEngine(0x2b000005);
@@ -1432,9 +1480,12 @@ try {
     hiddenHouseItems.state.inventory = [{ itemId: 'cotton', quantity: 2 }];
     assert.equal(hiddenHouseItems.transferHouseToBag('wood').ok, true);
     assert.equal(hiddenHouseItems.depositBagStackToHouse(0).ok, true);
-    for (const item of [{ itemId: 'tilapia', quantity: 4 }, { itemId: 'herbs', quantity: 3 }, { itemId: 'core:rare:armor:capacete', quantity: 1 }]) {
+    for (const item of [{ itemId: 'tilapia', quantity: 4 }, { itemId: 'herbs', quantity: 3 }]) {
       assert.ok(hiddenHouseItems.state.house.inventory.some(stack => stack.itemId === item.itemId && stack.quantity === item.quantity));
     }
+    assert.ok(hiddenHouseItems.state.house.inventory.some(stack =>
+      stack.itemId === 'core:rare:bag:0-0-0-1-0' && stack.quantity === 1),
+    'O núcleo legado deve continuar no Baú, mas já agrupado no formato canônico por raridade.');
   } finally { hiddenHouseItems.stop(); }
 
 

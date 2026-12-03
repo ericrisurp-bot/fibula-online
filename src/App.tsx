@@ -19,7 +19,7 @@ import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealE
 import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE, duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
-import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
+import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
 import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
@@ -212,12 +212,7 @@ function readSavedHouseStorage(): HouseStorageStack[] {
   try {
     const saved = JSON.parse(window.localStorage.getItem(HOUSE_STORAGE_KEY) ?? '[]');
     if (!Array.isArray(saved)) return [];
-    const merged = new Map<string, number>();
-    for (const item of saved) {
-      if (!item || typeof item.itemId !== 'string' || !Number.isFinite(item.quantity) || item.quantity <= 0) continue;
-      merged.set(item.itemId, (merged.get(item.itemId) ?? 0) + Math.floor(item.quantity));
-    }
-    return Array.from(merged, ([itemId, quantity]) => ({ itemId, quantity })).slice(0, 50);
+    return normalizeHouseInventory(saved).slice(0, 50);
   } catch { return []; }
 }
 
@@ -1709,18 +1704,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => window.removeEventListener('popstate', syncGameRoute);
   }, []);
   const cookingIngredientStacks = getCookingIngredientStacks(lobbyChestItems);
-  const sortedLobbyChestItems = sortHouseStorageStacks(lobbyChestItems, 'alphabetical');
-  const visibleMatchHouseItems = state.house.inventory.filter(item => isMatchChestItem(item.itemId)).reduce<HouseStorageStack[]>((items, stack) => {
-    const existing = items.find(item => item.itemId === stack.itemId);
-    if (existing) existing.quantity += stack.quantity;
-    else items.push({ ...stack });
-    return items;
-  }, []);
+  const sortedLobbyChestItems = sortHouseStorageStacks(normalizeHouseInventory(lobbyChestItems), 'alphabetical');
+  const visibleMatchHouseItems = normalizeHouseInventory(state.house.inventory.filter(item => isMatchChestItem(item.itemId)));
   const sortedMatchHouseItems = sortHouseStorageStacks(visibleMatchHouseItems, houseSortMode);
   const hiddenMatchHouseItemTypes = new Set(state.house.inventory.filter(item => !isMatchChestItem(item.itemId)).map(item => item.itemId)).size;
   const cookingSelectedTotal = panCookingSelections.reduce((sum, item) => sum + item.quantity, 0);
   const cookingCapacity = getCookingCapacity(panCookingSelections.length);
-  const jewelryChestStacks = lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
+  const stationChestInventory = normalizeHouseInventory(lobbyChestItems);
+  const jewelryChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
     if (item.quantity <= 0) return stacks;
     const existing = stacks.find(stack => stack.itemId === item.itemId);
     if (existing) existing.quantity += item.quantity;
@@ -1735,7 +1726,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   });
   const selectedJewelryCoreParsed = selectedJewelryCoreId ? parseCoreItemId(selectedJewelryCoreId) : null;
   const selectedJewelryCoreStack = selectedJewelryCoreParsed?.kind === 'closed'
-    ? lobbyChestItems.find(item => item.itemId === selectedJewelryCoreId) ?? null
+    ? jewelryChestStacks.find(item => item.itemId === selectedJewelryCoreId) ?? null
     : null;
   const selectedJewelryRarity = selectedJewelryCoreParsed?.kind === 'closed' ? selectedJewelryCoreParsed.rarity : null;
   const jewelryCottonItemId = selectedJewelryRarity ? weaponMaterialItemId('cotton', selectedJewelryRarity) : null;
@@ -1762,7 +1753,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     ? JEWELRY_ACCESSORY_TYPE_LABELS[jewelryAccessoryCore.equipmentType ?? ''] ?? null
     : null;
   const jewelryAccessoryStack = jewelryAccessoryCore && jewelrySlotCoreId
-    ? lobbyChestItems.find(item => item.itemId === jewelrySlotCoreId) ?? null
+    ? stationChestInventory.find(item => item.itemId === jewelrySlotCoreId) ?? null
     : null;
   const jewelryActionIsClosed = jewelrySlotCore?.kind === 'closed' && !!selectedJewelryCoreStack;
   const jewelryCanReveal = jewelryActionIsClosed && jewelryCottonSelected >= JEWELRY_POLISH_COTTON_COST;
@@ -1775,7 +1766,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (jewelryAccessoryCore) return item.itemId === jewelryAccessoryBronzeItemId || item.itemId === jewelryAccessoryLiningItemId;
     return getBaseItemId(item.itemId) === 'cotton';
   });
-  const anvilChestStacks = lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
+  const anvilChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
     if (item.quantity <= 0) return stacks;
     const parsedCore = parseCoreItemId(item.itemId);
     const base = getBaseItemId(item.itemId);
@@ -1801,7 +1792,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     else stacks.push({ itemId: item.itemId, quantity: item.quantity });
     return stacks;
   }, []);
-  const tailorChestStacks = lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
+  const tailorChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
     if (item.quantity <= 0) return stacks;
     const parsed = parseCoreItemId(item.itemId);
     const base = getBaseItemId(item.itemId);
@@ -4181,7 +4172,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     nextInventory: HouseStorageStack[],
     options: { advanceGeneration?: boolean } = {},
   ) => {
-    const inventory = nextInventory.map(item => ({ ...item }));
+    const inventory = normalizeHouseInventory(nextInventory);
     const serverSnapshot = JSON.stringify(inventory);
     if (options.advanceGeneration !== false) houseInventoryGenerationRef.current += 1;
     guardHouseServerSnapshot(serverSnapshot);
@@ -4368,8 +4359,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
   const discardBauItem = async (deleteAll=false) => {
     if(bauAction?.kind!=='item'||bauDeleteBusy)return;
+    const parsedClosedCore = parseCoreItemId(bauAction.item.itemId);
     const virtualClosedRarity = bauAction.item.itemId.startsWith('jewelry-closed:')
-      ? bauAction.item.itemId.slice('jewelry-closed:'.length) : null;
+      ? bauAction.item.itemId.slice('jewelry-closed:'.length)
+      : parsedClosedCore?.kind === 'closed' ? parsedClosedCore.rarity : null;
     const sourceItems = virtualClosedRarity
       ? lobbyChestItems.filter(entry => {
         const parsed = parseCoreItemId(entry.itemId);
@@ -4400,7 +4393,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (remaining > 0) throw new Error('Não foi possível excluir toda a quantidade selecionada. O Baú será atualizado.');
       applyCookingInventory(nextInventory);
       setBauAction(null);
-      setCookingFeedback('Excluído: '+quantity+' × '+(virtualClosedRarity ? 'Núcleo fechado' : itemLabel(bauAction.item.itemId))+'.');
+      setCookingFeedback('Excluído: '+quantity+' × '+(virtualClosedRarity || parsedClosedCore?.kind === 'closed' ? 'Núcleo fechado' : itemLabel(bauAction.item.itemId))+'.');
     } catch(cause){
       const message = cause instanceof Error ? cause.message : 'Não foi possível excluir o item.';
       await refreshLobbyChestFromCloud();
@@ -4675,7 +4668,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setJewelryFeedback('Selecione 5 algodões da mesma raridade para revelar.');
       return;
     }
-    const source = lobbyChestItems.find(item => item.itemId === itemId);
+    const source = lobbyChestItems.find(item => {
+      const candidate = parseCoreItemId(item.itemId);
+      return candidate?.kind === 'closed' && candidate.rarity === parsed.rarity && item.quantity > 0;
+    });
     if (!source) return;
     const cottonItemId = weaponMaterialItemId('cotton', parsed.rarity);
     const cottonAvailable = lobbyChestItems.reduce((total, item) => item.itemId === cottonItemId ? total + item.quantity : total, 0);
@@ -6057,7 +6053,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                               data-rarity={itemRarityKey(item.itemId)}
                               onClick={() => openBauCoreActions(item, undefined, ['couro'], true)}>
                               <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                              <strong>{itemLabel(item.itemId)}</strong><small>×{item.quantity}</small>
+                              <small>×{item.quantity}</small>
                             </button>;
                             if (parsed?.kind === 'revealed') {
                               const selectable = parsed.core.category === 'armor' && !!parsed.core.equipmentType;
@@ -6263,8 +6259,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                               setJewelryFeedback('');
                             }, ['couro','bronze'], jewelryActionBusy)}>
                             <span style={itemRarityGlow(item.itemId)}><img src="/assets/cores/nucleo-fechado.png" alt="" aria-hidden="true" /></span>
-                            <strong>Núcleo fechado</strong>
-                            <small>×{item.quantity} · {JEWELRY_RARITY_LABELS[parsed.rarity] ?? parsed.rarity}</small>
+                            <small>×{item.quantity}</small>
                           </button>;
                         }
                         if (parsed?.kind === 'revealed') {
@@ -6463,7 +6458,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                             data-rarity={itemRarityKey(item.itemId)}
                             onClick={() => openBauCoreActions(item, undefined, ['bronze'], true)}>
                             <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                            <strong>{forgeChestItemLabel(item.itemId)}</strong>
                             <small>×{item.quantity}</small>
                           </button>;
                           return <button type="button" key={item.itemId}
@@ -6836,7 +6830,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 return <div key={item.itemId} className="bau-resource-slot">
                   <button type="button" className={`quick-slot filled lobby-chest-slot${isJabuticaba ? ' lobby-chest-slot-consumable' : ''}`}
                     data-rarity={itemRarityKey(item.itemId)} aria-label={`${itemLabel(item.itemId)}: abrir ações`} onClick={() => openBauItemActions(item)}>
-                    <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b>
+                    <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>{parseCoreItemId(item.itemId)?.kind !== 'closed' && <small>{itemLabel(item.itemId)}</small>}<b>×{item.quantity}</b>
                   </button>
                 </div>;
               })}
