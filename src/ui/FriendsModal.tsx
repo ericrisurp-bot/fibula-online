@@ -918,8 +918,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
               : !presenceReady
                 ? friendGroups.provisional.map(entry => friendCard(entry.request, 'friend', false))
                 : <>
-                    {friendGroups.online.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Online <span>{friendGroups.online.length}</span></h3>{friendGroups.online.map(entry => friendCard(entry.request, 'friend'))}</section>}
-                    {friendGroups.offline.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Offline <span>{friendGroups.offline.length}</span></h3>{friendGroups.offline.map(entry => friendCard(entry.request, 'friend'))}</section>}
+                    {friendGroups.online.length > 0 && <section className="lobby-friends-section friends-side-section"><h3 className="friends-side-group-heading">Online <span>{friendGroups.online.length}</span></h3>{friendGroups.online.map(entry => friendCard(entry.request, 'friend'))}</section>}
+                    {friendGroups.offline.length > 0 && <section className="lobby-friends-section friends-side-section"><h3 className="friends-side-group-heading">Offline <span>{friendGroups.offline.length}</span></h3>{friendGroups.offline.map(entry => friendCard(entry.request, 'friend'))}</section>}
                   </>}
           </section>
           {outgoing.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Convites enviados <span>{outgoing.length}</span></h3>{outgoing.map(row => friendCard(row, 'outgoing'))}</section>}
