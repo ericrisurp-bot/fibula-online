@@ -6060,7 +6060,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                               data-rarity={itemRarityKey(item.itemId)}
                               onClick={() => openBauCoreActions(item, undefined, ['couro'], true)}>
                               <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                              <strong>{itemLabel(item.itemId)}</strong><small>×{item.quantity}</small>
+                              <small>×{item.quantity}</small>
                             </button>;
                             if (parsed?.kind === 'revealed') {
                               const selectable = parsed.core.category === 'armor' && !!parsed.core.equipmentType;
@@ -6465,7 +6465,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                             data-rarity={itemRarityKey(item.itemId)}
                             onClick={() => openBauCoreActions(item, undefined, ['bronze'], true)}>
                             <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                            <strong>{forgeChestItemLabel(item.itemId)}</strong>
                             <small>×{item.quantity}</small>
                           </button>;
                           return <button type="button" key={item.itemId}
