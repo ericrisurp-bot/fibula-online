@@ -5,7 +5,6 @@ import { listDuoChatMessages, sendDuoChatMessage, type DuoChatMessage } from '..
 type Props = {
   roomId: string;
   userId: string;
-  displayName: string;
   peerId: string;
   peerName: string;
 };
@@ -16,7 +15,7 @@ function shortBubbleText(value: string) {
   return value.length > 40 ? value.slice(0, 39) + '…' : value;
 }
 
-export default function DuoChat({ roomId, userId, displayName, peerId, peerName }: Props) {
+export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   const [messages, setMessages] = useState<DuoChatMessage[]>([]);
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -46,6 +45,7 @@ export default function DuoChat({ roomId, userId, displayName, peerId, peerName 
   }, []);
 
   const acceptBatch = useCallback((rows: DuoChatMessage[]) => {
+    for (const message of rows) lastIdRef.current = Math.max(lastIdRef.current, message.id);
     const allowed = rows.filter(message => message.senderId === userId || message.senderId === peerId);
     const batch = classifyDuoChatBatch(messagesRef.current, allowed, initializedRef.current);
     const merged = mergeDuoChatMessages(messagesRef.current, allowed);
