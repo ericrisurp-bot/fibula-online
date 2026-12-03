@@ -113,7 +113,7 @@ export function deriveClassDuelPercentages(): ClassDuelPercentages {
   }])) as ClassDuelPercentages;
 }
 
-export function ClassFace({ classId, size = 36 }: { classId: ClassId; size?: number }) {
+export function ClassFace({ classId, size = 36, compact = false }: { classId: ClassId; size?: number; compact?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -130,12 +130,11 @@ export function ClassFace({ classId, size = 36 }: { classId: ClassId; size?: num
     ctx.clip();
     ctx.fillStyle = '#fffdf8';
     ctx.fillRect(0, 0, size, size);
-    // Usa o mesmo Ladino encapuzado renderizado no perfil, mantendo a silhueta oficial
-    // e variando somente a paleta de cada classe.
-    ctx.translate(size / 2, size * 1.05);
-    drawLadino(ctx, classId, 16, { walking: false, phase: 0, breath: 0, carry: false, direction: 'front' });
+    // No menu, enquadra a cabeça e o tronco sem cortar a silhueta na borda inferior.
+    ctx.translate(size / 2, size * (compact ? 0.53 : 1.05));
+    drawLadino(ctx, classId, compact ? 7.5 : 16, { walking: false, phase: 0, breath: 0, carry: false, direction: 'front' });
     ctx.restore();
-  }, [classId, size]);
+  }, [classId, size, compact]);
   return <canvas
     ref={canvasRef}
     className={`class-face class-face-${classId}`}
