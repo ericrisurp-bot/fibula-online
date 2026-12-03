@@ -521,7 +521,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     const channels: any[] = [];
     const syncedFriendIds = new Set<string>();
     const presenceFallback = window.setTimeout(() => {
-      if (active) setPresenceReady(true);
+      if (active) setPresenceReadyForKey(presenceKey);
     }, 2000);
     const start = async () => {
       await supabase.realtime.setAuth();
@@ -539,7 +539,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
           syncedFriendIds.add(friendId);
           if (syncedFriendIds.size === friendIds.length) {
             window.clearTimeout(presenceFallback);
-            setPresenceReady(true);
+            setPresenceReadyForKey(presenceKey);
           }
         };
         channel.on('presence', { event: 'sync' }, sync);
