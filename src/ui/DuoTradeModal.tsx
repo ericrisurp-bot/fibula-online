@@ -26,7 +26,7 @@ type Props = {
   equipmentHydrated: boolean;
   onClose: () => void;
   onCompleted: () => void;
-  onStatusSeen?: (tradeId: string, status: DuoTradeStatus) => void;
+  onStatusSeen?: (tradeId: string, status: DuoTradeStatus, requesterId: string) => void;
 };
 
 const weaponNames: Record<string, string> = {
@@ -140,7 +140,22 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
       return;
     }
     const previous = lastSnapshotRef.current;
-    onStatusSeen?.(next.id, next.status);
+    onStatusSeen?.(next.id, next.status, next.requesterId);
+    if (previous && previous.id !== next.id) {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      offerVersionRef.current += 1;
+      latestOfferRef.current = [];
+      offerDirtyRef.current = false;
+      setSaveState('idle');
+      setNotice('');
+      setError('');
+      setSelectedStackId('');
+      setSelectedWeaponId('');
+      setQuantity('1');
+    }
     if (previous?.id === next.id && previous.status !== 'cancelled' && next.status === 'cancelled') {
       setNotice('Esta troca expirou por inatividade.');
       setError('');
@@ -621,7 +636,7 @@ export default function DuoTradeModal({ client, userId, roomId, friendName, equi
       {trade?.status === 'completed' && <p role="status">Troca concluída! Os itens foram transferidos.</p>}
       {trade?.status === 'cancelled' && <p role="status">Esta troca expirou por inatividade.</p>}
       {snapshotLoaded && !trade && <button type="button" disabled={busy} onClick={() => void run(() => requestDuoTrade(client, roomId), 'Solicitação enviada.')}>Solicitar troca</button>}
-      {trade?.status === 'cancelled' && <button type="button" disabled={busy} onClick={() => void run(() => requestDuoTrade(client, roomId), 'Nova solicitação enviada.')}>Solicitar nova troca</button>}
+      {(trade?.status === 'completed' || trade?.status === 'cancelled') && <button type="button" disabled={busy} onClick={() => void run(() => requestDuoTrade(client, roomId), 'Nova solicitação enviada.')}>Nova troca</button>}
       <footer><button type="button" className="secondary" onClick={onClose}>Fechar</button></footer>
     </section>
   </div>;
