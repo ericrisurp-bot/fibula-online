@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { classifyDuoChatBatch, mergeDuoChatMessages } from '../game/duoChatLogic.js';
-import { listDuoChatMessages, sendDuoChatMessage, type DuoChatMessage } from '../game/duoChat';
+import { sendDuoChatMessage, watchDuoChatMessages, type DuoChatMessage } from '../game/duoChat';
 
 type Props = {
   roomId: string;
@@ -28,8 +28,6 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
     offsetTop: typeof window !== 'undefined' ? window.visualViewport?.offsetTop ?? 0 : 0,
   }));
   const messagesRef = useRef<DuoChatMessage[]>([]);
-  const initializedRef = useRef(false);
-  const lastIdRef = useRef(0);
   const openRef = useRef(open);
   const listRef = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
@@ -44,10 +42,9 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
     bubbleTimerRef.current = window.setTimeout(() => setBubble(null), 5000);
   }, []);
 
-  const acceptBatch = useCallback((rows: DuoChatMessage[]) => {
-    for (const message of rows) lastIdRef.current = Math.max(lastIdRef.current, message.id);
+  const acceptBatch = useCallback((rows: DuoChatMessage[], initial: boolean) => {
     const allowed = rows.filter(message => message.senderId === userId || message.senderId === peerId);
-    const batch = classifyDuoChatBatch(messagesRef.current, allowed, initializedRef.current);
+    const batch = classifyDuoChatBatch(messagesRef.current, allowed, !initial);
     const merged = mergeDuoChatMessages(messagesRef.current, allowed);
     messagesRef.current = merged;
     setMessages(merged);
@@ -58,14 +55,11 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
     if (!openRef.current && batch.notifications.length) {
       setUnread(current => current + batch.notifications.filter(message => message.senderId === peerId).length);
     }
-    for (const message of allowed) lastIdRef.current = Math.max(lastIdRef.current, message.id);
   }, [peerId, updateBubble, userId]);
 
   useEffect(() => {
     setMessages([]);
     messagesRef.current = [];
-    initializedRef.current = false;
-    lastIdRef.current = 0;
     setUnread(0);
     setDraft('');
     setError('');
@@ -73,49 +67,20 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
     setOpen(false);
     openRef.current = false;
     let active = true;
-    let inFlight = false;
-    let timeout: number | null = null;
-
-    const clearPoll = () => {
-      if (timeout !== null) window.clearTimeout(timeout);
-      timeout = null;
-    };
-    const schedule = () => {
-      clearPoll();
-      if (active && document.visibilityState === 'visible') {
-        timeout = window.setTimeout(() => { void poll(); }, 2000);
-      }
-    };
-    const poll = async () => {
-      if (!active || document.visibilityState !== 'visible' || inFlight) return;
-      inFlight = true;
-      try {
-        const rows = await listDuoChatMessages(roomId, initializedRef.current ? lastIdRef.current : 0, 50);
-        if (!active) return;
-        acceptBatch(rows);
-        initializedRef.current = true;
-        setError('');
-      } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : 'Chat indisponível no momento.');
-      } finally {
-        inFlight = false;
-        schedule();
-      }
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') clearPoll();
-      else { clearPoll(); void poll(); }
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    void poll();
+    const stopPolling = watchDuoChatMessages(
+      roomId,
+      (rows, initial) => {
+        if (active) acceptBatch(rows, initial);
+      },
+      cause => {
+        if (active) setError(cause?.message ?? '');
+      },
+    );
     return () => {
       active = false;
-      clearPoll();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      stopPolling();
       if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
       messagesRef.current = [];
-      initializedRef.current = false;
-      lastIdRef.current = 0;
     };
   }, [roomId, userId, peerId, acceptBatch]);
 
@@ -165,7 +130,6 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
         const merged = mergeDuoChatMessages(messagesRef.current, [message]);
         messagesRef.current = merged;
         setMessages(merged);
-        lastIdRef.current = Math.max(lastIdRef.current, message.id);
       }
       setDraft('');
     } catch (cause) {
