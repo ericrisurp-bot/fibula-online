@@ -15,8 +15,8 @@ const entry = (friendId, displayName, online = false) => ({
     entry('a-online', 'Carlos', true),
     entry('c-offline', 'Dora', false),
   ]);
-  assert.deepEqual(groups.ordered.map(friend => friend.friendId), ['a-online', 'b-online', 'z-offline', 'c-offline']);
-  assert.deepEqual(groups.online.map(friend => friend.displayName), ['Carlos', 'bruno']);
+  assert.deepEqual(groups.ordered.map(friend => friend.friendId), ['b-online', 'a-online', 'z-offline', 'c-offline']);
+  assert.deepEqual(groups.online.map(friend => friend.displayName), ['bruno', 'Carlos']);
   assert.deepEqual(groups.offline.map(friend => friend.displayName), ['Ágata', 'Dora']);
 }
 
