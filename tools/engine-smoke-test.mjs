@@ -1425,6 +1425,17 @@ try {
     assert.deepEqual(houseDeposit.state.house.inventory, [
       { itemId: 'core:common:bag:1-1-0-1-0', quantity: 3 },
     ], 'Depósitos de núcleos Comuns de arma, armadura e acessório devem formar uma única pilha no Baú.');
+
+    houseDeposit.state.house.inventory = [];
+    houseDeposit.state.inventory = [
+      { itemId: 'core:common:bag:1-0-0-0-0', quantity: 1 },
+      { itemId: 'core:common:bag:0-1-0-0-0', quantity: 1 },
+      { itemId: 'core:common:bag:0-0-0-1-0', quantity: 1 },
+    ];
+    houseDeposit.storeAllBagToHouse();
+    assert.deepEqual(houseDeposit.state.house.inventory, [
+      { itemId: 'core:common:bag:1-1-0-1-0', quantity: 3 },
+    ], 'Guardar tudo deve agrupar os três tipos de Núcleo Comum no mesmo slot.');
   } finally { houseDeposit.stop(); }
 
   const houseDepositFull = makeHouseTransferEngine(0x2b000005);
