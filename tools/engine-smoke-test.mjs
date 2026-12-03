@@ -32,6 +32,22 @@ try {
   const secondCore = addClosedCoreToInventory(firstCore.inventory, { category: 'armor', rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
   assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:bag:0-1-0-1-0', quantity: 2 }],
     'Categorias diferentes da mesma raridade devem ocupar um único slot sem perder a composição.');
+  const firstCommonCore = addClosedCoreToInventory([], { category: 'weapon', rarity: 'common', weaponModel: 'arco' }, { maxSlots: 3, maxPerSlot: 5 });
+  const secondCommonCore = addClosedCoreToInventory(firstCommonCore.inventory, { category: 'armor', rarity: 'common' }, { maxSlots: 3, maxPerSlot: 5 });
+  assert.deepEqual(secondCommonCore.inventory, [{ itemId: 'core:common:bag:0-1-0-1-0', quantity: 2 }],
+    'Núcleos Comuns de categorias diferentes devem ocupar um único slot.');
+
+  assert.deepEqual(normalizeHouseInventory([
+    { itemId: 'core:common:weapon:espada', quantity: 2 },
+    { itemId: 'core:common:armor', quantity: 3 },
+    { itemId: 'core:common:accessory', quantity: 4 },
+    { itemId: 'core:common:bag:0-1-0-0-0', quantity: 1 },
+    { itemId: 'rcore:common:unique', quantity: 1 },
+  ]), [
+    { itemId: 'core:common:bag:2-1-0-3-4', quantity: 10 },
+    { itemId: 'rcore:common:unique', quantity: 1 },
+  ], 'Núcleos Comuns fechados devem ser agrupados sem misturar núcleos revelados.');
+
   assert.deepEqual(normalizeHouseInventory([
     { itemId: 'core:rare:weapon:espada', quantity: 2 },
     { itemId: 'core:rare:armor', quantity: 3 },
