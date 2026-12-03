@@ -16403,10 +16403,16 @@ body:has(.tailor-page) {
 /* Ajuste pontual do estado pronto no slot do forno da Cozinha. */
 .station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot.cooking-ready > button{
   box-sizing:border-box;
-  max-width:100%;
+  width:auto;
   min-width:0;
-  padding:4px 8px;
-  font-size:clamp(8px,1.9vw,10px);
-  line-height:1.1;
+  min-height:16px;
+  height:16px;
+  max-height:16px;
+  max-width:calc(100% - 8px);
+  flex:0 0 16px;
+  margin:0;
+  padding:1px 7px;
+  font-size:7px;
+  line-height:1;
   white-space:nowrap;
 }
