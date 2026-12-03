@@ -16189,3 +16189,127 @@ body:has(.tailor-page) {
 .lobby-menu-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:38px;padding:7px 9px;border:1px solid rgba(143,174,210,.3);border-radius:8px;background:rgba(255,255,255,.06);color:#f2f6ff;text-align:left;font-size:12px}.lobby-menu-toggle b{color:#f4d48a;font-size:10px}
 .lobby-menu-scale>div{display:flex;gap:5px}.lobby-menu-scale button{min-width:48px;min-height:32px;border:1px solid #54749a;border-radius:7px;background:#213a59;color:#dce9f8;font-size:11px;font-weight:800}.lobby-menu-scale button.selected{border-color:#f0c66a;background:#7b5b2a;color:#fff}
 @media(max-width:480px){.lobby-menu-dialog{gap:11px}.lobby-menu-trigger{min-height:40px}}
+
+
+/* Royale azul — padronização dos controles, menu, atualização e notificações do lobby. */
+.lobby-screen .lobby-menu-trigger,
+.lobby-screen .lobby-release-button{
+  border:1px solid #6f91b8!important;
+  background:#315a83!important;
+  color:#fff!important;
+  box-shadow:0 4px 13px rgba(0,0,0,.36),inset 0 1px 2px rgba(255,255,255,.16)!important;
+}
+.lobby-screen .lobby-menu-trigger:hover,
+.lobby-screen .lobby-release-button:hover:not(:disabled),
+.lobby-screen .lobby-menu-trigger:active,
+.lobby-screen .lobby-release-button:active:not(:disabled){
+  background:#315a83!important;
+  filter:brightness(1.12);
+}
+.lobby-screen .lobby-release-new{
+  border-color:#9bb9dc!important;
+  background:#315a83!important;
+  color:#fff!important;
+}
+.lobby-screen .lobby-release-progress{color:#fff!important}
+.lobby-screen .lobby-menu-trigger:focus-visible,
+.lobby-screen .lobby-release-button:focus-visible{
+  outline:2px solid #a9c9ec!important;
+  outline-offset:3px!important;
+}
+.lobby-menu-dialog{
+  border-color:#42658e!important;
+  background:linear-gradient(160deg,#1b3555 0%,#101f35 75%)!important;
+}
+.lobby-menu-header>button,
+.lobby-menu-profile,
+.lobby-menu-toggle,
+.lobby-menu-scale button,
+.lobby-menu-scale button.selected{
+  border:1px solid #6f91b8!important;
+  background:#315a83!important;
+  color:#fff!important;
+}
+.lobby-menu-header>button:hover,
+.lobby-menu-profile:hover,
+.lobby-menu-toggle:hover,
+.lobby-menu-scale button:hover{
+  background:#315a83!important;
+  filter:brightness(1.12);
+}
+.lobby-menu-profile small{color:#e0ebf8!important}
+.lobby-menu-section{border-color:rgba(111,145,184,.42)!important}
+.lobby-menu-section h3,
+.lobby-menu-header span{color:#b9d2ef!important}
+.lobby-menu-section label strong,
+.lobby-menu-toggle b{color:#e6f0fc!important}
+.lobby-menu-section input[type=range]{accent-color:#8fb7e3!important}
+.lobby-menu-scale button.selected{box-shadow:inset 0 0 0 1px #a9c9ec!important}
+.lobby-menu-header>button:focus-visible,
+.lobby-menu-profile:focus-visible,
+.lobby-menu-toggle:focus-visible,
+.lobby-menu-scale button:focus-visible{
+  outline:2px solid #a9c9ec!important;
+  outline-offset:2px!important;
+}
+
+/* Notificações do Duo: mesma família azul Royale do lobby. */
+.duo-notice-dialog{
+  border-color:#6f91b8!important;
+  background:linear-gradient(160deg,#1b3555 0%,#101f35 75%)!important;
+  color:#f2f6ff!important;
+  box-shadow:0 22px 70px rgba(0,0,0,.58),inset 0 1px rgba(255,255,255,.08)!important;
+}
+.duo-notice-dialog p{color:#f2f6ff!important}
+.duo-notice-actions button,
+.duo-notice-actions button.secondary{
+  border-color:#6f91b8!important;
+  background:#315a83!important;
+  color:#fff!important;
+}
+.duo-notice-actions button:hover{
+  background:#315a83!important;
+  filter:brightness(1.12);
+}
+.duo-notice-actions button:focus-visible{
+  outline:3px solid #a9c9ec!important;
+  outline-offset:3px!important;
+}
+
+
+/* Menu do jogador — painel Royale claro, mantendo os botões em azul noturno. */
+.lobby-menu-dialog{
+  border:2px solid #1f3a6e!important;
+  background:#5d7fc8!important;
+  color:#fff!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.48)!important;
+}
+.lobby-menu-header span{color:#e6efff!important}
+.lobby-menu-header h2{color:#fff!important}
+.lobby-menu-section{
+  border:1px solid #1f3a6e!important;
+  background:#eef5ff!important;
+  color:#14305f!important;
+}
+.lobby-menu-section h3{color:#14305f!important}
+.lobby-menu-section label,
+.lobby-menu-scale{color:#14305f!important}
+.lobby-menu-section label strong{color:#1f3a6e!important}
+.lobby-menu-section input[type=range]{accent-color:#315a83!important}
+.lobby-menu-profile{
+  border-color:#1f3a6e!important;
+  background:#315a83!important;
+  color:#fff!important;
+}
+.lobby-menu-profile small{color:#e6efff!important}
+.lobby-menu-profile-icon{background:rgba(8,24,44,.24)!important}
+.lobby-menu-toggle,
+.lobby-menu-scale button,
+.lobby-menu-scale button.selected,
+.lobby-menu-header>button{
+  border-color:#1f3a6e!important;
+  background:#315a83!important;
+  color:#fff!important;
+}
+.lobby-menu-toggle b{color:#e6efff!important}
+.lobby-menu-scale button.selected{box-shadow:inset 0 0 0 1px #a9c9ec!important}
