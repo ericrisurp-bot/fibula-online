@@ -1716,8 +1716,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const jewelryChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
     if (item.quantity <= 0) return stacks;
     const existing = stacks.find(stack => stack.itemId === item.itemId);
-    if (existing) existing.quantity += item.quantity;
-    else stacks.push({ itemId: item.itemId, quantity: item.quantity });
+    if (existing) {
+      existing.quantity += item.quantity;
+      if (item.coreContents?.length) existing.coreContents = [...(existing.coreContents ?? []), ...item.coreContents];
+    } else stacks.push({ itemId: item.itemId, quantity: item.quantity, ...(item.coreContents ? { coreContents: [...item.coreContents] } : {}) });
     return stacks;
   }, []).sort((a, b) => {
     const rank = (itemId: string) => {
