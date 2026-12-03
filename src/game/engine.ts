@@ -1647,7 +1647,8 @@ export class GameEngine {
             const existingCore = parseCoreItemId(item.itemId);
             return existingCore?.kind === 'closed' && existingCore.rarity === incomingCore.rarity;
           });
-        const hasRoom = currentInventory.length < HOUSE_STORAGE_SLOTS || hasMatchingCore;
+        const hasMatchingItem = currentInventory.some(item => item.itemId === stack.itemId);
+        const hasRoom = currentInventory.length < HOUSE_STORAGE_SLOTS || hasMatchingItem || hasMatchingCore;
         const nextInventory = normalizeHouseInventory([...currentInventory, stack]);
         if (hasRoom && nextInventory.length <= HOUSE_STORAGE_SLOTS) house.inventory = nextInventory;
         else remaining.push({ ...stack });
