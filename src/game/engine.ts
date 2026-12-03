@@ -3427,7 +3427,9 @@ export class GameEngine {
       ...this.state.jabuticabaDrops.map(drop => ({ drop, itemId: 'jabuticaba', amount: 1 })),
     ];
     let availableInventory = this.state.inventory;
-    for (const { drop, itemId, amount, coreContents } of drops) {
+    for (const entry of drops) {
+      const { drop, itemId, amount } = entry;
+      const coreContents = 'coreContents' in entry ? entry.coreContents : undefined;
       drop.age += dt;
       if (drop.age >= MATERIAL_DROP_LIFETIME) continue;
       if (drop.age < MATERIAL_ATTRACTION_DELAY) continue;
