@@ -1413,6 +1413,18 @@ try {
     houseDeposit.state.house.inventory = [{ itemId: 'wood', quantity: 3 }];
     assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 2 });
     assert.deepEqual(houseDeposit.state.house.inventory, [{ itemId: 'wood', quantity: 5 }], 'O depósito deve somar ao stack existente do mesmo itemId.');
+
+    houseDeposit.state.inventory = [
+      { itemId: 'core:common:bag:1-0-0-0-0', quantity: 1 },
+      { itemId: 'core:common:bag:0-1-0-0-0', quantity: 1 },
+      { itemId: 'core:common:bag:0-0-0-1-0', quantity: 1 },
+    ];
+    for (let index = 0; index < 3; index += 1) {
+      assert.deepEqual(houseDeposit.depositBagStackToHouse(0), { ok: true, moved: 1 });
+    }
+    assert.deepEqual(houseDeposit.state.house.inventory, [
+      { itemId: 'core:common:bag:1-1-0-1-0', quantity: 3 },
+    ], 'Depósitos de núcleos Comuns de arma, armadura e acessório devem formar uma única pilha no Baú.');
   } finally { houseDeposit.stop(); }
 
   const houseDepositFull = makeHouseTransferEngine(0x2b000005);
