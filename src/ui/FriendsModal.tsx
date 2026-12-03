@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
+import { groupAndSortFriends } from '../game/friendsSort.js';
 import PageFrame from './PageFrame';
 import LoadingSpinner from './LoadingSpinner';
 import SideNav, { type SideNavId } from './SideNav';
@@ -62,6 +63,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [onlineFriends, setOnlineFriends] = useState<string[]>([]);
+  const [presenceReady, setPresenceReady] = useState(false);
   const [lobbyInvite, setLobbyInvite] = useState<{ room_id: string; from: string; sender_name: string } | null>(null);
   const [activeDuo, setActiveDuo] = useState<DuoPeer | null>(null);
   const dismissedInvitesRef = useRef<Set<string>>(new Set());
@@ -170,6 +172,11 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
   const outgoing = useMemo(() => requests.filter(row => row.status === 'pending' && row.sender_id === userId), [requests, userId]);
   const friendIds = useMemo(() => [...new Set(accepted.map(row => row.sender_id === userId ? row.receiver_id : row.sender_id))], [accepted, userId]);
   const friendIdsKey = friendIds.join('|');
+
+  const friendGroups = useMemo(() => groupAndSortFriends(accepted.map(request => {
+    const friendId = request.sender_id === userId ? request.receiver_id : request.sender_id;
+    return { request, friendId, displayName: profiles[friendId]?.display_name ?? null, online: onlineFriends.includes(friendId) };
+  })), [accepted, profiles, onlineFriends, userId]);
 
   const notify = (message: string) => {
     onLobbyNoticeRef.current(message);
@@ -503,11 +510,20 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
 
   useEffect(() => {
     const supabase = fibulaSupabase;
-    if (!supabase) return;
     let active = true;
+    setPresenceReady(false);
+    if (!friendIds.length || !supabase) {
+      setPresenceReady(true);
+      return () => { active = false; };
+    }
     const channels: any[] = [];
+    const syncedFriendIds = new Set<string>();
+    const presenceFallback = window.setTimeout(() => {
+      if (active) setPresenceReady(true);
+    }, 2000);
     const start = async () => {
       await supabase.realtime.setAuth();
+      if (!active) return;
       for (const friendId of friendIds) {
         // Each pair shares one private channel, so both clients publish presence
         // to the exact same topic and can see one another online.
@@ -518,6 +534,11 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
           const presences = Object.values(channel.presenceState()).flat() as Array<{ user_id?: string }>;
           const online = presences.some(member => member.user_id === friendId);
           setOnlineFriends(current => online ? [...new Set([...current, friendId])] : current.filter(id => id !== friendId));
+          syncedFriendIds.add(friendId);
+          if (syncedFriendIds.size === friendIds.length) {
+            window.clearTimeout(presenceFallback);
+            setPresenceReady(true);
+          }
         };
         channel.on('presence', { event: 'sync' }, sync);
         channel.subscribe(status => {
@@ -531,7 +552,11 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     };
     setOnlineFriends([]);
     void start().catch(() => setOnlineFriends([]));
-    return () => { active = false; channels.forEach(channel => void supabase.removeChannel(channel)); };
+    return () => {
+      active = false;
+      window.clearTimeout(presenceFallback);
+      channels.forEach(channel => void supabase.removeChannel(channel));
+    };
   }, [userId, friendIdsKey]);
 
   useEffect(() => {
@@ -840,7 +865,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
   };
 
-  const friendCard = (request: FriendRequest, mode: 'friend' | 'incoming' | 'outgoing') => {
+  const friendCard = (request: FriendRequest, mode: 'friend' | 'incoming' | 'outgoing', showPresence = true) => {
     const otherId = request.sender_id === userId ? request.receiver_id : request.sender_id;
     const profile = profiles[otherId];
     const online = onlineFriends.includes(otherId);
@@ -860,7 +885,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         {mode === 'friend' && <div className="friends-side-card-meta">
           {/* Exibimos a classe principal atual; mostrar as duas classes depende de uma nova função no Supabase e fica para outra etapa. */}
           <span className="friends-side-class">Joga de {AVATARS[classId].label}</span>
-          <span className={`friends-side-status ${online ? 'online' : 'offline'}`}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span>
+          {showPresence && <span className={`friends-side-status ${online ? 'online' : 'offline'}`}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span>}
         </div>}
         {mode === 'incoming' && <p className="friends-side-request-copy">Enviou um convite</p>}
         {mode === 'outgoing' && <p className="friends-side-request-copy">Convite enviado · aguardando</p>}
@@ -888,7 +913,14 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         {loading ? <div className="lobby-friends-empty fibula-loading-inline"><LoadingSpinner size={24} /></div> : <>
           {incoming.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Convites recebidos <span>{incoming.length}</span></h3>{incoming.map(row => friendCard(row, 'incoming'))}</section>}
           <section className="lobby-friends-section friends-side-section"><h3>Seus amigos</h3>
-            {accepted.length ? accepted.map(row => friendCard(row, 'friend')) : <div className="lobby-friends-empty" role="status"><strong>Você ainda não tem amigos</strong><p>Envie um convite usando o nome de jogador.</p></div>}
+            {!accepted.length
+              ? <div className="lobby-friends-empty" role="status"><strong>Você ainda não tem amigos</strong><p>Envie um convite usando o nome de jogador.</p></div>
+              : !presenceReady
+                ? friendGroups.provisional.map(entry => friendCard(entry.request, 'friend', false))
+                : <>
+                    {friendGroups.online.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Online <span>{friendGroups.online.length}</span></h3>{friendGroups.online.map(entry => friendCard(entry.request, 'friend'))}</section>}
+                    {friendGroups.offline.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Offline <span>{friendGroups.offline.length}</span></h3>{friendGroups.offline.map(entry => friendCard(entry.request, 'friend'))}</section>}
+                  </>}
           </section>
           {outgoing.length > 0 && <section className="lobby-friends-section friends-side-section"><h3>Convites enviados <span>{outgoing.length}</span></h3>{outgoing.map(row => friendCard(row, 'outgoing'))}</section>}
         </>}
