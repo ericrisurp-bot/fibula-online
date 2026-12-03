@@ -16398,3 +16398,15 @@ body:has(.tailor-page) {
 .duo-trade-dialog button:disabled,
 .duo-trade-dialog .duo-trade-footer-actions button:disabled{opacity:.48!important;cursor:not-allowed!important}
 .lobby-duo-peer-actions button{background:#315a83!important;color:#fff!important}
+
+
+/* Ajuste pontual do estado pronto no slot do forno da Cozinha. */
+.station-page-no-header:has(.cooking-kitchen) .cooking-oven-panel .cooking-production-slot.cooking-ready > button{
+  box-sizing:border-box;
+  max-width:100%;
+  min-width:0;
+  padding:4px 8px;
+  font-size:clamp(8px,1.9vw,10px);
+  line-height:1.1;
+  white-space:nowrap;
+}
