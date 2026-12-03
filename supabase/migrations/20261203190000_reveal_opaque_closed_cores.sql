@@ -1,5 +1,218 @@
--- Closed cores carry rarity only. Category and revealed properties are generated on confirmation.
--- Legacy closed-core identifiers remain supported for existing inventories.
+-- Opaque closed cores: only rarity is persisted until the reveal is confirmed.
+-- Legacy closed-core IDs are normalized on sync, discard and reveal without losing quantities.
+create or replace function public.fibula_house_apply_delta(p_op_id uuid, p_delta jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_inv jsonb;
+  v_el jsonb;
+  v_id text;
+  v_q bigint;
+  v_cur bigint;
+  v_map jsonb := '{}'::jsonb;
+  v_order text[] := '{}';
+  v_overflow jsonb := '[]'::jsonb;
+  v_shortfall jsonb := '[]'::jsonb;
+  v_next jsonb := '[]'::jsonb;
+  v_active_slots integer;
+  k text;
+  v_inserted int;
+begin
+  if v_uid is null or (auth.jwt()->>'iss') is distinct from 'https://bqzplfvjvdylbwmulisz.supabase.co/auth/v1' then
+    raise exception 'Sessão não autorizada.';
+  end if;
+  if p_op_id is null then raise exception 'Operação inválida.'; end if;
+  if p_delta is null or jsonb_typeof(p_delta) <> 'array' or jsonb_array_length(p_delta) > 100 then
+    raise exception 'Alteração inválida.';
+  end if;
+
+  insert into public.fibula_house_storage (user_id, inventory)
+  values (v_uid, '[]'::jsonb)
+  on conflict (user_id) do nothing;
+
+  select inventory into v_inv from public.fibula_house_storage where user_id = v_uid for update;
+  if v_inv is null or jsonb_typeof(v_inv) <> 'array' then raise exception 'Baú não encontrado.'; end if;
+
+  insert into public.fibula_house_ops(user_id, op_id, delta)
+  values (v_uid, p_op_id, p_delta)
+  on conflict do nothing;
+  get diagnostics v_inserted = row_count;
+
+  if v_inserted = 0 then
+    return jsonb_build_object('inventory', v_inv, 'applied', false, 'overflow', '[]'::jsonb, 'shortfall', '[]'::jsonb);
+  end if;
+
+  delete from public.fibula_house_ops where user_id = v_uid and created_at < now() - interval '30 days';
+
+  for v_el in select value from jsonb_array_elements(v_inv) as entry(value) loop
+    v_id := v_el->>'itemId';
+    if v_id ~ '^core:(normal|common|uncommon|rare|legendary):(bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+|weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$' then
+      v_id := 'core:' || split_part(v_id, ':', 2) || ':closed';
+    end if;
+    if coalesce(v_el->>'quantity', '') ~ '^[1-9][0-9]*$' then
+      if not (v_map ? v_id) then v_order := v_order || v_id; end if;
+      v_map := jsonb_set(v_map, array[v_id],
+        to_jsonb(coalesce((v_map->>v_id)::bigint, 0) + (v_el->>'quantity')::bigint));
+    end if;
+  end loop;
+
+  for v_el in select value from jsonb_array_elements(p_delta) as entry(value) loop
+    v_id := v_el->>'itemId';
+    if v_id is null or char_length(v_id) not between 1 and 1000 then raise exception 'Item inválido.'; end if;
+    if coalesce(v_el->>'quantity', '') !~ '^-?[1-9][0-9]{0,5}$' then raise exception 'Quantidade inválida.'; end if;
+    v_q := (v_el->>'quantity')::bigint;
+    v_cur := coalesce((v_map->>v_id)::bigint, 0);
+
+    if v_q < 0 then
+      if v_cur < -v_q then
+        v_shortfall := v_shortfall || jsonb_build_array(jsonb_build_object('itemId', v_id, 'quantity', -v_q - v_cur));
+        v_q := -v_cur;
+      end if;
+      if v_q <> 0 then v_map := jsonb_set(v_map, array[v_id], to_jsonb(v_cur + v_q)); end if;
+    else
+      if v_cur = 0 and not (v_id = any(v_order)) then
+        select count(*) into v_active_slots
+        from unnest(v_order) as existing(item_id)
+        where coalesce((v_map->>existing.item_id)::bigint, 0) > 0;
+        if v_active_slots >= 120 then
+          v_overflow := v_overflow || jsonb_build_array(jsonb_build_object('itemId', v_id, 'quantity', v_q));
+        else
+          v_order := v_order || v_id;
+          v_map := jsonb_set(v_map, array[v_id], to_jsonb(v_cur + v_q));
+        end if;
+      else
+        if not (v_id = any(v_order)) then v_order := v_order || v_id; end if;
+        v_map := jsonb_set(v_map, array[v_id], to_jsonb(v_cur + v_q));
+      end if;
+    end if;
+  end loop;
+
+  foreach k in array v_order loop
+    if coalesce((v_map->>k)::bigint, 0) > 0 then
+      v_next := v_next || jsonb_build_array(jsonb_build_object('itemId', k, 'quantity', (v_map->>k)::bigint));
+    end if;
+  end loop;
+
+  if jsonb_array_length(v_inv) > 0 and jsonb_array_length(v_next) = 0 then
+    raise exception 'Alteração bloqueada: sincronização automática não pode esvaziar o Baú.';
+  end if;
+
+  update public.fibula_house_ops set result_item_count = jsonb_array_length(v_next)
+  where user_id = v_uid and op_id = p_op_id;
+
+  update public.fibula_house_storage set inventory = v_next, updated_at = now() where user_id = v_uid;
+  return jsonb_build_object('inventory', v_next, 'applied', true, 'overflow', v_overflow, 'shortfall', v_shortfall);
+end;
+$function$
+
+create or replace function public.fibula_house_discard(p_item_id text, p_quantity integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_inv jsonb;
+  v_have bigint;
+  v_left bigint;
+  v_next jsonb := '[]'::jsonb;
+  v_entry jsonb;
+  v_q bigint;
+  v_take bigint;
+  v_is_bag boolean;
+  v_parts text[];
+  v_swords bigint := 0;
+  v_bows bigint := 0;
+  v_staffs bigint := 0;
+  v_armors bigint := 0;
+  v_accessories bigint := 0;
+  v_total bigint;
+  v_roll bigint;
+  v_i integer;
+  v_rarity text;
+  v_remaining_id text;
+  v_matches integer;
+  v_is_opaque boolean := false;
+begin
+  if v_uid is null or (auth.jwt()->>'iss') is distinct from 'https://bqzplfvjvdylbwmulisz.supabase.co/auth/v1' then
+    raise exception 'Sessão não autorizada.';
+  end if;
+  if p_item_id is null or char_length(p_item_id) not between 1 and 1000 then raise exception 'Item inválido.'; end if;
+  if p_quantity is null or p_quantity < 1 then raise exception 'Quantidade inválida.'; end if;
+  select inventory into v_inv from public.fibula_house_storage where user_id = v_uid for update;
+  if v_inv is null or jsonb_typeof(v_inv) <> 'array' then raise exception 'Baú não encontrado.'; end if;
+
+  v_is_opaque := p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):closed$';
+  select coalesce(sum((e->>'quantity')::bigint), 0) into v_have
+  from jsonb_array_elements(v_inv) e
+  where (e->>'itemId' = p_item_id
+    or (v_is_opaque and coalesce(e->>'itemId', '') ~ ('^core:' || split_part(p_item_id, ':', 2) ||
+      ':(bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+|weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$')))
+    and coalesce(e->>'quantity', '') ~ '^[1-9][0-9]*$';
+  if v_have < p_quantity then raise exception 'Este item não está mais no Baú na quantidade pedida.'; end if;
+
+  v_is_bag := p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+$';
+  if v_is_bag then
+    select count(*) into v_matches from jsonb_array_elements(v_inv) e where e->>'itemId' = p_item_id;
+    if v_matches <> 1 then raise exception 'Atualize o Baú antes de excluir este agrupamento.'; end if;
+    v_rarity := split_part(p_item_id, ':', 2);
+    v_parts := string_to_array(split_part(p_item_id, ':', 4), '-');
+    v_swords := v_parts[1]::bigint; v_bows := v_parts[2]::bigint; v_staffs := v_parts[3]::bigint;
+    v_armors := v_parts[4]::bigint; v_accessories := v_parts[5]::bigint;
+    if v_swords + v_bows + v_staffs + v_armors + v_accessories <> v_have then
+      raise exception 'Composição do núcleo inválida. Atualize o Baú.';
+    end if;
+    if p_quantity < v_have and p_quantity > 10000 then
+      raise exception 'Para excluir uma quantidade muito grande, use Excluir tudo.';
+    end if;
+  end if;
+
+  v_left := p_quantity;
+  for v_entry in select value from jsonb_array_elements(v_inv) as entry(value) loop
+    if (v_entry->>'itemId' = p_item_id
+      or (v_is_opaque and coalesce(v_entry->>'itemId', '') ~ ('^core:' || split_part(p_item_id, ':', 2) ||
+        ':(bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+|weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$'))
+      and v_left > 0 then
+      v_q := (v_entry->>'quantity')::bigint;
+      v_take := least(v_q, v_left);
+      v_left := v_left - v_take;
+      if v_q > v_take and v_is_bag then
+        for v_i in 1..v_take loop
+          v_total := v_swords + v_bows + v_staffs + v_armors + v_accessories;
+          v_roll := floor(random() * v_total)::bigint;
+          if v_roll < v_swords then v_swords := v_swords - 1;
+          elsif v_roll < v_swords + v_bows then v_bows := v_bows - 1;
+          elsif v_roll < v_swords + v_bows + v_staffs then v_staffs := v_staffs - 1;
+          elsif v_roll < v_swords + v_bows + v_staffs + v_armors then v_armors := v_armors - 1;
+          else v_accessories := v_accessories - 1;
+          end if;
+        end loop;
+        v_remaining_id := 'core:' || v_rarity || ':bag:' || v_swords::text || '-' || v_bows::text || '-' ||
+          v_staffs::text || '-' || v_armors::text || '-' || v_accessories::text;
+        v_next := v_next || jsonb_build_array(jsonb_build_object('itemId', v_remaining_id, 'quantity', v_q - v_take));
+      elsif v_q > v_take then
+        if v_is_opaque then
+          v_next := v_next || jsonb_build_array(jsonb_build_object('itemId', p_item_id, 'quantity', v_q - v_take));
+        else
+          v_next := v_next || jsonb_build_array(jsonb_set(v_entry, '{quantity}', to_jsonb(v_q - v_take)));
+        end if;
+      end if;
+    else
+      v_next := v_next || jsonb_build_array(v_entry);
+    end if;
+  end loop;
+
+  if v_left <> 0 then raise exception 'Não foi possível excluir a quantidade solicitada.'; end if;
+  update public.fibula_house_storage set inventory = v_next, updated_at = now() where user_id = v_uid;
+  return jsonb_build_object('inventory', v_next);
+end;
+$function$
+
 create or replace function public.fibula_core_reveal(p_item_id text)
 returns jsonb
 language plpgsql
@@ -44,15 +257,15 @@ declare
   v_total bigint;
   v_roll bigint;
   v_remaining_id text;
+  v_is_opaque boolean := false;
 begin
   if v_uid is null or (auth.jwt()->>'iss') is distinct from 'https://bqzplfvjvdylbwmulisz.supabase.co/auth/v1' then
     raise exception 'Sessão não autorizada.';
   end if;
   if p_item_id is null
     or not (
-      p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):closed$'
-      or p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+$'
-      or p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):(weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$'
+      p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+$'
+      or p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):(weapon:(espada|arco|cajado)|armor|accessory)$'
     ) then
     raise exception 'Núcleo inválido.';
   end if;
@@ -65,6 +278,13 @@ begin
     if v_el->>'itemId' = p_item_id and coalesce(v_el->>'quantity', '') ~ '^[1-9][0-9]*$' then
       v_source_item_id := v_el->>'itemId'; v_idx := v_pos; v_qty := (v_el->>'quantity')::bigint; exit;
     elsif v_source_item_id is null
+      and p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):closed$'
+      and coalesce(v_el->>'itemId', '') ~ ('^core:' || v_rarity ||
+        ':(bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+|weapon(:((espada|arco|cajado)))?|armor(:((capacete|peitoral|leggings|bota|luva)))?|accessory(:((colar|pulseira|cinto)))?)$')
+      and coalesce(v_el->>'quantity', '') ~ '^[1-9][0-9]*$' then
+      v_source_item_id := v_el->>'itemId'; v_idx := v_pos; v_qty := (v_el->>'quantity')::bigint;
+      v_is_opaque := true; exit;
+    elsif v_source_item_id is null
       and p_item_id ~ '^core:(normal|common|uncommon|rare|legendary):(weapon:(espada|arco|cajado)|armor|accessory)$'
       and coalesce(v_el->>'itemId', '') ~ ('^core:' || v_rarity || ':bag:[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+$')
       and coalesce(v_el->>'quantity', '') ~ '^[1-9][0-9]*$' then
@@ -74,23 +294,19 @@ begin
   end loop;
   if v_idx < 0 then raise exception 'Este núcleo não está mais no Baú.'; end if;
 
-  if v_source_item_id ~ ':closed$' then
-    v_total := v_qty;
-  else
-    if v_source_item_id ~ ':bag:' then
-      v_parts := string_to_array(split_part(v_source_item_id, ':', 4), '-');
-      v_swords := v_parts[1]::bigint; v_bows := v_parts[2]::bigint; v_staffs := v_parts[3]::bigint;
-      v_armors := v_parts[4]::bigint; v_accessories := v_parts[5]::bigint;
-    elsif v_source_item_id ~ ':weapon$' or v_source_item_id ~ ':weapon:espada$' then v_swords := v_qty;
-    elsif v_source_item_id ~ ':weapon:arco$' then v_bows := v_qty;
-    elsif v_source_item_id ~ ':weapon:cajado$' then v_staffs := v_qty;
-    elsif v_source_item_id ~ ':armor$' or v_source_item_id ~ ':armor:(capacete|peitoral|leggings|bota|luva)$' then v_armors := v_qty;
-    elsif v_source_item_id ~ ':accessory$' or v_source_item_id ~ ':accessory:(colar|pulseira|cinto)$' then v_accessories := v_qty;
-    else raise exception 'Composição do núcleo inválida.'; end if;
+  if v_source_item_id ~ ':bag:' then
+    v_parts := string_to_array(split_part(v_source_item_id, ':', 4), '-');
+    v_swords := v_parts[1]::bigint; v_bows := v_parts[2]::bigint; v_staffs := v_parts[3]::bigint;
+    v_armors := v_parts[4]::bigint; v_accessories := v_parts[5]::bigint;
+  elsif v_source_item_id ~ ':weapon:espada$' then v_swords := v_qty;
+  elsif v_source_item_id ~ ':weapon:arco$' then v_bows := v_qty;
+  elsif v_source_item_id ~ ':weapon:cajado$' then v_staffs := v_qty;
+  elsif v_source_item_id ~ ':armor$' then v_armors := v_qty;
+  elsif v_source_item_id ~ ':accessory$' then v_accessories := v_qty;
+  else raise exception 'Composição do núcleo inválida.'; end if;
 
-    v_total := v_swords + v_bows + v_staffs + v_armors + v_accessories;
-    if v_total <> v_qty or v_total < 1 then raise exception 'Composição do núcleo inválida.'; end if;
-  end if;
+  v_total := v_swords + v_bows + v_staffs + v_armors + v_accessories;
+  if v_total <> v_qty or v_total < 1 then raise exception 'Composição do núcleo inválida.'; end if;
   if v_qty > 1 and jsonb_array_length(v_inv) >= 120 then raise exception 'Baú cheio: libere um espaço para revelar o núcleo'; end if;
 
   v_cotton := case when v_rarity = 'normal' then 'cotton' else 'cotton:' || v_rarity end;
@@ -102,31 +318,17 @@ begin
   end loop;
   if v_ctotal < 5 then raise exception 'Faltam % algodões % para polir.', 5 - v_ctotal, v_clabel; end if;
 
-  if v_source_item_id ~ ':closed$' then
-    -- Category and weapon model are rolled only after the reveal is confirmed.
-    v_roll := floor(random() * 3)::bigint;
-    if v_roll = 0 then
-      v_category := 'weapon';
-      v_types := array['espada','arco','cajado'];
-      v_model := v_types[1 + floor(random() * array_length(v_types, 1))::int];
-    elsif v_roll = 1 then
-      v_category := 'armor';
-    else
-      v_category := 'accessory';
-    end if;
-    v_remaining_id := v_source_item_id;
-  else
-    -- Legacy IDs keep their historical drop-time composition.
-    v_roll := floor(random() * v_total)::bigint;
-    if v_roll < v_swords then v_category := 'weapon'; v_model := 'espada'; v_swords := v_swords - 1;
-    elsif v_roll < v_swords + v_bows then v_category := 'weapon'; v_model := 'arco'; v_bows := v_bows - 1;
-    elsif v_roll < v_swords + v_bows + v_staffs then v_category := 'weapon'; v_model := 'cajado'; v_staffs := v_staffs - 1;
-    elsif v_roll < v_swords + v_bows + v_staffs + v_armors then v_category := 'armor'; v_armors := v_armors - 1;
-    else v_category := 'accessory'; v_accessories := v_accessories - 1;
-    end if;
-    v_remaining_id := 'core:' || v_rarity || ':bag:' || v_swords::text || '-' || v_bows::text || '-' ||
-      v_staffs::text || '-' || v_armors::text || '-' || v_accessories::text;
+  -- Choose one unit from the preserved drop-time composition.
+  v_roll := floor(random() * v_total)::bigint;
+  if v_roll < v_swords then v_category := 'weapon'; v_model := 'espada'; v_swords := v_swords - 1;
+  elsif v_roll < v_swords + v_bows then v_category := 'weapon'; v_model := 'arco'; v_bows := v_bows - 1;
+  elsif v_roll < v_swords + v_bows + v_staffs then v_category := 'weapon'; v_model := 'cajado'; v_staffs := v_staffs - 1;
+  elsif v_roll < v_swords + v_bows + v_staffs + v_armors then v_category := 'armor'; v_armors := v_armors - 1;
+  else v_category := 'accessory'; v_accessories := v_accessories - 1;
   end if;
+
+  v_remaining_id := 'core:' || v_rarity || ':bag:' || v_swords::text || '-' || v_bows::text || '-' ||
+    v_staffs::text || '-' || v_armors::text || '-' || v_accessories::text;
   v_ref := case v_rarity when 'normal' then 0.2 when 'common' then 0.4 when 'uncommon' then 0.6 when 'rare' then 0.8 else 1 end;
   v_surp := random() < 0.02;
 
