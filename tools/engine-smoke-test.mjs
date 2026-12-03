@@ -15,7 +15,8 @@ try {
   const droppedSword = createClosedCore(() => 0.01);
   assert.deepEqual(droppedSword, { category: 'weapon', rarity: 'normal', weaponModel: 'espada' });
   assert.deepEqual(createClosedCore(() => 0.99), { category: 'accessory', rarity: 'legendary' });
-  assert.equal(closedCoreItemId({ category: 'weapon', rarity: 'rare', weaponModel: 'arco' }), 'core:rare:bag:0-1-0-0-0');
+  assert.equal(closedCoreItemId({ category: 'weapon', rarity: 'rare', weaponModel: 'arco' }), 'core:rare:closed');
+  assert.deepEqual(parseCoreItemId('core:rare:closed')?.kind, 'closed');
   assert.deepEqual(parseCoreItemId('core:rare:weapon:arco'), {
     kind: 'closed', rarity: 'rare', composition: { espada: 0, arco: 1, cajado: 0, armor: 0, accessory: 0 }, grouped: false,
   }, 'IDs antigos continuam preservando a categoria e o modelo.');
@@ -30,11 +31,11 @@ try {
   }
   const firstCore = addClosedCoreToInventory([], { category: 'weapon', rarity: 'rare', weaponModel: 'arco' }, { maxSlots: 3, maxPerSlot: 5 });
   const secondCore = addClosedCoreToInventory(firstCore.inventory, { category: 'armor', rarity: 'rare' }, { maxSlots: 3, maxPerSlot: 5 });
-  assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:bag:0-1-0-1-0', quantity: 2 }],
+  assert.deepEqual(secondCore.inventory, [{ itemId: 'core:rare:closed', quantity: 2, coreContents: [{ category: 'weapon', rarity: 'rare', weaponModel: 'arco' }, { category: 'armor', rarity: 'rare' }] }],
     'Categorias diferentes da mesma raridade devem ocupar um único slot sem perder a composição.');
   const firstCommonCore = addClosedCoreToInventory([], { category: 'weapon', rarity: 'common', weaponModel: 'arco' }, { maxSlots: 3, maxPerSlot: 5 });
   const secondCommonCore = addClosedCoreToInventory(firstCommonCore.inventory, { category: 'armor', rarity: 'common' }, { maxSlots: 3, maxPerSlot: 5 });
-  assert.deepEqual(secondCommonCore.inventory, [{ itemId: 'core:common:bag:0-1-0-1-0', quantity: 2 }],
+  assert.deepEqual(secondCommonCore.inventory, [{ itemId: 'core:common:closed', quantity: 2, coreContents: [{ category: 'weapon', rarity: 'common', weaponModel: 'arco' }, { category: 'armor', rarity: 'common' }] }],
     'Núcleos Comuns de categorias diferentes devem ocupar um único slot.');
 
   assert.deepEqual(normalizeHouseInventory([
