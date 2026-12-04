@@ -1,4 +1,5 @@
 import { SpatialIndex } from './spatialIndex';
+import { nearestWildlifeTarget } from './wildlife';
 import { CONFIG, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
@@ -3025,7 +3026,13 @@ export class GameEngine {
     }
   }
 
-  private moveWildlife(animal: Enemy, dt: number, obstacles: Array<Vec & { radius: number }>) {
+  private moveWildlife(
+    animal: Enemy,
+    dt: number,
+    obstacles: Array<Vec & { radius: number }>,
+    chickens: Enemy[],
+    wolves: Enemy[],
+  ) {
     const kind = animal.animalKind!;
     const rules = kind === 'wolf' ? CONFIG.wildlife.wolves : CONFIG.wildlife.chickens;
     let wanderTimer = (animal.wanderTimer ?? 0) - dt;
@@ -3038,11 +3045,7 @@ export class GameEngine {
     let wolfRecoil = false;
 
     if (kind === 'wolf') {
-      huntingChicken = this.state.enemies
-        .filter(candidate => candidate.animalKind === 'chicken')
-        .map(candidate => ({ candidate, distance: Math.hypot(candidate.x - animal.x, candidate.y - animal.y) }))
-        .filter(value => value.distance <= CONFIG.wildlife.wolves.visionRange)
-        .sort((left, right) => left.distance - right.distance)[0]?.candidate;
+      huntingChicken = nearestWildlifeTarget(animal, chickens, CONFIG.wildlife.wolves.visionRange)?.target;
       if (huntingChicken && (animal.wolfRecoilRemaining ?? 0) <= 0) {
         const chickenDx = huntingChicken.x - animal.x;
         const chickenDy = huntingChicken.y - animal.y;
@@ -3099,10 +3102,8 @@ export class GameEngine {
     } else {
       const chickenRules = CONFIG.wildlife.chickens;
       const feet = playerFeet(this.state.player);
-      const wolf = this.state.enemies
-        .filter(candidate => candidate.animalKind === 'wolf')
-        .map(candidate => ({ candidate, distance: Math.hypot(candidate.x - animal.x, candidate.y - animal.y) }))
-        .sort((left, right) => left.distance - right.distance)[0];
+      const nearestWolf = nearestWildlifeTarget(animal, wolves);
+      const wolf = nearestWolf ? { candidate: nearestWolf.target, distance: nearestWolf.distance } : undefined;
       const wolfDistance = wolf?.distance ?? Infinity;
       const playerDistance = Math.hypot(feet.x - animal.x, feet.y - animal.y);
       const wolfThreat = wolfDistance <= chickenRules.fleeFromWolfRange;
@@ -3695,8 +3696,11 @@ export class GameEngine {
       const half = this.rockFootprintRadius(rock);
       rockIndex.insert(rock, half, half);
     }
+    // Separa a fauna uma vez por passo; cada animal consulta somente a espécie relevante.
+    const chickens = this.state.enemies.filter(enemy => enemy.animalKind === 'chicken');
+    const wolves = this.state.enemies.filter(enemy => enemy.animalKind === 'wolf');
     for (const e of this.state.enemies) {
-      if (e.animalKind) { this.moveWildlife(e, dt, obstaclesWithCart); continue; }
+      if (e.animalKind) { this.moveWildlife(e, dt, obstaclesWithCart, chickens, wolves); continue; }
       const dx = feet.x - e.x, dy = feet.y - e.y;
       const distanceToPlayer = Math.hypot(dx, dy);
       // A onda é o número da noite: a primeira noite já recebe o primeiro incremento.
@@ -4380,9 +4384,14 @@ export class GameEngine {
       this.local.druidContagionTimer -= dt;
       while (this.local.druidContagionTimer <= 0) {
         this.local.druidContagionTimer += CONFIG.druidContagion.checkInterval;
-        let poisonedCount = this.state.enemies.filter(enemy => !enemy.animalKind && (enemy.poisonRemaining ?? 0) > 0).length;
+        let poisonedCount = 0;
+        const sources: Enemy[] = [];
+        for (const enemy of this.state.enemies) {
+          if (enemy.animalKind || (enemy.poisonRemaining ?? 0) <= 0) continue;
+          poisonedCount += 1;
+          if ((enemy.poisonDamage ?? 0) > 0) sources.push(enemy);
+        }
         if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) continue;
-        const sources = this.state.enemies.filter(enemy => !enemy.animalKind && (enemy.poisonRemaining ?? 0) > 0 && (enemy.poisonDamage ?? 0) > 0);
         for (const source of sources) {
           for (const target of this.state.enemies) {
             if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) break;
@@ -4397,7 +4406,9 @@ export class GameEngine {
         }
       }
     }
-    for (const enemy of [...this.state.enemies]) {
+    // killEnemy substitui state.enemies; a iteração mantém a referência do array
+    // deste passo, dispensando uma cópia temporária por frame.
+    for (const enemy of this.state.enemies) {
       if (enemy.animalKind) continue;
       const activeTime = Math.min(dt, enemy.poisonRemaining ?? 0);
       if (activeTime <= 0) continue;
