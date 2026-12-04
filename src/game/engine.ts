@@ -2470,7 +2470,10 @@ export class GameEngine {
     const total = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
     const level = getProficiencyProgression(key, total, this.proficiencyBaselines[key]).level;
     if (level <= 0) return undefined;
-    if (this.random() >= CONFIG.proficiencyRarityBonus.maxChance * level / CONFIG.proficiencyRarityBonus.maxLevel * this.duoRarityChanceMultiplier()) return undefined;
+    const maxChance = key === 'faca_esfolar'
+      ? CONFIG.proficiencyRarityBonus.knifeMaxChance
+      : CONFIG.proficiencyRarityBonus.maxChance;
+    if (this.random() >= maxChance * level / CONFIG.proficiencyRarityBonus.maxLevel * this.duoRarityChanceMultiplier()) return undefined;
     const targetRank = targetRarity ? (['common', 'uncommon', 'rare', 'legendary'] as const).indexOf(targetRarity) : -1;
     const weights = CONFIG.proficiencyRarityBonus.weights;
     const bands = [
