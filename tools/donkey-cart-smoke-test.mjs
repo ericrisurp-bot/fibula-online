@@ -21,10 +21,14 @@ try {
     server.ssrLoadModule('/src/game/engine.ts'),
     server.ssrLoadModule('/src/game/config.ts'),
   ]);
-  const { CONFIG, CART_REPAIR_WOOD, CAMP_CHEST_WOOD } = config;
+  const { CONFIG, CART_REPAIR_WOOD, CAMP_CHEST_WOOD, clampGuideWoodRemaining } = config;
   assert.equal(CART_REPAIR_WOOD, 10, 'custo central da carroça deve ser o novo valor');
   assert.equal(CAMP_CHEST_WOOD, 15, 'custo central do baú deve ser o novo valor');
   assert.equal(CONFIG.campChest.woodCost, CAMP_CHEST_WOOD, 'custo real do baú deve usar a constante');
+  assert.equal(clampGuideWoodRemaining(99, CART_REPAIR_WOOD), CART_REPAIR_WOOD, 'progresso antigo da carroça deve ser limitado ao novo total');
+  assert.equal(clampGuideWoodRemaining(99, CAMP_CHEST_WOOD), CAMP_CHEST_WOOD, 'progresso antigo do baú deve ser limitado ao novo total');
+  assert.equal(clampGuideWoodRemaining(6, CAMP_CHEST_WOOD), 6, 'progresso válido deve ser preservado');
+  assert.equal(clampGuideWoodRemaining(-3, CAMP_CHEST_WOOD), 0, 'progresso negativo deve ser normalizado');
   const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const controlsSource = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
   const cartSource = await readFile(new URL('../src/game/donkeyCart.ts', import.meta.url), 'utf8');
@@ -36,7 +40,8 @@ try {
   assert.match(appSource, /collected\\.mission4Wood\\s*>=\\s*CAMP_CHEST_WOOD/);
   assert.match(appSource, /CAMP_CHEST_WOOD\\s*-\\s*Math\\.min\\(CAMP_CHEST_WOOD, collected\\.mission4Wood\\)/);
   assert.match(controlsSource, /total:\\s*CAMP_CHEST_WOOD/);
-  assert.match(appSource, /mission4WoodRemaining:\\s*completedMissions\\.includes\\(4\\) \\? 0 : clampGuideWoodRemaining\\(saved\\.mission4WoodRemaining, CAMP_CHEST_WOOD\\)/);
+  assert.match(appSource, /mission4WoodRemaining:\\s*completedMissions\\.includes\\(4\\) \\|\\| saved\\.mission4WoodCollected === true/);
+  assert.match(appSource, /mission4WoodRemaining:\\s*completedMissions\\.includes\\(4\\) \\|\\| savedObjectives\\.mission4WoodCollected === true/);
   assert.match(appSource, /woodRemaining:\\s*clampGuideWoodRemaining\\(savedObjectives\\.woodRemaining, CART_REPAIR_WOOD\\)/);
   assert.match(appSource, /mission4WoodRemaining:\\s*clampGuideWoodRemaining\\(savedObjectives\\.mission4WoodRemaining, CAMP_CHEST_WOOD\\)/);
   const engine = new GameEngine(() => {}, { headless: true, seed: 20261103 });
