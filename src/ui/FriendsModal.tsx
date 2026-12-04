@@ -5,6 +5,7 @@ import PageFrame from './PageFrame';
 import LoadingSpinner from './LoadingSpinner';
 import SideNav, { type SideNavId } from './SideNav';
 import { createDuoRoom, duoHeartbeat, getMyDuoRoom, joinDuoRoom, kickDuoGuest, leaveDuoRoom, listDuoInvites, setDuoReady, startDuoMatch } from './duoRooms';
+import { getDuoInviteSecondsRemaining } from '../game/coop/duoInviteTimer';
 
 type ClassId = 'guerreiro' | 'mago' | 'arqueiro' | 'druida';
 type RequestStatus = 'pending' | 'accepted' | 'declined';
@@ -25,7 +26,7 @@ type FriendProfile = {
 };
 type DuoRole = 'host' | 'guest';
 type DuoStatus = 'connecting' | 'connected';
-type DuoPeer = { roomId: string; matchId: string | null; friendId: string; friendName: string; avatarCharacter: ClassId; classId: ClassId; displayName: string; duoPower: number; role: DuoRole; status: DuoStatus; selfReady: boolean; peerReady: boolean };
+type DuoPeer = { roomId: string; matchId: string | null; friendId: string; friendName: string; avatarCharacter: ClassId; classId: ClassId; displayName: string; duoPower: number; role: DuoRole; status: DuoStatus; selfReady: boolean; peerReady: boolean; invitedAt: number; inviteSecondsRemaining: number | null };
 type Props = {
   userId: string;
   myClassId: ClassId;
@@ -201,6 +202,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     return profile;
   };
 
+  const inviteExpiryRefreshRef = useRef<string | null>(null);
+
   const refreshDuoRoom = async (restore = false) => {
     const room = await getMyDuoRoom();
     const current = lobbyRef.current;
@@ -234,16 +237,19 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       notify('Seu parceiro saiu ou foi removido do lobby Duo.');
     }
     let invitedUserId = current?.roomId === room.id ? current.friendId : null;
+    let invitedAt = current?.roomId === room.id ? current.invitedAt : Date.now();
     let invitationLookupError: string | null = null;
-    if (!other && !invitedUserId && self.role === 'host' && fibulaSupabase) {
+    if (!other && self.role === 'host' && fibulaSupabase) {
       try {
         const { data: invitation, error: invitationError } = await fibulaSupabase
           .from('fibula_duo_rooms')
-          .select('invited_user_id')
+          .select('invited_user_id,created_at')
           .eq('id', room.id)
           .maybeSingle();
         if (invitationError) throw invitationError;
-        invitedUserId = typeof invitation?.invited_user_id === 'string' ? invitation.invited_user_id : null;
+        invitedUserId = typeof invitation?.invited_user_id === 'string' ? invitation.invited_user_id : invitedUserId;
+        const createdAt = typeof invitation?.created_at === 'string' ? Date.parse(invitation.created_at) : Number.NaN;
+        if (Number.isFinite(createdAt)) invitedAt = createdAt;
       } catch (cause) {
         invitationLookupError = cause instanceof Error ? cause.message : 'Não foi possível consultar o convite criado.';
       }
@@ -286,6 +292,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       status: other ? 'connected' : 'connecting',
       selfReady: self.ready,
       peerReady: other?.ready ?? false,
+      invitedAt: self.role === 'host' && !other ? invitedAt : previous?.invitedAt ?? Date.now(),
+      inviteSecondsRemaining: self.role === 'host' && !other ? getDuoInviteSecondsRemaining(invitedAt) : null,
     };
     lobbyRef.current = peer;
     publishLobby();
@@ -295,6 +303,29 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
     if (restore) setNotice('');
   };
+
+  useEffect(() => {
+    const current = activeDuo;
+    if (!current || current.role !== 'host' || current.status !== 'connecting') {
+      inviteExpiryRefreshRef.current = null;
+      return;
+    }
+    const updateCountdown = () => {
+      const remaining = getDuoInviteSecondsRemaining(current.invitedAt);
+      const latest = lobbyRef.current;
+      if (latest?.roomId === current.roomId && latest.inviteSecondsRemaining !== remaining) {
+        latest.inviteSecondsRemaining = remaining;
+        publishLobby();
+      }
+      if (remaining === 0 && inviteExpiryRefreshRef.current !== current.roomId) {
+        inviteExpiryRefreshRef.current = current.roomId;
+        void refreshDuoRoom().catch(() => { /* A consulta seguinte mantém o estado se houver falha transitória. */ });
+      }
+    };
+    updateCountdown();
+    const interval = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(interval);
+  }, [activeDuo?.roomId, activeDuo?.role, activeDuo?.status, activeDuo?.invitedAt]);
 
   const refreshDuoInvites = async () => {
     if (!canReceiveLobbyInvitesRef.current || lobbyRef.current) return;
@@ -306,7 +337,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       if (publishedLobbyInviteRef.current) {
         onLobbyInviteDismissRef.current('duo-lobby-invite-' + publishedLobbyInviteRef.current);
         publishedLobbyInviteRef.current = null;
-        notify('O convite do Duo expirou ou foi encerrado.');
+        notify('Esse convite expirou. Peça para ele convidar de novo.');
       }
       setLobbyInvite(null);
       return;
@@ -665,7 +696,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
 
   const sendLobbyInvite = async (friendId: string) => {
     if (lobbyRef.current) {
-      setError('Saia do Duo atual antes de convidar outra pessoa.');
+      setError(lobbyRef.current.status === 'connecting' ? 'Cancele o convite atual para convidar outra pessoa.' : 'Saia do Duo atual antes de convidar outra pessoa.');
       return;
     }
     if (!fibulaSupabase || !onlineFriends.includes(friendId)) return;
@@ -673,6 +704,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     try {
       setError('');
       const roomId = await createDuoRoom(friendId);
+      const invitedAt = Date.now();
       const peer: DuoPeer = {
         roomId, matchId: null, friendId, duoPower: 0,
         friendName: profilesRef.current[friendId]?.display_name || 'Seu amigo',
@@ -680,6 +712,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         avatarCharacter: validClassId(profilesRef.current[friendId]?.avatar_character),
         classId: validClassId(profilesRef.current[friendId]?.avatar_character),
         role: 'host', status: 'connecting', selfReady: false, peerReady: false,
+        invitedAt, inviteSecondsRemaining: getDuoInviteSecondsRemaining(invitedAt),
       };
       lobbyRef.current = peer;
       publishLobby();
@@ -742,6 +775,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         avatarCharacter: validClassId(profile?.avatar_character),
         classId: validClassId(profile?.avatar_character),
         role: 'guest', status: 'connecting', selfReady: false, peerReady: false,
+        invitedAt: Date.now(), inviteSecondsRemaining: null,
       };
       lobbyRef.current = peer;
       publishLobby();
@@ -763,9 +797,12 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         setError('Você entrou na sala, mas o canal de aviso com o anfitrião está indisponível.');
       }
       await refreshDuoRoom();
-    } catch (cause) {
+    } catch {
       publishedLobbyInviteRef.current = null;
-      setError(cause instanceof Error ? cause.message : 'Não foi possível entrar na sala Duo.');
+      dismissedInvitesRef.current.add(invite.room_id);
+      onLobbyInviteDismissRef.current('duo-lobby-invite-' + invite.room_id);
+      setLobbyInvite(null);
+      setError('Esse convite expirou. Peça para ele convidar de novo.');
     } finally {
       if (answeringInviteRef.current === invite.room_id) answeringInviteRef.current = null;
     }
@@ -878,7 +915,7 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
           <button type="button" className="friends-side-name-button" onClick={() => onOpenProfile(otherId)} aria-label={`Ver perfil de ${profile?.display_name || 'jogador'}`}>
             <strong>{profile?.display_name || 'Jogador sem nome'}</strong>
           </button>
-          {mode === 'friend' && online && <div className="lobby-friend-actions friends-side-actions"><button type="button" disabled={Boolean(activeDuo)} onClick={() => void sendLobbyInvite(otherId)}>Convidar</button></div>}
+          {mode === 'friend' && online && <div className="lobby-friend-actions friends-side-actions"><button type="button" disabled={Boolean(activeDuo)} title={activeDuo?.status === 'connecting' ? 'Cancele o convite atual para convidar outra pessoa' : undefined} onClick={() => void sendLobbyInvite(otherId)}>Convidar</button></div>}
           {mode === 'incoming' && <div className="lobby-friend-actions friends-side-actions">
             <button type="button" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'accepted')}>{actingId === request.id ? <LoadingSpinner size={16} label="Aceitando convite" /> : 'Aceitar'}</button>
             <button type="button" className="secondary" disabled={actingId === request.id} onClick={() => void answerRequest(request, 'declined')}>{actingId === request.id ? <LoadingSpinner size={16} label="Recusando convite" /> : 'Recusar'}</button>
