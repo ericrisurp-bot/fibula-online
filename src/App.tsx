@@ -133,7 +133,8 @@ function createNewMatchGuideObjectives(saved: Partial<AdventurerGuideObjectives>
     mission2StoneCollected: false, mission2StoneRemaining: 5,
     mission2CottonCollected: false, mission2CottonRemaining: 5,
     campfireBuilt: false, lakeFound: false, fishingRodAvailable: false,
-    mission4WoodRemaining: completedMissions.includes(4) ? 0 : clampGuideWoodRemaining(saved.mission4WoodRemaining, CAMP_CHEST_WOOD),
+    mission4WoodRemaining: completedMissions.includes(4) || saved.mission4WoodCollected === true
+      ? 0 : clampGuideWoodRemaining(saved.mission4WoodRemaining, CAMP_CHEST_WOOD),
     campfireReached: completedMissions.includes(4),
     chestBuilt: completedMissions.includes(4),
     refineryBuilt: completedMissions.includes(6),
@@ -719,7 +720,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const objectives: Partial<AdventurerGuideObjectives> = {
           ...savedObjectives,
           woodRemaining: clampGuideWoodRemaining(savedObjectives.woodRemaining, CART_REPAIR_WOOD),
-          mission4WoodRemaining: clampGuideWoodRemaining(savedObjectives.mission4WoodRemaining, CAMP_CHEST_WOOD),
+          mission4WoodRemaining: completedMissions.includes(4) || savedObjectives.mission4WoodCollected === true
+            ? 0 : clampGuideWoodRemaining(savedObjectives.mission4WoodRemaining, CAMP_CHEST_WOOD),
           ...(completedMissions.includes(4) ? { mission4WoodCollected: true, mission4WoodRemaining: 0, campfireReached: true, chestBuilt: true } : {}),
           ...(completedMissions.includes(5) ? { itemStored: true, refineryWoodRemaining: 0, refineryStoneRemaining: 0 } : {}),
           ...(completedMissions.includes(6) ? { refineryBuilt: true, stoneRefined: true, nightSurvived: true } : {}),
