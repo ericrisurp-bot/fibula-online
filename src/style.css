@@ -16470,3 +16470,26 @@ body:has(.tailor-page) {
   border-color:var(--rl-border,#6688b1)!important;
   background:var(--rl-panel-soft,#4a68a8)!important;
 }
+
+
+/* Tutorial pré-partida: acima dos overlays do lobby e abaixo das notificações Duo. */
+.lobby-tutorial-backdrop{position:fixed!important;inset:0!important;z-index:2147483001!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;overflow:hidden!important;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;background:rgba(5,13,29,.82)!important;backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important}
+.lobby-tutorial-dialog{display:flex!important;flex-direction:column!important;gap:10px!important;width:min(336px,100%)!important;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:auto!important;box-sizing:border-box!important;padding:14px!important;border:2px solid var(--rl-border,#1f3a6e)!important;border-radius:17px!important;background:var(--rl-card,#eef5ff)!important;color:var(--rl-card-fg,#14305f)!important;box-shadow:0 20px 65px rgba(0,0,0,.58)!important}
+.lobby-tutorial-header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+.lobby-tutorial-eyebrow{display:block!important;color:#425f87!important;font-size:9px!important;font-weight:950!important;letter-spacing:.14em!important}
+.lobby-tutorial-header h2{margin:2px 0 0!important;color:#14305f!important;font-size:20px!important;line-height:1.15!important}
+.lobby-tutorial-close{flex:0 0 34px!important;width:34px!important;height:34px!important;border:1px solid #8da4c2!important;border-radius:9px!important;background:#dce8f7!important;color:#14305f!important;font-size:25px!important;font-weight:800!important;line-height:1!important}
+.lobby-tutorial-progress{display:flex!important;align-items:center!important;gap:9px!important;color:#183b68!important;font-size:12px!important;font-weight:900!important}
+.lobby-tutorial-progress>div{height:7px!important;flex:1!important;overflow:hidden!important;border-radius:99px!important;background:#c5d3e5!important}
+.lobby-tutorial-progress i{display:block!important;height:100%!important;border-radius:99px!important;background:#315d91!important}
+.lobby-tutorial-hud{display:block!important;width:100%!important;height:auto!important;max-height:142px!important;flex:none!important;border-radius:12px!important}
+.lobby-tutorial-copy h3{margin:0 0 4px!important;color:#14305f!important;font-size:17px!important;line-height:1.2!important}
+.lobby-tutorial-copy p{margin:0!important;color:#203c60!important;font-size:12px!important;line-height:1.38!important}
+.lobby-tutorial-checkbox{display:flex!important;align-items:center!important;gap:8px!important;min-height:28px!important;color:#183b68!important;font-size:12px!important;font-weight:750!important}
+.lobby-tutorial-checkbox input{width:17px!important;height:17px!important;accent-color:#244d7e!important}
+.lobby-tutorial-actions{display:flex!important;justify-content:flex-end!important;gap:8px!important;margin-top:1px!important}
+.lobby-tutorial-primary,.lobby-tutorial-secondary{min-height:38px!important;padding:8px 14px!important;border:1px solid #1f3a6e!important;border-radius:10px!important;font-size:13px!important;font-weight:900!important}
+.lobby-tutorial-primary{background:#244d7e!important;color:#fff!important}
+.lobby-tutorial-secondary{background:#dce8f7!important;color:#14305f!important}
+.lobby-tutorial-warning{margin:8px 0!important;padding:12px!important;border:1px solid #8a5a22!important;border-radius:10px!important;background:#fff0d9!important;color:#59330d!important;font-size:14px!important;font-weight:800!important;line-height:1.4!important}
+@media(max-height:680px){.lobby-tutorial-dialog{gap:7px!important;padding:11px!important}.lobby-tutorial-hud{max-height:120px!important}.lobby-tutorial-copy p{font-size:11.5px!important}}

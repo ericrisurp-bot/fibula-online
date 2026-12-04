@@ -40,6 +40,8 @@ import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
+import LobbyTutorialModal from './ui/LobbyTutorialModal';
+import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
 import PlayerProfileModal from './ui/PlayerProfileModal';
 import LobbyMenu from './ui/LobbyMenu';
 import FriendsModal from './ui/FriendsModal';
@@ -1102,6 +1104,35 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [arsenalOpen, setArsenalOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [duoPeer, setDuoPeer] = useState<LobbyDuoPeer | null>(null);
+  const [lobbyTutorialState, setLobbyTutorialState] = useState(initialLobbyTutorialState);
+  const lobbyTutorialStateRef = useRef(initialLobbyTutorialState);
+  const lobbyTutorialDismissedRef = useRef(false);
+  const tutorialDoNotShowAgainKey = 'fibula-lobby-tutorial-dismissed';
+  const readTutorialDismissed = () => {
+    try { return window.localStorage.getItem(tutorialDoNotShowAgainKey) === '1'; }
+    catch { return false; }
+  };
+  const saveTutorialDismissed = (dismissed: boolean) => {
+    try { window.localStorage.setItem(tutorialDoNotShowAgainKey, dismissed ? '1' : '0'); }
+    catch { /* A preferência continua valendo durante esta sessão. */ }
+    lobbyTutorialDismissedRef.current = dismissed;
+  };
+  const transitionTutorial = (event: Parameters<typeof transitionLobbyTutorial>[1]) => {
+    const result = transitionLobbyTutorial(lobbyTutorialStateRef.current, event);
+    lobbyTutorialStateRef.current = result.state;
+    setLobbyTutorialState(result.state);
+    return result.effect;
+  };
+  const openLobbyTutorial = (role: 'solo' | 'guest' | 'leader') => {
+    const dismissed = lobbyTutorialDismissedRef.current || readTutorialDismissed();
+    lobbyTutorialDismissedRef.current = dismissed;
+    transitionTutorial({ type: 'OPEN', role, guideEnabled: adventurerGuideEnabled && !adventurerGuideFinishedHidden, doNotShowAgain: dismissed });
+  };
+  const closeLobbyTutorialWithoutStart = () => {
+    lobbyTutorialStateRef.current = initialLobbyTutorialState;
+    setLobbyTutorialState(initialLobbyTutorialState);
+  };
+
   const [duoTradeOpen, setDuoTradeOpen] = useState(false);
   const [duoNotices, setDuoNotices] = useState<DuoNotice[]>([]);
   const duoNoticeSequenceRef = useRef(0);
@@ -4967,8 +4998,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
   };
 
-  const handleLobbyPlay = () => {
-    if (updateAvailable) return;
+  const beginLobbyPlay = () => {
     if (landscapeMode && Capacitor.getPlatform() === 'web') {
       const stage = canvasRef.current?.parentElement;
       if (stage?.requestFullscreen && !document.fullscreenElement) {
@@ -4985,6 +5015,54 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     void startGame();
   };
+
+  const handleLobbyPlay = () => {
+    if (updateAvailable) return;
+    if (duoPeer && (duoPeer.role !== 'host' || duoPeer.status !== 'connected' || !duoPeer.peerReady)) return;
+    const role = duoPeer ? 'leader' : 'solo';
+    if (adventurerGuideEnabled && !adventurerGuideFinishedHidden && !lobbyTutorialDismissedRef.current && !readTutorialDismissed()) {
+      openLobbyTutorial(role);
+      return;
+    }
+    beginLobbyPlay();
+  };
+
+  const handleLobbyReady = () => {
+    if (updateAvailable || duoPeer?.role !== 'guest' || duoPeer.status !== 'connected' || duoPeer.matchId) return;
+    if (!duoPeer.selfReady && adventurerGuideEnabled && !adventurerGuideFinishedHidden
+      && !lobbyTutorialDismissedRef.current && !readTutorialDismissed()) {
+      duoReadyActionRef.current?.();
+      openLobbyTutorial('guest');
+      return;
+    }
+    duoReadyActionRef.current?.();
+  };
+
+  const confirmLobbyTutorial = (doNotShowAgain: boolean) => {
+    if (doNotShowAgain) saveTutorialDismissed(true);
+    const role = lobbyTutorialStateRef.current.role;
+    const effect = transitionTutorial({
+      type: 'CONFIRM',
+      // The FriendsModal performs the authoritative server revalidation before Duo start.
+      partnerReady: role === 'leader' ? duoPeer?.peerReady === true : true,
+    });
+    if (effect === 'start') beginLobbyPlay();
+  };
+
+  useEffect(() => {
+    if (duoPeer?.matchId && lobbyTutorialStateRef.current.status === 'open'
+      && lobbyTutorialStateRef.current.role === 'guest') {
+      transitionTutorial({ type: 'LEADER_STARTED' });
+    }
+  }, [duoPeer?.matchId]);
+
+  useEffect(() => {
+    if (lobbyTutorialStateRef.current.status !== 'open'
+      || lobbyTutorialStateRef.current.role !== 'leader') return;
+    if (!duoPeer || duoPeer.status !== 'connected' || duoPeer.matchId) {
+      closeLobbyTutorialWithoutStart();
+    }
+  }, [duoPeer?.roomId, duoPeer?.status, duoPeer?.matchId]);
 
   const startGame = async () => {
     const engine = engineRef.current;
@@ -6674,7 +6752,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <span className="lobby-top-emoji" aria-hidden="true">🧰</span>
             <span>BAÚ</span>
           </button>
-        {duoPeer?.role === 'guest' ? <button className="lobby-play-trigger duo-ready-trigger" type="button" disabled={updateAvailable || duoPeer.status !== 'connected'} aria-pressed={duoPeer.selfReady} onClick={() => duoReadyActionRef.current?.()} title={updateAvailable ? 'Atualize o aplicativo para jogar' : duoPeer.status === 'connected' ? 'Confirmar sua prontidão' : 'Aguardando conexão'}>
+        {duoPeer?.role === 'guest' ? <button className="lobby-play-trigger duo-ready-trigger" type="button" disabled={updateAvailable || duoPeer.status !== 'connected'} aria-pressed={duoPeer.selfReady} onClick={handleLobbyReady} title={updateAvailable ? 'Atualize o aplicativo para jogar' : duoPeer.status === 'connected' ? 'Confirmar sua prontidão' : 'Aguardando conexão'}>
           {duoPeer.status !== 'connected' ? 'Conectando…' : duoPeer.selfReady ? 'CANCELAR PRONTO' : 'PRONTO'}
         </button> : <button className="lobby-play-trigger" type="button" onClick={handleLobbyPlay} disabled={updateAvailable || Boolean(duoPeer && (duoPeer.status !== 'connected' || !duoPeer.peerReady))} aria-disabled={updateAvailable || Boolean(duoPeer && (duoPeer.status !== 'connected' || !duoPeer.peerReady))} aria-label="Jogar" title={updateAvailable ? 'Atualize o aplicativo para entrar em uma partida' : duoPeer ? duoPeer.status !== 'connected' || !duoPeer.peerReady ? `Aguardando ${duoPeer.friendName} ficar pronto` : 'Modo cooperativo em preparação' : 'Entrar no mundo'}>
           Jogar
@@ -7214,6 +7292,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </div>}
     {duoTradeOpen && duoPeer?.status === 'connected' && duoPeer.matchId === null && fibulaSupabase && <DuoTradeModal client={fibulaSupabase} userId={session.user.sub} roomId={duoPeer.roomId} friendName={duoPeer.friendName} equippedWeaponIds={equippedWeaponIds} equipmentHydrated={equipmentHydratedUserId === session.user.sub} onClose={() => setDuoTradeOpen(false)} onStatusSeen={(tradeId, status, requesterId) => { if (status === 'requested') notifyIncomingDuoTradeRequest(tradeId, requesterId, duoPeer.friendName); if (status === 'cancelled' || status === 'completed') seenTradeTerminalNoticesRef.current.add(tradeId); }} onCompleted={() => { void (async () => { try { const ownedWeapons = await listMyWeapons(fibulaSupabase); setCraftedWeapons(ownedWeapons); const ownedIds = new Set(ownedWeapons.map(weapon => weapon.id)); setEquippedWeaponIds(current => { const next = { ...current }; (Object.keys(next) as ClassId[]).forEach(classId => { if (!ownedIds.has(next[classId]!)) delete next[classId]; }); return next; }); } catch { /* A próxima abertura do Arsenal fará nova leitura. */ } try { await refreshLobbyChestFromCloud(); } catch { /* A próxima abertura do Baú fará nova leitura. */ } try { await refreshCookingState(); } catch { /* A próxima abertura do Fogão fará nova leitura. */ } })(); }} />}
     <FriendsModal open={friendsOpen} canReceiveLobbyInvites={showStart && activeGameRoute.page === 'lobby' && entryOpeningComplete && !showLobbyTransition && !duoPeer} pageMode={activeGameRoute.page === 'amigos'} userId={session.user.sub} myClassId={characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro'} myDisplayName={session.user.name || 'Jogador'} myDuoPower={statusDuoPower} onClose={closeGamePage} onOpenSidePage={openSidePage} onLobby={closeGamePage} onOpenProfile={userId => { navigateToPlayerProfile(userId); setActiveGameRoute({ page: 'jogador', playerId: userId }); setViewedProfileUserId(userId); setFriendsOpen(false); setPlayerProfileOpen(true); }} onLobbyChange={(peer, leave, toggleReady, startMatch, notifyHouseInventoryChanged, kickGuest) => { setDuoPeer(peer); duoLeaveActionRef.current = leave ?? null; duoReadyActionRef.current = toggleReady ?? null; duoStartActionRef.current = startMatch ?? null; duoHouseNotifyActionRef.current = notifyHouseInventoryChanged ?? null; duoKickActionRef.current = kickGuest ?? null; if (!peer) { setDuoTradeOpen(false); duoStartActionRef.current = null; duoHouseNotifyActionRef.current = null; duoKickActionRef.current = null; duoStartedMatchIdRef.current = null; duoTransportRef.current?.disconnect(); duoTransportRef.current = null; duoSoloFromNightRef.current = Number.MAX_SAFE_INTEGER; setDuoNotice(''); } }} onLobbyConnected={closeGamePage} onLobbyNotice={setDuoNotice} onLobbyInviteNotice={notice => pushDuoActionNotice({ id: notice.id, kind: 'action', message: notice.message, actions: [{ label: 'Aceitar', onClick: notice.onAccept }, { label: 'Recusar', variant: 'secondary', onClick: notice.onReject }] })} onLobbyInviteDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} onHouseInventoryChanged={() => { void refreshLobbyChestFromCloud().then(success => { if (!success) setCookingFeedback('Não foi possível atualizar o Baú.'); }); }} />
+    {showStart && activeGameRoute.page === 'lobby' && (lobbyTutorialState.status === 'open' || lobbyTutorialState.status === 'warning') && <LobbyTutorialModal key={lobbyTutorialState.role ?? 'closed'} role={lobbyTutorialState.role ?? 'solo'} warning={lobbyTutorialState.status === 'warning'} onConfirm={confirmLobbyTutorial} onCloseWarning={() => transitionTutorial({ type: 'DISMISS_WARNING' })} onPreferenceChange={saveTutorialDismissed} />}
     {showStart && activeGameRoute.page === 'lobby' && <DuoNoticeCenter notices={duoNotices} onDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} />}
     {showStart && activeGameRoute.page === 'lobby' && duoPeer?.status === 'connected' && duoPeer.matchId === null && <DuoChat roomId={duoPeer.roomId} userId={session.user.sub} peerId={duoPeer.friendId} peerName={duoPeer.friendName} />}
         {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}

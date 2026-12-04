@@ -399,32 +399,39 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     return true;
   }
 
+  const toggleReadyInFlightRef = useRef(false);
+
   async function toggleReady() {
     const current = lobbyRef.current;
-    if (!current || current.status !== 'connected' || current.role !== 'guest') return;
-    const previousReady = current.selfReady;
-    const nextReady = !previousReady;
-    current.selfReady = nextReady;
-    publishLobby();
+    if (!current || current.status !== 'connected' || current.role !== 'guest' || toggleReadyInFlightRef.current) return;
+    toggleReadyInFlightRef.current = true;
     try {
-      await setDuoReady(current.roomId, nextReady);
-      await refreshDuoRoom();
-    } catch (cause) {
-      if (lobbyRef.current?.roomId === current.roomId) {
-        current.selfReady = previousReady;
-        publishLobby();
-      }
-      setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar sua prontidão.');
-      return;
-    }
-    const channel = inboxChannels.current.get(current.friendId);
-    if (channel) {
+      const previousReady = current.selfReady;
+      const nextReady = !previousReady;
+      current.selfReady = nextReady;
+      publishLobby();
       try {
-        const result = await channel.send({ type: 'broadcast', event: 'duo_ready_state', payload: { from: userId, to: current.friendId, room_id: current.roomId, ready: nextReady } });
-        if (result !== 'ok') setError('Prontidão salva, mas o aviso imediato ao anfitrião não foi entregue.');
+        await setDuoReady(current.roomId, nextReady);
+        await refreshDuoRoom();
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Prontidão salva, mas o aviso imediato ao anfitrião falhou.');
+        if (lobbyRef.current?.roomId === current.roomId) {
+          current.selfReady = previousReady;
+          publishLobby();
+        }
+        setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar sua prontidão.');
+        return;
       }
+      const channel = inboxChannels.current.get(current.friendId);
+      if (channel) {
+        try {
+          const result = await channel.send({ type: 'broadcast', event: 'duo_ready_state', payload: { from: userId, to: current.friendId, room_id: current.roomId, ready: nextReady } });
+          if (result !== 'ok') setError('Prontidão salva, mas o aviso imediato ao anfitrião não foi entregue.');
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : 'Prontidão salva, mas o aviso imediato ao anfitrião falhou.');
+        }
+      }
+    } finally {
+      toggleReadyInFlightRef.current = false;
     }
   }
 
@@ -809,11 +816,33 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
   };
 
+  const startMatchInFlightRef = useRef(false);
+
   async function startMatch() {
     const current = lobbyRef.current;
-    if (!current || current.role !== 'host' || current.status !== 'connected' || !current.peerReady || current.matchId) return;
+    if (!current || current.role !== 'host' || current.status !== 'connected' || !current.peerReady || current.matchId
+      || startMatchInFlightRef.current) return;
+    startMatchInFlightRef.current = true;
     try {
       setError('');
+      setNotice('Conferindo a sala Duo…');
+      const latestRoom = await getMyDuoRoom();
+      if (!latestRoom || latestRoom.id !== current.roomId || latestRoom.phase !== 'lobby') {
+        await refreshDuoRoom();
+        return;
+      }
+      const latestSelf = latestRoom.participants.find(participant => participant.user_id === userId);
+      const latestPartner = latestRoom.participants.find(participant => participant.user_id !== userId);
+      if (!latestSelf || latestSelf.role !== 'host') {
+        await refreshDuoRoom();
+        return;
+      }
+      if (!latestPartner || latestPartner.role !== 'guest' || latestPartner.user_id !== current.friendId
+        || latestRoom.guest_id !== current.friendId || !latestPartner.ready) {
+        notify('Seu parceiro não está mais pronto.');
+        await refreshDuoRoom();
+        return;
+      }
       setNotice('Iniciando a partida Duo…');
       const matchId = await startDuoMatch(current.roomId);
       const channel = inboxChannels.current.get(current.friendId);
@@ -829,6 +858,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     } catch (cause) {
       setNotice('');
       setError(cause instanceof Error ? cause.message : 'Não foi possível iniciar a partida Duo.');
+    } finally {
+      startMatchInFlightRef.current = false;
     }
   }
 

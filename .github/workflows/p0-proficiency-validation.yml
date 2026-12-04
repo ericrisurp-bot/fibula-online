@@ -31,6 +31,9 @@ jobs:
       - name: Testes de proficiências
         run: npm run test:proficiency
 
+      - name: Teste da máquina de estados do tutorial do lobby
+        run: npm run test:lobby-tutorial
+
       - name: Testes do motor
         run: npm run test:engine
 
