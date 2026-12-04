@@ -303,10 +303,13 @@ try {
   parkedCartEngine.stop();
 
   const distantFollowingCartEngine = prepareEnemyCartScenario(true, 1540);
+  distantFollowingCartEngine.randomState = 0x12345678;
   distantFollowingCartEngine.state.player.x = 2050; // jogador longe: burrinho não começa a seguir
   distantFollowingCartEngine.step(0.04);
   assert.equal(distantFollowingCartEngine.state.cart.health, 75, 'carroça em seguir, mas longe do jogador, não pode ser alvo');
   distantFollowingCartEngine.state.player.x = 1670; // aproximação ativa o deslocamento do burrinho
+  distantFollowingCartEngine.state.enemies[0].x = 1540;
+  distantFollowingCartEngine.state.enemies[0].cartTarget = false;
   distantFollowingCartEngine.step(0.04);
   assert.equal(distantFollowingCartEngine.state.cart.health, 74, 'ao se aproximar e o burrinho começar a seguir, a carroça volta a ser alvo secundário');
   distantFollowingCartEngine.stop();
