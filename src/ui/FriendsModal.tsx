@@ -802,7 +802,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
       dismissedInvitesRef.current.add(invite.room_id);
       onLobbyInviteDismissRef.current('duo-lobby-invite-' + invite.room_id);
       setLobbyInvite(null);
-      setError('Esse convite expirou. Peça para ele convidar de novo.');
+      setError('');
+      notify('Esse convite expirou. Peça para ele convidar de novo.');
     } finally {
       if (answeringInviteRef.current === invite.room_id) answeringInviteRef.current = null;
     }
