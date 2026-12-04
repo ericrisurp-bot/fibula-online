@@ -1499,6 +1499,7 @@ try {
     engine.state.trees = [];
     engine.state.cottonPlants = [];
     engine.state.vegetablePlants = [];
+    engine.rebuildResourceGrowthSchedule();
     engine.state.rocks = [];
     engine.state.jabuticabaTree = null;
     engine.state.campfire = null;
@@ -1512,7 +1513,6 @@ try {
     return engine;
   };
   const advanceGrowth = (engine, seconds) => {
-    engine.rebuildResourceGrowthSchedule();
     const start = Math.floor(engine.elapsed);
     for (let second = 1; second <= seconds; second += 1) {
       engine.elapsed = start + second;
@@ -1528,6 +1528,7 @@ try {
     growthEngine.state.trees = [{ id: 4101, x: 1600, y: 1600, size: 'small', hits: 2, grownAt: 0 }];
     growthEngine.state.cottonPlants = [{ id: 4102, x: 2200, y: 2200, size: 'small', hits: 3, grownAt: 0 }];
     growthEngine.state.vegetablePlants = [{ id: 4103, x: 2800, y: 2800, kind: 'tomato', size: 'small', hits: 3, grownAt: 0, rarity: 'rare' }];
+    growthEngine.rebuildResourceGrowthSchedule();
     advanceGrowth(growthEngine, 209);
     assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['small', 'small', 'small']);
     advanceGrowth(growthEngine, 2);
@@ -1559,6 +1560,7 @@ try {
   const mediumGrowth = makeGrowthEngine(0x4a000002);
   try {
     mediumGrowth.state.trees = [{ id: 4201, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
+    mediumGrowth.rebuildResourceGrowthSchedule();
     advanceGrowth(mediumGrowth, 211);
     assert.equal(mediumGrowth.state.trees[0].size, 'large', 'Árvore média deve crescer em 210 s.');
   } finally { mediumGrowth.stop(); }
@@ -1569,6 +1571,7 @@ try {
     const base = { x: tree.x, y: tree.y + 29 * 1.5 };
     blockedGrowth.state.trees = [tree];
     blockedGrowth.state.rocks = [{ id: 4302, x: base.x + 50, y: base.y, size: 'small', hits: 7, clusterId: 1 }];
+    blockedGrowth.rebuildResourceGrowthSchedule();
     advanceGrowth(blockedGrowth, 211);
     assert.equal(tree.size, 'small', 'O crescimento deve aguardar quando o novo footprint colide.');
     blockedGrowth.state.rocks = [];
@@ -1596,6 +1599,7 @@ try {
     rarityGrowth.state.trees = [{ id: 4501, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
     rarityGrowth.state.cottonPlants = [{ id: 4502, x: 2200, y: 2200, size: 'medium', hits: CONFIG.cotton.hitsToBreak.medium, grownAt: 0 }];
     rarityGrowth.state.vegetablePlants = [{ id: 4503, x: 2800, y: 2800, kind: 'herbs', size: 'medium', hits: CONFIG.vegetables.hitsToBreak.medium, grownAt: 0, rarity: 'uncommon' }];
+    rarityGrowth.rebuildResourceGrowthSchedule();
     advanceGrowth(rarityGrowth, 211);
     assert.equal(rarityGrowth.state.trees[0].rarity, 'common');
     assert.equal(rarityGrowth.state.cottonPlants[0].rarity, 'common');
