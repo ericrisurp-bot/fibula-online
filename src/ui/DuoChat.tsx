@@ -83,6 +83,8 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
       active = false;
       stopPolling();
       if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
+      for (const timer of focusScrollTimersRef.current) window.clearTimeout(timer);
+      focusScrollTimersRef.current = [];
       messagesRef.current = [];
     };
   }, [roomId, userId, peerId, acceptBatch]);
