@@ -269,7 +269,7 @@ try {
     };
     engine.state.enemies = [wolf];
     forceHit(engine);
-    engine.moveWildlife(wolf, 0.01, []);
+    engine.moveWildlife(wolf, 0.01, [], [], [wolf]);
     const damage = player.maxHp - player.hp;
     engine.stop();
     return damage;
