@@ -1,3 +1,4 @@
+import { SpatialIndex } from './spatialIndex';
 import { CONFIG, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
@@ -3681,6 +3682,19 @@ export class GameEngine {
     // Círculos largos usados somente para orientar o desvio dos slimes.
     const steeringWithCart = this.obstacleCircles(false, true);
     const steeringWithoutCart = cartActivelyFollowing ? this.obstacleCircles(true, true) : steeringWithCart;
+    // Os índices são atualizados uma vez por passo de simulação, depois dos spawns,
+    // crescimento e construções do passo; todas as entidades continuam sendo simuladas.
+    const steeringWithCartIndex = this.indexObstacleCircles(steeringWithCart);
+    const steeringWithoutCartIndex = cartActivelyFollowing
+      ? this.indexObstacleCircles(steeringWithoutCart) : steeringWithCartIndex;
+    const collisionWithCartIndex = this.indexObstacleCircles(obstaclesWithCart);
+    const collisionWithoutCartIndex = cartActivelyFollowing
+      ? this.indexObstacleCircles(obstaclesWithoutCart) : collisionWithCartIndex;
+    const rockIndex = new SpatialIndex<Rock>(128);
+    for (const rock of this.state.rocks) {
+      const half = this.rockFootprintRadius(rock);
+      rockIndex.insert(rock, half, half);
+    }
     for (const e of this.state.enemies) {
       if (e.animalKind) { this.moveWildlife(e, dt, obstaclesWithCart); continue; }
       const dx = feet.x - e.x, dy = feet.y - e.y;
@@ -3703,7 +3717,12 @@ export class GameEngine {
       const targetY = targetsCart ? this.state.cart.y - e.y : dy;
       const nearPlayer = distanceToPlayer <= CONFIG.donkey.visionRange;
       const cartCanBeHit = cartActivelyFollowing && (targetsCart || nearPlayer);
-      const steeringObstacles = cartCanBeHit ? steeringWithoutCart : steeringWithCart;
+      const steeringIndex = cartCanBeHit ? steeringWithoutCartIndex : steeringWithCartIndex;
+      const steeringRange = CONFIG.enemy.obstacleAvoidanceDistance + CONFIG.enemy.radius
+        + CONFIG.enemy.obstacleAvoidanceBuffer + steeringIndex.maxRadius;
+      const steeringObstacles = steeringIndex.queryRect(
+        e.x - steeringRange, e.y - steeringRange, e.x + steeringRange, e.y + steeringRange,
+      );
       let direction = this.enemyMovementDirection(e, targetX, targetY, steeringObstacles);
       { const td = Math.hypot(targetX, targetY) || 1;
         const slide = lakeSlideDirection(this.state.lake, e.x, e.y, targetX / td, targetY / td, e.id % 2 === 0 ? 1 : -1, CONFIG.enemy.radius + 20);
@@ -3739,9 +3758,10 @@ export class GameEngine {
     this.separateEnemies();
     for (const enemy of this.state.enemies.filter(value => !value.animalKind)) {
       const nearPlayer = Math.hypot(feet.x - enemy.x, feet.y - enemy.y) <= CONFIG.donkey.visionRange;
-      const obstacles = nearPlayer && cartActivelyFollowing ? obstaclesWithoutCart : obstaclesWithCart;
-      this.resolveObstacleCollisions(enemy, CONFIG.enemy.radius, false, obstacles);
-      this.resolveRockBoxCollisions(enemy);
+      const collisionIndex = nearPlayer && cartActivelyFollowing
+        ? collisionWithoutCartIndex : collisionWithCartIndex;
+      this.resolveObstacleCollisions(enemy, CONFIG.enemy.radius, false, undefined, collisionIndex);
+      this.resolveRockBoxCollisions(enemy, rockIndex);
     }
 
     const minimumDistance = CONFIG.player.footRadius + CONFIG.enemy.radius;
@@ -3798,8 +3818,14 @@ export class GameEngine {
     return circles;
   }
 
-  private resolveRockBoxCollisions(enemy: Enemy) {
-    for (const rock of this.state.rocks) {
+  private resolveRockBoxCollisions(enemy: Enemy, spatialIndex?: SpatialIndex<Rock>) {
+    const nearbyRocks = spatialIndex
+      ? spatialIndex.queryRect(
+        enemy.x - CONFIG.enemy.radius, enemy.y - CONFIG.enemy.radius,
+        enemy.x + CONFIG.enemy.radius, enemy.y + CONFIG.enemy.radius,
+      )
+      : this.state.rocks;
+    for (const rock of nearbyRocks) {
       const half = this.rockFootprintRadius(rock);
       const halfX = half + CONFIG.enemy.radius;
       const halfY = half + CONFIG.enemy.radius;
@@ -3847,14 +3873,34 @@ export class GameEngine {
     entity.y = this.clamp(entity.y + dy / length * push, CONFIG.map.wall + radius, this.world - CONFIG.map.wall - radius);
   }
 
-  private resolveObstacleCollisions(entity: Vec, radius: number, ignoreCart = false, cached?: Array<Vec & { radius: number }>) {
-    const obstacleList = cached ?? this.obstacleCircles(ignoreCart);
+  private indexObstacleCircles(circles: Array<Vec & { radius: number }>) {
+    const index = new SpatialIndex<Vec & { radius: number }>(128);
+    for (const circle of circles) index.insert(circle, circle.radius, circle.radius);
+    return index;
+  }
+
+  private resolveObstacleCollisions(
+    entity: Vec,
+    radius: number,
+    ignoreCart = false,
+    cached?: Array<Vec & { radius: number }>,
+    spatialIndex?: SpatialIndex<Vec & { radius: number }>,
+  ) {
+    const obstacleList = cached ?? (spatialIndex ? [] : this.obstacleCircles(ignoreCart));
     const campfire = this.state.campfire;
     const house = this.state.house.built ? this.state.house : null;
     const refinery = this.state.refinery.built ? this.state.refinery : null;
     const tecelaria = this.state.tecelaria.built ? this.state.tecelaria : null;
     for (let pass = 0; pass < 3; pass++) {
-      for (const obstacle of obstacleList) {
+      const nearbyObstacles = spatialIndex
+        ? spatialIndex.queryRect(
+          entity.x - radius - spatialIndex.maxRadius,
+          entity.y - radius - spatialIndex.maxRadius,
+          entity.x + radius + spatialIndex.maxRadius,
+          entity.y + radius + spatialIndex.maxRadius,
+        )
+        : obstacleList;
+      for (const obstacle of nearbyObstacles) {
         // Estruturas usam caixas baixas na base do sprite para liberar passagem por cima.
         if (campfire && obstacle.x === campfire.x && obstacle.y === campfire.y + 1) continue;
         if (house && obstacle.x === house.x && obstacle.y === house.y + 1) continue;
