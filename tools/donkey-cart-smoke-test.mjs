@@ -43,7 +43,7 @@ try {
   assert.match(appSource, /mission4WoodRemaining:\\s*completedMissions\\.includes\\(4\\) \\|\\| saved\\.mission4WoodCollected === true/);
   assert.match(appSource, /mission4WoodRemaining:\\s*completedMissions\\.includes\\(4\\) \\|\\| savedObjectives\\.mission4WoodCollected === true/);
   assert.match(appSource, /woodRemaining:\\s*clampGuideWoodRemaining\\(savedObjectives\\.woodRemaining, CART_REPAIR_WOOD\\)/);
-  assert.match(appSource, /mission4WoodRemaining:\\s*clampGuideWoodRemaining\\(savedObjectives\\.mission4WoodRemaining, CAMP_CHEST_WOOD\\)/);
+  assert.match(appSource, /mission4WoodRemaining:\\s*completedMissions\\.includes\\(4\\) \\|\\| savedObjectives\\.mission4WoodCollected === true[\\s\\S]*?clampGuideWoodRemaining\\(savedObjectives\\.mission4WoodRemaining, CAMP_CHEST_WOOD\\)/);
   const engine = new GameEngine(() => {}, { headless: true, seed: 20261103 });
   const cart = engine.state.cart;
   assert.deepEqual(engine.state.inventory, [], 'jogador deve iniciar sem madeira');
@@ -188,7 +188,7 @@ try {
     { itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 },
   ]);
   assert.equal(missingRepairMaterials.built, false, 'conserto exige o total centralizado de madeira');
-  assert.deepEqual(missingRepairMaterials.inventory, [{ itemId: 'wood', quantity: 14 }]);
+  assert.deepEqual(missingRepairMaterials.inventory, [{ itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 }]);
 
   const rebuilt = constructDonkeyCart(broken, [
     { itemId: 'wood:rare', quantity: CART_REPAIR_WOOD },
