@@ -34,4 +34,15 @@ assert.deepEqual(updated.queryRect(100, 100, 160, 160), [],
   'Reconstruir o índice após mudança de posição não pode manter a posição antiga.');
 assert.deepEqual(updated.queryRect(670, 670, 730, 730), [moved]);
 
+const orderedIndex = new SpatialIndex(100);
+const insertedFirst = { id: 'inserted-first', x: 150, y: 25 };
+const insertedSecond = { id: 'inserted-second', x: 25, y: 25 };
+orderedIndex.insert(insertedFirst);
+orderedIndex.insert(insertedSecond);
+assert.deepEqual(
+  orderedIndex.queryRect(0, 0, 200, 50).map(item => item.id),
+  ['inserted-first', 'inserted-second'],
+  'Consultas locais devem preservar a ordem original de obstáculos para manter a resolução de colisões determinística.',
+);
+
 console.log('Spatial index smoke test: OK');
