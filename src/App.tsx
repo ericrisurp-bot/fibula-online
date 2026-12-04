@@ -140,7 +140,7 @@ function createNewMatchGuideObjectives(saved: Partial<AdventurerGuideObjectives>
   };
 }
 
-type LobbyDuoPeer = { roomId: string; matchId: string | null; friendId: string; friendName: string; avatarCharacter: ClassId; classId: ClassId; displayName: string; duoPower: number; role: 'host' | 'guest'; status: 'connecting' | 'connected'; selfReady: boolean; peerReady: boolean };
+type LobbyDuoPeer = { roomId: string; matchId: string | null; friendId: string; friendName: string; avatarCharacter: ClassId; classId: ClassId; displayName: string; duoPower: number; role: 'host' | 'guest'; status: 'connecting' | 'connected'; selfReady: boolean; peerReady: boolean; invitedAt: number; inviteSecondsRemaining: number | null };
 type ForgeProductionPreviewState =
   | { kind: 'weapon'; weapon: CraftedWeapon; materials: string[] }
   | { kind: 'armor'; armor: CraftedArmor }
@@ -6646,6 +6646,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           {duoPeer?.status === 'connected' && duoPeer.matchId === null && <div className="lobby-duo-peer-actions lobby-duo-peer-actions-positioned">
           <button type="button" className="lobby-duo-trade-trigger" onClick={() => setDuoTradeOpen(true)}>Trocar</button>
           {duoPeer.role === 'host' ? <button type="button" className="lobby-duo-peer-kick" onClick={() => { if (window.confirm(`Expulsar ${duoPeer.friendName} do lobby Duo?`)) void duoKickActionRef.current?.(); }}>Expulsar</button> : <button type="button" className="lobby-duo-peer-leave" onClick={() => void duoLeaveActionRef.current?.()}>Sair</button>}
+        </div>}
+        {duoPeer?.status === 'connecting' && duoPeer.role === 'host' && <div className="lobby-duo-peer-actions lobby-duo-peer-actions-positioned lobby-duo-invite-pending">
+          <span className="lobby-duo-invite-countdown">Aguardando {duoPeer.friendName}… {duoPeer.inviteSecondsRemaining ?? 30} s</span>
+          <button type="button" className="lobby-duo-peer-leave" onClick={() => { void duoLeaveActionRef.current?.(); }}>Cancelar convite</button>
         </div>}
         <button className="lobby-ranking-trigger" type="button" aria-label="Abrir Ranking" title="Ranking" onClick={() => { navigateToPage('ranking'); setActiveGameRoute({ page: 'ranking' }); setRankingOpen(true); }}>
             <span className="lobby-ranking-trophy" aria-hidden="true">🏆</span>
