@@ -935,6 +935,25 @@ try {
     return engine;
   };
 
+  // Faca de Esfolar: 14% no nível 100, mantendo a progressão linear.
+  const knifeChanceEngine = b1EngineForTool('faca_esfolar');
+  knifeChanceEngine.random = () => 0.139999;
+  assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), 'common',
+    'Faca de Esfolar deve ativar abaixo de 14% no nível 100');
+  knifeChanceEngine.random = () => 0.14;
+  assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), undefined,
+    'Faca de Esfolar deve falhar exatamente em 14% no nível 100');
+  knifeChanceEngine.setProficiencyTotal('faca_esfolar', 36, {
+    preservedLevel: 3, baselineCounter: 36,
+  });
+  knifeChanceEngine.random = () => 0.0041999;
+  assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), 'common',
+    'nível 3 da Faca deve manter a progressão proporcional até 14%');
+  knifeChanceEngine.random = () => 0.0042;
+  assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), undefined,
+    'nível 3 da Faca deve ter exatamente 0,42% de chance');
+  knifeChanceEngine.stop();
+
   const treeBonusEngine = b1EngineForTool('machado_madeira');
   treeBonusEngine.state.trees = [{ id: 95101, x: 1000, y: 1000, hits: 3, size: 'small' }];
   treeBonusEngine.isPlayerAtTreeShadow = () => true;
