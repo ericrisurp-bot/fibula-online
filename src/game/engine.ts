@@ -362,6 +362,7 @@ export class GameEngine {
   private resourceGrowthQueue = new ResourceGrowthQueue();
   private campSlotObstructionRevision = 0;
   private campSlotStaticBlockedCache = new Map<'bau' | 'refinery' | 'tecelaria', { revision: number; blocked: boolean }>();
+  private inventoryResourceTotalsCache: { bag: InventoryStack[]; cart: InventoryStack[]; totals: Map<string, number> } | null = null;
   private lastTime = 0;
   private animation = 0;
   private refineryProcessTimer = 0;
@@ -800,11 +801,22 @@ export class GameEngine {
     // Revalida o modelo equipado para a classe que acabou de ser selecionada.
     this.getActiveEquippedWeapon();
   }
+  private getAvailableResourceCount(itemId: string): number {
+    let cache = this.inventoryResourceTotalsCache;
+    if (!cache || cache.bag !== this.state.inventory || cache.cart !== this.state.cart.inventory) {
+      const totals = new Map<string, number>();
+      for (const stack of [...this.state.inventory, ...this.state.cart.inventory]) {
+        const baseId = getBaseItemId(stack.itemId);
+        totals.set(baseId, (totals.get(baseId) ?? 0) + stack.quantity);
+      }
+      cache = { bag: this.state.inventory, cart: this.state.cart.inventory, totals };
+      this.inventoryResourceTotalsCache = cache;
+    }
+    return cache.totals.get(itemId) ?? 0;
+  }
+
   private applyBatchCosts(costs: ReadonlyArray<readonly [string, number]>, consume: boolean): boolean {
-    const count = (inventory: InventoryStack[], itemId: string) => inventory.reduce(
-      (sum, stack) => sum + (getBaseItemId(stack.itemId) === itemId ? stack.quantity : 0), 0,
-    );
-    if (costs.some(([itemId, quantity]) => count(this.state.inventory, itemId) + count(this.state.cart.inventory, itemId) < quantity)) return false;
+    if (costs.some(([itemId, quantity]) => this.getAvailableResourceCount(itemId) < quantity)) return false;
     if (!consume) return true;
     const remove = (inventory: InventoryStack[], itemId: string, requested: number) => {
       let remaining = requested;
@@ -950,11 +962,7 @@ export class GameEngine {
       return { ok: false, reason: 'outside' };
     }
 
-    const countWood = (inventory: InventoryStack[]) => inventory.reduce(
-      (sum, stack) => sum + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0),
-      0,
-    );
-    if (!this.permanentCamp.bau && countWood(this.state.inventory) + countWood(this.state.cart.inventory) < CONFIG.campChest.woodCost) {
+    if (!this.permanentCamp.bau && this.getAvailableResourceCount('wood') < CONFIG.campChest.woodCost) {
       return { ok: false, reason: 'resources' };
     }
 
@@ -2012,7 +2020,7 @@ export class GameEngine {
     const classId = this.state.classId;
     this.stop(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0;
-    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
+    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
