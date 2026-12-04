@@ -40,6 +40,9 @@ jobs:
       - name: Teste de vida selvagem e efeitos
         run: npm run test:wildlife-effects
 
+      - name: Teste do cache de plantas e recursos
+        run: npm run test:resource-sprite-cache
+
       - name: Testes do motor
         run: npm run test:engine
 
