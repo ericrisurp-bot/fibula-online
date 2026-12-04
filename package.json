@@ -23,7 +23,8 @@
     "test:duo-enemy-scaling": "node tools/duo-enemy-scaling-smoke-test.mjs",
     "test:duo-chat": "node tools/duo-chat-smoke-test.mjs",
     "test:friends-sort": "node tools/friends-sort-smoke-test.mjs",
-    "test:duo-invite-timer": "node tools/duo-invite-timer-smoke-test.mjs"
+    "test:duo-invite-timer": "node tools/duo-invite-timer-smoke-test.mjs",
+    "test:duo-chat-viewport": "node tools/duo-chat-viewport-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
