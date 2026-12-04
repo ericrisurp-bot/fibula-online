@@ -31,6 +31,9 @@ jobs:
       - name: Teste do índice espacial
         run: npm run test:spatial-index
 
+      - name: Teste do cache de árvores e pedras
+        run: npm run test:environment-sprite-cache
+
       - name: Testes do motor
         run: npm run test:engine
 
