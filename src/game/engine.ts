@@ -3185,6 +3185,8 @@ export class GameEngine {
     if (kind === 'wolf' && huntingChicken && this.state.enemies.includes(huntingChicken)
       && Math.hypot(huntingChicken.x - animal.x, huntingChicken.y - animal.y) <= CONFIG.wildlife.wolves.radius + CONFIG.wildlife.chickens.radius + 3) {
       this.killEnemy(huntingChicken.id, false, 'wolf');
+      const chickenIndex = chickens.indexOf(huntingChicken);
+      if (chickenIndex >= 0) chickens.splice(chickenIndex, 1);
     }
 
     if (kind === 'wolf' && animal.hitWait <= 0) {
