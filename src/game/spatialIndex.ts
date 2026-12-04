@@ -5,6 +5,8 @@ export class SpatialIndex<T extends SpatialPoint> {
   private readonly cells = new Map<string, T[]>();
   private readonly cellSize: number;
   private readonly bounds = new WeakMap<object, { minX: number; minY: number; maxX: number; maxY: number }>();
+  private readonly insertionOrder = new WeakMap<object, number>();
+  private nextInsertionOrder = 0;
   maxRadius = 0;
 
   constructor(cellSize = 128) {
@@ -24,6 +26,7 @@ export class SpatialIndex<T extends SpatialPoint> {
     const maxX = item.x + halfWidth;
     const maxY = item.y + halfHeight;
     this.bounds.set(item as object, { minX, minY, maxX, maxY });
+    this.insertionOrder.set(item as object, this.nextInsertionOrder++);
 
     const minCellX = Math.floor(minX / this.cellSize);
     const minCellY = Math.floor(minY / this.cellSize);
@@ -60,6 +63,7 @@ export class SpatialIndex<T extends SpatialPoint> {
         }
       }
     }
-    return Array.from(found);
+    return Array.from(found).sort((a, b) =>
+      (this.insertionOrder.get(a as object) ?? 0) - (this.insertionOrder.get(b as object) ?? 0));
   }
 }

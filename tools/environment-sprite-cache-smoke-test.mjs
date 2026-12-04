@@ -40,7 +40,13 @@ const { drawTree, drawRock } = await import('../src/game/environment.ts');
 const targetContext = createMockContext((...args) => drawCalls.push(args));
 
 for (const size of ['small', 'medium', 'large']) {
+  const scale = size === 'small' ? 1.75 : size === 'medium' ? 2.45 : 3.25;
+  const top = (size === 'large' ? -41 : -36) * scale;
+  const firstTreeDraw = drawCalls.length;
   drawTree(targetContext, 100, 200, size);
+  assert.deepEqual(drawCalls[firstTreeDraw].slice(1), [
+    100 - 22 * scale, 200 + top, 44 * scale, (39 * scale) - top,
+  ], `A árvore ${size} deve caber inteira no sprite cacheado.`);
   drawTree(targetContext, 300, 400, size);
   drawRock(targetContext, 500, 600, size);
   drawRock(targetContext, 700, 800, size);
