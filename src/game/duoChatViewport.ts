@@ -22,11 +22,11 @@ export function getDuoChatPanelGeometry({
   const visibleHeight = safeViewportHeight || safeLayoutHeight;
   const availableHeight = keyboardHeight > 0
     ? visibleHeight - 16
-    : visibleHeight * 0.5;
+    : Math.min(420, visibleHeight * 0.5);
 
   return {
     keyboardHeight,
     bottom: keyboardHeight + 8,
-    maxHeight: Math.min(420, Math.max(160, availableHeight)),
+    maxHeight: Math.max(160, availableHeight),
   };
 }
