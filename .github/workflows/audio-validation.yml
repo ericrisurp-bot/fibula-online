@@ -43,6 +43,9 @@ jobs:
       - name: Teste do cache de plantas e recursos
         run: npm run test:resource-sprite-cache
 
+      - name: Teste da fila de crescimento por eventos
+        run: npm run test:resource-growth-queue
+
       - name: Testes do motor
         run: npm run test:engine
 
