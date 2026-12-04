@@ -2602,7 +2602,7 @@ export class GameEngine {
     this.resourceGrowthQueue.push({ at: plant.grownAt + duration, id: plant.id, kind, size: plant.size, grownAt: plant.grownAt });
   }
 
-  private rebuildResourceGrowthSchedule() {
+  rebuildResourceGrowthSchedule() {
     this.resourceGrowthQueue.clear();
     for (const tree of this.state.trees) this.scheduleResourceGrowth('tree', tree);
     for (const plant of this.state.cottonPlants) this.scheduleResourceGrowth('cotton', plant);
