@@ -2611,11 +2611,20 @@ export class GameEngine {
 
   private processResourceGrowthTick() {
     const preserveDamage = (hits: number, oldMax: number, newMax: number) => Math.max(1, Math.round(newMax * hits / oldMax));
-    let changed = false;
+    const dueEvents: ResourceGrowthEvent[] = [];
     while (true) {
-      const event = this.resourceGrowthQueue.peek();
-      if (!event || event.at > this.elapsed + 1e-9) break;
-      this.resourceGrowthQueue.pop();
+      const next = this.resourceGrowthQueue.peek();
+      if (!next || next.at > this.elapsed + 1e-9) break;
+      const event = this.resourceGrowthQueue.pop();
+      if (event) dueEvents.push(event);
+    }
+    // Preserva a ordem anterior do motor (árvores, algodão, vegetais e ID crescente),
+    // inclusive a sequência das rolagens aleatórias quando vários recursos vencem juntos.
+    const kindOrder: Record<ResourceGrowthKind, number> = { tree: 0, cotton: 1, vegetable: 2 };
+    dueEvents.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.id - b.id);
+
+    let changed = false;
+    for (const event of dueEvents) {
       const plant = event.kind === 'tree'
         ? this.state.trees.find(value => value.id === event.id)
         : event.kind === 'cotton'
