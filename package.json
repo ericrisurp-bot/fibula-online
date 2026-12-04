@@ -25,7 +25,8 @@
     "test:friends-sort": "node tools/friends-sort-smoke-test.mjs",
     "test:duo-invite-timer": "node tools/duo-invite-timer-smoke-test.mjs",
     "test:duo-chat-viewport": "node tools/duo-chat-viewport-smoke-test.mjs",
-    "test:lobby-tutorial": "node tools/lobby-tutorial-state-smoke-test.mjs"
+    "test:lobby-tutorial": "node tools/lobby-tutorial-state-smoke-test.mjs",
+    "test:culling": "node --experimental-strip-types tools/viewport-culling-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
