@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { playerFeet } from './game/ground';
 import { isWorldRectVisible } from './game/viewportCulling';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
+import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
@@ -261,6 +262,8 @@ const MATERIAL_SPRITE_FILES: Record<string, string> = { wood: 'wood.png', stone:
 const INGREDIENT_SPRITE_FILES: Record<string, string> = { wolf_meat: 'wolf-meat.png', chicken_meat: 'chicken-meat.png', tomato: 'tomato.png', cabbage: 'cabbage.png', herbs: 'herbs.png', sugarcane: 'sugarcane.png', jabuticaba: 'jabuticaba.png', potato: 'potato.png', carrot: 'carrot.png', feather: 'feather.png' };
 const ITEM_SPRITE_FILES: Record<string, string> = { ...MATERIAL_SPRITE_FILES, ...INGREDIENT_SPRITE_FILES };
 const CORE_SPRITE_FILES = { closed: 'nucleo-fechado.png', weapon: 'nucleo-armas.png', armor: 'nucleo-armaduras.png', accessory: 'nucleo-acessorios.png' } as const;
+const COTTON_SPRITE_BOUNDS: ResourceSpriteBounds = { left: -22, top: -32, right: 22, bottom: 28 };
+const VEGETABLE_SPRITE_BOUNDS: ResourceSpriteBounds = { left: -30, top: -48, right: 30, bottom: 28 };
 const coreSpriteImages: Record<string, HTMLImageElement> = {};
 function drawCoreSprite(ctx: CanvasRenderingContext2D, file: string, x: number, y: number, size: number): boolean {
   if (typeof Image === 'undefined') return false;
@@ -3327,7 +3330,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const scale = 1.2;
         worldDrawables.push({ depth: plant.y + 13 * scale, draw: () => {
           drawResourceRarityAura(ctx, plant.x, plant.y + 12, plant.size === 'large' ? 42 : plant.size === 'medium' ? 34 : 26, plant.rarity);
-          ctx.save(); ctx.translate(plant.x, plant.y); ctx.scale(scale * 0.9, scale * 1.15);
+          drawResourceSprite(ctx, `cotton:${plant.size}`, plant.x, plant.y, COTTON_SPRITE_BOUNDS, (spriteCtx) => {
+            const ctx = spriteCtx;
+            ctx.save(); ctx.scale(scale * 0.9, scale * 1.15);
           ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(0, 12, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
 
           // Algodoeiro baixo: galhos lenhosos e secos, não uma planta verde.
@@ -3374,6 +3379,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             boll(bx, by, plant.size === 'small' ? 4.5 : plant.size === 'medium' ? 4.6 : 4.8);
           }
           ctx.restore();
+          });
         }});
       }
       for (const plant of s.vegetablePlants) {
@@ -3395,7 +3401,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const isLarge = plant.size === 'large';
         worldDrawables.push({ depth: plant.y + 13 * 1.2 * sizeScale, draw: () => {
           drawResourceRarityAura(ctx, plant.x, plant.y + 12, plant.size === 'large' ? 42 : plant.size === 'medium' ? 34 : 26, plant.rarity);
-          ctx.save(); ctx.translate(plant.x, plant.y); ctx.scale(scaleX, scaleY);
+          drawResourceSprite(ctx, `vegetable:${plant.kind}:${plant.size}`, plant.x, plant.y, VEGETABLE_SPRITE_BOUNDS, (spriteCtx) => {
+            const ctx = spriteCtx;
+            ctx.save(); ctx.scale(scaleX, scaleY);
           ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(0, 12, 17 * sizeScale * cabbageScale, 6 * sizeScale * cabbageScale, 0, 0, Math.PI * 2); ctx.fill();
           // Pequeno montinho de terra integrado à base, sobre a sombra de contato existente.
           ctx.fillStyle = 'rgba(92, 69, 39, 0.22)';
@@ -3561,6 +3569,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             ctx.fillStyle='rgba(39,83,37,.72)';ctx.beginPath();ctx.ellipse(0,9.5,4.4,1.65,0,0,Math.PI*2);ctx.fill();
           }
           ctx.restore();
+          });
         }});
       }
       for (const tree of s.trees) {
