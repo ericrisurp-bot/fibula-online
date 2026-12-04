@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type M
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { playerFeet } from './game/ground';
+import { isWorldRectVisible } from './game/viewportCulling';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isMatchChestItem } from './game/houseMatchItems';
@@ -3298,7 +3299,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (!flag.attachedToCart) worldDrawables.push({ depth: flag.y + 15, draw: () => drawFlag(ctx, flag.x, flag.y, flag.color, s.elapsed) });
         else worldDrawables.push({ depth: s.cart.y + 15, draw: () => drawFlag(ctx, s.cart.x, s.cart.y - 34, flag.color, s.elapsed) });
       }
-      if (s.campfire) {
+      if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, 300, left, top, viewW, viewH)) {
         if (campMenuOpenRef.current && (!s.house.built || !s.refinery.built || !s.tecelaria.built) && !s.tecelaria.built) {
           const slot = CONFIG.campLayout.tecelaria;
           worldDrawables.push({ depth: s.campfire.y + slot.dy + 12, draw: () => drawCampSlotGhost(ctx, s.campfire!.x + slot.dx, s.campfire!.y + slot.dy, 'Tecelaria', 42) });
@@ -3314,14 +3315,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (campMenuOpenRef.current && (!s.house.built || !s.refinery.built || !s.tecelaria.built)) worldDrawables.push({ depth: s.campfire.y + 10, draw: () => drawCampfireRange(ctx, s.campfire!) });
         worldDrawables.push({ depth: s.campfire.y + 12, draw: () => drawCampfire(ctx, s.campfire!, s.elapsed, fireGlowFactor) });
       }
-      if (s.house.built) worldDrawables.push({ depth: s.house.y + 28, draw: () => drawCampChest(ctx, s.house) });
-      if (s.refinery.built) worldDrawables.push({ depth: s.refinery.y + 28, draw: () => drawRefinery(ctx, s.refinery, s.elapsed, fireGlowFactor) });
-      if (s.tecelaria.built) worldDrawables.push({ depth: s.tecelaria.y + 28, draw: () => drawTecelaria(ctx, s.tecelaria) });
-      worldDrawables.push({ depth: s.cart.y + 14, draw: () => {
+      if (s.house.built && isWorldRectVisible(s.house.x, s.house.y, 300, left, top, viewW, viewH)) worldDrawables.push({ depth: s.house.y + 28, draw: () => drawCampChest(ctx, s.house) });
+      if (s.refinery.built && isWorldRectVisible(s.refinery.x, s.refinery.y, 300, left, top, viewW, viewH)) worldDrawables.push({ depth: s.refinery.y + 28, draw: () => drawRefinery(ctx, s.refinery, s.elapsed, fireGlowFactor) });
+      if (s.tecelaria.built && isWorldRectVisible(s.tecelaria.x, s.tecelaria.y, 300, left, top, viewW, viewH)) worldDrawables.push({ depth: s.tecelaria.y + 28, draw: () => drawTecelaria(ctx, s.tecelaria) });
+      if (isWorldRectVisible(s.cart.x, s.cart.y, 300, left, top, viewW, viewH)) worldDrawables.push({ depth: s.cart.y + 14, draw: () => {
         const playerGround = playerFeet(s.player);
         drawCart(ctx, s.cart, Math.hypot(playerGround.x - s.cart.x, playerGround.y - s.cart.y) <= CONFIG.cart.interactRadius, s.elapsed, false, s.cart.wheelPhase);
       }});
       for (const plant of s.cottonPlants) {
+        if (!isWorldRectVisible(plant.x, plant.y, 90, left, top, viewW, viewH)) continue;
         const scale = 1.2;
         worldDrawables.push({ depth: plant.y + 13 * scale, draw: () => {
           drawResourceRarityAura(ctx, plant.x, plant.y + 12, plant.size === 'large' ? 42 : plant.size === 'medium' ? 34 : 26, plant.rarity);
@@ -3375,6 +3377,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const plant of s.vegetablePlants) {
+        if (!isWorldRectVisible(plant.x, plant.y, 90, left, top, viewW, viewH)) continue;
         // O crescimento aumenta um pouco o porte, mas principalmente a quantidade de partes da planta.
         const sizeScale = plant.kind === 'tomato'
           ? (plant.size === 'small' ? 0.78 : plant.size === 'medium' ? 1 : 1.22)
@@ -3561,10 +3564,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const tree of s.trees) {
+        if (!isWorldRectVisible(tree.x, tree.y, 260, left, top, viewW, viewH)) continue;
         const scale = tree.size === 'small' ? 1.75 : tree.size === 'medium' ? 2.45 : 3.25;
         worldDrawables.push({ depth: tree.y + 30 * scale, draw: () => { drawResourceRarityAura(ctx, tree.x, tree.y + 29 * scale, tree.size === 'large' ? 64 : tree.size === 'medium' ? 50 : 38, tree.rarity); drawTree(ctx, tree.x, tree.y, tree.size); } });
       }
-      if (s.jabuticabaTree) {
+      if (s.jabuticabaTree && isWorldRectVisible(s.jabuticabaTree.x, s.jabuticabaTree.y, 300, left, top, viewW, viewH)) {
         const tree = s.jabuticabaTree;
         worldDrawables.push({ depth: tree.y + 98, draw: () => {
           drawTree(ctx, tree.x, tree.y, 'large');
@@ -3578,16 +3582,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         } });
       }
       for (const rock of s.rocks) {
+        if (!isWorldRectVisible(rock.x, rock.y, 160, left, top, viewW, viewH)) continue;
         const scale = rock.size === 'small' ? 1.22 : rock.size === 'medium' ? 1.5 : 1.85;
         worldDrawables.push({ depth: rock.y + 12 * scale, draw: () => { drawResourceRarityAura(ctx, rock.x, rock.y + 12 * scale, rock.size === 'large' ? 46 : rock.size === 'medium' ? 36 : 28, rock.rarity); drawRock(ctx, rock.x, rock.y, rock.size); } });
       }
       for (const drop of s.jabuticabaDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 6, draw: () => {
           if (drawItemSprite(ctx, 'jabuticaba', drop.x, drop.y, 24)) return;
           ctx.fillStyle = '#342044'; ctx.beginPath(); ctx.arc(drop.x, drop.y, 5, 0, Math.PI * 2); ctx.fill();
         } });
       }
       for (const drop of s.vegetableDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 5, draw: () => {
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 17, drop.rarity);
           if (drawItemSprite(ctx, drop.kind, drop.x, drop.y, 24)) return;
@@ -3600,6 +3607,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.cottonDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 6, draw: () => {
           drawResourceRarityAura(ctx, drop.x, drop.y + 4, 18, drop.rarity);
           if (drawItemSprite(ctx, 'cotton', drop.x, drop.y, 26)) return;
@@ -3619,6 +3627,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.linenDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 5, draw: () => {
           if (drawItemSprite(ctx, 'linen', drop.x, drop.y, 24)) return;
           ctx.save(); ctx.translate(drop.x, drop.y);
@@ -3629,6 +3638,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.refinedLeatherDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 5, draw: () => {
           if (drawItemSprite(ctx, 'refined_leather', drop.x, drop.y, 24)) return;
           ctx.save(); ctx.translate(drop.x, drop.y);
@@ -3639,6 +3649,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.stoneDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 6, draw: () => {
           drawResourceRarityAura(ctx, drop.x, drop.y + 6, 20, drop.rarity);
           if (drawItemSprite(ctx, 'stone', drop.x, drop.y, 26)) return;
@@ -3670,6 +3681,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.bronzeDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 5, draw: () => {
           if (drawItemSprite(ctx, 'bronze', drop.x, drop.y, 24)) return;
           ctx.save(); ctx.translate(drop.x, drop.y);
@@ -3680,6 +3692,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.wildlifeDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 6, draw: () => {
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 17, drop.rarity);
           if (drawItemSprite(ctx, drop.kind, drop.x, drop.y, 24)) { if (drop.amount > 1) { ctx.fillStyle = '#f3dfb5'; ctx.font = '900 10px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(String(drop.amount), drop.x, drop.y - 12); } return; }
@@ -3691,6 +3704,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.coreDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 7, draw: () => {
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 20, drop.core.rarity === 'normal' ? undefined : drop.core.rarity);
           ctx.save(); ctx.translate(drop.x, drop.y);
@@ -3702,6 +3716,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const drop of s.woodDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 6, draw: () => {
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 22, drop.rarity);
           ctx.save(); ctx.translate(drop.x, drop.y);
@@ -3715,12 +3730,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       for (const enemy of s.enemies) {
+        if (!isWorldRectVisible(enemy.x, enemy.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: enemy.y + CONFIG.enemy.radius * 0.7, draw: () => {
           if (enemy.animalKind) { drawResourceRarityAura(ctx, enemy.x, enemy.y + 4, enemy.animalKind === 'wolf' ? 26 : 22, enemy.rarity); drawWildlifeSprite(ctx, enemy, s.elapsed); }
           else drawSlime(ctx, enemy.x, enemy.y, CONFIG.enemy.radius, '#70d78d', '#397e58', enemy.wobble);
         }});
       }
       for (const enemy of s.dyingEnemies) {
+        if (!isWorldRectVisible(enemy.x, enemy.y, 120, left, top, viewW, viewH)) continue;
         const progress = Math.min(1, enemy.deathAge / 0.48);
         worldDrawables.push({ depth: enemy.y + CONFIG.enemy.radius * 0.7 + progress * CONFIG.enemy.radius * 0.65, draw: () => {
           ctx.save(); ctx.globalAlpha = 1 - progress;
