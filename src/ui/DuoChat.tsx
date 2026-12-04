@@ -119,7 +119,7 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   useLayoutEffect(() => {
     if (!open || !listRef.current || !atBottomRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [messages, open, panelGeometry.keyboardHeight]);
+  }, [messages, open, panelGeometry.keyboardHeight, panelGeometry.maxHeight, panelGeometry.bottom]);
 
   const openPanel = () => {
     setOpen(true);
