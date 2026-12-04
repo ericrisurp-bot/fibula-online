@@ -4080,6 +4080,8 @@ button, button * {
 .lobby-duo-peer-avatar{position:absolute;inset:0;margin:auto;border:0;border-radius:0;background:transparent;pointer-events:none}
 .lobby-duo-peer.connecting{opacity:.62;filter:saturate(.55)}
 .lobby-duo-peer-actions{display:flex;gap:6px;justify-content:center;pointer-events:auto}
+.lobby-duo-invite-pending{flex-direction:column;align-items:center;gap:5px}
+.lobby-duo-invite-countdown{color:#fff;font-size:11px;font-weight:800;line-height:1.2;text-align:center;text-shadow:0 1px 3px #172536}
 .lobby-duo-peer-actions-positioned{position:absolute;left:var(--duo-peer-x,0px);top:calc(var(--duo-peer-feet-y,0px) + 14px);z-index:30;transform:translateX(-50%);visibility:var(--duo-peer-actions-visibility,hidden)}
 .lobby-duo-peer-actions-positioned.is-side{left:var(--duo-peer-actions-x,8px);top:var(--duo-peer-actions-y,8px);flex-direction:column;align-items:stretch;transform:none}
 .lobby-duo-peer-actions button{display:inline-flex;box-sizing:border-box;min-width:64px;width:auto;height:36px;min-height:36px;margin:0;align-items:center;justify-content:center;padding:6px 10px;border:1px solid rgba(235,239,235,.28);border-radius:8px;background:#315a83;color:#fff;font:inherit;font-size:12px;font-weight:700;line-height:1;cursor:pointer}
