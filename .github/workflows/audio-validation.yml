@@ -37,6 +37,9 @@ jobs:
       - name: Teste do cache de árvores e pedras
         run: npm run test:environment-sprite-cache
 
+      - name: Teste de vida selvagem e efeitos
+        run: npm run test:wildlife-effects
+
       - name: Testes do motor
         run: npm run test:engine
 
