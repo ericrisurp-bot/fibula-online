@@ -1103,6 +1103,7 @@ export class GameEngine {
     if (house.woodDelivered >= CONFIG.house.buildCost) {
       house.woodDelivered = CONFIG.house.buildCost;
       house.built = true;
+      this.invalidateCampSlotObstructions();
     }
     this.emit();
   }
@@ -1152,6 +1153,7 @@ export class GameEngine {
       refinery.woodDelivered = CONFIG.refinery.buildCostWood;
       refinery.stoneDelivered = CONFIG.refinery.buildCostStone;
       refinery.built = true;
+      this.invalidateCampSlotObstructions();
     }
     this.emit();
   }
@@ -1199,6 +1201,7 @@ export class GameEngine {
       building.cottonDelivered = CONFIG.tecelaria.buildCostCotton;
       building.stoneDelivered = CONFIG.tecelaria.buildCostStone;
       building.built = true;
+      this.invalidateCampSlotObstructions();
     }
     this.emit();
   }
