@@ -34,6 +34,9 @@ jobs:
       - name: Testes do motor
         run: npm run test:engine
 
+      - name: Teste da contagem regressiva de convite Duo
+        run: npm run test:duo-invite-timer
+
       - name: Teste de escala dos slimes Duo
         run: npm run test:duo-enemy-scaling
 
