@@ -399,32 +399,39 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     return true;
   }
 
+  const toggleReadyInFlightRef = useRef(false);
+
   async function toggleReady() {
     const current = lobbyRef.current;
-    if (!current || current.status !== 'connected' || current.role !== 'guest') return;
-    const previousReady = current.selfReady;
-    const nextReady = !previousReady;
-    current.selfReady = nextReady;
-    publishLobby();
+    if (!current || current.status !== 'connected' || current.role !== 'guest' || toggleReadyInFlightRef.current) return;
+    toggleReadyInFlightRef.current = true;
     try {
-      await setDuoReady(current.roomId, nextReady);
-      await refreshDuoRoom();
-    } catch (cause) {
-      if (lobbyRef.current?.roomId === current.roomId) {
-        current.selfReady = previousReady;
-        publishLobby();
-      }
-      setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar sua prontidão.');
-      return;
-    }
-    const channel = inboxChannels.current.get(current.friendId);
-    if (channel) {
+      const previousReady = current.selfReady;
+      const nextReady = !previousReady;
+      current.selfReady = nextReady;
+      publishLobby();
       try {
-        const result = await channel.send({ type: 'broadcast', event: 'duo_ready_state', payload: { from: userId, to: current.friendId, room_id: current.roomId, ready: nextReady } });
-        if (result !== 'ok') setError('Prontidão salva, mas o aviso imediato ao anfitrião não foi entregue.');
+        await setDuoReady(current.roomId, nextReady);
+        await refreshDuoRoom();
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Prontidão salva, mas o aviso imediato ao anfitrião falhou.');
+        if (lobbyRef.current?.roomId === current.roomId) {
+          current.selfReady = previousReady;
+          publishLobby();
+        }
+        setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar sua prontidão.');
+        return;
       }
+      const channel = inboxChannels.current.get(current.friendId);
+      if (channel) {
+        try {
+          const result = await channel.send({ type: 'broadcast', event: 'duo_ready_state', payload: { from: userId, to: current.friendId, room_id: current.roomId, ready: nextReady } });
+          if (result !== 'ok') setError('Prontidão salva, mas o aviso imediato ao anfitrião não foi entregue.');
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : 'Prontidão salva, mas o aviso imediato ao anfitrião falhou.');
+        }
+      }
+    } finally {
+      toggleReadyInFlightRef.current = false;
     }
   }
 
