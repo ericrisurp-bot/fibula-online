@@ -28,14 +28,14 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Teste do índice espacial
+        run: npm run test:spatial-index
+
       - name: Testes de proficiências
         run: npm run test:proficiency
 
       - name: Teste da máquina de estados do tutorial do lobby
         run: npm run test:lobby-tutorial
-
-      - name: Teste do índice espacial
-        run: npm run test:spatial-index
 
       - name: Testes do motor
         run: npm run test:engine
