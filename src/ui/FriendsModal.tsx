@@ -830,7 +830,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
         await refreshDuoRoom();
         return;
       }
-      if (!latestPartner || !latestPartner.ready) {
+      if (!latestPartner || latestPartner.role !== 'guest' || latestPartner.user_id !== current.friendId
+        || latestRoom.guest_id !== current.friendId || !latestPartner.ready) {
         notify('Seu parceiro não está mais pronto.');
         await refreshDuoRoom();
         return;
