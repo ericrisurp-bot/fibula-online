@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+
+const createdCanvases = [];
+const drawCalls = [];
+
+function createMockContext(onDrawImage) {
+  return {
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    beginPath() {},
+    ellipse() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
+    fill() {},
+    stroke() {},
+    drawImage(...args) { onDrawImage?.(...args); },
+  };
+}
+
+globalThis.document = {
+  createElement(tag) {
+    assert.equal(tag, 'canvas');
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext(type) {
+        assert.equal(type, '2d');
+        return createMockContext();
+      },
+    };
+    createdCanvases.push(canvas);
+    return canvas;
+  },
+};
+
+const { drawTree, drawRock } = await import('../src/game/environment.ts');
+const targetContext = createMockContext((...args) => drawCalls.push(args));
+
+for (const size of ['small', 'medium', 'large']) {
+  drawTree(targetContext, 100, 200, size);
+  drawTree(targetContext, 300, 400, size);
+  drawRock(targetContext, 500, 600, size);
+  drawRock(targetContext, 700, 800, size);
+}
+
+assert.equal(createdCanvases.length, 6, 'deve criar somente seis sprites (três tamanhos por tipo)');
+assert.equal(drawCalls.length, 12, 'cada chamada deve reutilizar o sprite em memória');
+for (const canvas of createdCanvases) {
+  assert.ok(canvas.width > 0 && canvas.height > 0, 'sprite deve ter dimensões válidas');
+}
+console.log('Environment sprite cache smoke test: OK');
