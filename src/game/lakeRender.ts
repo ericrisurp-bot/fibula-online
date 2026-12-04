@@ -1,6 +1,11 @@
 import type { Lake } from './lake';
 
 type ShorePoint = { x: number; y: number };
+type StaticLakeCache = { key: string; canvas: HTMLCanvasElement };
+
+const SHORELINE: ShorePoint[] = createShoreline();
+const LAKE_CACHE_SCALE = 2;
+let staticLakeCache: StaticLakeCache | null = null;
 
 function shorePath(ctx: CanvasRenderingContext2D, points: ShorePoint[], scale = 1): void {
   ctx.beginPath();
@@ -26,37 +31,26 @@ function createShoreline(): ShorePoint[] {
   return points;
 }
 
-/** Desenha o lago como uma depressão orgânica integrada à textura do terreno. */
-export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: number,
-  viewLeft: number, viewTop: number, viewWidth: number, viewHeight: number): void {
-  if (lake.rx <= 0 || lake.ry <= 0) return;
-  const shore = 34;
-  if (lake.x + lake.rx + shore < viewLeft || lake.x - lake.rx - shore > viewLeft + viewWidth
-    || lake.y + lake.ry + shore < viewTop || lake.y - lake.ry - shore > viewTop + viewHeight) return;
-
-  const shoreline = createShoreline();
-  ctx.save();
-  ctx.translate(lake.x, lake.y);
-  ctx.scale(lake.rx, lake.ry);
-
+/** Desenha todos os elementos do lago que não mudam com o tempo. */
+function drawStaticLake(ctx: CanvasRenderingContext2D): void {
   // A borda externa escurece a grama aos poucos, como solo encharcado.
-  shorePath(ctx, shoreline, 1.24);
+  shorePath(ctx, SHORELINE, 1.24);
   ctx.fillStyle = 'rgba(53, 66, 43, 0.25)';
   ctx.fill();
 
   // Areia irregular, sem uma linha geométrica perfeita separando o mapa do lago.
-  shorePath(ctx, shoreline, 1.15);
+  shorePath(ctx, SHORELINE, 1.15);
   ctx.fillStyle = '#9a8a68';
   ctx.fill();
 
   // Faixa úmida entre a areia seca e a água.
-  shorePath(ctx, shoreline, 1.075);
+  shorePath(ctx, SHORELINE, 1.075);
   ctx.fillStyle = '#756f55';
   ctx.fill();
 
-  // Pequenas manchas de areia e terra ficam presas à margem e não se movem com o tempo.
+  // Manchas de areia e terra presas à margem.
   ctx.save();
-  shorePath(ctx, shoreline, 1.15);
+  shorePath(ctx, SHORELINE, 1.15);
   ctx.clip();
   ctx.globalAlpha = 0.32;
   let seed = 9137;
@@ -77,8 +71,8 @@ export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: num
   }
   ctx.restore();
 
-  // A água tem uma borda rasa e irregular; o centro é mais profundo e escuro.
-  shorePath(ctx, shoreline, 1);
+  // Água estática: profundidade, manchas fixas e reflexo amplo.
+  shorePath(ctx, SHORELINE, 1);
   ctx.save();
   ctx.clip();
   const depth = ctx.createRadialGradient(0, 0, 0.08, 0, 0, 1.12);
@@ -89,7 +83,6 @@ export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: num
   ctx.fillStyle = depth;
   ctx.fillRect(-1.25, -1.25, 2.5, 2.5);
 
-  // Textura discreta de água: manchas suaves e reflexos quebrados, sem anéis concêntricos.
   ctx.globalAlpha = 0.12;
   for (let i = 0; i < 24; i++) {
     const angle = i * 2.399963;
@@ -104,7 +97,65 @@ export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: num
   }
   ctx.globalAlpha = 1;
 
-  // Um único ponto pulsa por vez. Os três pontos ficam separados ao longo do eixo maior.
+  const sheen = ctx.createLinearGradient(-0.7, -0.55, 0.65, 0.5);
+  sheen.addColorStop(0, 'rgba(202, 220, 190, 0.08)');
+  sheen.addColorStop(0.45, 'rgba(202, 220, 190, 0)');
+  sheen.addColorStop(1, 'rgba(17, 47, 55, 0.12)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
+
+function getStaticLakeSprite(lake: Lake): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${lake.rx}:${lake.ry}`;
+  if (staticLakeCache?.key === key) return staticLakeCache.canvas;
+
+  const width = Math.ceil(2.5 * lake.rx * LAKE_CACHE_SCALE);
+  const height = Math.ceil(2.5 * lake.ry * LAKE_CACHE_SCALE);
+  if (width <= 0 || height <= 0 || width * height > 16_000_000) return null;
+
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const spriteContext = canvas.getContext('2d');
+    if (!spriteContext) return null;
+
+    spriteContext.scale(LAKE_CACHE_SCALE * lake.rx, LAKE_CACHE_SCALE * lake.ry);
+    spriteContext.translate(1.25, 1.25);
+    drawStaticLake(spriteContext);
+    staticLakeCache = { key, canvas };
+    return canvas;
+  } catch {
+    return null;
+  }
+}
+
+/** Desenha o lago como uma depressão orgânica integrada à textura do terreno. */
+export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: number,
+  viewLeft: number, viewTop: number, viewWidth: number, viewHeight: number): void {
+  if (lake.rx <= 0 || lake.ry <= 0) return;
+  const shore = 34;
+  if (lake.x + lake.rx + shore < viewLeft || lake.x - lake.rx - shore > viewLeft + viewWidth
+    || lake.y + lake.ry + shore < viewTop || lake.y - lake.ry - shore > viewTop + viewHeight) return;
+
+  ctx.save();
+  ctx.translate(lake.x, lake.y);
+  ctx.scale(lake.rx, lake.ry);
+
+  const staticSprite = getStaticLakeSprite(lake);
+  if (staticSprite) {
+    ctx.drawImage(staticSprite, -1.25, -1.25, 2.5, 2.5);
+  } else {
+    // Fallback vetorial preserva o desenho se canvas offscreen não estiver disponível.
+    drawStaticLake(ctx);
+  }
+
+  // Somente a pulsação permanece dinâmica.
+  shorePath(ctx, SHORELINE, 1);
+  ctx.save();
+  ctx.clip();
   const pulseDuration = 6;
   const pulseIndex = Math.floor(elapsed / pulseDuration) % 3;
   const pulseProgress = (elapsed % pulseDuration) / pulseDuration;
@@ -120,15 +171,6 @@ export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: num
   ctx.strokeStyle = `rgba(211, 232, 211, ${pulseAlpha})`;
   ctx.lineWidth = 0.008;
   ctx.stroke();
-
-  // Reflexo amplo e muito sutil, para dar leitura de superfície sem aparência de plástico.
-  const sheen = ctx.createLinearGradient(-0.7, -0.55, 0.65, 0.5);
-  sheen.addColorStop(0, 'rgba(202, 220, 190, 0.08)');
-  sheen.addColorStop(0.45, 'rgba(202, 220, 190, 0)');
-  sheen.addColorStop(1, 'rgba(17, 47, 55, 0.12)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(-1, -1, 2, 2);
-
   ctx.restore();
   ctx.restore();
 }

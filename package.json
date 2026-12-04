@@ -28,6 +28,7 @@
     "test:lobby-tutorial": "node tools/lobby-tutorial-state-smoke-test.mjs",
     "test:culling": "node --experimental-strip-types tools/viewport-culling-smoke-test.mjs",
     "test:spatial-index": "node --experimental-strip-types tools/spatial-index-smoke-test.mjs",
+    "test:lake-static-cache": "node --experimental-strip-types tools/lake-static-cache-smoke-test.mjs",
     "test:environment-sprite-cache": "node --experimental-strip-types tools/environment-sprite-cache-smoke-test.mjs"
   },
   "dependencies": {
