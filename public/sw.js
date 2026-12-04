@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'fibula-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -37,32 +37,39 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
+    const networkResponse = fetch(request, { cache: 'no-cache' });
     event.respondWith(
-      fetch(request)
+      networkResponse.catch(async () => {
+        const cached = await caches.match('/index.html') || await caches.match('/');
+        return cached || Response.error();
+      }),
+    );
+    event.waitUntil(
+      networkResponse
         .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
-          }
-          return response;
+          if (!response.ok) return undefined;
+          return caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', response.clone()));
         })
-        .catch(async () => (await caches.match('/index.html')) || (await caches.match('/'))),
+        .catch(() => undefined),
     );
     return;
   }
 
   if (url.pathname.startsWith('/assets/')) {
+    const networkResponse = fetch(request, { cache: 'no-cache' });
     event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        });
+      networkResponse.catch(async () => {
+        const cached = await caches.match(request);
+        return cached || Response.error();
       }),
+    );
+    event.waitUntil(
+      networkResponse
+        .then((response) => {
+          if (!response.ok || response.type !== 'basic') return undefined;
+          return caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
+        })
+        .catch(() => undefined),
     );
   }
 });
