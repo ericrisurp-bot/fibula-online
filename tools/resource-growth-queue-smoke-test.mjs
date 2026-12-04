@@ -12,7 +12,12 @@ queue.push({ at: 210, id: 3, kind: 'vegetable', size: 'small', grownAt: 0 });
 queue.push({ at: 180, id: 4, kind: 'tree', size: 'medium', grownAt: 10 });
 
 assert.equal(queue.size, 4);
-assert.deepEqual([queue.pop()?.id, queue.pop()?.id, queue.pop()?.id, queue.pop()?.id], [2, 4, 1, 3]);
+const popped = [queue.pop(), queue.pop(), queue.pop(), queue.pop()];
+assert.deepEqual(popped.map(event => event?.at), [105, 180, 210, 210],
+  'A fila deve respeitar a ordem crescente dos instantes agendados.');
+assert.deepEqual(popped.slice(0, 2).map(event => event?.id), [2, 4]);
+assert.deepEqual(popped.slice(2).map(event => event?.id).sort(), [1, 3],
+  'Eventos com o mesmo instante podem sair em qualquer ordem; o motor ordena o lote antes de processá-lo.');
 assert.equal(queue.size, 0);
 assert.equal(queue.peek(), null);
 
