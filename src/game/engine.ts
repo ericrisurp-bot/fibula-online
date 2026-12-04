@@ -3718,8 +3718,12 @@ export class GameEngine {
       const nearPlayer = distanceToPlayer <= CONFIG.donkey.visionRange;
       const cartCanBeHit = cartActivelyFollowing && (targetsCart || nearPlayer);
       const steeringIndex = cartCanBeHit ? steeringWithoutCartIndex : steeringWithCartIndex;
-      const steeringRange = CONFIG.enemy.obstacleAvoidanceDistance + CONFIG.enemy.radius
+      const obstacleClearance = CONFIG.enemy.radius
         + CONFIG.enemy.obstacleAvoidanceBuffer + steeringIndex.maxRadius;
+      const steeringRange = Math.hypot(
+        CONFIG.enemy.obstacleAvoidanceDistance + obstacleClearance,
+        obstacleClearance,
+      );
       const steeringObstacles = steeringIndex.queryRect(
         e.x - steeringRange, e.y - steeringRange, e.x + steeringRange, e.y + steeringRange,
       );
