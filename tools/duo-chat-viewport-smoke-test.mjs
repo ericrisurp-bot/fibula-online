@@ -6,7 +6,7 @@ const closed = getDuoChatPanelGeometry({ layoutHeight: 740, viewportHeight: 740,
 assert.deepEqual(closed, { keyboardHeight: 0, bottom: 8, maxHeight: 370 }, 'teclado fechado: painel compacto ancorado embaixo');
 
 const keyboard300 = getDuoChatPanelGeometry({ layoutHeight: 740, viewportHeight: 440, offsetTop: 0 });
-assert.deepEqual(keyboard300, { keyboardHeight: 300, bottom: 308, maxHeight: 420 }, 'teclado de 300px: limita o painel a 420px');
+assert.deepEqual(keyboard300, { keyboardHeight: 300, bottom: 308, maxHeight: 424 }, 'teclado de 300px: usa o espaço visível menos 16px');
 
 const reducedViewport = getDuoChatPanelGeometry({ layoutHeight: 740, viewportHeight: 380, offsetTop: 0 });
 assert.deepEqual(reducedViewport, { keyboardHeight: 360, bottom: 368, maxHeight: 364 }, 'visualViewport reduzida a 380px usa o espaço visível');
