@@ -16451,3 +16451,20 @@ body:has(.tailor-page) {
 .duo-chat-bubble:after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);border-right:1px solid #d7e5f3;border-bottom:1px solid #d7e5f3;background:#f4f8fa}
 @media (min-width:701px){.lobby-duo-chat-trigger{top:calc(41% + 68px)}.duo-chat-panel{left:auto;right:22px;width:min(420px,calc(100vw - 28px))}}
 @media (max-height:520px) and (orientation:landscape){.lobby-duo-chat-trigger{top:auto;left:18px;bottom:16px}.duo-chat-panel{left:12px;right:12px;width:auto}}
+
+/* Cabeçalhos dos grupos Online/Offline: tokens Royale com fallback fora de .side-page. */
+.lobby-friends-section .friends-side-group-heading{
+  color:var(--rl-text,#f2f5f4)!important;
+  border-color:var(--rl-border,#6688b1)!important;
+  background:var(--rl-panel-soft,#4a68a8)!important;
+}
+.lobby-friends-section .friends-side-group-heading span{
+  border-color:var(--rl-head-fg,#fff)!important;
+  background:var(--rl-pill,#315a83)!important;
+  color:var(--rl-card,#fff)!important;
+}
+.side-page.friends-side .friends-side-section .friends-side-group-heading{
+  color:var(--rl-text,#fff)!important;
+  border-color:var(--rl-border,#6688b1)!important;
+  background:var(--rl-panel-soft,#4a68a8)!important;
+}
