@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { classifyDuoChatBatch, mergeDuoChatMessages } from '../game/duoChatLogic.js';
+import { getDuoChatPanelGeometry } from '../game/duoChatViewport.js';
 import { sendDuoChatMessage, watchDuoChatMessages, type DuoChatMessage } from '../game/duoChat';
 
 type Props = {
@@ -23,8 +24,9 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [bubble, setBubble] = useState<Bubble | null>(null);
-  const [viewport, setViewport] = useState(() => ({
-    height: typeof window !== 'undefined' ? window.visualViewport?.height ?? window.innerHeight : 640,
+  const [panelGeometry, setPanelGeometry] = useState(() => getDuoChatPanelGeometry({
+    layoutHeight: typeof document !== 'undefined' ? document.documentElement.clientHeight : 640,
+    viewportHeight: typeof window !== 'undefined' ? window.visualViewport?.height ?? window.innerHeight : 640,
     offsetTop: typeof window !== 'undefined' ? window.visualViewport?.offsetTop ?? 0 : 0,
   }));
   const messagesRef = useRef<DuoChatMessage[]>([]);
@@ -32,6 +34,7 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
   const bubbleTimerRef = useRef<number | null>(null);
+  const focusScrollTimersRef = useRef<number[]>([]);
 
   openRef.current = open;
 
@@ -86,10 +89,11 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
 
   useEffect(() => {
     const visual = window.visualViewport;
-    const update = () => setViewport({
-      height: visual?.height ?? window.innerHeight,
+    const update = () => setPanelGeometry(getDuoChatPanelGeometry({
+      layoutHeight: document.documentElement.clientHeight,
+      viewportHeight: visual?.height ?? window.innerHeight,
       offsetTop: visual?.offsetTop ?? 0,
-    });
+    }));
     update();
     visual?.addEventListener('resize', update);
     visual?.addEventListener('scroll', update);
@@ -101,10 +105,19 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
   useLayoutEffect(() => {
     if (!open || !listRef.current || !atBottomRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [messages, open]);
+  }, [messages, open, panelGeometry.keyboardHeight]);
 
   const openPanel = () => {
     setOpen(true);
@@ -116,6 +129,18 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   const closePanel = () => {
     setOpen(false);
     openRef.current = false;
+    for (const timer of focusScrollTimersRef.current) window.clearTimeout(timer);
+    focusScrollTimersRef.current = [];
+  };
+
+  const handleInputFocus = () => {
+    atBottomRef.current = true;
+    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+    for (const timer of focusScrollTimersRef.current) window.clearTimeout(timer);
+    focusScrollTimersRef.current = [
+      window.setTimeout(() => window.scrollTo(0, 0), 50),
+      window.setTimeout(() => window.scrollTo(0, 0), 300),
+    ];
   };
 
   const submit = async (event: FormEvent) => {
@@ -140,8 +165,9 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   };
 
   const panelStyle: CSSProperties = {
-    top: Math.max(4, viewport.offsetTop + 8),
-    height: Math.max(220, Math.min(560, viewport.height - 16)),
+    bottom: panelGeometry.bottom,
+    height: panelGeometry.maxHeight,
+    maxHeight: panelGeometry.maxHeight,
   };
 
   const getBubbleStyle = (side: 'self' | 'peer'): CSSProperties => {
@@ -189,7 +215,7 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
       {error && <p className="duo-chat-error" role="status">{error}</p>}
       <form className="duo-chat-compose" onSubmit={event => void submit(event)}>
         <div className="duo-chat-input-wrap">
-          <input value={draft} onChange={event => setDraft(event.currentTarget.value.slice(0, 120))} maxLength={120} placeholder="Digite uma mensagem…" aria-label="Mensagem" />
+          <input value={draft} onFocus={handleInputFocus} onChange={event => setDraft(event.currentTarget.value.slice(0, 120))} maxLength={120} placeholder="Digite uma mensagem…" aria-label="Mensagem" />
           <small>{draft.length}/120</small>
         </div>
         <button type="submit" disabled={!draft.trim() || sending}>{sending ? '…' : 'Enviar'}</button>
