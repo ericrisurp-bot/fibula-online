@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { initialLobbyTutorialState, transitionLobbyTutorial } from '../src/game/lobbyTutorialState.mjs';
+import { initialLobbyTutorialState, transitionLobbyTutorial } from '../src/game/lobbyTutorialState.js';
 
 const open = (role, options = {}) => transitionLobbyTutorial(initialLobbyTutorialState, {
   type: 'OPEN', role, guideEnabled: options.guideEnabled ?? true, doNotShowAgain: options.doNotShowAgain ?? false,
