@@ -1,4 +1,5 @@
 import { getBaseItemId, type InventoryStack } from './inventory';
+import { CART_REPAIR_WOOD } from './config';
 
 /** O burrinho e a carroça formam uma única entidade do mundo. */
 export type DonkeyCartStage = 'broken' | 'built';
@@ -63,7 +64,7 @@ export function createDonkeyCartState(
 
 /** Custo para construir ou consertar o conjunto burrinho-carroça. */
 export function getDonkeyCartConstructionCost(_state: DonkeyCartState): DonkeyCartConstructionCost {
-  return { wood: 15, cotton: 0 };
+  return { wood: CART_REPAIR_WOOD, cotton: 0 };
 }
 
 function countBaseItem(inventory: InventoryStack[], itemId: string): number {
@@ -86,7 +87,7 @@ function consumeBaseItem(inventory: InventoryStack[], itemId: string, requested:
 
 /**
  * Constrói ou reconstrói o conjunto de forma atômica.
- * A construção e todo conserto custam 15 madeiras.
+ * A construção e todo conserto usam o custo centralizado de madeira.
  */
 export function constructDonkeyCart(
   state: DonkeyCartState,
