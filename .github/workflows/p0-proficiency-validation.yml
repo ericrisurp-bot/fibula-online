@@ -34,6 +34,12 @@ jobs:
       - name: Testes do motor
         run: npm run test:engine
 
+      - name: Testes da lógica do chat Duo
+        run: npm run test:duo-chat
+
+      - name: Teste do viewport e teclado do chat Duo
+        run: npm run test:duo-chat-viewport
+
       - name: Teste dos custos de madeira da carroça e do Guia
         run: npm run test:donkey-cart
 
