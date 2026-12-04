@@ -350,10 +350,11 @@ function createEnvironmentSprite(
 
 function getTreeSprite(size: EnvironmentSize): CachedEnvironmentSprite | null {
   if (treeSpriteCache.has(size)) return treeSpriteCache.get(size) ?? null;
-  const top = size === 'large' ? -41 : -36;
+  const scale = size === 'small' ? 1.75 : size === 'medium' ? 2.45 : 3.25;
+  const top = (size === 'large' ? -41 : -36) * scale;
   const sprite = createEnvironmentSprite(
     size,
-    { left: -22, top, right: 22, bottom: 39 },
+    { left: -22 * scale, top, right: 22 * scale, bottom: 39 * scale },
     renderTree,
   );
   treeSpriteCache.set(size, sprite);
