@@ -227,9 +227,10 @@ try {
   engine.transferCartToBag(0);
   assert.deepEqual(engine.state.inventory, [{ itemId: 'wood', quantity: 1 }, { itemId: 'stone', quantity: 2 }], 'jogador pode retirar itens da carroça quebrada');
   engine.state.inventory = [
-    { itemId: 'wood', quantity: 10 },
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
     { itemId: 'cotton', quantity: 5 },
   ];
+  engine.state.cart.inventory = [{ itemId: 'stone', quantity: 2 }];
   engine.buildCart();
   assert.equal(engine.state.cart.stage, 'built', 'o custo centralizado em madeira permite reparar sem algodão');
   assert.deepEqual(engine.state.inventory, [{ itemId: 'cotton', quantity: 5 }], 'reparar não deve consumir algodão');
