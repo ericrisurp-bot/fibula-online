@@ -1,5 +1,5 @@
 import { SpatialIndex } from './spatialIndex';
-import { ResourceGrowthQueue, type ResourceGrowthKind } from './resourceGrowthQueue';
+import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind } from './resourceGrowthQueue';
 import { nearestWildlifeTarget } from './wildlife';
 import { CONFIG, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { soloHordeTarget } from './horde';
