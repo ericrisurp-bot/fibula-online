@@ -1615,6 +1615,7 @@ try {
       engine.state.trees = [{ id: 4601, x: 1600, y: 1600, size: 'medium', hits: 6, grownAt: 0 }];
       engine.state.cottonPlants = [{ id: 4602, x: 2200, y: 2200, size: 'medium', hits: 8, grownAt: 0 }];
       engine.elapsed = 211;
+      engine.rebuildResourceGrowthSchedule();
     }
     deterministicSolo.configureSoloMatch();
     deterministicSolo.processResourceGrowthTick();
