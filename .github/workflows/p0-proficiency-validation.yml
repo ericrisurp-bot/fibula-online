@@ -28,6 +28,9 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Teste do índice espacial
+        run: npm run test:spatial-index
+
       - name: Testes de proficiências
         run: npm run test:proficiency
 
