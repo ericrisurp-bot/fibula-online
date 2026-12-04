@@ -1522,8 +1522,8 @@ try {
   try {
     assert.deepEqual(CONFIG.growth, { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 });
     assert.deepEqual(CONFIG.trees.hitsToCut, { small: 5, medium: 8, large: 12 });
-    assert.deepEqual(CONFIG.cotton.hitsToBreak, { small: 7, medium: 12, large: 22 });
-    assert.deepEqual(CONFIG.vegetables.hitsToBreak, { small: 7, medium: 12, large: 22 });
+    assert.deepEqual(CONFIG.cotton.hitsToBreak, { small: 5, medium: 8, large: 14 });
+    assert.deepEqual(CONFIG.vegetables.hitsToBreak, { small: 5, medium: 8, large: 14 });
     growthEngine.state.trees = [{ id: 4101, x: 1600, y: 1600, size: 'small', hits: 2, grownAt: 0 }];
     growthEngine.state.cottonPlants = [{ id: 4102, x: 2200, y: 2200, size: 'small', hits: 3, grownAt: 0 }];
     growthEngine.state.vegetablePlants = [{ id: 4103, x: 2800, y: 2800, kind: 'tomato', size: 'small', hits: 3, grownAt: 0, rarity: 'rare' }];
