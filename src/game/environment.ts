@@ -220,7 +220,7 @@ export function drawGrassTerrainDetails(
   }
 }
 
-export function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) {
+function renderTree(ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) {
           const scale = size === 'small' ? 1.75 : size === 'medium' ? 2.45 : 3.25;
   ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
   const polygon = (points: Array<[number, number]>, fill: string, stroke?: string) => {
@@ -253,7 +253,7 @@ export function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, si
   ctx.restore();
 }
 
-export function drawRock(ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) {
+function renderRock(ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) {
           const scale = size === 'small' ? 1.22 : size === 'medium' ? 1.5 : 1.85;
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -312,7 +312,101 @@ export function drawRock(ctx: CanvasRenderingContext2D, x: number, y: number, si
   ctx.restore();
 }
 
- 
+
+type CachedEnvironmentSprite = {
+  canvas: HTMLCanvasElement;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+// Sprites estáticos em resolução 2x: a raridade continua sendo desenhada separadamente.
+const ENVIRONMENT_SPRITE_SCALE = 2;
+const treeSpriteCache = new Map<EnvironmentSize, CachedEnvironmentSprite | null>();
+const rockSpriteCache = new Map<EnvironmentSize, CachedEnvironmentSprite | null>();
+
+function createEnvironmentSprite(
+  size: EnvironmentSize,
+  bounds: { left: number; top: number; right: number; bottom: number },
+  render: (ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) => void,
+): CachedEnvironmentSprite | null {
+  if (typeof document === 'undefined') return null;
+  const width = bounds.right - bounds.left;
+  const height = bounds.bottom - bounds.top;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(width * ENVIRONMENT_SPRITE_SCALE);
+    canvas.height = Math.ceil(height * ENVIRONMENT_SPRITE_SCALE);
+    const spriteContext = canvas.getContext('2d');
+    if (!spriteContext) return null;
+    spriteContext.scale(ENVIRONMENT_SPRITE_SCALE, ENVIRONMENT_SPRITE_SCALE);
+    render(spriteContext, -bounds.left, -bounds.top, size);
+    return { canvas, left: bounds.left, top: bounds.top, width, height };
+  } catch {
+    return null;
+  }
+}
+
+function getTreeSprite(size: EnvironmentSize): CachedEnvironmentSprite | null {
+  if (treeSpriteCache.has(size)) return treeSpriteCache.get(size) ?? null;
+  const top = size === 'large' ? -41 : -36;
+  const sprite = createEnvironmentSprite(
+    size,
+    { left: -22, top, right: 22, bottom: 39 },
+    renderTree,
+  );
+  treeSpriteCache.set(size, sprite);
+  return sprite;
+}
+
+function getRockSprite(size: EnvironmentSize): CachedEnvironmentSprite | null {
+  if (rockSpriteCache.has(size)) return rockSpriteCache.get(size) ?? null;
+  const scale = size === 'small' ? 1.22 : size === 'medium' ? 1.5 : 1.85;
+  const sprite = createEnvironmentSprite(
+    size,
+    {
+      left: -22 * scale,
+      top: -21 * scale,
+      right: 23 * scale,
+      bottom: 20 * scale,
+    },
+    renderRock,
+  );
+  rockSpriteCache.set(size, sprite);
+  return sprite;
+}
+
+export function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) {
+  const sprite = getTreeSprite(size);
+  if (!sprite) {
+    renderTree(ctx, x, y, size);
+    return;
+  }
+  ctx.drawImage(
+    sprite.canvas,
+    x + sprite.left,
+    y + sprite.top,
+    sprite.width,
+    sprite.height,
+  );
+}
+
+export function drawRock(ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) {
+  const sprite = getRockSprite(size);
+  if (!sprite) {
+    renderRock(ctx, x, y, size);
+    return;
+  }
+  ctx.drawImage(
+    sprite.canvas,
+    x + sprite.left,
+    y + sprite.top,
+    sprite.width,
+    sprite.height,
+  );
+}
+
 export function drawResourceRarityAura(
   ctx: CanvasRenderingContext2D,
   x: number,
