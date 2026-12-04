@@ -1,6 +1,14 @@
 // Ajustes de balanceamento centralizados para facilitar as próximas etapas.
 // Altere esta versão sempre que o balanceamento de classes ou inimigos mudar.
 export const BALANCE_VERSION = '2026-11-c';
+
+export const CART_REPAIR_WOOD = 10;
+export const CAMP_CHEST_WOOD = 15;
+
+export function clampGuideWoodRemaining(value: unknown, total: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return total;
+  return Math.min(total, Math.max(0, Math.floor(value)));
+}
 const AURA_RADIUS = 40;
 const SWORD_REACH_BEYOND_AURA = 50;
 
@@ -37,7 +45,7 @@ export const CONFIG = {
     refinery: { dx: 150, dy: -115 },
     bau: { dx: 0, dy: 150 },
   },
-  campChest: { woodCost: 20 },
+  campChest: { woodCost: CAMP_CHEST_WOOD },
   campMachines: {
     refinery: { woodCost: 5, stoneCost: 15, cottonCost: 5 },
     tecelaria: { woodCost: 10, stoneCost: 5, cottonCost: 10 },
