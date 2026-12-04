@@ -809,11 +809,32 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     }
   };
 
+  const startMatchInFlightRef = useRef(false);
+
   async function startMatch() {
     const current = lobbyRef.current;
-    if (!current || current.role !== 'host' || current.status !== 'connected' || !current.peerReady || current.matchId) return;
+    if (!current || current.role !== 'host' || current.status !== 'connected' || !current.peerReady || current.matchId
+      || startMatchInFlightRef.current) return;
+    startMatchInFlightRef.current = true;
     try {
       setError('');
+      setNotice('Conferindo a sala Duo…');
+      const latestRoom = await getMyDuoRoom();
+      if (!latestRoom || latestRoom.id !== current.roomId || latestRoom.phase !== 'lobby') {
+        await refreshDuoRoom();
+        return;
+      }
+      const latestSelf = latestRoom.participants.find(participant => participant.user_id === userId);
+      const latestPartner = latestRoom.participants.find(participant => participant.user_id !== userId);
+      if (!latestSelf || latestSelf.role !== 'host') {
+        await refreshDuoRoom();
+        return;
+      }
+      if (!latestPartner || !latestPartner.ready) {
+        notify('Seu parceiro não está mais pronto.');
+        await refreshDuoRoom();
+        return;
+      }
       setNotice('Iniciando a partida Duo…');
       const matchId = await startDuoMatch(current.roomId);
       const channel = inboxChannels.current.get(current.friendId);
@@ -829,6 +850,8 @@ export default function FriendsModal({ userId, myClassId, myDisplayName, myDuoPo
     } catch (cause) {
       setNotice('');
       setError(cause instanceof Error ? cause.message : 'Não foi possível iniciar a partida Duo.');
+    } finally {
+      startMatchInFlightRef.current = false;
     }
   }
 
