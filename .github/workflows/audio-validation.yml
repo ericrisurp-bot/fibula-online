@@ -28,6 +28,9 @@ jobs:
       - name: Teste de culling do viewport
         run: npm run test:culling
 
+      - name: Teste do índice espacial
+        run: npm run test:spatial-index
+
       - name: Testes do motor
         run: npm run test:engine
 
