@@ -10,9 +10,11 @@ import './style.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
-      console.error('Não foi possível registrar o service worker do Fíbula Online.', error);
-    });
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then((registration) => registration.update())
+      .catch((error: unknown) => {
+        console.error('Não foi possível atualizar o service worker do Fíbula Online.', error);
+      });
   });
 }
 
