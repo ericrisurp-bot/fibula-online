@@ -5028,7 +5028,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const handleLobbyReady = () => {
-    if (updateAvailable || duoPeer?.role !== 'guest' || duoPeer.status !== 'connected') return;
+    if (updateAvailable || duoPeer?.role !== 'guest' || duoPeer.status !== 'connected' || duoPeer.matchId) return;
     if (!duoPeer.selfReady && adventurerGuideEnabled && !adventurerGuideFinishedHidden
       && !lobbyTutorialDismissedRef.current && !readTutorialDismissed()) {
       duoReadyActionRef.current?.();
