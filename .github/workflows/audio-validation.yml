@@ -25,6 +25,9 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Teste de culling do viewport
+        run: npm run test:culling
+
       - name: Testes de áudio
         run: npm run test:audio
 
