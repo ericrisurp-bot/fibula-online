@@ -1512,6 +1512,7 @@ try {
     return engine;
   };
   const advanceGrowth = (engine, seconds) => {
+    engine.rebuildResourceGrowthSchedule();
     const start = Math.floor(engine.elapsed);
     for (let second = 1; second <= seconds; second += 1) {
       engine.elapsed = start + second;
