@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -16,10 +17,33 @@ try {
     getDonkeyCartConstructionCost,
   } = await server.ssrLoadModule('/src/game/donkeyCart.ts');
 
-  const [{ GameEngine }, { CONFIG }] = await Promise.all([
+  const [{ GameEngine }, config] = await Promise.all([
     server.ssrLoadModule('/src/game/engine.ts'),
     server.ssrLoadModule('/src/game/config.ts'),
   ]);
+  const { CONFIG, CART_REPAIR_WOOD, CAMP_CHEST_WOOD, clampGuideWoodRemaining } = config;
+  assert.equal(CART_REPAIR_WOOD, 10, 'custo central da carroça deve ser o novo valor');
+  assert.equal(CAMP_CHEST_WOOD, 15, 'custo central do baú deve ser o novo valor');
+  assert.equal(CONFIG.campChest.woodCost, CAMP_CHEST_WOOD, 'custo real do baú deve usar a constante');
+  assert.equal(clampGuideWoodRemaining(99, CART_REPAIR_WOOD), CART_REPAIR_WOOD, 'progresso antigo da carroça deve ser limitado ao novo total');
+  assert.equal(clampGuideWoodRemaining(99, CAMP_CHEST_WOOD), CAMP_CHEST_WOOD, 'progresso antigo do baú deve ser limitado ao novo total');
+  assert.equal(clampGuideWoodRemaining(6, CAMP_CHEST_WOOD), 6, 'progresso válido deve ser preservado');
+  assert.equal(clampGuideWoodRemaining(-3, CAMP_CHEST_WOOD), 0, 'progresso negativo deve ser normalizado');
+  const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const controlsSource = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
+  const cartSource = await readFile(new URL('../src/game/donkeyCart.ts', import.meta.url), 'utf8');
+  assert.match(cartSource, /wood:\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /quantity:\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /collected\.mission1Wood\s*>=\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /CART_REPAIR_WOOD\s*-\s*Math\.min\(CART_REPAIR_WOOD, collected\.mission1Wood\)/);
+  assert.match(controlsSource, /total:\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /collected\.mission4Wood\s*>=\s*CAMP_CHEST_WOOD/);
+  assert.match(appSource, /CAMP_CHEST_WOOD\s*-\s*Math\.min\(CAMP_CHEST_WOOD, collected\.mission4Wood\)/);
+  assert.match(controlsSource, /total:\s*CAMP_CHEST_WOOD/);
+  assert.match(appSource, /mission4WoodRemaining:\s*completedMissions\.includes\(4\) \|\| saved\.mission4WoodCollected === true/);
+  assert.match(appSource, /mission4WoodRemaining:\s*completedMissions\.includes\(4\) \|\| savedObjectives\.mission4WoodCollected === true/);
+  assert.match(appSource, /woodRemaining:\s*clampGuideWoodRemaining\(savedObjectives\.woodRemaining, CART_REPAIR_WOOD\)/);
+  assert.match(appSource, /mission4WoodRemaining:\s*completedMissions\.includes\(4\) \|\| savedObjectives\.mission4WoodCollected === true[\s\S]*?clampGuideWoodRemaining\(savedObjectives\.mission4WoodRemaining, CAMP_CHEST_WOOD\)/);
   const engine = new GameEngine(() => {}, { headless: true, seed: 20261103 });
   const cart = engine.state.cart;
   assert.deepEqual(engine.state.inventory, [], 'jogador deve iniciar sem madeira');
@@ -138,9 +162,9 @@ try {
   assert.equal(initial.health, 0);
   assert.equal(initial.everBuilt, false);
   assert.equal(initial.maxHealth, 75);
-  assert.deepEqual(getDonkeyCartConstructionCost(initial), { wood: 15, cotton: 0 });
+  assert.deepEqual(getDonkeyCartConstructionCost(initial), { wood: CART_REPAIR_WOOD, cotton: 0 });
   const firstBuild = constructDonkeyCart(initial, [
-    { itemId: 'wood', quantity: 15 },
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
   ]);
   assert.equal(firstBuild.built, true);
   assert.deepEqual(firstBuild.inventory, []);
@@ -158,16 +182,16 @@ try {
   assert.equal(broken.carried, false);
   assert.equal(broken.following, false, 'carroça quebrada deve parar de seguir');
   assert.deepEqual(broken.inventory, [{ itemId: 'stone', quantity: 2 }, { itemId: 'wood', quantity: 1 }], 'todos os itens devem permanecer na carroça ao quebrar');
-  assert.deepEqual(getDonkeyCartConstructionCost(broken), { wood: 15, cotton: 0 });
+  assert.deepEqual(getDonkeyCartConstructionCost(broken), { wood: CART_REPAIR_WOOD, cotton: 0 });
 
   const missingRepairMaterials = constructDonkeyCart(broken, [
-    { itemId: 'wood', quantity: 14 },
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 },
   ]);
-  assert.equal(missingRepairMaterials.built, false, 'conserto exige 15 madeiras');
-  assert.deepEqual(missingRepairMaterials.inventory, [{ itemId: 'wood', quantity: 14 }]);
+  assert.equal(missingRepairMaterials.built, false, 'conserto exige o total centralizado de madeira');
+  assert.deepEqual(missingRepairMaterials.inventory, [{ itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 }]);
 
   const rebuilt = constructDonkeyCart(broken, [
-    { itemId: 'wood:rare', quantity: 15 },
+    { itemId: 'wood:rare', quantity: CART_REPAIR_WOOD },
   ]);
   assert.equal(rebuilt.built, true);
   assert.equal(rebuilt.state.stage, 'built');
@@ -203,11 +227,13 @@ try {
   engine.transferCartToBag(0);
   assert.deepEqual(engine.state.inventory, [{ itemId: 'wood', quantity: 1 }, { itemId: 'stone', quantity: 2 }], 'jogador pode retirar itens da carroça quebrada');
   engine.state.inventory = [
-    { itemId: 'wood', quantity: 10 },
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
     { itemId: 'cotton', quantity: 5 },
   ];
+  engine.state.cart.inventory = [{ itemId: 'stone', quantity: 2 }];
   engine.buildCart();
-  assert.equal(engine.state.cart.stage, 'built', '10 madeiras e 5 algodões permitem reparar');
+  assert.equal(engine.state.cart.stage, 'built', 'o custo centralizado em madeira permite reparar sem algodão');
+  assert.deepEqual(engine.state.inventory, [{ itemId: 'cotton', quantity: 5 }], 'reparar não deve consumir algodão');
   assert.equal(engine.state.cart.health, 75);
   assert.deepEqual(engine.state.cart.inventory, [{ itemId: 'stone', quantity: 2 }], 'reparo não deve apagar os itens que ficaram na carroça');
 
@@ -277,10 +303,13 @@ try {
   parkedCartEngine.stop();
 
   const distantFollowingCartEngine = prepareEnemyCartScenario(true, 1540);
+  distantFollowingCartEngine.randomState = 0x12345678;
   distantFollowingCartEngine.state.player.x = 2050; // jogador longe: burrinho não começa a seguir
   distantFollowingCartEngine.step(0.04);
   assert.equal(distantFollowingCartEngine.state.cart.health, 75, 'carroça em seguir, mas longe do jogador, não pode ser alvo');
   distantFollowingCartEngine.state.player.x = 1670; // aproximação ativa o deslocamento do burrinho
+  distantFollowingCartEngine.state.enemies[0].x = 1540;
+  distantFollowingCartEngine.state.enemies[0].cartTarget = false;
   distantFollowingCartEngine.step(0.04);
   assert.equal(distantFollowingCartEngine.state.cart.health, 74, 'ao se aproximar e o burrinho começar a seguir, a carroça volta a ser alvo secundário');
   distantFollowingCartEngine.stop();

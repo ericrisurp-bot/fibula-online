@@ -34,6 +34,9 @@ jobs:
       - name: Testes do motor
         run: npm run test:engine
 
+      - name: Teste dos custos de madeira da carroça e do Guia
+        run: npm run test:donkey-cart
+
       - name: Teste da contagem regressiva de convite Duo
         run: npm run test:duo-invite-timer
 

@@ -7,7 +7,7 @@ import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory'
 import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
-import { CLASSES, CONFIG, type ClassId, type WeaponId } from './game/config';
+import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
@@ -111,10 +111,10 @@ function getAdventurerGuideMission(objectives: AdventurerGuideObjectives): numbe
 }
 
 const EMPTY_ADVENTURER_GUIDE_OBJECTIVES: AdventurerGuideObjectives = {
-  cartFound: false, woodCollected: false, woodRemaining: 15, cartRepaired: false,
+  cartFound: false, woodCollected: false, woodRemaining: CART_REPAIR_WOOD, cartRepaired: false,
   mission2WoodCollected: false, mission2WoodRemaining: 5, mission2StoneCollected: false, mission2StoneRemaining: 5, mission2CottonCollected: false, mission2CottonRemaining: 5,
   campfireBuilt: false, lakeFound: false, fishingRodAvailable: false,
-  mission4WoodCollected: false, mission4WoodRemaining: 20, campfireReached: false, chestBuilt: false,
+  mission4WoodCollected: false, mission4WoodRemaining: CAMP_CHEST_WOOD, campfireReached: false, chestBuilt: false,
   itemStored: false, refineryWoodRemaining: 20, refineryStoneRemaining: 15,
   refineryBuilt: false, stoneRefined: false, nightStarted: false, nightSurvived: false,
   mission7WoodCollected: false, mission7WoodRemaining: 15,
@@ -128,11 +128,13 @@ function createNewMatchGuideObjectives(saved: Partial<AdventurerGuideObjectives>
   return {
     ...EMPTY_ADVENTURER_GUIDE_OBJECTIVES,
     ...saved,
-    cartFound: false, woodCollected: false, woodRemaining: 15, cartRepaired: false,
+    cartFound: false, woodCollected: false, woodRemaining: CART_REPAIR_WOOD, cartRepaired: false,
     mission2WoodCollected: false, mission2WoodRemaining: 5,
     mission2StoneCollected: false, mission2StoneRemaining: 5,
     mission2CottonCollected: false, mission2CottonRemaining: 5,
     campfireBuilt: false, lakeFound: false, fishingRodAvailable: false,
+    mission4WoodRemaining: completedMissions.includes(4) || saved.mission4WoodCollected === true
+      ? 0 : clampGuideWoodRemaining(saved.mission4WoodRemaining, CAMP_CHEST_WOOD),
     campfireReached: completedMissions.includes(4),
     chestBuilt: completedMissions.includes(4),
     refineryBuilt: completedMissions.includes(6),
@@ -717,6 +719,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ? data.objectives as Partial<AdventurerGuideObjectives> : {};
         const objectives: Partial<AdventurerGuideObjectives> = {
           ...savedObjectives,
+          woodRemaining: clampGuideWoodRemaining(savedObjectives.woodRemaining, CART_REPAIR_WOOD),
+          mission4WoodRemaining: completedMissions.includes(4) || savedObjectives.mission4WoodCollected === true
+            ? 0 : clampGuideWoodRemaining(savedObjectives.mission4WoodRemaining, CAMP_CHEST_WOOD),
           ...(completedMissions.includes(4) ? { mission4WoodCollected: true, mission4WoodRemaining: 0, campfireReached: true, chestBuilt: true } : {}),
           ...(completedMissions.includes(5) ? { itemStored: true, refineryWoodRemaining: 0, refineryStoneRemaining: 0 } : {}),
           ...(completedMissions.includes(6) ? { refineryBuilt: true, stoneRefined: true, nightSurvived: true } : {}),
@@ -2829,7 +2834,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const collected = {
       mission1Wood: 0,
       mission2Wood: 0, mission2Stone: 0, mission2Cotton: 0,
-      mission4Wood: Math.max(0, 20 - guideCurrent.mission4WoodRemaining),
+      mission4Wood: Math.max(0, CAMP_CHEST_WOOD - guideCurrent.mission4WoodRemaining),
       mission5Wood: Math.max(0, 20 - guideCurrent.refineryWoodRemaining),
       mission5Stone: Math.max(0, 15 - guideCurrent.refineryStoneRemaining),
       mission7Wood: Math.max(0, 15 - guideCurrent.mission7WoodRemaining),
@@ -2877,7 +2882,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         collected.mission2Wood = 0;
         collected.mission2Stone = 0;
         collected.mission2Cotton = 0;
-        collected.mission4Wood = Math.max(0, 20 - guideCurrent.mission4WoodRemaining);
+        collected.mission4Wood = Math.max(0, CAMP_CHEST_WOOD - guideCurrent.mission4WoodRemaining);
         collected.mission5Wood = Math.max(0, 20 - guideCurrent.refineryWoodRemaining);
         collected.mission5Stone = Math.max(0, 15 - guideCurrent.refineryStoneRemaining);
         collected.mission7Wood = Math.max(0, 15 - guideCurrent.mission7WoodRemaining);
@@ -2892,11 +2897,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (mission === 4) collected.mission4Wood += gained.wood;
       if (mission === 5) { collected.mission5Wood += gained.wood; collected.mission5Stone += gained.stone; }
       if (mission === 7) { collected.mission7Wood += gained.wood; collected.mission7Cotton += gained.cotton; collected.mission7Stone += gained.stone; }
-      const woodCollected = guideCurrent.woodCollected || collected.mission1Wood >= 15;
+      const woodCollected = guideCurrent.woodCollected || collected.mission1Wood >= CART_REPAIR_WOOD;
       const mission2WoodCollected = guideCurrent.mission2WoodCollected || collected.mission2Wood >= 5;
       const mission2StoneCollected = guideCurrent.mission2StoneCollected || collected.mission2Stone >= 5;
       const mission2CottonCollected = guideCurrent.mission2CottonCollected || collected.mission2Cotton >= 5;
-      const mission4WoodCollected = guideCurrent.mission4WoodCollected || collected.mission4Wood >= 20;
+      const mission4WoodCollected = guideCurrent.mission4WoodCollected || collected.mission4Wood >= CAMP_CHEST_WOOD;
       const mission7WoodCollected = guideCurrent.mission7WoodCollected || collected.mission7Wood >= 15;
       const mission7CottonCollected = guideCurrent.mission7CottonCollected || collected.mission7Cotton >= 8;
       const mission7StoneCollected = guideCurrent.mission7StoneCollected || collected.mission7Stone >= 8;
@@ -2914,7 +2919,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const nextObjectives = {
         cartFound: guideCurrent.cartFound || (mission === 1 && (cartFound || cartRepaired)),
 
-        woodCollected, woodRemaining: Math.max(0, 15 - Math.min(15, collected.mission1Wood)),
+        woodCollected, woodRemaining: Math.max(0, CART_REPAIR_WOOD - Math.min(CART_REPAIR_WOOD, collected.mission1Wood)),
         cartRepaired: guideCurrent.cartRepaired || (mission === 1 && cartRepaired),
         mission2WoodCollected, mission2WoodRemaining: Math.max(0, 5 - Math.min(5, collected.mission2Wood)),
         mission2StoneCollected, mission2StoneRemaining: Math.max(0, 5 - Math.min(5, collected.mission2Stone)),
@@ -2922,7 +2927,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         campfireBuilt: guideCurrent.campfireBuilt || (mission === 3 && campfireBuilt && !previousGuide?.campfire),
         lakeFound: guideCurrent.lakeFound || (mission === 3 && lakeFound && !wasAlreadyAtLake),
         fishingRodAvailable: guideCurrent.fishingRodAvailable || (mission === 3 && fishingRodAvailable && !wasAlreadyFishing),
-        mission4WoodCollected, mission4WoodRemaining: Math.max(0, 20 - Math.min(20, collected.mission4Wood)),
+        mission4WoodCollected, mission4WoodRemaining: Math.max(0, CAMP_CHEST_WOOD - Math.min(CAMP_CHEST_WOOD, collected.mission4Wood)),
         campfireReached: guideCurrent.campfireReached || (mission === 4 && campfireWithinGuideRadius && !(previousGuide?.campfire && Math.hypot(playerFeet(previousGuide.player).x - previousGuide.campfire.x, playerFeet(previousGuide.player).y - previousGuide.campfire.y) <= 50)), 
         chestBuilt: guideCurrent.chestBuilt || (mission === 4 && chestBuilt && !previousGuide?.house.built),
         itemStored: guideCurrent.itemStored,
@@ -7175,7 +7180,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 </section></div>}
 </div></div>}
 {!showStart && !state.dead && cartBuildAccessible && (() => {
-  const recipe = [{ itemId: 'wood', quantity: 15 }];
+  const recipe = [{ itemId: 'wood', quantity: CART_REPAIR_WOOD }];
   const description = recipe.map(({ itemId, quantity }) => {
     const material = itemId === 'wood' ? (quantity === 1 ? 'madeira' : 'madeiras') : (quantity === 1 ? 'algodão' : 'algodões');
     return `${quantity} ${material}`;

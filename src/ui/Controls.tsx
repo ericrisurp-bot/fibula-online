@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import { CLASSES, type ClassId } from '../game/config';
+import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
 
 type Props = {
   onInventoryToggle: () => void;
@@ -237,7 +237,7 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
         : !([adventurerGuideObjectives.tecelariaBuilt, adventurerGuideObjectives.cottonRefined, adventurerGuideObjectives.wolvesKilled >= 2].every(Boolean)) ? 8 : 9;
       const objectives = mission === 1 ? [
         { label: 'Encontrar a carroça', done: adventurerGuideObjectives.cartFound },
-        { icon: 'wood', total: 15, remaining: adventurerGuideObjectives.woodRemaining, done: adventurerGuideObjectives.woodCollected },
+        { icon: 'wood', total: CART_REPAIR_WOOD, remaining: adventurerGuideObjectives.woodRemaining, done: adventurerGuideObjectives.woodCollected },
         { label: 'Consertar carroça', done: adventurerGuideObjectives.cartRepaired },
       ] : mission === 2 ? [
         { icon: 'wood', total: 5, remaining: adventurerGuideObjectives.mission2WoodRemaining, done: adventurerGuideObjectives.mission2WoodCollected },
@@ -248,7 +248,7 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
         { label: 'Encontrar a água', done: adventurerGuideObjectives.lakeFound },
         { label: 'Tentar pescar', done: adventurerGuideObjectives.fishingRodAvailable },
       ] : mission === 4 ? [
-        { icon: 'wood', total: 20, remaining: adventurerGuideObjectives.mission4WoodRemaining, done: adventurerGuideObjectives.mission4WoodCollected },
+        { icon: 'wood', total: CAMP_CHEST_WOOD, remaining: adventurerGuideObjectives.mission4WoodRemaining, done: adventurerGuideObjectives.mission4WoodCollected },
         { label: 'Voltar à fogueira', done: adventurerGuideObjectives.campfireReached },
         { label: 'Construir o baú', done: adventurerGuideObjectives.chestBuilt },
       ] : mission === 5 ? [
