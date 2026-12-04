@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { getDuoInviteSecondsRemaining, DUO_INVITE_TIMEOUT_MS } from '../src/game/coop/duoInviteTimer.js';
+import { getDuoInviteSecondsRemaining, DUO_INVITE_TIMEOUT_MS } from '../src/game/coop/duoInviteTimer.ts';
 
 const createdAt = 1_000_000;
 assert.equal(getDuoInviteSecondsRemaining(createdAt, createdAt), 30, 'starts at 30 seconds');
