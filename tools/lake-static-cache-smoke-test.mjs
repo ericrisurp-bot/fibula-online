@@ -4,7 +4,7 @@ const createdCanvases = [];
 const offscreenDrawCalls = [];
 const visibleDrawCalls = [];
 
-function makeContext(onDrawImage, record) {
+function makeContext(onDrawImage) {
   return {
     save() {},
     restore() {},
@@ -15,7 +15,7 @@ function makeContext(onDrawImage, record) {
     moveTo() {},
     lineTo() {},
     fill() {},
-    stroke() { record?.strokes++; },
+    stroke() {},
     clip() {},
     fillRect() {},
     ellipse() {},
