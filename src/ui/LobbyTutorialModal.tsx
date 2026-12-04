@@ -8,6 +8,7 @@ type Props = {
   warning?: boolean;
   onConfirm: (doNotShowAgain: boolean) => void;
   onCloseWarning: () => void;
+  onPreferenceChange: (doNotShowAgain: boolean) => void;
 };
 
 const MARKERS = [
@@ -19,7 +20,7 @@ const MARKERS = [
   { id: 6, x: 322, y: 213, focus: 'storage' },
 ];
 
-export default function LobbyTutorialModal({ role, warning = false, onConfirm, onCloseWarning }: Props) {
+export default function LobbyTutorialModal({ role, warning = false, onConfirm, onCloseWarning, onPreferenceChange }: Props) {
   const [step, setStep] = useState(0);
   const [doNotShowAgain, setDoNotShowAgain] = useState(false);
   useEffect(() => { setStep(0); setDoNotShowAgain(false); }, [role]);
@@ -61,7 +62,7 @@ export default function LobbyTutorialModal({ role, warning = false, onConfirm, o
             </g>)}
           </svg>
           <div className="lobby-tutorial-copy"><h3>{current.title}</h3><p>{current.description}</p></div>
-          <label className="lobby-tutorial-checkbox"><input type="checkbox" checked={doNotShowAgain} onChange={event => setDoNotShowAgain(event.currentTarget.checked)}/><span>{LOBBY_TUTORIAL_BUTTONS.doNotShowAgain}</span></label>
+          <label className="lobby-tutorial-checkbox"><input type="checkbox" checked={doNotShowAgain} onChange={event => { const checked = event.currentTarget.checked; setDoNotShowAgain(checked); onPreferenceChange(checked); }}/><span>{LOBBY_TUTORIAL_BUTTONS.doNotShowAgain}</span></label>
           <footer className="lobby-tutorial-actions">
             {step > 0 && <button type="button" className="lobby-tutorial-secondary" onClick={() => setStep(value => Math.max(0, value - 1))}>{LOBBY_TUTORIAL_BUTTONS.previous}</button>}
             {step < LOBBY_TUTORIAL_STEPS.length - 1
