@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -16,10 +17,28 @@ try {
     getDonkeyCartConstructionCost,
   } = await server.ssrLoadModule('/src/game/donkeyCart.ts');
 
-  const [{ GameEngine }, { CONFIG }] = await Promise.all([
+  const [{ GameEngine }, config] = await Promise.all([
     server.ssrLoadModule('/src/game/engine.ts'),
     server.ssrLoadModule('/src/game/config.ts'),
   ]);
+  const { CONFIG, CART_REPAIR_WOOD, CAMP_CHEST_WOOD } = config;
+  assert.equal(CART_REPAIR_WOOD, 10, 'custo central da carroça deve ser o novo valor');
+  assert.equal(CAMP_CHEST_WOOD, 15, 'custo central do baú deve ser o novo valor');
+  assert.equal(CONFIG.campChest.woodCost, CAMP_CHEST_WOOD, 'custo real do baú deve usar a constante');
+  const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const controlsSource = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
+  const cartSource = await readFile(new URL('../src/game/donkeyCart.ts', import.meta.url), 'utf8');
+  assert.match(cartSource, /wood:\\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /quantity:\\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /collected\\.mission1Wood\\s*>=\\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /CART_REPAIR_WOOD\\s*-\\s*Math\\.min\\(CART_REPAIR_WOOD, collected\\.mission1Wood\\)/);
+  assert.match(controlsSource, /total:\\s*CART_REPAIR_WOOD/);
+  assert.match(appSource, /collected\\.mission4Wood\\s*>=\\s*CAMP_CHEST_WOOD/);
+  assert.match(appSource, /CAMP_CHEST_WOOD\\s*-\\s*Math\\.min\\(CAMP_CHEST_WOOD, collected\\.mission4Wood\\)/);
+  assert.match(controlsSource, /total:\\s*CAMP_CHEST_WOOD/);
+  assert.match(appSource, /mission4WoodRemaining:\\s*completedMissions\\.includes\\(4\\) \\? 0 : clampGuideWoodRemaining\\(saved\\.mission4WoodRemaining, CAMP_CHEST_WOOD\\)/);
+  assert.match(appSource, /woodRemaining:\\s*clampGuideWoodRemaining\\(savedObjectives\\.woodRemaining, CART_REPAIR_WOOD\\)/);
+  assert.match(appSource, /mission4WoodRemaining:\\s*clampGuideWoodRemaining\\(savedObjectives\\.mission4WoodRemaining, CAMP_CHEST_WOOD\\)/);
   const engine = new GameEngine(() => {}, { headless: true, seed: 20261103 });
   const cart = engine.state.cart;
   assert.deepEqual(engine.state.inventory, [], 'jogador deve iniciar sem madeira');
@@ -138,9 +157,9 @@ try {
   assert.equal(initial.health, 0);
   assert.equal(initial.everBuilt, false);
   assert.equal(initial.maxHealth, 75);
-  assert.deepEqual(getDonkeyCartConstructionCost(initial), { wood: 15, cotton: 0 });
+  assert.deepEqual(getDonkeyCartConstructionCost(initial), { wood: CART_REPAIR_WOOD, cotton: 0 });
   const firstBuild = constructDonkeyCart(initial, [
-    { itemId: 'wood', quantity: 15 },
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
   ]);
   assert.equal(firstBuild.built, true);
   assert.deepEqual(firstBuild.inventory, []);
@@ -158,16 +177,16 @@ try {
   assert.equal(broken.carried, false);
   assert.equal(broken.following, false, 'carroça quebrada deve parar de seguir');
   assert.deepEqual(broken.inventory, [{ itemId: 'stone', quantity: 2 }, { itemId: 'wood', quantity: 1 }], 'todos os itens devem permanecer na carroça ao quebrar');
-  assert.deepEqual(getDonkeyCartConstructionCost(broken), { wood: 15, cotton: 0 });
+  assert.deepEqual(getDonkeyCartConstructionCost(broken), { wood: CART_REPAIR_WOOD, cotton: 0 });
 
   const missingRepairMaterials = constructDonkeyCart(broken, [
-    { itemId: 'wood', quantity: 14 },
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 },
   ]);
-  assert.equal(missingRepairMaterials.built, false, 'conserto exige 15 madeiras');
+  assert.equal(missingRepairMaterials.built, false, 'conserto exige o total centralizado de madeira');
   assert.deepEqual(missingRepairMaterials.inventory, [{ itemId: 'wood', quantity: 14 }]);
 
   const rebuilt = constructDonkeyCart(broken, [
-    { itemId: 'wood:rare', quantity: 15 },
+    { itemId: 'wood:rare', quantity: CART_REPAIR_WOOD },
   ]);
   assert.equal(rebuilt.built, true);
   assert.equal(rebuilt.state.stage, 'built');
@@ -207,7 +226,8 @@ try {
     { itemId: 'cotton', quantity: 5 },
   ];
   engine.buildCart();
-  assert.equal(engine.state.cart.stage, 'built', '10 madeiras e 5 algodões permitem reparar');
+  assert.equal(engine.state.cart.stage, 'built', 'o custo centralizado em madeira permite reparar sem algodão');
+  assert.deepEqual(engine.state.inventory, [{ itemId: 'cotton', quantity: 5 }], 'reparar não deve consumir algodão');
   assert.equal(engine.state.cart.health, 75);
   assert.deepEqual(engine.state.cart.inventory, [{ itemId: 'stone', quantity: 2 }], 'reparo não deve apagar os itens que ficaram na carroça');
 
