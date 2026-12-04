@@ -3303,7 +3303,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (!flag.attachedToCart) worldDrawables.push({ depth: flag.y + 15, draw: () => drawFlag(ctx, flag.x, flag.y, flag.color, s.elapsed) });
         else worldDrawables.push({ depth: s.cart.y + 15, draw: () => drawFlag(ctx, s.cart.x, s.cart.y - 34, flag.color, s.elapsed) });
       }
-      if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, 300, left, top, viewW, viewH)) {
+      if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, CONFIG.campfire.buildRadius + 40, left, top, viewW, viewH)) {
         if (campMenuOpenRef.current && (!s.house.built || !s.refinery.built || !s.tecelaria.built) && !s.tecelaria.built) {
           const slot = CONFIG.campLayout.tecelaria;
           worldDrawables.push({ depth: s.campfire.y + slot.dy + 12, draw: () => drawCampSlotGhost(ctx, s.campfire!.x + slot.dx, s.campfire!.y + slot.dy, 'Tecelaria', 42) });
