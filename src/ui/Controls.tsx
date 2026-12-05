@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
+import { shouldStartClassSwipePointer, shouldStartMovementPointer } from '../game/aimAssist';
 
 type Props = {
   onInventoryToggle: () => void;
@@ -24,6 +25,8 @@ type Props = {
   onWheelEnd: (clientX: number, clientY: number, pointerId: number) => void;
   onMovementStart: () => void;
   onMove: (x: number, y: number) => void;
+  onAimChange: (x: number, y: number) => void;
+  onAimClear: () => void;
   onRange: () => void;
   adventurerGuideEnabled: boolean;
   onGuideToggle: () => void;
@@ -56,11 +59,13 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ onInventoryToggle, onCartToggle, cartActionVisible, cartFollowing, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, onToggleLandscape }: Props) {
+export default function Controls({ onInventoryToggle, onCartToggle, cartActionVisible, cartFollowing, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, onToggleLandscape }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
   const classSwipePointer = useRef<{ id: number; startX: number; startY: number; changed: boolean } | null>(null);
   const longPressRef = useRef<{ id: number; clientX: number; clientY: number; timer: number } | null>(null);
+  const aimPointerRef = useRef<number | null>(null);
+  const [aimStick, setAimStick] = useState({ dx: 0, dy: 0, active: false });
   const [menuOpen, setMenuOpen] = useState(false);
   const lastTouchActionAt = useRef(0);
   const runTouchAction = (event: PointerEvent<HTMLElement>, action: () => void) => {
@@ -99,6 +104,7 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!shouldStartMovementPointer(e.target)) { e.preventDefault(); e.stopPropagation(); return; }
     if (activePointer.current) return;
     e.preventDefault();
     onMovementStart();
@@ -167,18 +173,74 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
       onMove(0, 0);
       setStick(current => ({ ...current, dx: 0, dy: 0, active: false }));
     };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') resetActiveStick();
+    const resetActiveAim = () => {
+      if (aimPointerRef.current === null) return;
+      aimPointerRef.current = null;
+      onAimClear();
+      setAimStick({ dx: 0, dy: 0, active: false });
     };
-    window.addEventListener('blur', resetActiveStick);
+    const handleBlur = () => { resetActiveStick(); resetActiveAim(); };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') handleBlur();
+    };
+    window.addEventListener('blur', handleBlur);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
-      window.removeEventListener('blur', resetActiveStick);
+      window.removeEventListener('blur', handleBlur);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [onMove]);
+  }, [onMove, onAimClear]);
+
+  useEffect(() => {
+    if (menuOpen || inventoryPanelOpen || flagWheelOpen) resetAim();
+  }, [menuOpen, inventoryPanelOpen, flagWheelOpen]);
+
+  useEffect(() => () => { aimPointerRef.current = null; onAimClear(); }, []);
+
+  const resetAim = () => {
+    if (aimPointerRef.current === null) return;
+    aimPointerRef.current = null;
+    onAimClear();
+    setAimStick({ dx: 0, dy: 0, active: false });
+  };
+
+  const onAimPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (aimPointerRef.current !== null) return;
+    aimPointerRef.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setAimStick({ dx: 0, dy: 0, active: true });
+    onAimChange(0, 0);
+  };
+
+  const onAimPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (aimPointerRef.current !== e.pointerId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const scaleX = rect.width / (e.currentTarget.offsetWidth || rect.width || 1);
+    const scaleY = rect.height / (e.currentTarget.offsetHeight || rect.height || 1);
+    const dx = (e.clientX - (rect.left + rect.width / 2)) / (scaleX || 1);
+    const dy = (e.clientY - (rect.top + rect.height / 2)) / (scaleY || 1);
+    const radius = Math.min(e.currentTarget.offsetWidth || rect.width, e.currentTarget.offsetHeight || rect.height) * 0.36;
+    const distance = Math.hypot(dx, dy) || 1;
+    const scale = Math.min(distance, radius) / distance;
+    const knobX = dx * scale;
+    const knobY = dy * scale;
+    setAimStick({ dx: knobX, dy: knobY, active: true });
+    onAimChange(knobX / radius, knobY / radius);
+  };
+
+  const onAimPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (aimPointerRef.current !== e.pointerId) return;
+    resetAim();
+  };
 
   const onSecondaryPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!shouldStartClassSwipePointer(e.target)) return;
     const movement = activePointer.current;
     if (!movement || movement.id === e.pointerId || classSwipePointer.current || menuOpen || flagWheelOpen) return;
     // Um segundo toque em um controle deve executar o botão, nunca virar gesto de troca de classe.
@@ -222,6 +284,11 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
       <span className="joystick-cross vertical" />
       <span className="joystick-knob" style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
       
+    </div>
+    <div className={aimStick.active ? 'aim-stick is-active' : 'aim-stick'} data-aim-control="true" aria-label="Analógico de mira"
+      onPointerDown={onAimPointerDown} onPointerMove={onAimPointerMove}
+      onPointerUp={onAimPointerEnd} onPointerCancel={onAimPointerEnd} onLostPointerCapture={onAimPointerEnd}>
+      <span className="aim-stick-knob" style={{ transform: `translate(${aimStick.dx}px, ${aimStick.dy}px)` }} />
     </div>
     <button className="mobile-menu-trigger" type="button" aria-label="Abrir menu de controles" aria-expanded={menuOpen} onPointerDown={event => runTouchAction(event, () => setMenuOpen(value => !value))} onClick={event => runClickAction(event, () => setMenuOpen(value => !value))}>
       <span>{menuOpen ? '×' : '☰'}</span>

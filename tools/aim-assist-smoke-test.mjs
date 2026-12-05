@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createServer } from 'vite';
+
+const BASELINE_HASHES = {
+  guerreiro: '4c5936257afd90eb9aab88bb1c99a49963c829d231358d65d089af56a9a42c42',
+  mago: 'ede62961d86109b969ad003fb7a36f8249de56df576f9e604f9424a232e92676',
+  arqueiro: '3f2b24cd146b4404099bab9386fbeebadb2355b6cbfa3d79962ab51d2207f8e0',
+};
+
+const server = await createServer({
+  configFile: './vite.config.ts',
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'error',
+});
+
+try {
+  const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
+  const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const { shouldStartMovementPointer, shouldStartClassSwipePointer, normalizeAimVector } =
+    await server.ssrLoadModule('/src/game/aimAssist.ts');
+
+  for (const classId of ['guerreiro', 'mago', 'arqueiro']) {
+    const engine = new GameEngine(() => {}, { seed: 0xA1A1A1, headless: true, houseInventory: [] });
+    engine.setClass(classId);
+    engine.state.player.hp = 1_000_000;
+    engine.hordeTarget = 150;
+    engine.hordeSpawned = 0;
+    for (let index = 0; index < 150; index++) assert.equal(engine.spawnHordeEnemy(), true);
+    assert.equal(engine.state.enemies.filter(enemy => !enemy.animalKind).length, 150);
+    for (let frame = 0; frame < 20 * 60; frame++) engine.step(1 / 60);
+    const snapshot = {
+      player: { x: engine.state.player.x, y: engine.state.player.y, hp: engine.state.player.hp },
+      enemies: engine.state.enemies.map(enemy => ({
+        id: enemy.id, x: enemy.x, y: enemy.y, hp: enemy.hp,
+        hitWait: enemy.hitWait, wobble: enemy.wobble, animalKind: enemy.animalKind ?? null,
+      })),
+      shots: engine.state.shots.map(shot => ({
+        x: shot.x, y: shot.y, vx: shot.vx, vy: shot.vy,
+        damage: shot.damage, targetId: shot.targetId, weapon: shot.weapon,
+      })),
+      kills: engine.state.kills,
+      elapsed: engine.state.elapsed,
+    };
+    const hash = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
+    assert.equal(hash, BASELINE_HASHES[classId], `Sem mira, ${classId} deve preservar o hash anterior.`);
+    engine.stop();
+  }
+
+  const makeSlime = (id, x, y, hp = 200) => ({ id, x, y, hp, hitWait: 0, wobble: 0, attributeMultiplier: 1 });
+  const makeEngine = classId => {
+    const engine = new GameEngine(() => {}, { seed: 0xA1A1A1, headless: true, houseInventory: [] });
+    engine.setClass(classId);
+    engine.state.enemies = [];
+    engine.local.attackTimer = 2;
+    return engine;
+  };
+
+  const warrior = makeEngine('guerreiro');
+  const player = warrior.state.player;
+  const front = Array.from({ length: 10 }, (_, index) => makeSlime(index + 1, player.x + 70, player.y + (index - 4.5) * 1.5));
+  const behind = makeSlime(100, player.x - 70, player.y);
+  warrior.state.enemies = [...front, behind];
+  warrior.setAimInput(1, 0);
+  warrior.autoAttack();
+  assert.ok(front.every(enemy => enemy.hp < 200));
+  assert.equal(behind.hp, 200);
+  assert.ok(Math.abs(warrior.state.swordSwingAngle) < 1e-9);
+  warrior.stop();
+
+  const emptyWarrior = makeEngine('guerreiro');
+  const behindOnly = makeSlime(1, emptyWarrior.state.player.x - 70, emptyWarrior.state.player.y);
+  emptyWarrior.state.enemies = [behindOnly];
+  const events = [];
+  emptyWarrior.onProficiencyEvent = event => events.push(event);
+  const timerBefore = emptyWarrior.local.attackTimer;
+  emptyWarrior.setAimInput(1, 0);
+  emptyWarrior.autoAttack();
+  assert.equal(behindOnly.hp, 200);
+  assert.equal(emptyWarrior.local.attackTimer, timerBefore);
+  assert.deepEqual(events, []);
+  emptyWarrior.stop();
+
+  for (const classId of ['arqueiro', 'mago']) {
+    const ranged = makeEngine(classId);
+    const origin = ranged.state.player;
+    ranged.setAimInput(1, 0);
+    ranged.state.enemies = [makeSlime(2, origin.x + 120 * Math.cos(29 * Math.PI / 180), origin.y + 120 * Math.sin(29 * Math.PI / 180))];
+    ranged.autoAttack();
+    assert.equal(ranged.state.shots.length, 1);
+    const shot = ranged.state.shots[0];
+    assert.ok(Math.abs(Math.atan2(shot.vy, shot.vx)) < 1e-9);
+    assert.ok(Math.abs(Math.hypot(shot.vx, shot.vy) - CONFIG.weapons[ranged.state.weapon].projectileSpeed) < 1e-9);
+    ranged.stop();
+
+    const outside = makeEngine(classId);
+    const outsideOrigin = outside.state.player;
+    outside.setAimInput(1, 0);
+    outside.state.enemies = [makeSlime(3, outsideOrigin.x + 120 * Math.cos(31 * Math.PI / 180), outsideOrigin.y + 120 * Math.sin(31 * Math.PI / 180))];
+    outside.autoAttack();
+    assert.equal(outside.state.shots.length, 0);
+    outside.stop();
+  }
+
+  const noCone = makeEngine('arqueiro');
+  noCone.setAimInput(1, 0);
+  noCone.state.enemies = [makeSlime(4, noCone.state.player.x - 100, noCone.state.player.y)];
+  noCone.autoAttack();
+  assert.equal(noCone.state.shots.length, 0);
+  noCone.stop();
+
+  const released = makeEngine('guerreiro');
+  const automaticTarget = makeSlime(5, released.state.player.x - 70, released.state.player.y);
+  released.state.enemies = [automaticTarget];
+  released.setAimInput(1, 0);
+  released.autoAttack();
+  assert.equal(automaticTarget.hp, 200);
+  const pendingTimer = released.local.attackTimer;
+  released.clearAim();
+  released.autoAttack();
+  assert.ok(automaticTarget.hp < 200);
+  assert.equal(released.local.attackTimer, 0);
+  assert.ok(pendingTimer > 0);
+  released.stop();
+
+  assert.ok(CONFIG.aimAssist.classes.includes('druida'), 'Druida deve aceitar mira manual.');
+  const druid = makeEngine('druida');
+  const druidOrigin = druid.state.player;
+  druid.setAimInput(1, 0);
+  assert.deepEqual(druid.getAimInput(), { x: 1, y: 0 });
+  druid.state.enemies = [makeSlime(6, druidOrigin.x + 120 * Math.cos(29 * Math.PI / 180), druidOrigin.y + 120 * Math.sin(29 * Math.PI / 180))];
+  druid.autoAttack();
+  assert.equal(druid.state.shots.length, 1);
+  const druidShot = druid.state.shots[0];
+  assert.ok(Math.abs(Math.atan2(druidShot.vy, druidShot.vx)) < 1e-9, 'Bastão da Natureza deve disparar no ângulo manual.');
+  druid.stop();
+
+  const druidOutside = makeEngine('druida');
+  const druidOutsideOrigin = druidOutside.state.player;
+  druidOutside.setAimInput(1, 0);
+  druidOutside.state.enemies = [makeSlime(7, druidOutsideOrigin.x + 120 * Math.cos(31 * Math.PI / 180), druidOutsideOrigin.y + 120 * Math.sin(31 * Math.PI / 180))];
+  druidOutside.autoAttack();
+  assert.equal(druidOutside.state.shots.length, 0, 'Druida também deve respeitar o cone de 60°.');
+  druidOutside.stop();
+
+  const aimTarget = { closest: selector => selector === '[data-aim-control="true"]' ? aimTarget : null };
+  const normalTarget = { closest: () => null };
+  assert.equal(shouldStartMovementPointer(aimTarget), false);
+  assert.equal(shouldStartClassSwipePointer(aimTarget), false);
+  assert.equal(shouldStartMovementPointer(normalTarget), true);
+  assert.equal(shouldStartClassSwipePointer(normalTarget), true);
+  assert.equal(normalizeAimVector(0.1, 0.1), null);
+  assert.deepEqual(normalizeAimVector(0.6, 0.8), { x: 0.6, y: 0.8 });
+
+  console.log('Aim assist smoke test: OK (hashes, cone, projectile, deadzone, Druida e multitouch).');
+} finally {
+  await server.close();
+}

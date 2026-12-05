@@ -1,6 +1,9 @@
 name: Audio - validar efeitos e ambiência
 
 on:
+  push:
+    branches:
+      - feat/mobile-aim-assist-a1
   pull_request:
     branches:
       - main
@@ -24,6 +27,9 @@ jobs:
 
       - name: Instalar dependências
         run: npm install
+
+      - name: Teste de mira automática direcional A1 - validação final
+        run: npm run test:aim-assist
 
       - name: Teste de culling do viewport
         run: npm run test:culling

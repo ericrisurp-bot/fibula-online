@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test/p0-proficiency-ci
+      - feat/mobile-aim-assist-a1
   pull_request:
     branches:
       - main
@@ -27,6 +28,9 @@ jobs:
 
       - name: Instalar dependências
         run: npm install
+
+      - name: Teste de mira automática direcional
+        run: npm run test:aim-assist
 
       - name: Teste do índice espacial
         run: npm run test:spatial-index

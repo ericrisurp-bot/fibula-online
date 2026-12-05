@@ -22,6 +22,7 @@ import { ARMOR_PIECE_ORDER, computeArmorBonuses, type ArmorBonuses } from './arm
 import { accessoryEffectiveValue, type AccessoryType, type CraftedAccessory } from './accessoryCrafting';
 import { ACCESSORY_SLOT_ORDER } from './accessoryEquipment';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from './proficiencyLevels';
+import { isWithinAimCone, normalizeAimVector, type AimVector } from './aimAssist';
 
 type Vec = { x: number; y: number };
 
@@ -338,6 +339,8 @@ export class GameEngine {
   /** Emite somente eventos de proficiência já validados pelo motor. */
   onProficiencyEvent?: (event: ProficiencyEvent) => void;
   private local: PlayerRuntime = createPlayerRuntime();
+  /** Mira manual local ao dispositivo; nunca faz parte do snapshot nem da persistência. */
+  private aim: AimVector | null = null;
   private classUsage: MatchClassUsage = createEmptyClassUsage();
   private accountLevel = 0;
   private jabuticabaSunsetChecked = false;
@@ -2016,9 +2019,21 @@ export class GameEngine {
   }
   toggleCamera() { if (this.state.dead) return; this.state.cameraFull = !this.state.cameraFull; this.emit(); }
   toggleRange() { if (this.state.dead) return; this.state.showRange = !this.state.showRange; this.emit(); }
+
+  setAimInput(x: number, y: number): void {
+    if (this.state.dead) return;
+    this.aim = normalizeAimVector(x, y, CONFIG.aimAssist.deadzone);
+  }
+
+  clearAim(): void { this.aim = null; }
+
+  getAimInput(): AimVector | null {
+    if (!this.aim || !CONFIG.aimAssist.classes.includes(this.state.classId as typeof CONFIG.aimAssist.classes[number])) return null;
+    return { ...this.aim };
+  }
   restart(startingMeals: CookingMeal[] = []) {
     const classId = this.state.classId;
-    this.stop(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
+    this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0;
     this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
@@ -4081,17 +4096,26 @@ export class GameEngine {
       * (1 + this.cookingBaseBonuses().velocidadeAtaque / 100);
     if (this.local.attackTimer < 1 / effectiveAttackSpeed) return;
     const p = this.state.player;
+    const manualAim = this.getAimInput();
+    const manualAimAngle = manualAim ? Math.atan2(manualAim.y, manualAim.x) : null;
+    const normalAttackArc = Math.PI * 0.62;
+    const halfAimCone = manualAimAngle === null ? 0
+      : weapon.kind === 'melee'
+        ? normalAttackArc / 2
+        : (CONFIG.aimAssist.rangedConeDeg * Math.PI / 180) / 2;
     const targets = this.state.enemies
       .filter(e => !e.animalKind)
-      .map(e => ({ e, d: Math.hypot(e.x - p.x, e.y - p.y) }))
-      .filter(v => v.d <= weapon.range)
+      .map(e => ({ e, dx: e.x - p.x, dy: e.y - p.y, d: Math.hypot(e.x - p.x, e.y - p.y) }))
+      .filter(v => v.d <= weapon.range
+        && (manualAimAngle === null || isWithinAimCone(v.dx, v.dy, manualAimAngle, halfAimCone)))
       .sort((a, b) => a.d - b.d);
     const target = targets[0];
+    // Sem alvo na abertura manual, não consome o intervalo de ataque.
     if (!target) return;
     this.local.attackTimer = 0;
     this.local.combatLockTimer = 0.24;
     if (weapon.kind === 'melee') {
-      this.state.swordSwingAngle = Math.atan2(target.e.y - p.y, target.e.x - p.x);
+      this.state.swordSwingAngle = manualAimAngle ?? Math.atan2(target.e.y - p.y, target.e.x - p.x);
       this.state.swordSwingTimer = 0.24;
       this.onSound?.({ type: 'attack', classId: this.state.classId });
       const shockwaveConfig = CONFIG.warriorShockwave;
@@ -4100,7 +4124,6 @@ export class GameEngine {
       if (this.state.classId === 'guerreiro') {
         this.local.warriorAttackCount = (this.local.warriorAttackCount + 1) % shockwaveConfig.everyAttack;
       }
-      const normalAttackArc = Math.PI * 0.62;
       const hits = this.state.enemies.filter(e => {
         if (e.animalKind) return false;
         const ex = e.x - p.x, ey = e.y - p.y;
@@ -4147,16 +4170,18 @@ export class GameEngine {
       const rangedId = this.state.weapon as 'cajado' | 'bastao' | 'arco';
       const gripX = p.x + this.local.weaponSide * CONFIG.player.auraRadius;
       const gripY = p.y - CONFIG.player.radius * 0.1;
-      // Para o arco, a mira parte do centro da corda: a flecha segue o mesmo eixo do arco.
-      const aimAngle = rangedId === 'arco'
+      // Para o arco, a ponta/muzzle permanece ancorada na corda; a velocidade usa o ângulo manual exato.
+      const projectileAngle = manualAimAngle ?? (rangedId === 'arco'
         ? Math.atan2(target.e.y - gripY, target.e.x - gripX)
-        : Math.atan2(target.e.y - p.y, target.e.x - p.x);
+        : Math.atan2(target.e.y - p.y, target.e.x - p.x));
       // Prefere a ponta realmente desenhada no último quadro; sem desenho (ex.: simulador), usa a pose de repouso.
       const muzzle = (!this.headless ? getDrawnMuzzle(rangedId, this.state.elapsed) : null)
-        ?? rangedMuzzle(rangedId, this.local.weaponSide, aimAngle, CONFIG.player.radius);
+        ?? rangedMuzzle(rangedId, this.local.weaponSide, projectileAngle, CONFIG.player.radius);
       const shotX = p.x + muzzle.x;
       const shotY = p.y + muzzle.y;
-      const dx = target.e.x - shotX, dy = target.e.y - shotY, dist = Math.hypot(dx, dy) || 1;
+      const dx = manualAimAngle === null ? target.e.x - shotX : Math.cos(projectileAngle);
+      const dy = manualAimAngle === null ? target.e.y - shotY : Math.sin(projectileAngle);
+      const dist = manualAimAngle === null ? Math.hypot(dx, dy) || 1 : 1;
       const explosive = this.state.classId === 'mago' && (this.local.mageAttackCount + 1) % CONFIG.mageExplosion.everyAttack === 0;
       if (this.state.classId === 'mago') this.local.mageAttackCount = (this.local.mageAttackCount + 1) % CONFIG.mageExplosion.everyAttack;
       const remainingRange = Math.max(0, weapon.range - Math.hypot(muzzle.x, muzzle.y));
@@ -4166,7 +4191,6 @@ export class GameEngine {
       this.onSound?.({ type: 'attack', classId: this.state.classId, explosive });
     }
   }
-
   private autoKnife() {
     if (this.state.cart.carried || this.local.knifeHitTimer > 0) return;
     const feet = playerFeet(this.state.player);
