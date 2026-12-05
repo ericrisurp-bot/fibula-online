@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { CLASSES, type ClassId } from '../game/config';
 import {
   getProfileSlotActions,
-  isValidClassPair,
   profileClassesSummary,
   profileLabel,
   transitionProfileDeleteConfirmation,
@@ -11,7 +9,6 @@ import {
   type ProfileSlot,
   type ProfileSlotId,
 } from '../game/profiles';
-import { ClassFace } from '../ui/ClassStatBars';
 
 type Props = {
   open: boolean;
@@ -20,29 +17,21 @@ type Props = {
   busy: boolean;
   blockedReason: string | null;
   onSelect: (slot: ProfileSlotId) => void;
-  onCreate: (slot: ProfileSlotId, primary: ClassId, secondary: ClassId) => void;
+  onRequestCreate: (slot: ProfileSlotId) => void;
   onDelete: (slot: ProfileSlotId) => void;
   errorMessage: string;
 };
 
-const CLASS_IDS: ClassId[] = ['guerreiro', 'mago', 'arqueiro', 'druida'];
-
 export default function ProfileSwitcherModal({
-  open, onClose, slots, busy, blockedReason, onSelect, onCreate, onDelete, errorMessage,
+  open, onClose, slots, busy, blockedReason, onSelect, onRequestCreate, onDelete, errorMessage,
 }: Props) {
   const dialogRef = useRef<HTMLElement>(null);
-  const [creatingSlot, setCreatingSlot] = useState<ProfileSlotId | null>(null);
-  const [primary, setPrimary] = useState<ClassId | null>(null);
-  const [secondary, setSecondary] = useState<ClassId | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<ProfileDeleteConfirmationState>({ step: 'idle' });
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
-      setCreatingSlot(null);
-      setPrimary(null);
-      setSecondary(null);
       setDeleteConfirmation({ step: 'idle' });
       return;
     }
@@ -90,21 +79,6 @@ export default function ProfileSwitcherModal({
 
   if (!open) return null;
 
-  const startCreate = (slot: ProfileSlotId) => {
-    setCreatingSlot(slot);
-    setPrimary(null);
-    setSecondary(null);
-    setDeleteConfirmation({ step: 'idle' });
-  };
-  const chooseClass = (classId: ClassId, role: 'primary' | 'secondary') => {
-    if (role === 'primary') {
-      setPrimary(current => current === classId ? null : classId);
-      if (secondary === classId) setSecondary(null);
-    } else {
-      setSecondary(current => current === classId ? null : classId);
-      if (primary === classId) setPrimary(null);
-    }
-  };
   const confirmDelete = (slot: ProfileSlotId) => {
     const next = transitionProfileDeleteConfirmation(deleteConfirmation, 'confirm');
     if (deleteConfirmation.step !== 'confirm' || deleteConfirmation.slot !== slot) return;
@@ -141,7 +115,6 @@ export default function ProfileSwitcherModal({
             {slots.map(slot => {
               const actions = getProfileSlotActions(slot.slot, slots, busy, blockedReason);
               const confirmingDelete = deleteConfirmation.step === 'confirm' && deleteConfirmation.slot === slot.slot;
-              const isCreating = creatingSlot === slot.slot;
               return <article className={`profile-switcher-card${slot.active ? ' is-active' : ''}`} key={slot.slot}>
                 <div className="profile-switcher-card-heading">
                   <h3>{profileLabel(slot.slot)}</h3>
@@ -172,31 +145,7 @@ export default function ProfileSwitcherModal({
                 ) : (
                   <>
                     <p className="profile-switcher-empty">Espaço disponível para um novo personagem.</p>
-                    {!isCreating ? (
-                      <button type="button" className="profile-switcher-create" data-profile-initial-focus={slot.slot === 1 ? true : undefined} disabled={!actions.canCreate || busy} onClick={() => startCreate(slot.slot)}>Criar perfil</button>
-                    ) : (
-                      <div className="profile-switcher-create-form">
-                        <p>Escolha uma classe principal e uma secundária.</p>
-                        <div className="profile-switcher-class-options">
-                          {CLASS_IDS.map(classId => <div className={`profile-switcher-class-option class-${classId}`} key={classId}>
-                            <ClassFace classId={classId} size={40} />
-                            <strong>{CLASSES[classId].label}</strong>
-                            <div>
-                              <button type="button" className={`class-preference-star primary${primary === classId ? ' is-active' : ''}`} aria-label={`Definir ${CLASSES[classId].label} como principal`} aria-pressed={primary === classId} disabled={busy} onClick={() => chooseClass(classId, 'primary')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.55 4.43 1.08 6.27L12 17.14l-5.63 2.96 1.08-6.27L2.9 9.4l6.3-.9L12 2.8Z" /></svg></button>
-                              <span>Principal</span>
-                              <button type="button" className={`class-preference-star secondary${secondary === classId ? ' is-active' : ''}`} aria-label={`Definir ${CLASSES[classId].label} como secundária`} aria-pressed={secondary === classId} disabled={busy} onClick={() => chooseClass(classId, 'secondary')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.55 4.43 1.08 6.27L12 17.14l-5.63 2.96 1.08-6.27L2.9 9.4l6.3-.9L12 2.8Z" /></svg></button>
-                              <span>Secundária</span>
-                            </div>
-                          </div>)}
-                        </div>
-                        <p className="profile-switcher-selection">{primary ? `Principal: ${CLASSES[primary].label}` : 'Principal: —'} · {secondary ? `Secundária: ${CLASSES[secondary].label}` : 'Secundária: —'}</p>
-                        {!isValidClassPair(primary, secondary) && <p className="profile-switcher-hint">Selecione duas classes diferentes.</p>}
-                        <div className="profile-switcher-actions">
-                          <button type="button" disabled={busy} onClick={() => setCreatingSlot(null)}>Cancelar</button>
-                          <button type="button" disabled={busy || !!blockedReason || !isValidClassPair(primary, secondary)} onClick={() => { if (primary && secondary && isValidClassPair(primary, secondary)) onCreate(slot.slot, primary, secondary); }}>Confirmar</button>
-                        </div>
-                      </div>
-                    )}
+                    <button type="button" className="profile-switcher-create" data-profile-initial-focus={slot.slot === 1 ? true : undefined} disabled={!actions.canCreate || busy} onClick={() => onRequestCreate(slot.slot)}>Criar perfil</button>
                     {actions.disabledReason && <p className="profile-switcher-hint">{actions.disabledReason}</p>}
                   </>
                 )}
