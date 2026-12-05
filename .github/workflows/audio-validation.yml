@@ -31,7 +31,7 @@ jobs:
       - name: Testes da camada de dados dos perfis
         run: npm run test:profiles
 
-      - name: Verificação TypeScript
+      - name: Teste das regras do modal de troca de perfil\n        run: npm run test:profile-switcher\n\n      - name: Verificação TypeScript
         run: npx tsc -b
 
       - name: Build
