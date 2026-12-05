@@ -1,5 +1,6 @@
 import type { ProficiencyEvent, ProficiencyKey } from './engine';
 import { getLegacyProficiencyLevel, type ProficiencyProgressionBaseline } from './proficiencyLevels';
+import { profileScopedUserId } from './activeProfile';
 
 export type ProficiencyCounter = {
   userId: string;
@@ -102,6 +103,7 @@ export async function recordProficiencyEvents(
   totals: Partial<Record<ProficiencyKey, number>>,
 ): Promise<void> {
   if (!userId.trim()) throw new Error('Não é possível salvar proficiência sem uma conta identificada.');
+  userId = profileScopedUserId(userId);
   if (!totals || typeof totals !== 'object' || Array.isArray(totals)) {
     throw new Error('Totais de proficiência inválidos.');
   }
@@ -166,6 +168,7 @@ export async function recordProficiencyEvents(
  */
 export async function recordProficiencyEvent(userId: string, event: ProficiencyEvent): Promise<void> {
   if (!userId.trim()) throw new Error('Não é possível salvar proficiência sem uma conta identificada.');
+  userId = profileScopedUserId(userId);
   if (!event || typeof event.key !== 'string'
     || !Number.isSafeInteger(event.amount) || event.amount <= 0) {
     throw new Error('Evento de proficiência inválido.');
@@ -223,6 +226,7 @@ export async function reconcileProficiencyCounters(
   serverTotals: Partial<Record<ProficiencyKey, number>>,
 ): Promise<void> {
   if (!userId.trim()) throw new Error('Não é possível reconciliar proficiências sem uma conta identificada.');
+  userId = profileScopedUserId(userId);
   if (!serverTotals || typeof serverTotals !== 'object' || Array.isArray(serverTotals)) {
     throw new Error('Totais de proficiência do servidor inválidos.');
   }
@@ -305,6 +309,7 @@ export async function readLocalProficiencyProgressionBaselines(
   userId: string,
 ): Promise<Partial<Record<ProficiencyKey, ProficiencyProgressionBaseline>>> {
   if (!userId.trim()) return {};
+  userId = profileScopedUserId(userId);
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -338,6 +343,7 @@ export async function readLocalProficiencyProgressionBaselines(
 /** Lê os totais locais de uma única conta, sem acessar dados de outras contas do dispositivo. */
 export async function readProficiencyCounters(userId: string): Promise<ProficiencyCounter[]> {
   if (!userId.trim()) return [];
+  userId = profileScopedUserId(userId);
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -391,6 +397,7 @@ export async function readProficiencyProgress(
   serverTotals: Partial<Record<ProficiencyKey, number>> = {},
 ): Promise<Partial<Record<ProficiencyKey, number>>> {
   if (!userId.trim()) throw new Error('Não é possível ler proficiências sem uma conta identificada.');
+  userId = profileScopedUserId(userId);
   if (!serverTotals || typeof serverTotals !== 'object' || Array.isArray(serverTotals)
     || Object.entries(serverTotals).some(([key, amount]) => !isProficiencyKey(key)
       || !Number.isSafeInteger(amount) || (amount as number) < 0)) {
@@ -441,6 +448,7 @@ export async function prepareProficiencyBatch(
   options: { excludeKeys?: ReadonlySet<ProficiencyKey> } = {},
 ): Promise<PendingProficiencyBatch | null> {
   if (!userId.trim()) return null;
+  userId = profileScopedUserId(userId);
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -499,6 +507,7 @@ export async function repairPendingProficiencyBatch(
   removeKeys: ProficiencyKey[],
 ): Promise<void> {
   if (!userId.trim() || !batchId.trim() || removeKeys.length === 0) return;
+  userId = profileScopedUserId(userId);
   const database = await openDatabase();
 
   await new Promise<void>((resolve, reject) => {
@@ -552,6 +561,7 @@ export async function acknowledgeProficiencyBatch(
   appliedDeltas?: Partial<Record<ProficiencyKey, number>>,
 ): Promise<boolean> {
   if (!userId.trim() || !batchId.trim()) return false;
+  userId = profileScopedUserId(userId);
   const database = await openDatabase();
 
   return new Promise<boolean>((resolve, reject) => {

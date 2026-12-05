@@ -53,6 +53,7 @@ import DuoTradeModal from './ui/DuoTradeModal';
 import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
 import DuoChat from './ui/DuoChat';
 import { answerDuoTradeRequest, getDuoTradeSnapshot } from './game/duoTrade';
+import { activeProfileKey } from './game/activeProfile';
 import { useArenaAuth } from './auth/AuthGate';
 import { fibulaSupabase } from './auth/supabase';
 import { audioManager } from './audio/audioManager';
@@ -230,10 +231,10 @@ function readSavedHouseStorage(): HouseStorageStack[] {
   } catch { return []; }
 }
 
-function readSavedLoadout(): EquipmentLoadout {
+function readSavedLoadout(userId: string): EquipmentLoadout {
   if (typeof window === 'undefined') return {};
   try {
-    const saved = JSON.parse(window.localStorage.getItem('fibula-arsenal-equipped') ?? '{}');
+    const saved = JSON.parse(window.localStorage.getItem(activeProfileKey('fibula-arsenal-equipped', userId)) ?? '{}');
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
     return Object.fromEntries(Object.entries(saved).flatMap(([rawSlot, id]) => {
       const slot = rawSlot === 'armadura' ? 'peitoral' : rawSlot === 'calca' ? 'leggings' : rawSlot === 'arma1' ? 'arma' : rawSlot;
@@ -244,18 +245,18 @@ function readSavedLoadout(): EquipmentLoadout {
 
 type ClassEquipmentLoadouts = Partial<Record<ClassId, EquipmentLoadout>>;
 
-function readSavedLoadouts(): ClassEquipmentLoadouts {
+function readSavedLoadouts(userId: string): ClassEquipmentLoadouts {
   if (typeof window === 'undefined') return {};
   try {
-    const saved = JSON.parse(window.localStorage.getItem('fibula-arsenal-equipped-by-class') ?? 'null');
+    const saved = JSON.parse(window.localStorage.getItem(activeProfileKey('fibula-arsenal-equipped-by-class', userId)) ?? 'null');
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
       return Object.fromEntries(Object.entries(saved).filter(([classId, loadout]) =>
         isProfileClassId(classId) && !!loadout && typeof loadout === 'object' && !Array.isArray(loadout),
       )) as ClassEquipmentLoadouts;
     }
-    const legacy = readSavedLoadout();
+    const legacy = readSavedLoadout(userId);
     if (!Object.keys(legacy).length) return {};
-    const preferences = JSON.parse(window.localStorage.getItem('fibula-character-preferences') ?? '["guerreiro","druida"]');
+    const preferences = JSON.parse(window.localStorage.getItem(activeProfileKey('fibula-character-preferences', userId)) ?? '["guerreiro","druida"]');
     const primary = Array.isArray(preferences) && isProfileClassId(preferences[0]) ? preferences[0] : 'guerreiro';
     return { [primary]: legacy };
   } catch { return {}; }
@@ -372,7 +373,7 @@ const bauIngredientName = (itemId: string) => itemLabel(itemId).replace(/ · (Co
 const arsenalWeaponLabels: Record<WeaponModel, string> = { espada: 'Sword Stone', arco: 'Arch Stone', cajado: 'Staff Stone', bastao: 'Rod Nature' };
 const ARSENAL_WEAPON_SPRITES: Record<WeaponModel, string> = { espada: 'sword-stone.png', arco: 'arch-stone.png', cajado: 'staff-stone.png', bastao: 'rod-nature.png' };
 type EquippedWeaponSelections = Partial<Record<ClassId, string>>;
-const equippedWeaponStorageKey = (userId: string) => `fibula-equipped-weapons:${userId}`;
+const equippedWeaponStorageKey = (userId: string) => activeProfileKey('fibula-equipped-weapons', userId);
 function readEquippedWeaponSelections(userId: string): EquippedWeaponSelections {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(equippedWeaponStorageKey(userId)) ?? '{}');
@@ -1021,7 +1022,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [characterPreferences, setCharacterPreferences] = useState<[ClassId | null, ClassId | null]>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = JSON.parse(window.localStorage.getItem('fibula-character-preferences') ?? 'null');
+        const saved = JSON.parse(window.localStorage.getItem(activeProfileKey('fibula-character-preferences', session.user.sub)) ?? 'null');
         if (Array.isArray(saved) && saved.length === 2 &&
           (saved[0] === null || isProfileClassId(saved[0])) &&
           (saved[1] === null || isProfileClassId(saved[1])) &&
@@ -1050,7 +1051,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (choice === undefined) {
         let cached: { primary: ClassId; secondary: ClassId } | null = null;
         try {
-          const raw = window.localStorage.getItem(`fibula-class-choice:${userId}`);
+          const raw = window.localStorage.getItem(activeProfileKey('fibula-class-choice', userId));
           const parsed: unknown = raw ? JSON.parse(raw) : null;
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
             const value = parsed as Record<string, unknown>;
@@ -1086,7 +1087,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
       setCharacterPreferences([choice.primary, choice.secondary]);
       try {
-        window.localStorage.setItem(`fibula-class-choice:${userId}`, JSON.stringify({
+        window.localStorage.setItem(activeProfileKey('fibula-class-choice', userId), JSON.stringify({
           primary: choice.primary,
           secondary: choice.secondary,
         }));
@@ -1243,7 +1244,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [jewelryResultCoreId]);
   const [arsenalCharacterTab, setArsenalCharacterTab] = useState<'principal' | 'secundario'>('principal');
   const [arsenalItems, setArsenalItems] = useState<ArsenalEquipment[]>(readSavedArsenal);
-  const [equipmentLoadouts, setEquipmentLoadouts] = useState<ClassEquipmentLoadouts>(readSavedLoadouts);
+  const [equipmentLoadouts, setEquipmentLoadouts] = useState<ClassEquipmentLoadouts>(() => readSavedLoadouts(session.user.sub));
   const [selectedArsenalItemId, setSelectedArsenalItemId] = useState<string | null>(null);
   const [arsenalActionItem, setArsenalActionItem] = useState<
     | { kind: 'weapon'; weapon: CraftedWeapon; equipped: boolean }
@@ -2170,7 +2171,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
   useEffect(() => {
     if (classChoice !== 'chosen') return;
-    window.localStorage.setItem('fibula-character-preferences', JSON.stringify(characterPreferences));
+    window.localStorage.setItem(activeProfileKey('fibula-character-preferences', session.user.sub), JSON.stringify(characterPreferences));
   }, [characterPreferences, classChoice]);
 
   const primaryCharacter = characterPreferences[0];
@@ -2190,7 +2191,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [arsenalItems]);
 
   useEffect(() => {
-    window.localStorage.setItem('fibula-arsenal-equipped-by-class', JSON.stringify(equipmentLoadouts));
+    window.localStorage.setItem(activeProfileKey('fibula-arsenal-equipped-by-class', session.user.sub), JSON.stringify(equipmentLoadouts));
   }, [equipmentLoadouts]);
 
   useEffect(() => {
@@ -2327,7 +2328,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }));
         if (!active) return;
         let saved: Record<string, { current: number | null; previous: number | null }> = {};
-        const storageKey = 'fibula-status-rank-v1:' + session.user.sub;
+        const storageKey = activeProfileKey('fibula-status-rank-v1', session.user.sub);
         try {
           const raw = window.localStorage.getItem(storageKey);
           const parsed = raw ? JSON.parse(raw) : null;
@@ -6098,7 +6099,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const serverChoice = result.choice;
     setCharacterPreferences([serverChoice.primary, serverChoice.secondary]);
     try {
-      window.localStorage.setItem(`fibula-class-choice:${session.user.sub}`, JSON.stringify({
+      window.localStorage.setItem(activeProfileKey('fibula-class-choice', session.user.sub), JSON.stringify({
         primary: serverChoice.primary,
         secondary: serverChoice.secondary,
       }));
