@@ -161,10 +161,15 @@ export async function deleteProfile(
   const { data, error } = await client.rpc('fibula_delete_profile', { p_slot: slot });
   throwRpcError(error);
   if (!isRecord(data)) throw new Error('O servidor retornou uma confirmação de exclusão inválida.');
+  if (data.deleted !== slot) {
+    throw new Error(
+      `O servidor confirmou a exclusão do slot ${String(data.deleted)}, mas foi solicitado excluir o slot ${slot}.`,
+    );
+  }
   return {
     activeSlot: normalizeSlotId(data.active_slot),
     epoch: normalizeEpoch(data.epoch),
-    deleted: data.deleted === true,
+    deleted: true,
   };
 }
 
