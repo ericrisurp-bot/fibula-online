@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import AuthGate from './auth/AuthGate';
+import ProfileBootGate from './auth/ProfileBootGate';
 import InstallPrompt from './ui/InstallPrompt';
 import { AndroidReleaseProvider } from './ui/AndroidRelease';
 import PublicDownloadPage from './ui/PublicDownloadPage';
@@ -35,7 +36,9 @@ createRoot(document.getElementById('root')!).render(
         ) : (
           <>
             <AuthGate>
-              <App />
+              <ProfileBootGate>
+                <App />
+              </ProfileBootGate>
             </AuthGate>
             <InstallPrompt />
           </>
