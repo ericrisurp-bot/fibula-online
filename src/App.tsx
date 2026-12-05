@@ -1244,7 +1244,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [jewelryResultCoreId]);
   const [arsenalCharacterTab, setArsenalCharacterTab] = useState<'principal' | 'secundario'>('principal');
   const [arsenalItems, setArsenalItems] = useState<ArsenalEquipment[]>(readSavedArsenal);
-  const [equipmentLoadouts, setEquipmentLoadouts] = useState<ClassEquipmentLoadouts>(readSavedLoadouts);
+  const [equipmentLoadouts, setEquipmentLoadouts] = useState<ClassEquipmentLoadouts>(() => readSavedLoadouts(session.user.sub));
   const [selectedArsenalItemId, setSelectedArsenalItemId] = useState<string | null>(null);
   const [arsenalActionItem, setArsenalActionItem] = useState<
     | { kind: 'weapon'; weapon: CraftedWeapon; equipped: boolean }
@@ -2191,7 +2191,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [arsenalItems]);
 
   useEffect(() => {
-    window.localStorage.setItem('fibula-arsenal-equipped-by-class', JSON.stringify(equipmentLoadouts));
+    window.localStorage.setItem(activeProfileKey('fibula-arsenal-equipped-by-class', session.user.sub), JSON.stringify(equipmentLoadouts));
   }, [equipmentLoadouts]);
 
   useEffect(() => {
