@@ -56,6 +56,12 @@ function makeDependencies(overrides = {}) {
   assert.deepEqual(await waitForProfileSwitchSafeWithDependencies(dependencies), { ok: true });
 }
 {
+  const { dependencies } = makeDependencies({ online: false });
+  const result = await waitForProfileSwitchSafeWithDependencies(dependencies);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /sem conexão/i);
+}
+{
   const { dependencies } = makeDependencies({
     flushProficiencies: () => new Promise(() => {}),
   });
