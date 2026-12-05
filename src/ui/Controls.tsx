@@ -43,6 +43,7 @@ type Props = {
   interfaceScale: 70 | 100 | 130;
   onInterfaceScaleChange: (scale: 70 | 100 | 130) => void;
   landscapeMode: boolean;
+  aimEnabled: boolean;
   onToggleLandscape: () => void;
 };
 
@@ -59,7 +60,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ onInventoryToggle, onCartToggle, cartActionVisible, cartFollowing, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, onToggleLandscape }: Props) {
+export default function Controls({ onInventoryToggle, onCartToggle, cartActionVisible, cartFollowing, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
   const classSwipePointer = useRef<{ id: number; startX: number; startY: number; changed: boolean } | null>(null);
@@ -192,8 +193,8 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
   }, [onMove, onAimClear]);
 
   useEffect(() => {
-    if (menuOpen || inventoryPanelOpen || flagWheelOpen) resetAim();
-  }, [menuOpen, inventoryPanelOpen, flagWheelOpen]);
+    if (!aimEnabled || menuOpen || inventoryPanelOpen || flagWheelOpen) resetAim();
+  }, [aimEnabled, menuOpen, inventoryPanelOpen, flagWheelOpen]);
 
   useEffect(() => () => { aimPointerRef.current = null; onAimClear(); }, []);
 
@@ -205,6 +206,7 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
   };
 
   const onAimPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!aimEnabled) return;
     e.preventDefault();
     e.stopPropagation();
     if (aimPointerRef.current !== null) return;
@@ -215,7 +217,7 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
   };
 
   const onAimPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (aimPointerRef.current !== e.pointerId) return;
+    if (!aimEnabled || aimPointerRef.current !== e.pointerId) return;
     e.preventDefault();
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
@@ -285,11 +287,11 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
       <span className="joystick-knob" style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
       
     </div>
-    <div className={aimStick.active ? 'aim-stick is-active' : 'aim-stick'} data-aim-control="true" aria-label="Analógico de mira"
+    {aimEnabled && <div className={aimStick.active ? 'aim-stick is-active' : 'aim-stick'} data-aim-control="true" aria-label="Analógico de mira"
       onPointerDown={onAimPointerDown} onPointerMove={onAimPointerMove}
       onPointerUp={onAimPointerEnd} onPointerCancel={onAimPointerEnd} onLostPointerCapture={onAimPointerEnd}>
       <span className="aim-stick-knob" style={{ transform: `translate(${aimStick.dx}px, ${aimStick.dy}px)` }} />
-    </div>
+    </div>}
     <button className="mobile-menu-trigger" type="button" aria-label="Abrir menu de controles" aria-expanded={menuOpen} onPointerDown={event => runTouchAction(event, () => setMenuOpen(value => !value))} onClick={event => runClickAction(event, () => setMenuOpen(value => !value))}>
       <span>{menuOpen ? '×' : '☰'}</span>
     </button>
