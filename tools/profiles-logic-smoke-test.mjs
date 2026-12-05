@@ -67,6 +67,18 @@ await assert.rejects(
   () => listProfiles(makeClient(null, { message: serverMessage })),
   error => error instanceof Error && error.message === serverMessage,
 );
+await assert.rejects(
+  () => createProfile(makeClient(null, { message: serverMessage }), 2, 'mago', 'druida'),
+  error => error instanceof Error && error.message === serverMessage,
+);
+await assert.rejects(
+  () => deleteProfile(makeClient(null, { message: serverMessage }), 2),
+  error => error instanceof Error && error.message === serverMessage,
+);
+await assert.rejects(
+  () => createProfile(makeClient(null), 2, 'mago', 'mago'),
+  error => error instanceof Error && error.message.includes('duas classes diferentes'),
+);
 
 assert.equal(profileStorageKey('fibula-class-choice', 'user-a', 1), 'fibula-class-choice:user-a');
 assert.equal(profileStorageKey('fibula-class-choice', 'user-a', 2), 'fibula-class-choice:user-a:slot2');
