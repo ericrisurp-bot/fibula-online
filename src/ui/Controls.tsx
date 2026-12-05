@@ -198,11 +198,14 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
 
   useEffect(() => () => { aimPointerRef.current = null; onAimClear(); }, []);
 
-  const resetAim = () => {
-    if (aimPointerRef.current === null) return;
+  const releaseAimPointer = () => {
     aimPointerRef.current = null;
-    onAimClear();
     setAimStick({ dx: 0, dy: 0, active: false });
+  };
+
+  const resetAim = () => {
+    releaseAimPointer();
+    onAimClear();
   };
 
   const onAimPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -213,7 +216,6 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
     aimPointerRef.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
     setAimStick({ dx: 0, dy: 0, active: true });
-    onAimChange(0, 0);
   };
 
   const onAimPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -238,7 +240,7 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
     e.preventDefault();
     e.stopPropagation();
     if (aimPointerRef.current !== e.pointerId) return;
-    resetAim();
+    releaseAimPointer();
   };
 
   const onSecondaryPointerDown = (e: PointerEvent<HTMLDivElement>) => {

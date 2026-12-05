@@ -1236,32 +1236,29 @@ export class GameEngine {
     return { maxSlots, limits, remaining, full };
   }
 
-  private addBatchToBuffer(buffer: InventoryStack[], itemId: string, requested: number, slotCount: number, slotCapacity: number, batchSize: number) {
+  private addToBuffer(buffer: InventoryStack[], itemId: string, requested: number, slotCount: number, slotCapacity: number) {
     const next = buffer.map(stack => ({ ...stack }));
-    const existingRoom = next.reduce((total, stack) => total + (stack.itemId === itemId ? Math.max(0, slotCapacity - stack.quantity) : 0), 0);
+    const existingRoom = next.reduce((total, stack) =>
+      total + (stack.itemId === itemId ? Math.max(0, slotCapacity - stack.quantity) : 0), 0);
     const freeSlots = Math.max(0, slotCount - next.length);
-    const newStackCapacity = Math.floor(slotCapacity / batchSize) * batchSize;
-    const newCapacity = freeSlots * newStackCapacity;
-    const moved = Math.floor(Math.min(requested, existingRoom + newCapacity) / batchSize) * batchSize;
-    if (moved < batchSize) return { inventory: buffer, added: 0 };
+    const moved = Math.min(Math.max(0, Math.floor(requested)), existingRoom + freeSlots * slotCapacity);
+    if (moved <= 0) return { inventory: buffer, added: 0 };
 
-    let toExisting = Math.floor(Math.min(moved, existingRoom) / batchSize) * batchSize;
+    let remaining = moved;
     for (const stack of next) {
-      if (toExisting <= 0) break;
+      if (remaining <= 0) break;
       if (stack.itemId !== itemId) continue;
-      const room = Math.max(0, slotCapacity - stack.quantity);
-      const added = Math.min(toExisting, room);
+      const added = Math.min(remaining, Math.max(0, slotCapacity - stack.quantity));
       stack.quantity += added;
-      toExisting -= added;
+      remaining -= added;
     }
 
-    let toCreate = moved - (Math.floor(Math.min(moved, existingRoom) / batchSize) * batchSize);
-    while (toCreate >= batchSize && next.length < slotCount) {
-      const quantity = Math.min(toCreate, newStackCapacity);
+    while (remaining > 0 && next.length < slotCount) {
+      const quantity = Math.min(remaining, slotCapacity);
       next.push({ itemId, quantity });
-      toCreate -= quantity;
+      remaining -= quantity;
     }
-    return { inventory: next, added: moved - toCreate };
+    return { inventory: next, added: moved - remaining };
   }
 
   private processTecelariaMaterial(dt: number, material: 'cotton' | 'hide') {
@@ -1329,17 +1326,16 @@ export class GameEngine {
     this.processTecelariaMaterial(dt, 'cotton');
   }
 
-  loadTecelariaCottonFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'min' | 'none' } {
+  loadTecelariaCottonFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
     const accessError = this.getTecelariaAccessError();
     if (accessError) return { ok: false, moved: 0, reason: accessError };
     const building = this.state.tecelaria;
     const stack = this.state.inventory[bagIndex];
     if (!stack || getBaseItemId(stack.itemId) !== 'cotton') return { ok: false, moved: 0, reason: 'none' };
-    if (stack.quantity < 3) return { ok: false, moved: 0, reason: 'min' };
-    const requested = Math.floor(stack.quantity / 3) * 3;
-    const added = this.addBatchToBuffer(
+    const requested = stack.quantity;
+    const added = this.addToBuffer(
       building.cottonBuffer, stack.itemId, requested,
-      CONFIG.tecelaria.cottonSlots, CONFIG.tecelaria.cottonSlotCapacity, 3,
+      CONFIG.tecelaria.cottonSlots, CONFIG.tecelaria.cottonSlotCapacity,
     );
     if (added.added < 3) return { ok: false, moved: 0, reason: 'full' };
     const moved = added.added;
@@ -1351,17 +1347,16 @@ export class GameEngine {
     return { ok: true, moved };
   }
 
-  loadTecelariaHideFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'min' | 'none' } {
+  loadTecelariaHideFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
     const accessError = this.getTecelariaAccessError();
     if (accessError) return { ok: false, moved: 0, reason: accessError };
     const building = this.state.tecelaria;
     const stack = this.state.inventory[bagIndex];
     if (!stack || getBaseItemId(stack.itemId) !== 'wolf_hide') return { ok: false, moved: 0, reason: 'none' };
-    if (stack.quantity < 3) return { ok: false, moved: 0, reason: 'min' };
-    const requested = Math.floor(stack.quantity / 3) * 3;
-    const added = this.addBatchToBuffer(
+    const requested = stack.quantity;
+    const added = this.addToBuffer(
       building.hideBuffer, stack.itemId, requested,
-      CONFIG.tecelaria.hideSlots, CONFIG.tecelaria.hideSlotCapacity, 3,
+      CONFIG.tecelaria.hideSlots, CONFIG.tecelaria.hideSlotCapacity,
     );
     if (added.added < 3) return { ok: false, moved: 0, reason: 'full' };
     const moved = added.added;
@@ -1506,18 +1501,17 @@ export class GameEngine {
     return Math.max(0, CONFIG.refinery.woodCapacity - this.state.refinery.woodStock);
   }
 
-  loadRefineryStoneFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'min' | 'none' } {
+  loadRefineryStoneFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
     const accessError = this.getRefineryAccessError();
     if (accessError) return { ok: false, moved: 0, reason: accessError };
     const refinery = this.state.refinery;
     const stack = this.state.inventory[bagIndex];
     if (!stack || getBaseItemId(stack.itemId) !== 'stone') return { ok: false, moved: 0, reason: 'none' };
-    if (stack.quantity < CONFIG.refinery.stonesPerBatch) return { ok: false, moved: 0, reason: 'min' };
-    const requested = Math.floor(stack.quantity / CONFIG.refinery.stonesPerBatch) * CONFIG.refinery.stonesPerBatch;
-    const added = this.addBatchToBuffer(
+    const requested = stack.quantity;
+    const added = this.addToBuffer(
       refinery.stoneBuffer, stack.itemId, requested,
       CONFIG.refinery.stoneCapacity / CONFIG.refinery.stoneSlotCapacity,
-      CONFIG.refinery.stoneSlotCapacity, CONFIG.refinery.stonesPerBatch,
+      CONFIG.refinery.stoneSlotCapacity,
     );
     if (added.added < CONFIG.refinery.stonesPerBatch) return { ok: false, moved: 0, reason: 'full' };
     const moved = added.added;
@@ -1722,7 +1716,7 @@ export class GameEngine {
     const house = this.state.house;
     const available = house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
     if (available <= 0) return { ok: false, moved: 0, reason: 'empty' };
-    const result = addToInventory(this.state.inventory, itemId, available, CONFIG.inventory);
+    const result = addToInventory(this.state.inventory, itemId, 1, CONFIG.inventory);
     if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
     this.state.inventory = result.inventory;
     let remainingToRemove = result.added;
@@ -2022,7 +2016,8 @@ export class GameEngine {
 
   setAimInput(x: number, y: number): void {
     if (this.state.dead || !this.getDayNightState().isNight) { this.aim = null; return; }
-    this.aim = normalizeAimVector(x, y, CONFIG.aimAssist.deadzone);
+    const nextAim = normalizeAimVector(x, y, CONFIG.aimAssist.deadzone);
+    if (nextAim) this.aim = nextAim;
   }
 
   clearAim(): void { this.aim = null; }
@@ -4100,23 +4095,26 @@ export class GameEngine {
     const manualAim = this.getAimInput();
     const manualAimAngle = manualAim ? Math.atan2(manualAim.y, manualAim.x) : null;
     const normalAttackArc = Math.PI * 0.62;
-    const halfAimCone = manualAimAngle === null ? 0
-      : weapon.kind === 'melee'
-        ? normalAttackArc / 2
-        : (CONFIG.aimAssist.rangedConeDeg * Math.PI / 180) / 2;
+    const halfAimCone = (CONFIG.aimAssist.preferredConeDeg * Math.PI / 180) / 2;
     const targets = this.state.enemies
       .filter(e => !e.animalKind)
       .map(e => ({ e, dx: e.x - p.x, dy: e.y - p.y, d: Math.hypot(e.x - p.x, e.y - p.y) }))
-      .filter(v => v.d <= weapon.range
-        && (manualAimAngle === null || isWithinAimCone(v.dx, v.dy, manualAimAngle, halfAimCone)))
+      .filter(v => v.d <= weapon.range)
       .sort((a, b) => a.d - b.d);
-    const target = targets[0];
-    // Sem alvo na abertura manual, não consome o intervalo de ataque.
+    const preferredTarget = manualAimAngle === null
+      ? undefined
+      : targets.find(v => isWithinAimCone(v.dx, v.dy, manualAimAngle, halfAimCone));
+    // A preferência tem prioridade, mas nunca bloqueia o ataque: sem alvo no cone,
+    // o motor volta ao inimigo mais próximo em qualquer direção.
+    const target = preferredTarget ?? targets[0];
     if (!target) return;
+    const attackAngle = preferredTarget && manualAimAngle !== null
+      ? manualAimAngle
+      : Math.atan2(target.e.y - p.y, target.e.x - p.x);
     this.local.attackTimer = 0;
     this.local.combatLockTimer = 0.24;
     if (weapon.kind === 'melee') {
-      this.state.swordSwingAngle = manualAimAngle ?? Math.atan2(target.e.y - p.y, target.e.x - p.x);
+      this.state.swordSwingAngle = attackAngle;
       this.state.swordSwingTimer = 0.24;
       this.onSound?.({ type: 'attack', classId: this.state.classId });
       const shockwaveConfig = CONFIG.warriorShockwave;
@@ -4172,9 +4170,11 @@ export class GameEngine {
       const gripX = p.x + this.local.weaponSide * CONFIG.player.auraRadius;
       const gripY = p.y - CONFIG.player.radius * 0.1;
       // Para o arco, a ponta/muzzle permanece ancorada na corda; a velocidade usa o ângulo manual exato.
-      const projectileAngle = manualAimAngle ?? (rangedId === 'arco'
-        ? Math.atan2(target.e.y - gripY, target.e.x - gripX)
-        : Math.atan2(target.e.y - p.y, target.e.x - p.x));
+      const projectileAngle = preferredTarget && manualAimAngle !== null
+        ? manualAimAngle
+        : rangedId === 'arco'
+          ? Math.atan2(target.e.y - gripY, target.e.x - gripX)
+          : Math.atan2(target.e.y - p.y, target.e.x - p.x);
       // Prefere a ponta realmente desenhada no último quadro; sem desenho (ex.: simulador), usa a pose de repouso.
       const muzzle = (!this.headless ? getDrawnMuzzle(rangedId, this.state.elapsed) : null)
         ?? rangedMuzzle(rangedId, this.local.weaponSide, projectileAngle, CONFIG.player.radius);

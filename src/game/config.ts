@@ -157,7 +157,7 @@ export const CONFIG = {
   archerHeal: { arrowsPerHeal: 15, amount: 1 },
   druidHeal: { basicHitsPerHeal: 4, basicHitAmount: 2, killsPerOrb: 4, maxOrbs: 5 },
   druidBlessing: { healPerOrb: 0.04, duration: 6, speedPerOrb: { guerreiro: 0.016, mago: 0.008, arqueiro: 0.004 }, damageReductionPerOrb: 0.03 },
-  aimAssist: { classes: ['guerreiro', 'mago', 'arqueiro', 'druida'] as const, rangedConeDeg: 60, deadzone: 0.25 },
+  aimAssist: { classes: ['guerreiro', 'mago', 'arqueiro', 'druida'] as const, preferredConeDeg: 90, deadzone: 0.25 },
   weapons: {
     espada: { label: 'Espada', range: AURA_RADIUS + SWORD_REACH_BEYOND_AURA, damage: 20, attackSpeed: 1.0, knockback: 12, kind: 'melee' as const, projectileSpeed: 0 },
     cajado: { label: 'Cajado', range: 290, damage: 20, attackSpeed: 0.92, kind: 'orb' as const, projectileSpeed: 390 },
