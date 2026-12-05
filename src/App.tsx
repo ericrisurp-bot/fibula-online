@@ -699,9 +699,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
   useEffect(() => {
     engineRef.current?.setPermanentCamp({
-      bau: adventurerGuideObjectives.permanentChestBuilt || completedMissions.includes(4),
-      refinery: adventurerGuideObjectives.permanentRefineryBuilt || completedMissions.includes(6),
-      tecelaria: adventurerGuideObjectives.permanentTecelariaBuilt || completedMissions.includes(8),
+      bau: completedMissions.includes(4),
+      refinery: completedMissions.includes(6),
+      tecelaria: completedMissions.includes(8),
     });
   }, [completedMissions]);
 
@@ -3016,6 +3016,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         campProgressRef.current = nextCampProgress;
         lastPersistedCampProgress = serializedCampProgress;
         setCompletedMissions(current => [...new Set([...current, ...nextCampProgress.completedMissions])].sort((a, b) => a - b));
+        engineRef.current?.setPermanentCamp({
+          bau: nextObjectives.permanentChestBuilt || nextCampProgress.completedMissions.includes(4),
+          refinery: nextObjectives.permanentRefineryBuilt || nextCampProgress.completedMissions.includes(6),
+          tecelaria: nextObjectives.permanentTecelariaBuilt || nextCampProgress.completedMissions.includes(8),
+        });
         const supabase = fibulaSupabase;
         if (supabase) {
           progressWriteQueue = progressWriteQueue.then(async () => {
@@ -3082,9 +3087,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       originalEngineStart.call(engine);
     };
     engine.setPermanentCamp({
-      bau: campProgressRef.current.completedMissions.includes(4),
-      refinery: campProgressRef.current.completedMissions.includes(6),
-      tecelaria: campProgressRef.current.completedMissions.includes(8),
+      bau: campProgressRef.current.objectives.permanentChestBuilt === true || campProgressRef.current.completedMissions.includes(4),
+      refinery: campProgressRef.current.objectives.permanentRefineryBuilt === true || campProgressRef.current.completedMissions.includes(6),
+      tecelaria: campProgressRef.current.objectives.permanentTecelariaBuilt === true || campProgressRef.current.completedMissions.includes(8),
     });
     engine.onSound = (event) => audioManager.play(event);
     engine.onProficiencyEvent = (event) => {
