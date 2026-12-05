@@ -23,7 +23,7 @@ export async function waitForProfileSwitchSafe(
     return { ok: false, reason: 'Não foi possível identificar a conta atual. Entre novamente e tente trocar de perfil.' };
   }
 
-  return waitForProfileSwitchSafeWithDependencies({
+  return waitForProfileSwitchSafeWithDependencies<ProficiencyKey>({
     isOnline: () => typeof navigator === 'undefined' || navigator.onLine !== false,
     flushSoloMatchResults: () => flushSoloMatchResultOutbox(client, userId),
     flushSoloMatchStats: () => flushSoloMatchStatsOutbox(client, userId),
