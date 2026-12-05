@@ -224,6 +224,7 @@ export function profileStorageKey(base: string, userId: string, slot: ProfileSlo
   const accountGlobalLegacyKeys = new Set([
     'fibula-arsenal-equipped-by-class',
     'fibula-arsenal-equipped',
+    'fibula-character-preferences',
   ]);
   const legacyKey = accountGlobalLegacyKeys.has(base) ? base : `${base}:${userId}`;
   return slot === 1 ? legacyKey : `${legacyKey}:slot${slot}`;
