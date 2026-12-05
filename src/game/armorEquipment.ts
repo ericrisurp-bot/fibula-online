@@ -4,6 +4,7 @@ import {
   type ArmorAttribute,
   type ArmorPiece,
 } from './armor';
+import { activeProfileKey } from './activeProfile';
 import {
   armorEffectiveValue,
   armorLiningEffectiveValue,
@@ -29,7 +30,7 @@ export const ARMOR_PIECE_ORDER: ArmorPiece[] = [
 ];
 
 const ARMOR_CLASS_ORDER: readonly ClassId[] = ['guerreiro', 'mago', 'arqueiro', 'druida'];
-const equippedArmorStorageKey = (userId: string) => 'fibula:equipped-armors:' + userId;
+const equippedArmorStorageKey = (userId: string) => activeProfileKey('fibula:equipped-armors', userId);
 
 function cloneSelections(selections: EquippedArmorSelections): EquippedArmorSelections {
   const cloned: EquippedArmorSelections = {};
