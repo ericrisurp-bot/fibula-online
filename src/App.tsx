@@ -699,9 +699,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
   useEffect(() => {
     engineRef.current?.setPermanentCamp({
-      bau: completedMissions.includes(4),
-      refinery: completedMissions.includes(6),
-      tecelaria: completedMissions.includes(8),
+      bau: campProgressRef.current.objectives.permanentChestBuilt === true || completedMissions.includes(4),
+      refinery: campProgressRef.current.objectives.permanentRefineryBuilt === true || completedMissions.includes(6),
+      tecelaria: campProgressRef.current.objectives.permanentTecelariaBuilt === true || completedMissions.includes(8),
     });
   }, [completedMissions]);
 
@@ -2980,12 +2980,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         mission4WoodCollected, mission4WoodRemaining: Math.max(0, CAMP_CHEST_WOOD - Math.min(CAMP_CHEST_WOOD, collected.mission4Wood)),
         campfireReached: guideCurrent.campfireReached || (mission === 4 && campfireWithinGuideRadius && !(previousGuide?.campfire && Math.hypot(playerFeet(previousGuide.player).x - previousGuide.campfire.x, playerFeet(previousGuide.player).y - previousGuide.campfire.y) <= 50)), 
         chestBuilt: guideCurrent.chestBuilt || (chestBuilt && !previousGuide?.house.built),
-        permanentChestBuilt: guideCurrent.permanentChestBuilt || (chestBuilt && !previousGuide?.house.built),
+        permanentChestBuilt: guideCurrent.permanentChestBuilt || engineRef.current?.permanentCamp.bau === true || (chestBuilt && !previousGuide?.house.built),
         itemStored: guideCurrent.itemStored,
         refineryWoodRemaining: Math.max(0, 20 - Math.min(20, collected.mission5Wood)),
         refineryStoneRemaining: Math.max(0, 15 - Math.min(15, collected.mission5Stone)),
         refineryBuilt: guideCurrent.refineryBuilt || (next.refinery.built && !previousGuide?.refinery.built),
-        permanentRefineryBuilt: guideCurrent.permanentRefineryBuilt || (next.refinery.built && !previousGuide?.refinery.built),
+        permanentRefineryBuilt: guideCurrent.permanentRefineryBuilt || engineRef.current?.permanentCamp.refinery === true || (next.refinery.built && !previousGuide?.refinery.built),
         stoneRefined: guideCurrent.stoneRefined || (mission === 6 && next.refinery.stonesProcessed > (previousGuide?.refinery.stonesProcessed ?? 0)), 
         nightStarted: guideCurrent.nightStarted || (mission === 6 && next.dayNight === 'night' && previousGuide?.dayNight !== 'night'),
         nightSurvived: guideCurrent.nightSurvived || (mission === 6 && guideCurrent.nightStarted && next.dayNight === 'dawn' && !next.dead),
@@ -2993,7 +2993,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         mission7CottonCollected, mission7CottonRemaining: Math.max(0, 8 - Math.min(8, collected.mission7Cotton)),
         mission7StoneCollected, mission7StoneRemaining: Math.max(0, 8 - Math.min(8, collected.mission7Stone)),
         tecelariaBuilt: guideCurrent.tecelariaBuilt || (next.tecelaria.built && !previousGuide?.tecelaria.built),
-        permanentTecelariaBuilt: guideCurrent.permanentTecelariaBuilt || (next.tecelaria.built && !previousGuide?.tecelaria.built),
+        permanentTecelariaBuilt: guideCurrent.permanentTecelariaBuilt || engineRef.current?.permanentCamp.tecelaria === true || (next.tecelaria.built && !previousGuide?.tecelaria.built),
         cottonRefined: guideCurrent.cottonRefined || (mission === 8 && next.tecelaria.cottonProcessed > (previousGuide?.tecelaria.cottonProcessed ?? 0)), 
         wolvesKilled: mission === 8 ? Math.min(2, guideCurrent.wolvesKilled + Math.max(0, (next.wolvesKilled ?? 0) - (previousGuide?.wolvesKilled ?? 0))) : guideCurrent.wolvesKilled,
         chickensKilled: mission === 9 ? Math.min(3, guideCurrent.chickensKilled + Math.max(0, (next.chickensKilled ?? 0) - (previousGuide?.chickensKilled ?? 0))) : guideCurrent.chickensKilled,
