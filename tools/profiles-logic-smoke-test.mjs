@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {
   canCreateProfile, canDeleteProfile, canSwitchProfile, createProfile, deleteProfile,
-  isValidClassPair, listProfiles, nextEmptyProfileSlot, normalizeProfileSlots,
-  profileClassesSummary, profileLabel, profileStorageKey, switchProfile,
+  isProfileSwitcherEnabled, isValidClassPair, listProfiles, nextEmptyProfileSlot, normalizeProfileSlots,
+  profileClassesSummary, profileCreationChoiceText, profileLabel, profileStorageKey, switchProfile,
 } from '../src/game/profiles.ts';
 
 const existing = (slot, active = false) => ({
@@ -15,6 +15,27 @@ assert.deepEqual(slots.map(item => item.slot), [1, 2, 3]);
 assert.equal(slots[0].highestPd, 90);
 assert.equal(slots[1].exists, false);
 assert.equal(slots[1].active, false);
+
+assert.deepEqual(profileCreationChoiceText(2, 'mago', 'arqueiro'), {
+  footer: 'Escolha uma classe principal e uma secundária para o Perfil 2.',
+  confirmation: 'Esta escolha é definitiva para o Perfil 2. Principal: Mago. Secundária: Arqueiro. Não será possível trocar depois.',
+});
+assert.deepEqual(profileCreationChoiceText(3, null, null), {
+  footer: 'Escolha uma classe principal e uma secundária para o Perfil 3.',
+  confirmation: 'Esta escolha é definitiva para o Perfil 3. Principal: —. Secundária: —. Não será possível trocar depois.',
+});
+const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+try {
+  Reflect.deleteProperty(globalThis, 'localStorage');
+  assert.equal(isProfileSwitcherEnabled(), false);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => key === 'fibula-profiles' ? '1' : null } });
+  assert.equal(isProfileSwitcherEnabled(), true);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => 'true' } });
+  assert.equal(isProfileSwitcherEnabled(), false);
+} finally {
+  Reflect.deleteProperty(globalThis, 'localStorage');
+  if (originalLocalStorage) Object.defineProperty(globalThis, 'localStorage', originalLocalStorage);
+}
 
 assert.equal(profileLabel(2), 'Perfil 2');
 assert.equal(profileClassesSummary('guerreiro', 'druida'), 'Guerreiro + Druida');
