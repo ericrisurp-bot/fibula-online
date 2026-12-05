@@ -116,8 +116,15 @@ try {
     outside.state.enemies = [makeSlime(3, outsideOrigin.x + 120 * Math.cos(46 * Math.PI / 180), outsideOrigin.y + 120 * Math.sin(46 * Math.PI / 180))];
     outside.autoAttack();
     assert.equal(outside.state.shots.length, 1, 'Fora do cone preferido, deve atacar o alvo mais próximo.');
-    assert.ok(Math.abs(Math.atan2(outside.state.shots[0].vy, outside.state.shots[0].vx) - 46 * Math.PI / 180) < 1e-9,
-      'O fallback deve apontar para o inimigo, não para a preferência vazia.');
+    const outsideShot = outside.state.shots[0];
+    const outsideTarget = outside.state.enemies[0];
+    const expectedFallbackAngle = Math.atan2(
+      outsideTarget.y - outsideShot.y,
+      outsideTarget.x - outsideShot.x,
+    );
+    const actualFallbackAngle = Math.atan2(outsideShot.vy, outsideShot.vx);
+    assert.ok(Math.abs(actualFallbackAngle - expectedFallbackAngle) < 1e-6,
+      'O fallback deve apontar da origem real do projétil para o inimigo.');
     outside.stop();
   }
 
