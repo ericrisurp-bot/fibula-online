@@ -2174,6 +2174,7 @@ try {
   discardEngine.attractMaterials(0.1, 0);
   assert.equal(discardEngine.state.discardedDrops[0].quantity, 7,
     'Mochila cheia não pode recolher nem apagar o item descartado.');
+  discardEngine.state.discardedDrops[0].age = 0.5;
   discardEngine.state.inventory.pop();
   discardEngine.attractMaterials(0.1, 0);
   assert.equal(discardEngine.state.discardedDrops[0].quantity, 2,
