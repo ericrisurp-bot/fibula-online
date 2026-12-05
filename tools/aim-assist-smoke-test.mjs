@@ -124,17 +124,25 @@ try {
   assert.ok(pendingTimer > 0);
   released.stop();
 
+  assert.ok(CONFIG.aimAssist.classes.includes('druida'), 'Druida deve aceitar mira manual.');
   const druid = makeEngine('druida');
-  const druidTarget = makeSlime(6, druid.state.player.x - 100, druid.state.player.y);
-  druid.state.enemies = [druidTarget];
+  const druidOrigin = druid.state.player;
   druid.setAimInput(1, 0);
-  assert.equal(druid.getAimInput(), null);
+  assert.deepEqual(druid.getAimInput(), { x: 1, y: 0 });
+  druid.state.enemies = [makeSlime(6, druidOrigin.x + 120 * Math.cos(29 * Math.PI / 180), druidOrigin.y + 120 * Math.sin(29 * Math.PI / 180))];
   druid.autoAttack();
   assert.equal(druid.state.shots.length, 1);
   const druidShot = druid.state.shots[0];
-  const automaticDruidAngle = Math.atan2(druidTarget.y - druidShot.y, druidTarget.x - druidShot.x);
-  assert.ok(Math.abs(Math.atan2(Math.sin(Math.atan2(druidShot.vy, druidShot.vx) - automaticDruidAngle), Math.cos(Math.atan2(druidShot.vy, druidShot.vx) - automaticDruidAngle))) < 1e-9);
+  assert.ok(Math.abs(Math.atan2(druidShot.vy, druidShot.vx)) < 1e-9, 'Bastão da Natureza deve disparar no ângulo manual.');
   druid.stop();
+
+  const druidOutside = makeEngine('druida');
+  const druidOutsideOrigin = druidOutside.state.player;
+  druidOutside.setAimInput(1, 0);
+  druidOutside.state.enemies = [makeSlime(7, druidOutsideOrigin.x + 120 * Math.cos(31 * Math.PI / 180), druidOutsideOrigin.y + 120 * Math.sin(31 * Math.PI / 180))];
+  druidOutside.autoAttack();
+  assert.equal(druidOutside.state.shots.length, 0, 'Druida também deve respeitar o cone de 60°.');
+  druidOutside.stop();
 
   const aimTarget = { closest: selector => selector === '[data-aim-control="true"]' ? aimTarget : null };
   const normalTarget = { closest: () => null };
