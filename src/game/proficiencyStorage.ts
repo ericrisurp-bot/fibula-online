@@ -168,6 +168,7 @@ export async function recordProficiencyEvents(
  */
 export async function recordProficiencyEvent(userId: string, event: ProficiencyEvent): Promise<void> {
   if (!userId.trim()) throw new Error('Não é possível salvar proficiência sem uma conta identificada.');
+  userId = profileScopedUserId(userId);
   if (!event || typeof event.key !== 'string'
     || !Number.isSafeInteger(event.amount) || event.amount <= 0) {
     throw new Error('Evento de proficiência inválido.');
