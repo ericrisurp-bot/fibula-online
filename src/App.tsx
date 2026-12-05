@@ -3767,22 +3767,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       const playerDepth = s.player.y + ladinoFeetY(CONFIG.player.radius) - CONFIG.player.radius * 0.1;
       worldDrawables.push({ depth: playerDepth, draw: () => drawPlayer(ctx, s.player.x, s.player.y, s.weapon, s.classId, s.elapsed, s.swordSwingAngle, s.swordSwingTimer, s.player.moving, s.walkPhase, s.cart.carried, s.player.facingX, s.player.facingY, aimAngle, aimTarget != null, s.dayNight === 'night', true, s.fishing, s.fishingProgress) });
-      if (landscapeModeRef.current && s.dayNight === 'night' && manualAim && isWorldRectVisible(s.player.x, s.player.y, range * 0.75 + 12, left, top, viewW, viewH)) {
-        const aimX = manualAim.x, aimY = manualAim.y;
-        const startDistance = range * 0.35, endDistance = range * 0.75;
-        const startX = s.player.x + aimX * startDistance, startY = s.player.y + aimY * startDistance;
-        const endX = s.player.x + aimX * endDistance, endY = s.player.y + aimY * endDistance;
-        const perpendicularX = -aimY, perpendicularY = aimX;
-        worldDrawables.push({ depth: playerDepth + 0.01, draw: () => {
-          const aimColor = s.classId === 'guerreiro' ? '#ff5b5b' : s.classId === 'mago' ? '#bd83ff' : s.classId === 'arqueiro' ? '#f5c542' : '#65e65d';
-          ctx.save(); ctx.strokeStyle = aimColor; ctx.fillStyle = aimColor; ctx.lineWidth = 4; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(endX, endY);
-          ctx.lineTo(endX - aimX * 11 + perpendicularX * 6, endY - aimY * 11 + perpendicularY * 6);
-          ctx.lineTo(endX - aimX * 11 - perpendicularX * 6, endY - aimY * 11 - perpendicularY * 6);
-          ctx.closePath(); ctx.fill(); ctx.restore();
-        }});
-      }
       // Ferramentas de coleta ficam ancoradas no recurso (não no jogador) e em camada própria, à frente do recurso.
       const gatherTool = s.knifeSwingTimer > 0 ? { tool: 'faca' as const, timer: s.knifeSwingTimer, angle: s.knifeSwingAngle }
         : s.treeChopTimer > 0 ? { tool: 'machadinho' as const, timer: s.treeChopTimer, angle: s.treeChopAngle }
