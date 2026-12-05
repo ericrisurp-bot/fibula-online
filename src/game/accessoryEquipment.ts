@@ -1,11 +1,12 @@
 import type { ClassId } from './config';
 import type { AttributeBaseBonuses } from './attributes';
+import { activeProfileKey } from './activeProfile';
 import { accessoryEffectiveValue, type AccessoryType, type CraftedAccessory } from './accessoryCrafting';
 
 export type EquippedAccessorySelections = Partial<Record<ClassId, Partial<Record<AccessoryType, string>>>>;
 export const ACCESSORY_SLOT_ORDER: readonly AccessoryType[] = ['colar', 'pulseira', 'cinto'];
 const CLASS_ORDER: readonly ClassId[] = ['guerreiro', 'mago', 'arqueiro', 'druida'];
-const storageKey = (userId: string) => 'fibula:equipped-accessories:' + userId;
+const storageKey = (userId: string) => activeProfileKey('fibula:equipped-accessories', userId);
 
 function cloneSelections(selections: EquippedAccessorySelections): EquippedAccessorySelections {
   const cloned: EquippedAccessorySelections = {};
