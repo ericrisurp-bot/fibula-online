@@ -1,9 +1,47 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   getProfileSlotActions,
   isValidClassPair,
   transitionProfileDeleteConfirmation,
 } from '../src/game/profiles.ts';
+
+
+function findLiteralBackslashNOutsideStrings(source) {
+  const slashN = String.fromCharCode(92) + 'n';
+  let quote = null;
+  let lineComment = false;
+  let blockComment = false;
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+    const next = source[i + 1];
+    if (lineComment) {
+      if (char === '\n') lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (char === '*' && next === '/') { blockComment = false; i += 1; }
+      continue;
+    }
+    if (quote !== null) {
+      if (char === String.fromCharCode(92)) { i += 1; continue; }
+      if (char === quote) quote = null;
+      continue;
+    }
+    if (char === '/' && next === '/') { lineComment = true; i += 1; continue; }
+    if (char === '/' && next === '*') { blockComment = true; i += 1; continue; }
+    if (char === "'" || char === '"' || char === '`') { quote = char; continue; }
+    if (source.startsWith(slashN, i)) return i;
+  }
+  return -1;
+}
+
+const lobbyMenuSource = readFileSync(new URL('../src/ui/LobbyMenu.tsx', import.meta.url), 'utf8');
+assert.equal(
+  findLiteralBackslashNOutsideStrings(lobbyMenuSource),
+  -1,
+  'LobbyMenu.tsx não deve conter \\n literal fora de strings/template',
+);
 
 const slots = [
   { slot: 1, exists: true, active: true, primary: 'guerreiro', secondary: 'mago', level: 12, highestPd: 340, highestSurvivalLevel: 9 },
