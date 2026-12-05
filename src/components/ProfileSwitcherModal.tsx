@@ -50,7 +50,9 @@ export default function ProfileSwitcherModal({
     }
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusInitial = () => {
-      dialogRef.current?.querySelector<HTMLElement>('[data-profile-initial-focus]')?.focus();
+      const initial = dialogRef.current?.querySelector<HTMLElement>('[data-profile-initial-focus]');
+      if (initial && !('disabled' in initial && initial.disabled)) initial.focus();
+      else dialogRef.current?.focus();
     };
     const frame = window.requestAnimationFrame(focusInitial);
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
