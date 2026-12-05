@@ -3777,7 +3777,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ctx.save(); ctx.translate(drop.x, drop.y);
           if (!drawItemSprite(ctx, baseItemId, 0, 0, 24)) {
             ctx.font = '21px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(itemIcon(baseItemId), 0, 0);
+            ctx.fillText(itemIcon(drop.itemId), 0, 0);
           }
           if (drop.quantity > 1) { ctx.fillStyle = '#f3dfb5'; ctx.font = '900 10px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(String(drop.quantity), 0, -12); }
           ctx.restore();
