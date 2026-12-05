@@ -6,23 +6,23 @@ export type ProfileSwitchGuardPendingBatch = {
   deltas?: object;
 };
 
-export type ProfileSwitchGuardDependencies = {
+export type ProfileSwitchGuardDependencies<K extends string = string> = {
   isOnline: () => boolean;
   flushSoloMatchResults: () => Promise<unknown>;
   flushSoloMatchStats: () => Promise<unknown>;
   readSoloMatchResults: () => readonly unknown[];
   readSoloMatchStats: () => readonly unknown[];
   flushProficiencies: () => Promise<boolean>;
-  prepareProficiencyBatch: (excludeKeys: ReadonlySet<string>) => Promise<ProfileSwitchGuardPendingBatch | null>;
+  prepareProficiencyBatch: (excludeKeys: ReadonlySet<K>) => Promise<ProfileSwitchGuardPendingBatch | null>;
   readHouseOutbox: () => readonly unknown[];
 };
 
-export async function waitForProfileSwitchSafeWithDependencies(
-  dependencies: ProfileSwitchGuardDependencies,
-  options: { timeoutMs?: number; blockedKeys?: ReadonlySet<string> } = {},
+export async function waitForProfileSwitchSafeWithDependencies<K extends string = string>(
+  dependencies: ProfileSwitchGuardDependencies<K>,
+  options: { timeoutMs?: number; blockedKeys?: ReadonlySet<K> } = {},
 ): Promise<ProfileSwitchGuardResult> {
   const timeoutMs = options.timeoutMs ?? 15000;
-  const blockedKeys = options.blockedKeys ?? new Set<string>();
+  const blockedKeys = options.blockedKeys ?? new Set<K>();
   let timeout: ReturnType<typeof setTimeout> | undefined;
 
   const work = (async (): Promise<ProfileSwitchGuardResult> => {
