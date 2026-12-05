@@ -32,6 +32,9 @@ jobs:
       - name: Testes da camada de dados dos perfis
         run: npm run test:profiles
 
+      - name: Testes da camada de dados dos perfis
+        run: npm run test:profiles
+
       - name: Teste de mira automática direcional
         run: npm run test:aim-assist
 
