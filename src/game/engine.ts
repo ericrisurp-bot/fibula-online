@@ -998,6 +998,7 @@ export class GameEngine {
     this.state.house.x = slot.x;
     this.state.house.y = slot.y;
     this.state.house.built = true;
+    this.permanentCamp.bau = true;
     this.invalidateCampSlotObstructions();
     this.emit();
     return { ok: true };
@@ -1043,6 +1044,7 @@ export class GameEngine {
     this.state.refinery.x = slot.x;
     this.state.refinery.y = slot.y;
     this.state.refinery.built = true;
+    this.permanentCamp.refinery = true;
     this.invalidateCampSlotObstructions();
     this.emit();
     return { ok: true };
@@ -1065,6 +1067,7 @@ export class GameEngine {
     this.state.tecelaria.x = slot.x;
     this.state.tecelaria.y = slot.y;
     this.state.tecelaria.built = true;
+    this.permanentCamp.tecelaria = true;
     this.invalidateCampSlotObstructions();
     this.emit();
     return { ok: true };

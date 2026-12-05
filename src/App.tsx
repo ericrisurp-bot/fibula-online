@@ -95,12 +95,13 @@ type AdventurerGuideObjectives = {
   mission2WoodCollected: boolean; mission2WoodRemaining: number; mission2StoneCollected: boolean; mission2StoneRemaining: number; mission2CottonCollected: boolean; mission2CottonRemaining: number;
   campfireBuilt: boolean; lakeFound: boolean; fishingRodAvailable: boolean;
   mission4WoodCollected: boolean; mission4WoodRemaining: number; campfireReached: boolean; chestBuilt: boolean;
+  permanentChestBuilt: boolean;
   itemStored: boolean; refineryWoodRemaining: number; refineryStoneRemaining: number;
-  refineryBuilt: boolean; stoneRefined: boolean; nightStarted: boolean; nightSurvived: boolean;
+  refineryBuilt: boolean; permanentRefineryBuilt: boolean; stoneRefined: boolean; nightStarted: boolean; nightSurvived: boolean;
   mission7WoodCollected: boolean; mission7WoodRemaining: number;
   mission7CottonCollected: boolean; mission7CottonRemaining: number;
   mission7StoneCollected: boolean; mission7StoneRemaining: number;
-  tecelariaBuilt: boolean; cottonRefined: boolean; wolvesKilled: number;
+  tecelariaBuilt: boolean; permanentTecelariaBuilt: boolean; cottonRefined: boolean; wolvesKilled: number;
   chickensKilled: number; leatherRefined: boolean; survivedNights: number;
 };
 function getAdventurerGuideMission(objectives: AdventurerGuideObjectives): number {
@@ -119,12 +120,13 @@ const EMPTY_ADVENTURER_GUIDE_OBJECTIVES: AdventurerGuideObjectives = {
   mission2WoodCollected: false, mission2WoodRemaining: 5, mission2StoneCollected: false, mission2StoneRemaining: 5, mission2CottonCollected: false, mission2CottonRemaining: 5,
   campfireBuilt: false, lakeFound: false, fishingRodAvailable: false,
   mission4WoodCollected: false, mission4WoodRemaining: CAMP_CHEST_WOOD, campfireReached: false, chestBuilt: false,
+  permanentChestBuilt: false,
   itemStored: false, refineryWoodRemaining: 20, refineryStoneRemaining: 15,
-  refineryBuilt: false, stoneRefined: false, nightStarted: false, nightSurvived: false,
+  refineryBuilt: false, permanentRefineryBuilt: false, stoneRefined: false, nightStarted: false, nightSurvived: false,
   mission7WoodCollected: false, mission7WoodRemaining: 15,
   mission7CottonCollected: false, mission7CottonRemaining: 8,
   mission7StoneCollected: false, mission7StoneRemaining: 8,
-  tecelariaBuilt: false, cottonRefined: false, wolvesKilled: 0,
+  tecelariaBuilt: false, permanentTecelariaBuilt: false, cottonRefined: false, wolvesKilled: 0,
   chickensKilled: 0, leatherRefined: false, survivedNights: 0,
 };
 
@@ -140,9 +142,12 @@ function createNewMatchGuideObjectives(saved: Partial<AdventurerGuideObjectives>
     mission4WoodRemaining: completedMissions.includes(4) || saved.mission4WoodCollected === true
       ? 0 : clampGuideWoodRemaining(saved.mission4WoodRemaining, CAMP_CHEST_WOOD),
     campfireReached: completedMissions.includes(4),
-    chestBuilt: completedMissions.includes(4),
-    refineryBuilt: completedMissions.includes(6),
-    tecelariaBuilt: completedMissions.includes(8),
+    chestBuilt: saved.permanentChestBuilt === true || completedMissions.includes(4),
+    permanentChestBuilt: saved.permanentChestBuilt === true || completedMissions.includes(4),
+    refineryBuilt: saved.permanentRefineryBuilt === true || completedMissions.includes(6),
+    permanentRefineryBuilt: saved.permanentRefineryBuilt === true || completedMissions.includes(6),
+    tecelariaBuilt: saved.permanentTecelariaBuilt === true || completedMissions.includes(8),
+    permanentTecelariaBuilt: saved.permanentTecelariaBuilt === true || completedMissions.includes(8),
   };
 }
 
@@ -694,9 +699,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
   useEffect(() => {
     engineRef.current?.setPermanentCamp({
-      bau: completedMissions.includes(4),
-      refinery: completedMissions.includes(6),
-      tecelaria: completedMissions.includes(8),
+      bau: campProgressRef.current.objectives.permanentChestBuilt === true || completedMissions.includes(4),
+      refinery: campProgressRef.current.objectives.permanentRefineryBuilt === true || completedMissions.includes(6),
+      tecelaria: campProgressRef.current.objectives.permanentTecelariaBuilt === true || completedMissions.includes(8),
     });
   }, [completedMissions]);
 
@@ -729,6 +734,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           woodRemaining: clampGuideWoodRemaining(savedObjectives.woodRemaining, CART_REPAIR_WOOD),
           mission4WoodRemaining: completedMissions.includes(4) || savedObjectives.mission4WoodCollected === true
             ? 0 : clampGuideWoodRemaining(savedObjectives.mission4WoodRemaining, CAMP_CHEST_WOOD),
+          permanentChestBuilt: savedObjectives.permanentChestBuilt === true || completedMissions.includes(4),
+          permanentRefineryBuilt: savedObjectives.permanentRefineryBuilt === true || completedMissions.includes(6),
+          permanentTecelariaBuilt: savedObjectives.permanentTecelariaBuilt === true || completedMissions.includes(8),
+          ...(savedObjectives.permanentChestBuilt === true || completedMissions.includes(4) ? { chestBuilt: true } : {}),
+          ...(savedObjectives.permanentRefineryBuilt === true || completedMissions.includes(6) ? { refineryBuilt: true } : {}),
+          ...(savedObjectives.permanentTecelariaBuilt === true || completedMissions.includes(8) ? { tecelariaBuilt: true } : {}),
           ...(completedMissions.includes(4) ? { mission4WoodCollected: true, mission4WoodRemaining: 0, campfireReached: true, chestBuilt: true } : {}),
           ...(completedMissions.includes(5) ? { itemStored: true, refineryWoodRemaining: 0, refineryStoneRemaining: 0 } : {}),
           ...(completedMissions.includes(6) ? { refineryBuilt: true, stoneRefined: true, nightSurvived: true } : {}),
@@ -2968,18 +2979,21 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         fishingRodAvailable: guideCurrent.fishingRodAvailable || (mission === 3 && fishingRodAvailable && !wasAlreadyFishing),
         mission4WoodCollected, mission4WoodRemaining: Math.max(0, CAMP_CHEST_WOOD - Math.min(CAMP_CHEST_WOOD, collected.mission4Wood)),
         campfireReached: guideCurrent.campfireReached || (mission === 4 && campfireWithinGuideRadius && !(previousGuide?.campfire && Math.hypot(playerFeet(previousGuide.player).x - previousGuide.campfire.x, playerFeet(previousGuide.player).y - previousGuide.campfire.y) <= 50)), 
-        chestBuilt: guideCurrent.chestBuilt || (mission === 4 && chestBuilt && !previousGuide?.house.built),
+        chestBuilt: guideCurrent.chestBuilt || (chestBuilt && !previousGuide?.house.built),
+        permanentChestBuilt: guideCurrent.permanentChestBuilt || engineRef.current?.permanentCamp.bau === true || (chestBuilt && !previousGuide?.house.built),
         itemStored: guideCurrent.itemStored,
         refineryWoodRemaining: Math.max(0, 20 - Math.min(20, collected.mission5Wood)),
         refineryStoneRemaining: Math.max(0, 15 - Math.min(15, collected.mission5Stone)),
-        refineryBuilt: guideCurrent.refineryBuilt || (mission === 6 && next.refinery.built && !previousGuide?.refinery.built),
+        refineryBuilt: guideCurrent.refineryBuilt || (next.refinery.built && !previousGuide?.refinery.built),
+        permanentRefineryBuilt: guideCurrent.permanentRefineryBuilt || engineRef.current?.permanentCamp.refinery === true || (next.refinery.built && !previousGuide?.refinery.built),
         stoneRefined: guideCurrent.stoneRefined || (mission === 6 && next.refinery.stonesProcessed > (previousGuide?.refinery.stonesProcessed ?? 0)), 
         nightStarted: guideCurrent.nightStarted || (mission === 6 && next.dayNight === 'night' && previousGuide?.dayNight !== 'night'),
         nightSurvived: guideCurrent.nightSurvived || (mission === 6 && guideCurrent.nightStarted && next.dayNight === 'dawn' && !next.dead),
         mission7WoodCollected, mission7WoodRemaining: Math.max(0, 15 - Math.min(15, collected.mission7Wood)),
         mission7CottonCollected, mission7CottonRemaining: Math.max(0, 8 - Math.min(8, collected.mission7Cotton)),
         mission7StoneCollected, mission7StoneRemaining: Math.max(0, 8 - Math.min(8, collected.mission7Stone)),
-        tecelariaBuilt: guideCurrent.tecelariaBuilt || (mission === 8 && next.tecelaria.built && !previousGuide?.tecelaria.built),
+        tecelariaBuilt: guideCurrent.tecelariaBuilt || (next.tecelaria.built && !previousGuide?.tecelaria.built),
+        permanentTecelariaBuilt: guideCurrent.permanentTecelariaBuilt || engineRef.current?.permanentCamp.tecelaria === true || (next.tecelaria.built && !previousGuide?.tecelaria.built),
         cottonRefined: guideCurrent.cottonRefined || (mission === 8 && next.tecelaria.cottonProcessed > (previousGuide?.tecelaria.cottonProcessed ?? 0)), 
         wolvesKilled: mission === 8 ? Math.min(2, guideCurrent.wolvesKilled + Math.max(0, (next.wolvesKilled ?? 0) - (previousGuide?.wolvesKilled ?? 0))) : guideCurrent.wolvesKilled,
         chickensKilled: mission === 9 ? Math.min(3, guideCurrent.chickensKilled + Math.max(0, (next.chickensKilled ?? 0) - (previousGuide?.chickensKilled ?? 0))) : guideCurrent.chickensKilled,
@@ -3002,6 +3016,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         campProgressRef.current = nextCampProgress;
         lastPersistedCampProgress = serializedCampProgress;
         setCompletedMissions(current => [...new Set([...current, ...nextCampProgress.completedMissions])].sort((a, b) => a - b));
+        engineRef.current?.setPermanentCamp({
+          bau: nextObjectives.permanentChestBuilt || nextCampProgress.completedMissions.includes(4),
+          refinery: nextObjectives.permanentRefineryBuilt || nextCampProgress.completedMissions.includes(6),
+          tecelaria: nextObjectives.permanentTecelariaBuilt || nextCampProgress.completedMissions.includes(8),
+        });
         const supabase = fibulaSupabase;
         if (supabase) {
           progressWriteQueue = progressWriteQueue.then(async () => {
@@ -3068,9 +3087,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       originalEngineStart.call(engine);
     };
     engine.setPermanentCamp({
-      bau: campProgressRef.current.completedMissions.includes(4),
-      refinery: campProgressRef.current.completedMissions.includes(6),
-      tecelaria: campProgressRef.current.completedMissions.includes(8),
+      bau: campProgressRef.current.objectives.permanentChestBuilt === true || campProgressRef.current.completedMissions.includes(4),
+      refinery: campProgressRef.current.objectives.permanentRefineryBuilt === true || campProgressRef.current.completedMissions.includes(6),
+      tecelaria: campProgressRef.current.objectives.permanentTecelariaBuilt === true || campProgressRef.current.completedMissions.includes(8),
     });
     engine.onSound = (event) => audioManager.play(event);
     engine.onProficiencyEvent = (event) => {
