@@ -35,9 +35,7 @@ export default function ProfileSwitcherModal({
   const [primary, setPrimary] = useState<ClassId | null>(null);
   const [secondary, setSecondary] = useState<ClassId | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<ProfileDeleteConfirmationState>({ step: 'idle' });
-  const busyRef = useRef(busy);
   const onCloseRef = useRef(onClose);
-  busyRef.current = busy;
   onCloseRef.current = onClose;
 
   useEffect(() => {
@@ -56,7 +54,7 @@ export default function ProfileSwitcherModal({
     };
     const frame = window.requestAnimationFrame(focusInitial);
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape' && !busyRef.current) {
+      if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
         return;
@@ -130,7 +128,7 @@ export default function ProfileSwitcherModal({
       >
         <header className="profile-switcher-header">
           <div><span>CONTA DO JOGADOR</span><h2 id="profile-switcher-title">Trocar perfil</h2></div>
-          <button type="button" className="profile-switcher-close" data-profile-initial-focus aria-label="Fechar troca de perfil" disabled={busy} onClick={onClose}>×</button>
+          <button type="button" className="profile-switcher-close" data-profile-initial-focus aria-label="Fechar troca de perfil" onClick={onClose}>×</button>
         </header>
 
         {blockedReason && <p className="profile-switcher-blocked" role="status">{blockedReason}</p>}
@@ -206,7 +204,7 @@ export default function ProfileSwitcherModal({
             })}
           </div>
         )}
-        <footer className="profile-switcher-footer"><span>Os dados dos outros perfis não são carregados nesta etapa.</span><button type="button" disabled={busy} onClick={onClose}>Fechar</button></footer>
+        <footer className="profile-switcher-footer"><span>Os dados dos outros perfis não são carregados nesta etapa.</span><button type="button" onClick={onClose}>Fechar</button></footer>
       </section>
     </div>,
     document.body,
