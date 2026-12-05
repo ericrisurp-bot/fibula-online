@@ -1,13 +1,15 @@
+import { activeProfileKey } from './activeProfile';
+
 export type MatchHistoryEntry = { days: number; kills: number; at: string };
 
-const HISTORY_PREFIX = 'fibula-match-history-v1:';
+const HISTORY_KEY_BASE = 'fibula-match-history-v1';
 const isNonNegativeInteger = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
 export function readMatchHistory(userId: string): MatchHistoryEntry[] {
   if (!userId || typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(HISTORY_PREFIX + userId);
+    const raw = window.localStorage.getItem(activeProfileKey(HISTORY_KEY_BASE, userId));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -33,7 +35,7 @@ export function recordMatch(
   }
   try {
     const history = [{ days: match.days, kills: match.kills, at: match.at }, ...readMatchHistory(userId)].slice(0, 10);
-    window.localStorage.setItem(HISTORY_PREFIX + userId, JSON.stringify(history));
+    window.localStorage.setItem(activeProfileKey(HISTORY_KEY_BASE, userId), JSON.stringify(history));
     return history;
   } catch {
     return readMatchHistory(userId);
