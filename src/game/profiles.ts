@@ -228,3 +228,55 @@ export function profileStorageKey(base: string, userId: string, slot: ProfileSlo
   const legacyKey = accountGlobalLegacyKeys.has(base) ? base : `${base}:${userId}`;
   return slot === 1 ? legacyKey : `${legacyKey}:slot${slot}`;
 }
+
+
+export type ProfileSlotActions = {
+  canCreate: boolean;
+  canSelect: boolean;
+  canDelete: boolean;
+  disabledReason: string | null;
+};
+
+/** Regras puras de habilitação dos controles de cada slot do modal. */
+export function getProfileSlotActions(
+  slot: ProfileSlotId,
+  profiles: readonly ProfileSlot[],
+  busy: boolean,
+  blockedReason: string | null,
+): ProfileSlotActions {
+  if (busy || blockedReason) {
+    return { canCreate: false, canSelect: false, canDelete: false, disabledReason: blockedReason || 'Operação de perfil em andamento.' };
+  }
+  const profile = profiles.find(item => item.slot === slot);
+  if (!profile?.exists) {
+    const canCreate = canCreateProfile(slot, profiles);
+    return { canCreate, canSelect: false, canDelete: false, disabledReason: canCreate ? null : 'Este espaço não está disponível para criação.' };
+  }
+  if (profile.active) {
+    return { canCreate: false, canSelect: false, canDelete: false, disabledReason: 'Este perfil já está ativo.' };
+  }
+  const canSelect = canSwitchProfile(slot, profiles);
+  const canDelete = canDeleteProfile(slot, profiles);
+  return {
+    canCreate: false,
+    canSelect,
+    canDelete,
+    disabledReason: canSelect && canDelete ? null : 'Esta ação não está disponível.',
+  };
+}
+
+export type ProfileDeleteConfirmationState =
+  | { step: 'idle' }
+  | { step: 'confirm'; slot: ProfileSlotId };
+
+export function transitionProfileDeleteConfirmation(
+  state: ProfileDeleteConfirmationState,
+  action: 'request' | 'cancel' | 'confirm',
+  slot?: ProfileSlotId,
+): ProfileDeleteConfirmationState {
+  if (action === 'request') {
+    return slot === undefined ? state : { step: 'confirm', slot };
+  }
+  if (action === 'cancel') return { step: 'idle' };
+  return state.step === 'confirm' ? { step: 'idle' } : state;
+}
