@@ -3,7 +3,7 @@ export type ProfileSwitchGuardResult =
   | { ok: false; reason: string };
 
 export type ProfileSwitchGuardPendingBatch = {
-  deltas?: Record<string, unknown>;
+  deltas?: object;
 };
 
 export type ProfileSwitchGuardDependencies = {
