@@ -1,5 +1,5 @@
-import type { ProfileSlotId } from './profiles';
-import { profileStorageKey } from './profiles';
+import type { ProfileSlotId } from './profiles.ts';
+import { profileStorageKey } from './profiles.ts';
 
 const activeSlotsByUser = new Map<string, ProfileSlotId>();
 
