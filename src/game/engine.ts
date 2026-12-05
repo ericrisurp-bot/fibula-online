@@ -1337,7 +1337,7 @@ export class GameEngine {
       building.cottonBuffer, stack.itemId, requested,
       CONFIG.tecelaria.cottonSlots, CONFIG.tecelaria.cottonSlotCapacity,
     );
-    if (added.added < 3) return { ok: false, moved: 0, reason: 'full' };
+    if (added.added <= 0) return { ok: false, moved: 0, reason: 'full' };
     const moved = added.added;
     const left = stack.quantity - moved;
     building.cottonBuffer = added.inventory;
@@ -1358,7 +1358,7 @@ export class GameEngine {
       building.hideBuffer, stack.itemId, requested,
       CONFIG.tecelaria.hideSlots, CONFIG.tecelaria.hideSlotCapacity,
     );
-    if (added.added < 3) return { ok: false, moved: 0, reason: 'full' };
+    if (added.added <= 0) return { ok: false, moved: 0, reason: 'full' };
     const moved = added.added;
     const left = stack.quantity - moved;
     building.hideBuffer = added.inventory;
@@ -1513,7 +1513,7 @@ export class GameEngine {
       CONFIG.refinery.stoneCapacity / CONFIG.refinery.stoneSlotCapacity,
       CONFIG.refinery.stoneSlotCapacity,
     );
-    if (added.added < CONFIG.refinery.stonesPerBatch) return { ok: false, moved: 0, reason: 'full' };
+    if (added.added <= 0) return { ok: false, moved: 0, reason: 'full' };
     const moved = added.added;
     const left = stack.quantity - moved;
     refinery.stoneBuffer = added.inventory;

@@ -5584,8 +5584,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const result = base === 'stone' ? engine.loadRefineryStoneFromBag(index) : engine.loadRefineryWoodFromBag(index);
     if (!result.ok) {
       setRefineryFeedback(result.reason === 'far' ? 'Aproxime-se da refinaria'
-        : result.reason === 'full' ? 'Refinaria cheia'
-          : result.reason === 'min' ? 'Precisa de 5 pedras' : '');
+        : result.reason === 'full' ? 'Refinaria cheia' : '');
       return true;
     }
     const remaining = engine.state.inventory[index];
