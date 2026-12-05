@@ -27,6 +27,8 @@ assert.deepEqual(profileCreationChoiceText(3, null, null), {
 const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 try {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: undefined });
+  assert.equal(isProfileSwitcherEnabled(), true);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => key === 'fibula-profiles' ? '0' : null } });
   assert.equal(isProfileSwitcherEnabled(), false);
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => key === 'fibula-profiles' ? '1' : null } });
   assert.equal(isProfileSwitcherEnabled(), true);
