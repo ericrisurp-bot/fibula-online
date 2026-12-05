@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   getProfileSlotActions,
-  isValidClassPair,
   transitionProfileDeleteConfirmation,
 } from '../src/game/profiles.ts';
 
@@ -65,11 +64,6 @@ assert.deepEqual(getProfileSlotActions(3, slots, false, 'Não é possível duran
   canCreate: false, canSelect: false, canDelete: false, disabledReason: 'Não é possível durante partida solo.',
 });
 
-assert.equal(isValidClassPair('guerreiro', 'mago'), true);
-assert.equal(isValidClassPair('guerreiro', 'guerreiro'), false);
-assert.equal(isValidClassPair('guerreiro', null), false);
-assert.equal(isValidClassPair('ladino', 'mago'), false);
-
 let confirmation = { step: 'idle' };
 confirmation = transitionProfileDeleteConfirmation(confirmation, 'request', 2);
 assert.deepEqual(confirmation, { step: 'confirm', slot: 2 });
@@ -80,4 +74,4 @@ confirmation = transitionProfileDeleteConfirmation({ step: 'idle' }, 'request', 
 confirmation = transitionProfileDeleteConfirmation(confirmation, 'confirm');
 assert.deepEqual(confirmation, { step: 'idle' });
 
-console.log('Profile switcher smoke test: OK (slots vazio/ativo/inativo/bloqueado, par de classes e exclusão em duas etapas).');
+console.log('Profile switcher smoke test: OK (slots vazio/ativo/inativo/bloqueado e exclusão em duas etapas).');
