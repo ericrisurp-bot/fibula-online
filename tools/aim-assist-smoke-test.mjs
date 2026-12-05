@@ -131,7 +131,9 @@ try {
   assert.equal(druid.getAimInput(), null);
   druid.autoAttack();
   assert.equal(druid.state.shots.length, 1);
-  assert.ok(Math.abs(Math.abs(Math.atan2(druid.state.shots[0].vy, druid.state.shots[0].vx)) - Math.PI) < 1e-9);
+  const druidShot = druid.state.shots[0];
+  const automaticDruidAngle = Math.atan2(druidTarget.y - druidShot.y, druidTarget.x - druidShot.x);
+  assert.ok(Math.abs(Math.atan2(Math.sin(Math.atan2(druidShot.vy, druidShot.vx) - automaticDruidAngle), Math.cos(Math.atan2(druidShot.vy, druidShot.vx) - automaticDruidAngle))) < 1e-9);
   druid.stop();
 
   const aimTarget = { closest: selector => selector === '[data-aim-control="true"]' ? aimTarget : null };
