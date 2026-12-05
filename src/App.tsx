@@ -45,6 +45,8 @@ import Controls from './ui/Controls';
 import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
 import PlayerProfileModal from './ui/PlayerProfileModal';
+import ProfileSwitcherModal from './components/ProfileSwitcherModal';
+import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
 import LobbyMenu from './ui/LobbyMenu';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
@@ -1267,6 +1269,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [playerProfileOpen, setPlayerProfileOpen] = useState(false);
   const [lobbyMenuOpen, setLobbyMenuOpen] = useState(false);
+  const [profileSwitcherOpen, setProfileSwitcherOpen] = useState(false);
+  const [profileSwitcherSlots, setProfileSwitcherSlots] = useState<ProfileSlot[]>([]);
+  const [profileSwitcherLoading, setProfileSwitcherLoading] = useState(false);
+  const [profileSwitcherBusy, setProfileSwitcherBusy] = useState(false);
+  const [profileSwitcherError, setProfileSwitcherError] = useState('');
+  const [creatingProfileSlot, setCreatingProfileSlot] = useState<ProfileSlotId | null>(null);
+  const [newProfileDraft, setNewProfileDraft] = useState<[ClassId | null, ClassId | null]>([null, null]);
   const profileAutoOpenedUserRef = useRef<string | null>(null);
   const [viewedProfileUserId, setViewedProfileUserId] = useState<string | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -1704,6 +1713,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setPlayerProfileOpen(true);
   };
   const closeGamePage = () => {
+    if (creatingProfileSlot !== null) {
+      setCreatingProfileSlot(null);
+      setNewProfileDraft([null, null]);
+      setClassChoiceConfirmOpen(false);
+      setClassChoiceFeedback('');
+      setProfileSwitcherOpen(true);
+    }
     if (bauAction && !bauDeleteBusy) setBauAction(null);
     forgePreviewSessionRef.current += 1;
     setForgeProductionPreview(null);
@@ -6102,9 +6118,130 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setClassChoiceRetry(value => value + 1);
   };
 
+  const onProfileChanged = () => {
+    // Q2c implementará a hidratação isolada do perfil ativo. Esta etapa não recarrega dados de jogo.
+  };
+
+  const openProfileSwitcher = async () => {
+    setProfileSwitcherOpen(true);
+    setProfileSwitcherLoading(true);
+    setProfileSwitcherError('');
+    try {
+      if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      const result = await listProfiles(fibulaSupabase);
+      setProfileSwitcherSlots(result.profiles);
+    } catch (cause) {
+      setProfileSwitcherError(cause instanceof Error ? cause.message : 'Não foi possível carregar os perfis.');
+      setProfileSwitcherSlots([]);
+    } finally {
+      setProfileSwitcherLoading(false);
+    }
+  };
+
+  const refreshProfileSwitcherSlots = async () => {
+    if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+    const result = await listProfiles(fibulaSupabase);
+    setProfileSwitcherSlots(result.profiles);
+  };
+
+  const runProfileSwitcherAction = async (action: () => Promise<unknown>) => {
+    if (profileSwitcherBusy || profileSwitcherLoading) return;
+    setProfileSwitcherBusy(true);
+    setProfileSwitcherError('');
+    try {
+      await action();
+      await refreshProfileSwitcherSlots();
+      onProfileChanged();
+    } catch (cause) {
+      setProfileSwitcherError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação de perfil.');
+    } finally {
+      setProfileSwitcherBusy(false);
+    }
+  };
+
+  const selectProfileSlot = (slot: ProfileSlotId) => {
+    if (!fibulaSupabase) {
+      setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      return;
+    }
+    void runProfileSwitcherAction(() => switchProfile(fibulaSupabase!, slot));
+  };
+
+  const deleteProfileSlot = (slot: ProfileSlotId) => {
+    if (!fibulaSupabase) {
+      setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      return;
+    }
+    void runProfileSwitcherAction(() => deleteProfile(fibulaSupabase!, slot));
+  };
+
+  const profileSwitcherBlockedReason = duoPeer
+    ? 'Troca de perfil indisponível enquanto você estiver em uma sala Duo.'
+    : !showStart
+      ? 'Troca de perfil indisponível durante uma partida solo.'
+      : profileSwitcherBusy
+        ? 'Troca de perfil em andamento.'
+        : null;
+
+  const requestProfileCreation = (slot: ProfileSlotId) => {
+    if (profileSwitcherBlockedReason !== null) {
+      setProfileSwitcherError(profileSwitcherBlockedReason);
+      return;
+    }
+    setProfileSwitcherError('');
+    setProfileSwitcherOpen(false);
+    setCreatingProfileSlot(slot);
+    setNewProfileDraft([null, null]);
+    setProfileClassTab('guerreiro');
+    setClassChoiceConfirmOpen(false);
+    setClassChoiceFeedback('');
+  };
+
+  const submitProfileCreation = async () => {
+    const slot = creatingProfileSlot;
+    const [primary, secondary] = newProfileDraft;
+    if (slot === null || !primary || !secondary || primary === secondary || classChoiceSubmitting) return;
+    if (profileSwitcherBlockedReason !== null) {
+      setClassChoiceFeedback(profileSwitcherBlockedReason);
+      return;
+    }
+    if (!fibulaSupabase) {
+      setClassChoiceFeedback('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      return;
+    }
+    setClassChoiceSubmitting(true);
+    setProfileSwitcherBusy(true);
+    setClassChoiceFeedback('');
+    try {
+      await createProfile(fibulaSupabase, slot, primary, secondary);
+      setCreatingProfileSlot(null);
+      setNewProfileDraft([null, null]);
+      setClassChoiceConfirmOpen(false);
+      setProfileSwitcherOpen(false);
+      setProfileOpen(false);
+      navigateToLobby();
+      setActiveGameRoute({ page: 'lobby' });
+      try {
+        await refreshProfileSwitcherSlots();
+      } catch (refreshError) {
+        setProfileSwitcherError(refreshError instanceof Error ? refreshError.message : 'Não foi possível atualizar a lista de perfis.');
+      }
+      onProfileChanged();
+    } catch (cause) {
+      setClassChoiceFeedback(cause instanceof Error ? cause.message : 'Não foi possível criar o perfil.');
+    } finally {
+      setProfileSwitcherBusy(false);
+      setClassChoiceSubmitting(false);
+    }
+  };
+
   const stationPresentation = activeCraftingStation as { icon: string; description: string; products: string };
 
-  const classesPage = (profileOpen || classChoice === 'needs-choice') && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page classes-page">
+  const choosing = classChoice === 'needs-choice' || creatingProfileSlot !== null;
+  const creationChoiceText = creatingProfileSlot !== null
+    ? profileCreationChoiceText(creatingProfileSlot, newProfileDraft[0], newProfileDraft[1])
+    : null;
+  const classesPage = (profileOpen || choosing) && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page classes-page">
     <div className="station-page-content side-page-content"><section className="lobby-profile-modal lobby-classes-page side-page-panel">
       <div className="lobby-profile-tabs classes-tabs" role="tablist" aria-label="Classes disponíveis">
         {PROFILE_CLASS_IDS.map(classId => <button
@@ -6122,26 +6259,29 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       </div>
       <div className="lobby-profile-content classes-content">
         <section className={`profile-class-details class-${profileClassTab}`} aria-label={`Comparação de atributos: ${CLASSES[profileClassTab].label}`}>
-          <ClassStatBars classId={profileClassTab} preferences={characterPreferences} onPreferencesChange={next => { if (classChoice !== 'chosen') setCharacterPreferences(next); }} />
+          <ClassStatBars classId={profileClassTab} preferences={creatingProfileSlot !== null ? newProfileDraft : characterPreferences} onPreferencesChange={next => { if (creatingProfileSlot !== null) setNewProfileDraft(next); else if (classChoice !== 'chosen') setCharacterPreferences(next); }} />
         </section>
       </div>
     </section></div>
-    {classChoice === 'needs-choice' && <section className="classes-choice-footer">
-      <p>Escolha uma classe principal e uma secundária. As duas estrelas precisam estar preenchidas.</p>
-      <button type="button" className="classes-choice-confirm" disabled={!characterPreferences[0] || !characterPreferences[1] || characterPreferences[0] === characterPreferences[1] || classChoiceSubmitting} onClick={() => { setClassChoiceFeedback(''); setClassChoiceConfirmOpen(true); }}>Confirmar minhas classes</button>
+    {choosing && <section className="classes-choice-footer">
+      <p>{creationChoiceText?.footer ?? 'Escolha uma classe principal e uma secundária. As duas estrelas precisam estar preenchidas.'}</p>
+      <div className="classes-choice-actions">
+        {creatingProfileSlot !== null && <button type="button" disabled={classChoiceSubmitting} onClick={closeGamePage}>Cancelar</button>}
+        <button type="button" className="classes-choice-confirm" disabled={!(creatingProfileSlot !== null ? newProfileDraft[0] && newProfileDraft[1] && newProfileDraft[0] !== newProfileDraft[1] : characterPreferences[0] && characterPreferences[1] && characterPreferences[0] !== characterPreferences[1]) || classChoiceSubmitting} onClick={() => { setClassChoiceFeedback(''); setClassChoiceConfirmOpen(true); }}>Confirmar minhas classes</button>
+      </div>
     </section>}
-    {classChoice === 'needs-choice' && classChoiceConfirmOpen && <div className="classes-choice-dialog-backdrop" role="presentation">
+    {choosing && classChoiceConfirmOpen && <div className="classes-choice-dialog-backdrop" role="presentation">
       <section className="classes-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="classes-choice-confirm-title">
         <h2 id="classes-choice-confirm-title">Confirmar escolha</h2>
-        <p>Esta escolha é definitiva para sua conta. Principal: {characterPreferences[0] ? CLASSES[characterPreferences[0]].label : '—'}. Secundária: {characterPreferences[1] ? CLASSES[characterPreferences[1]].label : '—'}. Não será possível trocar depois.</p>
+        <p>{creationChoiceText?.confirmation ?? `Esta escolha é definitiva para sua conta. Principal: ${characterPreferences[0] ? CLASSES[characterPreferences[0]].label : '—'}. Secundária: ${characterPreferences[1] ? CLASSES[characterPreferences[1]].label : '—'}. Não será possível trocar depois.`}</p>
         {classChoiceFeedback && <p className="classes-choice-feedback" role="alert">{classChoiceFeedback}</p>}
         <div className="classes-choice-actions">
           <button type="button" disabled={classChoiceSubmitting} onClick={() => setClassChoiceConfirmOpen(false)}>Voltar</button>
-          <button type="button" disabled={classChoiceSubmitting || !characterPreferences[0] || !characterPreferences[1] || characterPreferences[0] === characterPreferences[1]} onClick={() => void submitFirstClassChoice()}>{classChoiceSubmitting ? <LoadingSpinner size={18} label="Confirmando classes" /> : 'Confirmar definitivamente'}</button>
+          <button type="button" disabled={classChoiceSubmitting || !(creatingProfileSlot !== null ? newProfileDraft[0] && newProfileDraft[1] && newProfileDraft[0] !== newProfileDraft[1] : characterPreferences[0] && characterPreferences[1] && characterPreferences[0] !== characterPreferences[1])} onClick={() => { if (creatingProfileSlot !== null) void submitProfileCreation(); else void submitFirstClassChoice(); }}>{classChoiceSubmitting ? <LoadingSpinner size={18} label="Confirmando classes" /> : 'Confirmar definitivamente'}</button>
         </div>
       </section>
     </div>}
-    {classChoice !== 'needs-choice' && <SideNav current="classes" onLobby={closeGamePage} onOpenPage={openSidePage} />}
+    {!choosing && <SideNav current="classes" onLobby={closeGamePage} onOpenPage={openSidePage} />}
   </PageFrame>;
 
 
@@ -7379,7 +7519,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     {showStart && activeGameRoute.page === 'lobby' && (lobbyTutorialState.status === 'open' || lobbyTutorialState.status === 'warning') && <LobbyTutorialModal key={lobbyTutorialState.role ?? 'closed'} role={lobbyTutorialState.role ?? 'solo'} warning={lobbyTutorialState.status === 'warning'} onConfirm={confirmLobbyTutorial} onCloseWarning={() => transitionTutorial({ type: 'DISMISS_WARNING' })} onPreferenceChange={saveTutorialDismissed} />}
     {showStart && activeGameRoute.page === 'lobby' && <DuoNoticeCenter notices={duoNotices} onDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} />}
     {showStart && activeGameRoute.page === 'lobby' && duoPeer?.status === 'connected' && duoPeer.matchId === null && <DuoChat roomId={duoPeer.roomId} userId={session.user.sub} peerId={duoPeer.friendId} peerName={duoPeer.friendName} />}
-        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} onOpenProfileSwitcher={() => { void openProfileSwitcher(); }} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+        <ProfileSwitcherModal
+          open={profileSwitcherOpen}
+          onClose={() => setProfileSwitcherOpen(false)}
+          slots={profileSwitcherSlots}
+          busy={profileSwitcherLoading || profileSwitcherBusy}
+          blockedReason={profileSwitcherBlockedReason}
+          onSelect={selectProfileSlot}
+          onRequestCreate={requestProfileCreation}
+          onDelete={deleteProfileSlot}
+          errorMessage={profileSwitcherError}
+        />
         {bauAction && createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauDeleteBusy)setBauAction(null);}}>
           <section className={`bau-action-dialog${bauAction.view==='details'?' bau-action-details':''}${bauAction.view==='details' && bauAction.kind==='item' && (parseCoreItemId(bauAction.item.itemId) || bauAction.item.itemId.startsWith('jewelry-closed:')) ? ' bau-action-core-details' : ''}`} role="dialog" aria-modal="true"
             aria-label={bauAction.view==='confirm'?'Confirmar exclusão':bauAction.kind==='meal'?bauAction.meal.name:itemLabel(bauAction.item.itemId)}

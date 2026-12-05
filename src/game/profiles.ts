@@ -228,3 +228,77 @@ export function profileStorageKey(base: string, userId: string, slot: ProfileSlo
   const legacyKey = accountGlobalLegacyKeys.has(base) ? base : `${base}:${userId}`;
   return slot === 1 ? legacyKey : `${legacyKey}:slot${slot}`;
 }
+
+
+/** Chave temporária: criação/troca ativa o perfil no servidor, mas Q2c ainda fará a hidratação isolada no cliente. */
+export function isProfileSwitcherEnabled(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('fibula-profiles') === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function profileCreationChoiceText(
+  slot: ProfileSlotId,
+  primary: ClassId | null,
+  secondary: ClassId | null,
+): { footer: string; confirmation: string } {
+  const primaryLabel = primary ? CLASS_LABELS[primary] : '—';
+  const secondaryLabel = secondary ? CLASS_LABELS[secondary] : '—';
+  return {
+    footer: `Escolha uma classe principal e uma secundária para o Perfil ${slot}.`,
+    confirmation: `Esta escolha é definitiva para o Perfil ${slot}. Principal: ${primaryLabel}. Secundária: ${secondaryLabel}. Não será possível trocar depois.`,
+  };
+}
+
+export type ProfileSlotActions = {
+  canCreate: boolean;
+  canSelect: boolean;
+  canDelete: boolean;
+  disabledReason: string | null;
+};
+
+/** Regras puras de habilitação dos controles de cada slot do modal. */
+export function getProfileSlotActions(
+  slot: ProfileSlotId,
+  profiles: readonly ProfileSlot[],
+  busy: boolean,
+  blockedReason: string | null,
+): ProfileSlotActions {
+  if (busy || blockedReason) {
+    return { canCreate: false, canSelect: false, canDelete: false, disabledReason: blockedReason || 'Operação de perfil em andamento.' };
+  }
+  const profile = profiles.find(item => item.slot === slot);
+  if (!profile?.exists) {
+    const canCreate = canCreateProfile(slot, profiles);
+    return { canCreate, canSelect: false, canDelete: false, disabledReason: canCreate ? null : 'Este espaço não está disponível para criação.' };
+  }
+  if (profile.active) {
+    return { canCreate: false, canSelect: false, canDelete: false, disabledReason: 'Este perfil já está ativo.' };
+  }
+  const canSelect = canSwitchProfile(slot, profiles);
+  const canDelete = canDeleteProfile(slot, profiles);
+  return {
+    canCreate: false,
+    canSelect,
+    canDelete,
+    disabledReason: canSelect && canDelete ? null : 'Esta ação não está disponível.',
+  };
+}
+
+export type ProfileDeleteConfirmationState =
+  | { step: 'idle' }
+  | { step: 'confirm'; slot: ProfileSlotId };
+
+export function transitionProfileDeleteConfirmation(
+  state: ProfileDeleteConfirmationState,
+  action: 'request' | 'cancel' | 'confirm',
+  slot?: ProfileSlotId,
+): ProfileDeleteConfirmationState {
+  if (action === 'request') {
+    return slot === undefined ? state : { step: 'confirm', slot };
+  }
+  if (action === 'cancel') return { step: 'idle' };
+  return state.step === 'confirm' ? { step: 'idle' } : state;
+}
