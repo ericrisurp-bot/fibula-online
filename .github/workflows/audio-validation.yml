@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - feat/mobile-aim-assist-a1
-      - codex/q2b-profile-switcher-modal
   pull_request:
     branches:
       - main
