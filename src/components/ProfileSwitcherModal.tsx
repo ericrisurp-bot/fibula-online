@@ -39,10 +39,6 @@ export default function ProfileSwitcherModal({
   const onCloseRef = useRef(onClose);
   busyRef.current = busy;
   onCloseRef.current = onClose;
-  const busyRef = useRef(busy);
-  const onCloseRef = useRef(onClose);
-  busyRef.current = busy;
-  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
