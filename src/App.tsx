@@ -6141,14 +6141,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setClassChoiceRetry(value => value + 1);
   };
 
-  const onProfileChanged = (userId: string, activeSlot: ProfileSlotId) => {
+  const onProfileChanged = (userId: string, activeSlot: ProfileSlotId): boolean => {
     const slotChanged = getActiveProfileSlot(userId) !== activeSlot;
     try {
       setActiveProfileSlot(userId, activeSlot);
     } catch {
       // O ProfileBootGate consulta o slot autoritativo no próximo boot.
     }
-    if (slotChanged) window.location.reload();
+    if (slotChanged) {
+      window.location.reload();
+      return true;
+    }
+    return false;
   };
 
   const openProfileSwitcher = async () => {
@@ -6180,6 +6184,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (profileSwitcherBusy || profileSwitcherLoading) return;
     setProfileSwitcherBusy(true);
     setProfileSwitcherError('');
+    let reloadStarted = false;
     try {
       if (requiresSafeSwitch) {
         if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
@@ -6193,14 +6198,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       const result = await action();
       if (requiresSafeSwitch) {
-        onProfileChanged(session.user.sub, result.activeSlot);
+        reloadStarted = onProfileChanged(session.user.sub, result.activeSlot);
         return;
       }
       await refreshProfileSwitcherSlots();
     } catch (cause) {
       setProfileSwitcherError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação de perfil.');
     } finally {
-      setProfileSwitcherBusy(false);
+      if (!reloadStarted) setProfileSwitcherBusy(false);
     }
   };
 
@@ -6257,6 +6262,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setClassChoiceSubmitting(true);
     setProfileSwitcherBusy(true);
     setClassChoiceFeedback('');
+    let reloadStarted = false;
     try {
       const guard = await waitForProfileSwitchSafe(fibulaSupabase, session.user.sub, {
         flushProficiencies: async () => profileSwitchProficiencyFlushRef.current?.() ?? false,
@@ -6273,12 +6279,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileOpen(false);
       navigateToLobby();
       setActiveGameRoute({ page: 'lobby' });
-      onProfileChanged(session.user.sub, result.activeSlot);
+      reloadStarted = onProfileChanged(session.user.sub, result.activeSlot);
     } catch (cause) {
       setClassChoiceFeedback(cause instanceof Error ? cause.message : 'Não foi possível criar o perfil.');
     } finally {
-      setProfileSwitcherBusy(false);
-      setClassChoiceSubmitting(false);
+      if (!reloadStarted) {
+        setProfileSwitcherBusy(false);
+        setClassChoiceSubmitting(false);
+      }
     }
   };
 
