@@ -33,7 +33,8 @@
     "test:wildlife-effects": "node --experimental-strip-types tools/wildlife-effects-smoke-test.mjs",
     "test:resource-sprite-cache": "node --experimental-strip-types tools/resource-sprite-cache-smoke-test.mjs",
     "test:resource-growth-queue": "node --experimental-strip-types tools/resource-growth-queue-smoke-test.mjs",
-    "test:aim-assist": "node tools/aim-assist-smoke-test.mjs"
+    "test:aim-assist": "node tools/aim-assist-smoke-test.mjs",
+    "test:profiles": "node --experimental-strip-types tools/profiles-logic-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",

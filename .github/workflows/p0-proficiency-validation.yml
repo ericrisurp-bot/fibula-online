@@ -29,6 +29,15 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Testes da camada de dados dos perfis
+        run: npm run test:profiles
+
+      - name: Verificação TypeScript
+        run: npx tsc -b
+
+      - name: Build
+        run: npm run build
+
       - name: Teste de mira automática direcional
         run: npm run test:aim-assist
 
@@ -64,9 +73,3 @@ jobs:
 
       - name: Testes de equipamentos e acessórios
         run: npm run test:equipment-accessory-combat
-
-      - name: Verificação TypeScript
-        run: npx tsc -b
-
-      - name: Build
-        run: npm run build
