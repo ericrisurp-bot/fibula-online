@@ -28,6 +28,15 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Testes da camada de dados dos perfis
+        run: npm run test:profiles
+
+      - name: Verificação TypeScript
+        run: npx tsc -b
+
+      - name: Build
+        run: npm run build
+
       - name: Teste de mira automática direcional A1 - validação final
         run: npm run test:aim-assist
 
@@ -57,6 +66,3 @@ jobs:
 
       - name: Testes de áudio
         run: npm run test:audio
-
-      - name: Build
-        run: npm run build
