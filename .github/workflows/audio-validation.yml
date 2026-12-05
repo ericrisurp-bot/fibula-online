@@ -28,7 +28,7 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
-      - name: Teste de mira automática direcional A1
+      - name: Teste de mira automática direcional A1 - validação final
         run: npm run test:aim-assist
 
       - name: Teste de culling do viewport
