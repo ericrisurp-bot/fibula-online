@@ -45,6 +45,8 @@ import Controls from './ui/Controls';
 import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
 import PlayerProfileModal from './ui/PlayerProfileModal';
+import ProfileSwitcherModal from './components/ProfileSwitcherModal';
+import { createProfile, deleteProfile, listProfiles, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
 import LobbyMenu from './ui/LobbyMenu';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
@@ -1267,6 +1269,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [playerProfileOpen, setPlayerProfileOpen] = useState(false);
   const [lobbyMenuOpen, setLobbyMenuOpen] = useState(false);
+  const [profileSwitcherOpen, setProfileSwitcherOpen] = useState(false);
+  const [profileSwitcherSlots, setProfileSwitcherSlots] = useState<ProfileSlot[]>([]);
+  const [profileSwitcherLoading, setProfileSwitcherLoading] = useState(false);
+  const [profileSwitcherBusy, setProfileSwitcherBusy] = useState(false);
+  const [profileSwitcherError, setProfileSwitcherError] = useState('');
   const profileAutoOpenedUserRef = useRef<string | null>(null);
   const [viewedProfileUserId, setViewedProfileUserId] = useState<string | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -6102,6 +6109,79 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setClassChoiceRetry(value => value + 1);
   };
 
+  const onProfileChanged = () => {
+    // Q2c implementará a hidratação isolada do perfil ativo. Esta etapa não recarrega dados de jogo.
+  };
+
+  const openProfileSwitcher = async () => {
+    setProfileSwitcherOpen(true);
+    setProfileSwitcherLoading(true);
+    setProfileSwitcherError('');
+    try {
+      if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      const result = await listProfiles(fibulaSupabase);
+      setProfileSwitcherSlots(result.profiles);
+    } catch (cause) {
+      setProfileSwitcherError(cause instanceof Error ? cause.message : 'Não foi possível carregar os perfis.');
+      setProfileSwitcherSlots([]);
+    } finally {
+      setProfileSwitcherLoading(false);
+    }
+  };
+
+  const refreshProfileSwitcherSlots = async () => {
+    if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+    const result = await listProfiles(fibulaSupabase);
+    setProfileSwitcherSlots(result.profiles);
+  };
+
+  const runProfileSwitcherAction = async (action: () => Promise<unknown>) => {
+    if (profileSwitcherBusy || profileSwitcherLoading) return;
+    setProfileSwitcherBusy(true);
+    setProfileSwitcherError('');
+    try {
+      await action();
+      await refreshProfileSwitcherSlots();
+      onProfileChanged();
+    } catch (cause) {
+      setProfileSwitcherError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação de perfil.');
+    } finally {
+      setProfileSwitcherBusy(false);
+    }
+  };
+
+  const selectProfileSlot = (slot: ProfileSlotId) => {
+    if (!fibulaSupabase) {
+      setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      return;
+    }
+    void runProfileSwitcherAction(() => switchProfile(fibulaSupabase!, slot));
+  };
+
+  const createProfileSlot = (slot: ProfileSlotId, primary: ClassId, secondary: ClassId) => {
+    if (!fibulaSupabase) {
+      setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      return;
+    }
+    void runProfileSwitcherAction(() => createProfile(fibulaSupabase!, slot, primary, secondary));
+  };
+
+  const deleteProfileSlot = (slot: ProfileSlotId) => {
+    if (!fibulaSupabase) {
+      setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+      return;
+    }
+    void runProfileSwitcherAction(() => deleteProfile(fibulaSupabase!, slot));
+  };
+
+  const profileSwitcherBlockedReason = duoPeer
+    ? 'Troca de perfil indisponível enquanto você estiver em uma sala Duo.'
+    : !showStart
+      ? 'Troca de perfil indisponível durante uma partida solo.'
+      : profileSwitcherBusy
+        ? 'Troca de perfil em andamento.'
+        : null;
+
   const stationPresentation = activeCraftingStation as { icon: string; description: string; products: string };
 
   const classesPage = (profileOpen || classChoice === 'needs-choice') && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page classes-page">
@@ -7379,7 +7459,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     {showStart && activeGameRoute.page === 'lobby' && (lobbyTutorialState.status === 'open' || lobbyTutorialState.status === 'warning') && <LobbyTutorialModal key={lobbyTutorialState.role ?? 'closed'} role={lobbyTutorialState.role ?? 'solo'} warning={lobbyTutorialState.status === 'warning'} onConfirm={confirmLobbyTutorial} onCloseWarning={() => transitionTutorial({ type: 'DISMISS_WARNING' })} onPreferenceChange={saveTutorialDismissed} />}
     {showStart && activeGameRoute.page === 'lobby' && <DuoNoticeCenter notices={duoNotices} onDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} />}
     {showStart && activeGameRoute.page === 'lobby' && duoPeer?.status === 'connected' && duoPeer.matchId === null && <DuoChat roomId={duoPeer.roomId} userId={session.user.sub} peerId={duoPeer.friendId} peerName={duoPeer.friendName} />}
-        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} onOpenProfileSwitcher={() => { void openProfileSwitcher(); }} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+        <ProfileSwitcherModal
+          open={profileSwitcherOpen}
+          onClose={() => setProfileSwitcherOpen(false)}
+          slots={profileSwitcherSlots}
+          busy={profileSwitcherLoading || profileSwitcherBusy}
+          blockedReason={profileSwitcherBlockedReason}
+          onSelect={selectProfileSlot}
+          onCreate={createProfileSlot}
+          onDelete={deleteProfileSlot}
+          errorMessage={profileSwitcherError}
+        />
         {bauAction && createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauDeleteBusy)setBauAction(null);}}>
           <section className={`bau-action-dialog${bauAction.view==='details'?' bau-action-details':''}${bauAction.view==='details' && bauAction.kind==='item' && (parseCoreItemId(bauAction.item.itemId) || bauAction.item.itemId.startsWith('jewelry-closed:')) ? ' bau-action-core-details' : ''}`} role="dialog" aria-modal="true"
             aria-label={bauAction.view==='confirm'?'Confirmar exclusão':bauAction.kind==='meal'?bauAction.meal.name:itemLabel(bauAction.item.itemId)}
