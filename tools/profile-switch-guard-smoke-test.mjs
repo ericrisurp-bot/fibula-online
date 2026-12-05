@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   waitForProfileSwitchSafeWithDependencies,
-} from '../src/game/profileSwitchGuard.ts';
+} from '../src/game/profileSwitchGuardCore.ts';
 import { isProfileSwitcherEnabled } from '../src/game/profiles.ts';
 
 function makeDependencies(overrides = {}) {
@@ -14,6 +14,7 @@ function makeDependencies(overrides = {}) {
     flushStats: async () => {},
     flushProficiencies: async () => true,
     online: true,
+    lastExcludeKeys: new Set(),
     ...overrides,
   };
   return {
@@ -25,7 +26,10 @@ function makeDependencies(overrides = {}) {
       readSoloMatchResults: () => state.results,
       readSoloMatchStats: () => state.stats,
       flushProficiencies: () => state.flushProficiencies(),
-      prepareProficiencyBatch: async () => state.pendingBatch,
+      prepareProficiencyBatch: async excludeKeys => {
+        state.lastExcludeKeys = excludeKeys;
+        return state.pendingBatch;
+      },
       readHouseOutbox: () => state.house,
     },
   };
@@ -48,6 +52,20 @@ function makeDependencies(overrides = {}) {
     pendingBatch: { userId: 'u1#slot2', batchId: 'pending', deltas: { sword: 4 } },
   });
   const result = await waitForProfileSwitchSafeWithDependencies(dependencies);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /proficiências pendente/i);
+}
+{
+  const blockedKeys = new Set(['espada']);
+  const { state, dependencies } = makeDependencies({ pendingBatch: { deltas: { espada: 12 } } });
+  const result = await waitForProfileSwitchSafeWithDependencies(dependencies, { blockedKeys });
+  assert.deepEqual(result, { ok: true });
+  assert.equal(state.lastExcludeKeys, blockedKeys);
+}
+{
+  const blockedKeys = new Set(['espada']);
+  const { dependencies } = makeDependencies({ pendingBatch: { deltas: { espada: 12, arco: 3 } } });
+  const result = await waitForProfileSwitchSafeWithDependencies(dependencies, { blockedKeys });
   assert.equal(result.ok, false);
   assert.match(result.reason, /proficiências pendente/i);
 }
