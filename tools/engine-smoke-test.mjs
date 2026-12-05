@@ -2157,6 +2157,40 @@ try {
     { itemId: 'jabuticaba', quantity: 1 },
   ] });
 
+  // Descarte temporário: preserva ID/raridade/quantidade, respeita a capacidade e expira aos 30 s.
+  const discardEngine = createEngine(0xD15CA4D);
+  discardEngine.state.inventory = [
+    { itemId: 'wood', quantity: 1 },
+    { itemId: 'stone', quantity: 1 },
+    { itemId: 'cotton', quantity: 1 },
+  ];
+  discardEngine.discardBagItem(0);
+  assert.equal(discardEngine.state.inventory.some(item => item.itemId === 'wood'), false);
+  assert.deepEqual(discardEngine.state.discardedDrops.map(({ itemId, quantity, age }) => ({ itemId, quantity, age })), [
+    { itemId: 'wood', quantity: 1, age: 0 },
+  ], 'O X deve criar um drop no chão sem perder a identidade do item.');
+  discardEngine.state.inventory.push({ itemId: 'bronze', quantity: 1 });
+  discardEngine.state.discardedDrops[0].quantity = 7;
+  discardEngine.attractMaterials(0.1, 0);
+  assert.equal(discardEngine.state.discardedDrops[0].quantity, 7,
+    'Mochila cheia não pode recolher nem apagar o item descartado.');
+  discardEngine.state.discardedDrops[0].age = 0.5;
+  discardEngine.state.inventory.pop();
+  discardEngine.attractMaterials(0.1, 0);
+  assert.equal(discardEngine.state.discardedDrops[0].quantity, 2,
+    'A coleta deve respeitar o limite por pilha e manter o excedente no chão.');
+  assert.equal(discardEngine.state.inventory.find(item => item.itemId === 'wood')?.quantity, 5);
+  discardEngine.state.inventory.pop();
+  discardEngine.attractMaterials(0.1, 0);
+  assert.equal(discardEngine.state.discardedDrops.length, 0,
+    'O restante deve ser recolhido assim que houver espaço.');
+  const expiringDrop = { id: 999999, x: discardEngine.state.player.x + 500, y: discardEngine.state.player.y, itemId: 'core:rare:closed', quantity: 1, age: 29.9 };
+  discardEngine.state.discardedDrops.push(expiringDrop);
+  discardEngine.attractMaterials(0.2, 0);
+  assert.equal(discardEngine.state.discardedDrops.some(drop => drop.id === expiringDrop.id), false,
+    'O item deve desaparecer ao completar 30 segundos no chão.');
+  discardEngine.stop();
+
   console.log('OK: testes do motor, incluindo proteção C3 do Baú, crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
   await server.close();
