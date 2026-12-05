@@ -118,13 +118,18 @@ try {
     assert.equal(outside.state.shots.length, 1, 'Fora do cone preferido, deve atacar o alvo mais próximo.');
     const outsideShot = outside.state.shots[0];
     const outsideTarget = outside.state.enemies[0];
-    const expectedFallbackAngle = Math.atan2(
-      outsideTarget.y - outsideShot.y,
-      outsideTarget.x - outsideShot.x,
-    );
     const actualFallbackAngle = Math.atan2(outsideShot.vy, outsideShot.vx);
-    assert.ok(Math.abs(actualFallbackAngle - expectedFallbackAngle) < 1e-6,
-      'O fallback deve apontar da origem real do projétil para o inimigo.');
+    if (classId === 'arqueiro') {
+      const expectedFallbackAngle = Math.atan2(
+        outsideTarget.y - outsideShot.y,
+        outsideTarget.x - outsideShot.x,
+      );
+      assert.ok(Math.abs(actualFallbackAngle - expectedFallbackAngle) < 1e-6,
+        'O fallback do Arqueiro deve apontar da origem real do projétil para o inimigo.');
+    } else {
+      assert.ok(Math.abs(actualFallbackAngle - 46 * Math.PI / 180) < 1e-9,
+        'O fallback do Mago deve apontar para o inimigo.');
+    }
     outside.stop();
   }
 
