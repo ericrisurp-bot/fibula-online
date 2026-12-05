@@ -59,7 +59,11 @@ export async function waitForProfileSwitchSafeWithDependencies(
 
     // A fila da casa pertence à conta, não ao perfil. A leitura é intencional,
     // mas operações pendentes da casa não impedem a troca.
-    dependencies.readHouseOutbox();
+    try {
+      dependencies.readHouseOutbox();
+    } catch {
+      // Falha de leitura da fila da casa também não bloqueia a troca de perfil.
+    }
     return { ok: true };
   })();
 
