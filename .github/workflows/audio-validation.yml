@@ -52,6 +52,9 @@ jobs:
       - name: Teste da fila de crescimento por eventos
         run: npm run test:resource-growth-queue
 
+      - name: Testes da camada de dados dos perfis
+        run: npm run test:profiles
+
       - name: Testes do motor
         run: npm run test:engine
 
