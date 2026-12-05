@@ -54,9 +54,17 @@ assert.deepEqual(calls.at(-1), {
 const switchClient = makeClient({ active_slot: 3, epoch: 9, changed: true });
 await switchProfile(switchClient, 3);
 assert.deepEqual(calls.at(-1), { name: 'fibula_switch_profile', params: { p_slot: 3 } });
-const deleteClient = makeClient({ active_slot: 1, epoch: 10, deleted: true });
-await deleteProfile(deleteClient, 2);
+const deleteClient = makeClient({ active_slot: 1, epoch: 10, deleted: 2 });
+assert.deepEqual(await deleteProfile(deleteClient, 2), { activeSlot: 1, epoch: 10, deleted: true });
 assert.deepEqual(calls.at(-1), { name: 'fibula_delete_profile', params: { p_slot: 2 } });
+await assert.rejects(
+  () => deleteProfile(makeClient({ active_slot: 1, epoch: 10, deleted: 3 }), 2),
+  error => error instanceof Error && error.message.includes('slot 3') && error.message.includes('slot 2'),
+);
+await assert.rejects(
+  () => deleteProfile(makeClient({ active_slot: 1, epoch: 10 }), 2),
+  error => error instanceof Error && error.message.includes('slot undefined') && error.message.includes('slot 2'),
+);
 
 const serverMessage = 'Saia do Duo antes de trocar de perfil.';
 await assert.rejects(
