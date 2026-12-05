@@ -138,7 +138,15 @@ try {
   noCone.state.enemies = [makeSlime(4, noCone.state.player.x - 100, noCone.state.player.y)];
   noCone.autoAttack();
   assert.equal(noCone.state.shots.length, 1);
-  assert.ok(Math.abs(Math.abs(Math.atan2(noCone.state.shots[0].vy, noCone.state.shots[0].vx)) - Math.PI) < 1e-9);
+  const noConeShot = noCone.state.shots[0];
+  const noConeTarget = noCone.state.enemies[0];
+  const noConeExpectedAngle = Math.atan2(
+    noConeTarget.y - noConeShot.y,
+    noConeTarget.x - noConeShot.x,
+  );
+  const noConeActualAngle = Math.atan2(noConeShot.vy, noConeShot.vx);
+  assert.ok(Math.abs(noConeActualAngle - noConeExpectedAngle) < 1e-6,
+    'O fallback do Arqueiro fora do cone deve apontar da origem real do projétil para o inimigo.');
   noCone.stop();
 
   const released = makeEngine('guerreiro');
