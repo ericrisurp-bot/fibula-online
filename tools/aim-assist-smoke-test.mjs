@@ -52,10 +52,25 @@ try {
   const makeEngine = classId => {
     const engine = new GameEngine(() => {}, { seed: 0xA1A1A1, headless: true, houseInventory: [] });
     engine.setClass(classId);
+    engine.phase = 'night';
+    engine.state.dayNight = 'night';
     engine.state.enemies = [];
     engine.local.attackTimer = 2;
     return engine;
   };
+
+  const dayAim = new GameEngine(() => {}, { seed: 0xA1A1A1, headless: true, houseInventory: [] });
+  dayAim.setClass('guerreiro');
+  dayAim.setAimInput(1, 0);
+  assert.equal(dayAim.getAimInput(), null, 'A mira deve ficar desativada durante o dia.');
+  dayAim.phase = 'night';
+  dayAim.state.dayNight = 'night';
+  dayAim.setAimInput(1, 0);
+  assert.deepEqual(dayAim.getAimInput(), { x: 1, y: 0 }, 'A mira deve ser ativada à noite.');
+  dayAim.phase = 'dawn';
+  dayAim.state.dayNight = 'dawn';
+  assert.equal(dayAim.getAimInput(), null, 'A mira deve desligar ao amanhecer.');
+  dayAim.stop();
 
   const warrior = makeEngine('guerreiro');
   const player = warrior.state.player;

@@ -2021,13 +2021,14 @@ export class GameEngine {
   toggleRange() { if (this.state.dead) return; this.state.showRange = !this.state.showRange; this.emit(); }
 
   setAimInput(x: number, y: number): void {
-    if (this.state.dead) return;
+    if (this.state.dead || !this.getDayNightState().isNight) { this.aim = null; return; }
     this.aim = normalizeAimVector(x, y, CONFIG.aimAssist.deadzone);
   }
 
   clearAim(): void { this.aim = null; }
 
   getAimInput(): AimVector | null {
+    if (!this.getDayNightState().isNight) { this.aim = null; return null; }
     if (!this.aim || !CONFIG.aimAssist.classes.includes(this.state.classId as typeof CONFIG.aimAssist.classes[number])) return null;
     return { ...this.aim };
   }
