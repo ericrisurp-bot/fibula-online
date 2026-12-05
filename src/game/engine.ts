@@ -1652,7 +1652,15 @@ export class GameEngine {
     if (!this.state.inventory[index]) return;
     const stack = this.state.inventory[index];
     const feet = playerFeet(this.state.player);
-    this.state.discardedDrops.push({ id: this.nextId++, x: feet.x, y: feet.y, itemId: stack.itemId, quantity: stack.quantity, age: 0 });
+    const facingLength = Math.hypot(this.state.player.facingX, this.state.player.facingY) || 1;
+    this.state.discardedDrops.push({
+      id: this.nextId++,
+      x: feet.x - this.state.player.facingX / facingLength * 48,
+      y: feet.y - this.state.player.facingY / facingLength * 48,
+      itemId: stack.itemId,
+      quantity: stack.quantity,
+      age: 0,
+    });
     this.state.inventory = this.state.inventory.filter((_, itemIndex) => itemIndex !== index);
     this.emit();
   }
@@ -3557,7 +3565,7 @@ export class GameEngine {
     this.state.jabuticabaDrops = this.state.jabuticabaDrops.filter(drop => drop.age < MATERIAL_DROP_LIFETIME);
     for (const drop of this.state.discardedDrops) {
       drop.age += dt;
-      if (drop.age >= 30) continue;
+      if (drop.age < MATERIAL_ATTRACTION_DELAY || drop.age >= 30) continue;
       if (Math.hypot(drop.x - feet.x, drop.y - feet.y) > CONFIG.interaction.dropPickupRadius) continue;
       const result = addToInventory(this.state.inventory, drop.itemId, drop.quantity, CONFIG.inventory);
       if (result.added <= 0) continue;
