@@ -3769,9 +3769,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const playerDepth = s.player.y + ladinoFeetY(CONFIG.player.radius) - CONFIG.player.radius * 0.1;
       worldDrawables.push({ depth: playerDepth, draw: () => drawPlayer(ctx, s.player.x, s.player.y, s.weapon, s.classId, s.elapsed, s.swordSwingAngle, s.swordSwingTimer, s.player.moving, s.walkPhase, s.cart.carried, s.player.facingX, s.player.facingY, aimAngle, aimTarget != null, s.dayNight === 'night', true, s.fishing, s.fishingProgress) });
       const aimIndicator = aimIndicatorRef.current;
-      if (manualAim && aimIndicator && aimIndicator.expiresAt > now
+      if (manualAim && aimIndicator && aimIndicator.expiresAt > performance.now()
         && isWorldRectVisible(s.player.x, s.player.y, 132, left, top, viewW, viewH)) {
-        const alpha = Math.max(0, Math.min(1, (aimIndicator.expiresAt - now) / 700));
+        const alpha = Math.max(0, Math.min(1, (aimIndicator.expiresAt - performance.now()) / 700));
         const arrowX = s.player.x + aimIndicator.x * 120;
         const arrowY = s.player.y + aimIndicator.y * 120;
         const arrowColor = s.classId === 'guerreiro' ? '#ff5b5b'
