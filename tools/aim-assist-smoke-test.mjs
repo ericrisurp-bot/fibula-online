@@ -116,8 +116,20 @@ try {
     outside.state.enemies = [makeSlime(3, outsideOrigin.x + 120 * Math.cos(46 * Math.PI / 180), outsideOrigin.y + 120 * Math.sin(46 * Math.PI / 180))];
     outside.autoAttack();
     assert.equal(outside.state.shots.length, 1, 'Fora do cone preferido, deve atacar o alvo mais próximo.');
-    assert.ok(Math.abs(Math.atan2(outside.state.shots[0].vy, outside.state.shots[0].vx) - 46 * Math.PI / 180) < 1e-9,
-      'O fallback deve apontar para o inimigo, não para a preferência vazia.');
+    const outsideShot = outside.state.shots[0];
+    const outsideTarget = outside.state.enemies[0];
+    const actualFallbackAngle = Math.atan2(outsideShot.vy, outsideShot.vx);
+    if (classId === 'arqueiro') {
+      const expectedFallbackAngle = Math.atan2(
+        outsideTarget.y - outsideShot.y,
+        outsideTarget.x - outsideShot.x,
+      );
+      assert.ok(Math.abs(actualFallbackAngle - expectedFallbackAngle) < 1e-6,
+        'O fallback do Arqueiro deve apontar da origem real do projétil para o inimigo.');
+    } else {
+      assert.ok(Math.abs(actualFallbackAngle - 46 * Math.PI / 180) < 1e-9,
+        'O fallback do Mago deve apontar para o inimigo.');
+    }
     outside.stop();
   }
 
@@ -126,7 +138,15 @@ try {
   noCone.state.enemies = [makeSlime(4, noCone.state.player.x - 100, noCone.state.player.y)];
   noCone.autoAttack();
   assert.equal(noCone.state.shots.length, 1);
-  assert.ok(Math.abs(Math.abs(Math.atan2(noCone.state.shots[0].vy, noCone.state.shots[0].vx)) - Math.PI) < 1e-9);
+  const noConeShot = noCone.state.shots[0];
+  const noConeTarget = noCone.state.enemies[0];
+  const noConeExpectedAngle = Math.atan2(
+    noConeTarget.y - noConeShot.y,
+    noConeTarget.x - noConeShot.x,
+  );
+  const noConeActualAngle = Math.atan2(noConeShot.vy, noConeShot.vx);
+  assert.ok(Math.abs(noConeActualAngle - noConeExpectedAngle) < 1e-6,
+    'O fallback do Arqueiro fora do cone deve apontar da origem real do projétil para o inimigo.');
   noCone.stop();
 
   const released = makeEngine('guerreiro');
