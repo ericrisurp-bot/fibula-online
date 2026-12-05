@@ -35,6 +35,10 @@ export default function ProfileSwitcherModal({
   const [primary, setPrimary] = useState<ClassId | null>(null);
   const [secondary, setSecondary] = useState<ClassId | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<ProfileDeleteConfirmationState>({ step: 'idle' });
+  const busyRef = useRef(busy);
+  const onCloseRef = useRef(onClose);
+  busyRef.current = busy;
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
@@ -50,9 +54,9 @@ export default function ProfileSwitcherModal({
     };
     const frame = window.requestAnimationFrame(focusInitial);
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
+      if (event.key === 'Escape' && !busyRef.current) {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -82,7 +86,7 @@ export default function ProfileSwitcherModal({
       document.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus();
     };
-  }, [open, busy, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -152,7 +156,7 @@ export default function ProfileSwitcherModal({
                       <div><span>SOBREVIVÊNCIA</span><strong>{slot.highestSurvivalLevel.toLocaleString('pt-BR')}</strong></div>
                     </div>
                     {!slot.active && !confirmingDelete && <div className="profile-switcher-actions">
-                      <button type="button" data-profile-initial-focus={slot.slot === 1 ? undefined : undefined} disabled={!actions.canSelect || busy} onClick={() => onSelect(slot.slot)}>Selecionar</button>
+                      <button type="button" disabled={!actions.canSelect || busy} onClick={() => onSelect(slot.slot)}>Selecionar</button>
                       <button type="button" className="danger" disabled={!actions.canDelete || busy} onClick={() => setDeleteConfirmation(transitionProfileDeleteConfirmation(deleteConfirmation, 'request', slot.slot))}>Excluir</button>
                     </div>}
                     {!slot.active && actions.disabledReason && <p className="profile-switcher-hint">{actions.disabledReason}</p>}
