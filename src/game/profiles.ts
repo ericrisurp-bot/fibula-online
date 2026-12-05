@@ -80,14 +80,14 @@ export function normalizeProfileSlots(value: unknown, activeSlot: ProfileSlotId)
 
   return PROFILE_SLOTS.map(slot => {
     const row = bySlot.get(slot);
-    if (!isRecord(row)) return emptyProfileSlot(slot, slot === activeSlot);
+    if (!isRecord(row)) return emptyProfileSlot(slot);
     const exists = row.exists === true;
     const primary = isClassId(row.primary) ? row.primary : null;
     const secondary = isClassId(row.secondary) ? row.secondary : null;
     return {
       slot,
       exists,
-      active: exists && (row.active === true || slot === activeSlot),
+      active: exists && slot === activeSlot,
       primary: exists ? primary : null,
       secondary: exists ? secondary : null,
       level: exists ? safeCounter(row.level) : 0,
@@ -193,7 +193,7 @@ export function nextEmptyProfileSlot(profiles: readonly ProfileSlot[]): ProfileS
   return null;
 }
 
-export function isValidClassPair(primary: unknown, secondary: unknown): primary is ClassId {
+export function isValidClassPair(primary: unknown, secondary: unknown): boolean {
   return isClassId(primary) && isClassId(secondary) && primary !== secondary;
 }
 
