@@ -1,10 +1,11 @@
 import type { ClassId } from './config';
+import { activeProfileKey } from './activeProfile';
 
 export type ClassUsageStats = { seconds: number; damage: number; kills: number };
 export type MatchClassUsage = Record<ClassId, ClassUsageStats>;
 export type ClassUsageRecord = { total: MatchClassUsage; last: MatchClassUsage | null };
 
-const STORAGE_PREFIX = 'fibula-class-usage-v1:';
+const STORAGE_KEY_BASE = 'fibula-class-usage-v1';
 const CLASS_IDS: ClassId[] = ['guerreiro', 'mago', 'arqueiro', 'druida'];
 const MAX_SAFE_VALUE = Number.MAX_SAFE_INTEGER;
 
@@ -62,7 +63,7 @@ export function readClassUsage(userId: string): ClassUsageRecord {
   const empty = { total: emptyUsage(), last: null };
   if (!userId || typeof window === 'undefined') return empty;
   try {
-    const raw = window.localStorage.getItem(STORAGE_PREFIX + userId);
+    const raw = window.localStorage.getItem(activeProfileKey(STORAGE_KEY_BASE, userId));
     if (!raw) return empty;
     return sanitizeRecord(JSON.parse(raw));
   } catch {
@@ -86,7 +87,7 @@ export function recordClassUsage(userId: string, matchUsage: MatchClassUsage): C
   }
   if (!userId || typeof window === 'undefined') return previous;
   try {
-    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(next));
+    window.localStorage.setItem(activeProfileKey(STORAGE_KEY_BASE, userId), JSON.stringify(next));
     return next;
   } catch {
     return previous;
