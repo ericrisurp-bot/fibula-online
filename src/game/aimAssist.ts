@@ -18,10 +18,11 @@ export function isWithinAimCone(dx: number, dy: number, aimAngle: number, halfCo
   return angularDifference(Math.atan2(dy, dx), aimAngle) <= halfConeRadians + 1e-9;
 }
 
-type AimPointerTarget = { closest?: (selector: string) => unknown } | null | undefined;
+type AimPointerTarget = EventTarget | { closest?: (selector: string) => unknown } | null | undefined;
 
 export function isAimControlTarget(target: AimPointerTarget): boolean {
-  return !!target?.closest?.('[data-aim-control="true"]');
+  const element = target as { closest?: (selector: string) => unknown } | null | undefined;
+  return !!element?.closest?.('[data-aim-control="true"]');
 }
 
 export function shouldStartMovementPointer(target: AimPointerTarget): boolean {
