@@ -612,6 +612,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const engineRef = useRef<GameEngine | null>(null);
   const proficiencyBufferRef = useRef<ReturnType<typeof createProficiencyBuffer> | null>(null);
   const profileSwitchProficiencyFlushRef = useRef<(() => Promise<boolean>) | null>(null);
+  const profileSwitchBlockedKeysRef = useRef<ReadonlySet<import('./game/engine').ProficiencyKey>>(new Set());
   const equippedArmorsRef = useRef<Partial<Record<ClassId, Partial<Record<ArmorPiece, CraftedArmor>>>>>({});
   const equippedAccessoriesRef = useRef<Partial<Record<ClassId, Partial<Record<AccessoryType, CraftedAccessory>>>>>({});
   const applyClassAndEquippedWeaponRef = useRef<(id: ClassId) => void>(() => {});
@@ -2654,6 +2655,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     let onlineResetUsed = false;
     let retryAfterRepair = false;
     const blockedKeys = new Set<import('./game/engine').ProficiencyKey>();
+    profileSwitchBlockedKeysRef.current = blockedKeys;
     const loggedErrorKinds = new Set<string>();
 
     const logErrorKindOnce = (kind: string, error: unknown) => {
@@ -2795,6 +2797,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     };
 
     profileSwitchProficiencyFlushRef.current = flushProficiencies;
+    profileSwitchBlockedKeysRef.current = blockedKeys;
 
     let reconciled = false;
     let refreshing = false;
@@ -2878,6 +2881,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       active = false;
       if (profileSwitchProficiencyFlushRef.current === flushProficiencies) {
         profileSwitchProficiencyFlushRef.current = null;
+        profileSwitchBlockedKeysRef.current = new Set();
       }
       window.clearInterval(interval);
       window.removeEventListener('online', handleOnline);
@@ -6190,6 +6194,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
         const guard = await waitForProfileSwitchSafe(fibulaSupabase, session.user.sub, {
           flushProficiencies: async () => profileSwitchProficiencyFlushRef.current?.() ?? false,
+          blockedKeys: profileSwitchBlockedKeysRef.current,
         });
         if (!guard.ok) {
           setProfileSwitcherError(guard.reason);
@@ -6266,6 +6271,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     try {
       const guard = await waitForProfileSwitchSafe(fibulaSupabase, session.user.sub, {
         flushProficiencies: async () => profileSwitchProficiencyFlushRef.current?.() ?? false,
+        blockedKeys: profileSwitchBlockedKeysRef.current,
       });
       if (!guard.ok) {
         setClassChoiceFeedback(guard.reason);
