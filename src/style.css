@@ -16502,3 +16502,32 @@ body:has(.tailor-page) {
 .aim-stick-knob{position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border:1.5px solid rgba(235,238,235,.62);border-radius:50%;background:rgba(34,35,34,.62);box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none}
 .aim-stick.is-active{border-color:rgba(34,35,34,.9);background:radial-gradient(circle at 35% 30%,rgba(34,35,34,.48),rgba(34,35,34,.3) 74%)}
 @media (pointer:coarse) and (max-width:390px){.aim-stick{width:72px;height:72px}.aim-stick-knob{width:28px;height:28px;margin:-14px 0 0 -14px}}
+
+
+/* Resultado de equipamento: modal global, fora do recorte da cena da estação. */
+.forge-production-backdrop{
+  position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
+  box-sizing:border-box;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+  background:rgba(0,0,0,.72);overscroll-behavior:contain;
+}
+.forge-production-backdrop .forge-production-result{
+  position:relative;left:auto;top:auto;z-index:auto;transform:none;
+  display:flex;width:min(460px,100%);max-width:100%;min-width:0;min-height:0;
+  max-height:min(680px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  flex-direction:column;align-items:stretch;gap:10px;overflow-y:auto;overscroll-behavior:contain;
+  box-sizing:border-box;padding:48px 16px 16px;border:2px solid #d7a56f;border-radius:14px;
+  background:linear-gradient(150deg,#302b25,#171a18);color:#fff0d9;
+  box-shadow:0 18px 54px #000b,inset 0 1px 0 #ffffff20;
+}
+.forge-production-modal-title{margin:0;color:#f0d2a8;font-size:15px;font-weight:950;text-align:center}
+.forge-production-close{
+  position:absolute;top:8px;right:8px;z-index:1;display:flex;width:34px;height:34px;
+  align-items:center;justify-content:center;border:1px solid #b88d62;border-radius:8px;
+  background:#222322;color:#fff;font:inherit;font-size:23px;font-weight:800;line-height:1;
+}
+.forge-production-close:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
+@media(max-width:430px){
+  .forge-production-backdrop{padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+  .forge-production-backdrop .forge-production-result{width:100%;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:46px 12px 12px}
+  .forge-production-modal-title{font-size:14px}
+}

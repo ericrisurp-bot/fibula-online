@@ -1,12 +1,14 @@
+import { createPortal } from 'react-dom';
 import { WEAPON_CORE_POINTS_PER_VALUE, type CraftedWeapon } from '../game/weapons';
 import { accessoryEffectiveValue, type CraftedAccessory } from '../game/accessoryCrafting';
 import { armorEffectiveValue, armorLiningEffectiveValue, type CraftedArmor } from '../game/armorCrafting';
 import { ArmorPieceIcon } from './ArmorArsenal';
 
-type ForgeProductionPreviewProps =
+type ForgeProductionPreviewProps = (
   | { kind: 'weapon'; weapon: CraftedWeapon; materials: string[] }
   | { kind: 'armor'; armor: CraftedArmor }
-  | { kind: 'accessory'; accessory: CraftedAccessory };
+  | { kind: 'accessory'; accessory: CraftedAccessory }
+) & { onClose: () => void };
 
 const rarityLabels: Record<string, string> = {
   normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária',
@@ -66,8 +68,14 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
       : accessory!.metal === 'bronze' ? 'Bronze' : 'Ferro';
   const signature = isWeapon ? props.weapon.craftedBy : isArmor ? props.armor.craftedBy : accessory!.craftedBy;
 
-  return <section className="forge-production-result" aria-label="Equipamento recém-fabricado">
-    <div className="forge-production-result-main">
+  return createPortal(
+    <div className="forge-production-backdrop" role="presentation"
+      onMouseDown={event => { if (event.target === event.currentTarget) props.onClose(); }}>
+      <section className="forge-production-result" role="dialog" aria-modal="true" aria-label="Detalhes do equipamento fabricado"
+        onMouseDown={event => event.stopPropagation()}>
+        <button type="button" className="forge-production-close" aria-label="Fechar detalhes do equipamento" onClick={props.onClose}>×</button>
+        <h2 className="forge-production-modal-title">Equipamento fabricado</h2>
+        <div className="forge-production-result-main">
       <div className="forge-production-result-art">
         {isWeapon
           ? <img src={`/assets/weapons/${props.weapon.model === 'bastao' ? 'rod-nature' : props.weapon.model === 'espada' ? 'sword-stone' : props.weapon.model === 'arco' ? 'arch-stone' : 'staff-stone'}.png`} alt="" aria-hidden="true" />
@@ -101,6 +109,9 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
         {accessory && <div><span>Alça</span><strong>{accessory.lining === 'linho' ? 'Linho' : 'Couro refinado'}</strong></div>}
       </div>
     </details>
-    <p>{isArmor ? 'Armadura salva no Arsenal. Feche a Alfaiataria para acessá-la.' : accessory ? 'Acessório salvo no Arsenal. Feche a Joalheria para acessá-lo.' : 'Equipamento salvo no Arsenal. Feche a Bigorna para acessá-lo.'}</p>
-  </section>;
+        <p>{isArmor ? 'Armadura salva no Arsenal. Feche a Alfaiataria para acessá-la.' : accessory ? 'Acessório salvo no Arsenal. Feche a Joalheria para acessá-lo.' : 'Equipamento salvo no Arsenal. Feche a Bigorna para acessá-lo.'}</p>
+      </section>
+    </div>,
+    document.body,
+  );
 }

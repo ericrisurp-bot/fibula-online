@@ -1952,6 +1952,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [landscapeMode, setLandscapeMode] = useState(readLandscapeMode);
   const landscapeModeRef = useRef(landscapeMode);
   landscapeModeRef.current = landscapeMode;
+  const aimIndicatorRef = useRef<{ x: number; y: number; expiresAt: number } | null>(null);
   const [orientationCheckComplete, setOrientationCheckComplete] = useState(false);
   const [orientationLockFailed, setOrientationLockFailed] = useState(false);
   const [orientationDeviceLandscape, setOrientationDeviceLandscape] = useState(false);
@@ -3767,6 +3768,38 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       const playerDepth = s.player.y + ladinoFeetY(CONFIG.player.radius) - CONFIG.player.radius * 0.1;
       worldDrawables.push({ depth: playerDepth, draw: () => drawPlayer(ctx, s.player.x, s.player.y, s.weapon, s.classId, s.elapsed, s.swordSwingAngle, s.swordSwingTimer, s.player.moving, s.walkPhase, s.cart.carried, s.player.facingX, s.player.facingY, aimAngle, aimTarget != null, s.dayNight === 'night', true, s.fishing, s.fishingProgress) });
+      const aimIndicator = aimIndicatorRef.current;
+      if (manualAim && aimIndicator && aimIndicator.expiresAt > performance.now()
+        && isWorldRectVisible(s.player.x, s.player.y, 132, left, top, viewW, viewH)) {
+        const alpha = Math.max(0, Math.min(1, (aimIndicator.expiresAt - performance.now()) / 700));
+        const arrowX = s.player.x + aimIndicator.x * 120;
+        const arrowY = s.player.y + aimIndicator.y * 120;
+        const arrowColor = s.classId === 'guerreiro' ? '#ff5b5b'
+          : s.classId === 'arqueiro' ? '#f5c542'
+            : s.classId === 'mago' ? '#bd83ff' : '#65e65d';
+        const arrowAngle = Math.atan2(aimIndicator.y, aimIndicator.x);
+        worldDrawables.push({ depth: playerDepth + 0.01, draw: () => {
+          ctx.save();
+          ctx.translate(arrowX, arrowY);
+          ctx.rotate(arrowAngle);
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = arrowColor;
+          ctx.fillStyle = arrowColor;
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-8, 0);
+          ctx.lineTo(0, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-5.5, 3);
+          ctx.lineTo(-5.5, -3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }});
+      }
       // Ferramentas de coleta ficam ancoradas no recurso (não no jogador) e em camada própria, à frente do recurso.
       const gatherTool = s.knifeSwingTimer > 0 ? { tool: 'faca' as const, timer: s.knifeSwingTimer, angle: s.knifeSwingAngle }
         : s.treeChopTimer > 0 ? { tool: 'machadinho' as const, timer: s.treeChopTimer, angle: s.treeChopAngle }
@@ -5551,8 +5584,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const result = base === 'stone' ? engine.loadRefineryStoneFromBag(index) : engine.loadRefineryWoodFromBag(index);
     if (!result.ok) {
       setRefineryFeedback(result.reason === 'far' ? 'Aproxime-se da refinaria'
-        : result.reason === 'full' ? 'Refinaria cheia'
-          : result.reason === 'min' ? 'Precisa de 5 pedras' : '');
+        : result.reason === 'full' ? 'Refinaria cheia' : '');
       return true;
     }
     const remaining = engine.state.inventory[index];
@@ -5573,8 +5605,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const result = base === 'cotton' ? engine.loadTecelariaCottonFromBag(index) : engine.loadTecelariaHideFromBag(index);
     if (!result.ok) {
       setTecelariaFeedback(result.reason === 'far' ? 'Aproxime-se da tecelaria'
-        : result.reason === 'full' ? 'Tecelaria cheia'
-          : result.reason === 'min' ? 'Precisa de 3 itens' : '');
+        : result.reason === 'full' ? 'Tecelaria cheia' : '');
       return true;
     }
     const remaining = engine.state.inventory[index];
@@ -5608,14 +5639,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     const engine = engineRef.current;
     if (!engine) return;
-    const storedQuantity = engine.state.house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
     const result = engine.transferHouseToBag(itemId);
     if (!result.ok) {
       setHouseFeedback(result.reason === 'far' ? 'Aproxime-se do Baú'
         : result.reason === 'full' ? 'Mochila cheia' : 'Baú indisponível');
       return;
     }
-    setHouseFeedback(result.moved < storedQuantity ? 'Mochila cheia' : '');
+    setHouseFeedback('');
   };
   const handleTecelariaOutputClick = (itemId: string) => {
     const engine = engineRef.current;
@@ -6135,7 +6165,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               {activeCraftingStation.id === 'costura' && CONFIG.rulesV2.armorCraftingEnabled ? <div className="tailor-workspace tailor-forge-workspace" data-crafted-count={craftedArmors.length}>
                     <div className="station-scene-frame tailor-scene-frame">
                       <TailorScene>
-                        {tailorProductionPreview?.kind === 'armor' && <ForgeProductionPreview {...tailorProductionPreview} />}
+                        {tailorProductionPreview?.kind === 'armor' && <ForgeProductionPreview {...tailorProductionPreview} onClose={() => setTailorProductionPreview(null)} />}
                       </TailorScene>
                       {selectedTailorCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}>
                         <CoreDetail itemId={selectedTailorCoreId} armorTypes={['couro']}/>
@@ -6241,7 +6271,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                   </CoreDetailOverlay>}
                   <div className="jewelry-ui-layer">
                     <div className="jewelry-scene-header"><h2>JOALHERIA</h2></div>
-                    {jewelryProductionPreview && <ForgeProductionPreview {...jewelryProductionPreview} />}
+                    {jewelryProductionPreview && <ForgeProductionPreview {...jewelryProductionPreview} onClose={() => setJewelryProductionPreview(null)} />}
                   </div>
                 </div>
                 <div className="forge-lower-panel jewelry-forge-lower">
@@ -6463,7 +6493,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <div className="forge-workspace">
                   <div className="station-scene-frame forge-scene-frame">
                     <ForgeScene intensity={forgeIntensity} hammering={forgeHammering}>
-                      {forgeProductionPreview && <ForgeProductionPreview {...forgeProductionPreview} />}
+                      {forgeProductionPreview && <ForgeProductionPreview {...forgeProductionPreview} onClose={() => setForgeProductionPreview(null)} />}
                     </ForgeScene>
                     {(selectedArmorCore || selectedWeaponCore) && selectedWeaponCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}>
                       <CoreDetail itemId={selectedWeaponCoreId} armorTypes={['bronze']}/>
@@ -7304,7 +7334,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartFollowing={state.cart.following} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current) engineRef.current?.setAimInput(x, y); }} onAimClear={() => engineRef.current?.clearAim()} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} onZoom={(delta) => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; zoomRef.current = Math.max(0.8, Math.min(maxZoom, zoomRef.current + delta)); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartFollowing={state.cart.following} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} onZoom={(delta) => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; zoomRef.current = Math.max(0.8, Math.min(maxZoom, zoomRef.current + delta)); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
     </section>
 
   </main>}

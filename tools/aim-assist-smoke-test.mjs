@@ -89,12 +89,13 @@ try {
   emptyWarrior.state.enemies = [behindOnly];
   const events = [];
   emptyWarrior.onProficiencyEvent = event => events.push(event);
-  const timerBefore = emptyWarrior.local.attackTimer;
   emptyWarrior.setAimInput(1, 0);
   emptyWarrior.autoAttack();
-  assert.equal(behindOnly.hp, 200);
-  assert.equal(emptyWarrior.local.attackTimer, timerBefore);
-  assert.deepEqual(events, []);
+  assert.ok(behindOnly.hp < 200, 'Sem inimigo na direção preferida, o Guerreiro deve atacar o alvo mais próximo.');
+  assert.ok(Math.abs(Math.abs(emptyWarrior.state.swordSwingAngle) - Math.PI) < 1e-9,
+    'O ataque de fallback deve apontar para o alvo encontrado.');
+  assert.equal(emptyWarrior.local.attackTimer, 0);
+  assert.ok(events.length > 0);
   emptyWarrior.stop();
 
   for (const classId of ['arqueiro', 'mago']) {
@@ -112,9 +113,11 @@ try {
     const outside = makeEngine(classId);
     const outsideOrigin = outside.state.player;
     outside.setAimInput(1, 0);
-    outside.state.enemies = [makeSlime(3, outsideOrigin.x + 120 * Math.cos(31 * Math.PI / 180), outsideOrigin.y + 120 * Math.sin(31 * Math.PI / 180))];
+    outside.state.enemies = [makeSlime(3, outsideOrigin.x + 120 * Math.cos(46 * Math.PI / 180), outsideOrigin.y + 120 * Math.sin(46 * Math.PI / 180))];
     outside.autoAttack();
-    assert.equal(outside.state.shots.length, 0);
+    assert.equal(outside.state.shots.length, 1, 'Fora do cone preferido, deve atacar o alvo mais próximo.');
+    assert.ok(Math.abs(Math.atan2(outside.state.shots[0].vy, outside.state.shots[0].vx) - 46 * Math.PI / 180) < 1e-9,
+      'O fallback deve apontar para o inimigo, não para a preferência vazia.');
     outside.stop();
   }
 
@@ -122,7 +125,8 @@ try {
   noCone.setAimInput(1, 0);
   noCone.state.enemies = [makeSlime(4, noCone.state.player.x - 100, noCone.state.player.y)];
   noCone.autoAttack();
-  assert.equal(noCone.state.shots.length, 0);
+  assert.equal(noCone.state.shots.length, 1);
+  assert.ok(Math.abs(Math.abs(Math.atan2(noCone.state.shots[0].vy, noCone.state.shots[0].vx)) - Math.PI) < 1e-9);
   noCone.stop();
 
   const released = makeEngine('guerreiro');
@@ -130,13 +134,10 @@ try {
   released.state.enemies = [automaticTarget];
   released.setAimInput(1, 0);
   released.autoAttack();
-  assert.equal(automaticTarget.hp, 200);
-  const pendingTimer = released.local.attackTimer;
+  assert.ok(automaticTarget.hp < 200, 'A preferência não deve bloquear o alvo de fallback.');
+  assert.deepEqual(released.getAimInput(), { x: 1, y: 0 }, 'A preferência permanece ativa depois do ataque.');
   released.clearAim();
-  released.autoAttack();
-  assert.ok(automaticTarget.hp < 200);
-  assert.equal(released.local.attackTimer, 0);
-  assert.ok(pendingTimer > 0);
+  assert.equal(released.getAimInput(), null);
   released.stop();
 
   assert.ok(CONFIG.aimAssist.classes.includes('druida'), 'Druida deve aceitar mira manual.');
@@ -154,9 +155,10 @@ try {
   const druidOutside = makeEngine('druida');
   const druidOutsideOrigin = druidOutside.state.player;
   druidOutside.setAimInput(1, 0);
-  druidOutside.state.enemies = [makeSlime(7, druidOutsideOrigin.x + 120 * Math.cos(31 * Math.PI / 180), druidOutsideOrigin.y + 120 * Math.sin(31 * Math.PI / 180))];
+  druidOutside.state.enemies = [makeSlime(7, druidOutsideOrigin.x + 120 * Math.cos(46 * Math.PI / 180), druidOutsideOrigin.y + 120 * Math.sin(46 * Math.PI / 180))];
   druidOutside.autoAttack();
-  assert.equal(druidOutside.state.shots.length, 0, 'Druida também deve respeitar o cone de 60°.');
+  assert.equal(druidOutside.state.shots.length, 1, 'Druida também deve usar o alvo mais próximo fora da preferência.');
+  assert.ok(Math.abs(Math.atan2(druidOutside.state.shots[0].vy, druidOutside.state.shots[0].vx) - 46 * Math.PI / 180) < 1e-9);
   druidOutside.stop();
 
   const aimTarget = { closest: selector => selector === '[data-aim-control="true"]' ? aimTarget : null };
@@ -168,7 +170,8 @@ try {
   assert.equal(normalizeAimVector(0.1, 0.1), null);
   assert.deepEqual(normalizeAimVector(0.6, 0.8), { x: 0.6, y: 0.8 });
 
-  console.log('Aim assist smoke test: OK (hashes, cone, projectile, deadzone, Druida e multitouch).');
+  assert.equal(CONFIG.aimAssist.preferredConeDeg, 90, 'A preferência deve cobrir um cone total de 90 graus.');
+  console.log('Aim assist smoke test: OK (hashes, preferência persistente, fallback de alvo, projéteis, deadzone e multitouch).');
 } finally {
   await server.close();
 }

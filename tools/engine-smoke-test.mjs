@@ -1126,13 +1126,19 @@ try {
     refineryLoad.state.inventory = [{ itemId: 'stone:rare', quantity: 8 }];
     const before = refineryLoad.state.inventory.reduce((sum, item) => sum + item.quantity, 0)
       + refineryLoad.state.refinery.stoneBuffer.reduce((sum, item) => sum + item.quantity, 0);
-    assert.deepEqual(refineryLoad.loadRefineryStoneFromBag(0), { ok: true, moved: 5 });
-    assert.deepEqual(refineryLoad.state.inventory, [{ itemId: 'stone:rare', quantity: 3 }]);
-    assert.deepEqual(refineryLoad.state.refinery.stoneBuffer, [{ itemId: 'stone:rare', quantity: 5 }]);
+    assert.deepEqual(refineryLoad.loadRefineryStoneFromBag(0), { ok: true, moved: 8 });
+    assert.deepEqual(refineryLoad.state.inventory, []);
+    assert.deepEqual(refineryLoad.state.refinery.stoneBuffer, [
+      { itemId: 'stone:rare', quantity: 5 },
+      { itemId: 'stone:rare', quantity: 3 },
+    ]);
+    assert.equal(refineryLoad.state.refinery.stoneStock, 8);
     assert.equal(refineryLoad.state.inventory.reduce((sum, item) => sum + item.quantity, 0)
       + refineryLoad.state.refinery.stoneBuffer.reduce((sum, item) => sum + item.quantity, 0), before);
     refineryLoad.state.inventory = [{ itemId: 'stone', quantity: 4 }];
-    assert.deepEqual(refineryLoad.loadRefineryStoneFromBag(0), { ok: false, moved: 0, reason: 'min' });
+    assert.deepEqual(refineryLoad.loadRefineryStoneFromBag(0), { ok: true, moved: 4 });
+    assert.deepEqual(refineryLoad.state.inventory, []);
+    assert.equal(refineryLoad.state.refinery.stoneStock, 12);
     refineryLoad.state.refinery.stoneBuffer = Array.from({ length: 3 }, () => ({ itemId: 'stone', quantity: 5 }));
     refineryLoad.state.refinery.stoneStock = 15;
     refineryLoad.state.inventory = [{ itemId: 'stone', quantity: 5 }];
@@ -1196,21 +1202,18 @@ try {
   try {
     tecGuaranteed.random = () => 0.99;
     tecGuaranteed.state.inventory = [{ itemId: 'cotton:rare', quantity: 5 }];
-    assert.deepEqual(tecGuaranteed.loadTecelariaCottonFromBag(0), { ok: true, moved: 3 });
-    assert.deepEqual(tecGuaranteed.state.inventory, [{ itemId: 'cotton:rare', quantity: 2 }]);
-    assert.deepEqual(tecGuaranteed.state.tecelaria.cottonBuffer, [{ itemId: 'cotton:rare', quantity: 3 }]);
+    assert.deepEqual(tecGuaranteed.loadTecelariaCottonFromBag(0), { ok: true, moved: 5 });
+    assert.deepEqual(tecGuaranteed.state.inventory, []);
+    assert.deepEqual(tecGuaranteed.state.tecelaria.cottonBuffer, [{ itemId: 'cotton:rare', quantity: 5 }]);
     assert.equal(tecGuaranteed.state.tecelaria.cottonBuffer[0].quantity <= CONFIG.tecelaria.cottonSlotCapacity, true);
-    assert.deepEqual(tecGuaranteed.loadTecelariaCottonFromBag(0), { ok: false, moved: 0, reason: 'min' });
-    const totalBefore = tecGuaranteed.state.inventory.reduce((sum, item) => sum + item.quantity, 0)
-      + tecGuaranteed.state.tecelaria.cottonBuffer.reduce((sum, item) => sum + item.quantity, 0);
+    const totalBefore = tecGuaranteed.state.tecelaria.cottonBuffer.reduce((sum, item) => sum + item.quantity, 0);
     advanceTecelaria(tecGuaranteed, CONFIG.tecelaria.processInterval);
     assert.deepEqual(tecGuaranteed.state.tecelaria.outputInventory, [{ itemId: 'linen:rare', quantity: 1 }]);
     assert.equal(tecGuaranteed.state.tecelaria.cottonProcessed, 3);
     assert.equal(tecGuaranteed.state.tecelaria.linenProduced, 1);
-    assert.equal(tecGuaranteed.state.inventory.reduce((sum, item) => sum + item.quantity, 0)
-      + tecGuaranteed.state.tecelaria.cottonBuffer.reduce((sum, item) => sum + item.quantity, 0)
+    assert.equal(tecGuaranteed.state.tecelaria.cottonBuffer.reduce((sum, item) => sum + item.quantity, 0)
       + tecGuaranteed.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0) + 2, totalBefore,
-      'Três unidades de algodão viram uma unidade de linho garantida.');
+      'Cinco algodões aceitos; três processados e dois permanecem no buffer.');
   } finally {
     tecGuaranteed.stop();
   }
@@ -1232,22 +1235,29 @@ try {
   const tecCapacity = makeTecelariaEngine(0x3c000009);
   try {
     tecCapacity.state.inventory = [{ itemId: 'cotton', quantity: 11 }];
-    assert.deepEqual(tecCapacity.loadTecelariaCottonFromBag(0), { ok: true, moved: 9 });
-    assert.deepEqual(tecCapacity.state.inventory, [{ itemId: 'cotton', quantity: 2 }]);
-    assert.deepEqual(tecCapacity.state.tecelaria.cottonBuffer, [{ itemId: 'cotton', quantity: 9 }]);
+    assert.deepEqual(tecCapacity.loadTecelariaCottonFromBag(0), { ok: true, moved: 11 });
+    assert.deepEqual(tecCapacity.state.inventory, []);
+    assert.deepEqual(tecCapacity.state.tecelaria.cottonBuffer, [
+      { itemId: 'cotton', quantity: 9 },
+      { itemId: 'cotton', quantity: 2 },
+    ]);
     tecCapacity.state.inventory = [{ itemId: 'wolf_hide:rare', quantity: 5 }];
-    assert.deepEqual(tecCapacity.loadTecelariaHideFromBag(0), { ok: true, moved: 3 });
-    assert.deepEqual(tecCapacity.state.inventory, [{ itemId: 'wolf_hide:rare', quantity: 2 }]);
-    assert.deepEqual(tecCapacity.state.tecelaria.hideBuffer, [{ itemId: 'wolf_hide:rare', quantity: 3 }]);
+    assert.deepEqual(tecCapacity.loadTecelariaHideFromBag(0), { ok: true, moved: 5 });
+    assert.deepEqual(tecCapacity.state.inventory, []);
+    assert.deepEqual(tecCapacity.state.tecelaria.hideBuffer, [{ itemId: 'wolf_hide:rare', quantity: 5 }]);
     tecCapacity.state.inventory = [{ itemId: 'wolf_hide', quantity: 2 }];
-    assert.deepEqual(tecCapacity.loadTecelariaHideFromBag(0), { ok: false, moved: 0, reason: 'min' });
+    assert.deepEqual(tecCapacity.loadTecelariaHideFromBag(0), { ok: true, moved: 2 });
+    assert.deepEqual(tecCapacity.state.tecelaria.hideBuffer, [
+      { itemId: 'wolf_hide:rare', quantity: 5 },
+      { itemId: 'wolf_hide', quantity: 2 },
+    ]);
     tecCapacity.state.tecelaria.cottonBuffer = [{ itemId: 'cotton:rare', quantity: 1 }];
     tecCapacity.state.inventory = [{ itemId: 'cotton:rare', quantity: 9 }];
     assert.deepEqual(tecCapacity.loadTecelariaCottonFromBag(0), { ok: true, moved: 9 });
     assert.deepEqual(tecCapacity.state.tecelaria.cottonBuffer, [
-      { itemId: 'cotton:rare', quantity: 7 },
-      { itemId: 'cotton:rare', quantity: 3 },
-    ], 'Carga múltipla de três não cria stack residual menor que três, mesmo sobre estado legado.');
+      { itemId: 'cotton:rare', quantity: 9 },
+      { itemId: 'cotton:rare', quantity: 1 },
+    ], 'A carga parcial preenche o espaço existente e preserva o excedente em outro slot.');
 
   } finally {
     tecCapacity.stop();
@@ -1354,7 +1364,11 @@ try {
       { itemId: 'core:normal:weapon:espada', quantity: 1 },
     ];
     const totalBefore = countStacks(houseWithdraw.state.inventory) + countStacks(houseWithdraw.state.house.inventory);
-    assert.deepEqual(houseWithdraw.transferHouseToBag('wood:rare'), { ok: true, moved: 7 });
+    assert.deepEqual(houseWithdraw.transferHouseToBag('wood:rare'), { ok: true, moved: 1 });
+    for (let click = 1; click < 7; click += 1) {
+      assert.deepEqual(houseWithdraw.transferHouseToBag('wood:rare'), { ok: true, moved: 1 },
+        'Cada clique no item do Baú deve retirar somente uma unidade.');
+    }
     assert.equal(countStacks(houseWithdraw.state.inventory.filter(item => item.itemId === 'wood:rare')), 7);
     assert.deepEqual(houseWithdraw.transferHouseToBag('tilapia'), { ok: false, moved: 0, reason: 'notallowed' });
     assert.ok(houseWithdraw.state.house.inventory.some(item => item.itemId === 'tilapia' && item.quantity === 3));
@@ -1382,9 +1396,9 @@ try {
     }));
     houseWithdrawPartial.state.house.inventory = [{ itemId: 'wood:rare', quantity: 7 }];
     const totalBefore = countStacks(houseWithdrawPartial.state.inventory) + countStacks(houseWithdrawPartial.state.house.inventory);
-    assert.deepEqual(houseWithdrawPartial.transferHouseToBag('wood:rare'), { ok: true, moved: 2 });
-    assert.equal(houseWithdrawPartial.state.inventory[CONFIG.inventory.maxSlots - 1].quantity, CONFIG.inventory.maxPerSlot);
-    assert.deepEqual(houseWithdrawPartial.state.house.inventory, [{ itemId: 'wood:rare', quantity: 5 }]);
+    assert.deepEqual(houseWithdrawPartial.transferHouseToBag('wood:rare'), { ok: true, moved: 1 });
+    assert.equal(houseWithdrawPartial.state.inventory[CONFIG.inventory.maxSlots - 1].quantity, CONFIG.inventory.maxPerSlot - 1);
+    assert.deepEqual(houseWithdrawPartial.state.house.inventory, [{ itemId: 'wood:rare', quantity: 6 }]);
     assert.equal(countStacks(houseWithdrawPartial.state.inventory) + countStacks(houseWithdrawPartial.state.house.inventory), totalBefore);
   } finally { houseWithdrawPartial.stop(); }
 
@@ -1742,16 +1756,16 @@ try {
   try {
     c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
     assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {});
-    assert.deepEqual(c3Engine.transferHouseToBag('wood'), { ok: true, moved: 5 });
-    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 5 });
+    assert.deepEqual(c3Engine.transferHouseToBag('wood'), { ok: true, moved: 1 });
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 1 });
     const authorizedCopy = c3Engine.getAuthorizedHouseWithdrawals();
     authorizedCopy.wood = 0;
     assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 5 }, 'Getter retorna uma cópia.');
-    const firstWithdrawal = filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -5 }], c3Engine.getAuthorizedHouseWithdrawals());
-    assert.deepEqual(firstWithdrawal.allowed, [{ itemId: 'wood', quantity: -5 }]);
+    const firstWithdrawal = filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -1 }], c3Engine.getAuthorizedHouseWithdrawals());
+    assert.deepEqual(firstWithdrawal.allowed, [{ itemId: 'wood', quantity: -1 }]);
     c3Engine.acknowledgeHouseWithdrawals(firstWithdrawal.allowed);
     assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), {});
-    assert.deepEqual(filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -5 }], c3Engine.getAuthorizedHouseWithdrawals()).allowed, [],
+    assert.deepEqual(filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -1 }], c3Engine.getAuthorizedHouseWithdrawals()).allowed, [],
       'Uma segunda retirada sem novo movimento legítimo é bloqueada.');
 
     c3Engine.state.house.inventory = [{ itemId: 'wood', quantity: 5 }];
