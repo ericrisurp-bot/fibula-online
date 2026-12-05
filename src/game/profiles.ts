@@ -230,6 +230,28 @@ export function profileStorageKey(base: string, userId: string, slot: ProfileSlo
 }
 
 
+/** Chave temporária: criação/troca ativa o perfil no servidor, mas Q2c ainda fará a hidratação isolada no cliente. */
+export function isProfileSwitcherEnabled(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('fibula-profiles') === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function profileCreationChoiceText(
+  slot: ProfileSlotId,
+  primary: ClassId | null,
+  secondary: ClassId | null,
+): { footer: string; confirmation: string } {
+  const primaryLabel = primary ? CLASS_LABELS[primary] : '—';
+  const secondaryLabel = secondary ? CLASS_LABELS[secondary] : '—';
+  return {
+    footer: `Escolha uma classe principal e uma secundária para o Perfil ${slot}.`,
+    confirmation: `Esta escolha é definitiva para o Perfil ${slot}. Principal: ${primaryLabel}. Secundária: ${secondaryLabel}. Não será possível trocar depois.`,
+  };
+}
+
 export type ProfileSlotActions = {
   canCreate: boolean;
   canSelect: boolean;
