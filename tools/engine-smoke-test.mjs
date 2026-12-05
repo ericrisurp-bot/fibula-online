@@ -377,8 +377,37 @@ try {
       `A estrutura ${slot} deve respeitar CONFIG.campLayout.`,
     );
   }
+  // Construir as estruturas em qualquer ordem deve desbloqueá-las imediatamente,
+  // sem depender da missão ativa do Guia do Aventureiro.
+  const newlyBuiltCamp = createEngine(0xABCDEF12);
+  prepareCampfirePlacement(newlyBuiltCamp);
+  assert.deepEqual(newlyBuiltCamp.placeCampfire(), { ok: true });
+  newlyBuiltCamp.state.inventory = [
+    { itemId: 'wood', quantity: 999 },
+    { itemId: 'stone', quantity: 999 },
+    { itemId: 'cotton', quantity: 999 },
+  ];
+  assert.deepEqual(newlyBuiltCamp.buildChest(), { ok: true });
+  assert.equal(newlyBuiltCamp.permanentCamp.bau, true,
+    'Construir o Baú deve desbloqueá-lo permanentemente, sem depender da missão 4.');
+  assert.deepEqual(newlyBuiltCamp.buildRefineryAtCamp(), { ok: true });
+  assert.equal(newlyBuiltCamp.permanentCamp.refinery, true,
+    'Construir a Refinaria deve desbloqueá-la permanentemente, sem depender da missão 6.');
+  assert.deepEqual(newlyBuiltCamp.buildTecelariaAtCamp(), { ok: true });
+  assert.equal(newlyBuiltCamp.permanentCamp.tecelaria, true,
+    'Construir a Tecelaria deve desbloqueá-la permanentemente, sem depender da missão 8.');
+  newlyBuiltCamp.restart();
+  assert.deepEqual(newlyBuiltCamp.permanentCamp, { bau: true, refinery: true, tecelaria: true },
+    'As três construções devem continuar desbloqueadas após reiniciar a partida.');
+  prepareCampfirePlacement(newlyBuiltCamp);
+  assert.deepEqual(newlyBuiltCamp.placeCampfire(), { ok: true });
+  assert.equal(newlyBuiltCamp.state.house.built, true);
+  assert.equal(newlyBuiltCamp.state.refinery.built, true);
+  assert.equal(newlyBuiltCamp.state.tecelaria.built, true);
+
   permanentChest.stop();
   fullPermanentCamp.stop();
+  newlyBuiltCamp.stop();
 
   // Uma seed fixa deve reproduzir o mesmo estado inicial.
   const first = createEngine(0x12345678);
