@@ -16557,7 +16557,7 @@ body:has(.tailor-page) {
   background:#ffffff0c;color:#fff;font-size:25px;font-weight:800;line-height:1;
 }
 .profile-switcher-slots{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:14px}
-.profile-switcher-tile{display:flex;flex:0 0 90px;min-width:0;flex-direction:column;align-items:center;gap:5px}
+.profile-switcher-tile{position:relative;display:flex;flex:0 0 90px;min-width:0;flex-direction:column;align-items:center;gap:5px}
 .profile-switcher-avatar.player-profile-avatar{
   position:relative;display:grid;width:76px;height:76px;flex:0 0 76px;place-items:center;box-sizing:border-box;
   padding:0;border:2px solid var(--rl-border)!important;border-radius:14px!important;
@@ -16571,8 +16571,9 @@ body:has(.tailor-page) {
 .profile-switcher-avatar.player-profile-avatar.is-active{border-color:var(--rl-border)!important}
 .profile-switcher-avatar.player-profile-avatar.is-active.is-selected{border-color:var(--rl-gold)!important}
 .profile-switcher-active-badge{
-  position:absolute;top:-8px;right:-8px;z-index:2;padding:3px 5px;border:1px solid var(--rl-gold-fg);
-  border-radius:5px;background:var(--rl-gold);color:var(--rl-gold-fg);font-size:8px;font-weight:950;line-height:1.1;
+  position:absolute;top:-7px;left:50%;z-index:3;transform:translateX(-50%);white-space:nowrap;
+  padding:3px 6px;border:1px solid var(--rl-gold-fg);border-radius:5px;
+  background:var(--rl-gold);color:var(--rl-gold-fg);font-size:10px;font-weight:950;line-height:1.1;
 }
 .profile-switcher-avatar.player-profile-avatar.is-create{
   border-style:dashed!important;background:var(--rl-panel-soft)!important;color:#fff!important;font-size:38px;font-weight:500;
