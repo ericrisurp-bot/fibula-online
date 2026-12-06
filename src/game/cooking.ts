@@ -171,7 +171,7 @@ export function getQuickRecipe(itemId: string, quantity: number): CookingMeal | 
   } else return null;
   return {
     id: 'quick-' + Date.now() + '-' + base, slot: 'quick', name, icon, rarity,
-    effects, effectVersion: 4, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
+    effects, effectVersion: 5, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
   };
 }
 export function getPanMealError(ingredients: Array<{ itemId: string; quantity: number }>): string | null {
@@ -221,13 +221,14 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
     const baseline = getQuickRecipe(item.itemId, 10);
     if (!meal || !baseline) continue;
     for (const [key, value] of Object.entries(meal.effects) as Array<[keyof CookingEffects, number]>) {
-      effects[key] = (effects[key] ?? 0) + value / divisor;
+      effects[key] = (effects[key] ?? 0) + (key === 'healingCapPerDay' ? value : value / divisor);
     }
     for (const [key, value] of Object.entries(baseline.effects) as Array<[keyof CookingEffects, number]>) {
       caps[key] = Math.max(caps[key] ?? 0, value);
     }
   }
   for (const key of Object.keys(effects) as Array<keyof CookingEffects>) {
+    if (key === 'healingCapPerDay') continue;
     effects[key] = Math.min(effects[key]!, caps[key] ?? effects[key]!);
   }
 
@@ -272,16 +273,16 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
   return {
     id: 'cooking-' + Date.now(), slot: bonusIngredients.length === 1 ? 'quick' : 'pan',
     name, icon, rarity, effects, ingredients: ingredients.map(item => ({ ...item })),
-    durationSeconds, herbExtended: !!herbs, effectVersion: 4,
+    durationSeconds, herbExtended: !!herbs, effectVersion: 5,
   };
 }
 
 export function normalizeCookingMealEffects(meal: CookingMeal): CookingMeal {
-  if (meal.effectVersion !== undefined && meal.effectVersion >= 4) return meal;
+  if (meal.effectVersion !== undefined && meal.effectVersion >= 5) return meal;
   const rebuilt = meal.slot === 'quick' && meal.ingredients.length === 1
     ? getQuickRecipe(meal.ingredients[0].itemId, meal.ingredients[0].quantity)
     : getPanMeal(meal.ingredients);
-  return { ...meal, effects: rebuilt?.effects ?? {}, effectVersion: 4 };
+  return { ...meal, effects: rebuilt?.effects ?? {}, effectVersion: 5 };
 }
 
 export function consumeCookingIngredients(inventory: InventoryStack[], meal: CookingMeal): InventoryStack[] | null {

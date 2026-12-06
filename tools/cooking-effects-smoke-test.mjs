@@ -22,7 +22,7 @@ try {
   });
   const meal = (id, effects, slot = 'quick') => ({
     id, slot, name: 'Refeição de teste', icon: '🍲', rarity: 'common',
-    effects, effectVersion: 4, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
+    effects, effectVersion: 5, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
   });
 
   // Refeições são aplicadas no motor antes de a reinicialização iniciar o mundo.
@@ -114,6 +114,7 @@ try {
   assert.deepEqual(getQuickRecipe('tucunare', 10).effects, { velocidadeAtaque: 12 });
   assert.deepEqual(getQuickRecipe('cabbage', 10).effects, { velocidadeMovimento: 2 });
   assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 2, healingCapPerDay: 250 });
+  assert.equal(getQuickRecipe('tomato', 10).effectVersion, 5);
   for (const [rarity, cap] of [['normal',250],['common',500],['uncommon',750],['rare',1000],['legendary',1250]]) {
     const itemId = rarity === 'normal' ? 'tomato' : 'tomato:' + rarity;
     assert.equal(getQuickRecipe(itemId, 10).effects.healingCapPerDay, cap, 'teto diário da raridade ' + rarity);
@@ -124,6 +125,7 @@ try {
 
   // Ervas potencializam cada efeito em pontos percentuais, sem dividir o bônus entre principais.
   const pan = (ingredients) => getPanMeal(ingredients);
+  assert.equal(pan([{ itemId: 'tomato', quantity: 10 }]).effectVersion, 5);
   const tomato = 'tomato';
   const herbsNormal = 'herbs';
   const herbsLegendary = 'herbs:legendary';
@@ -150,7 +152,25 @@ try {
   assert.equal(mixed.effects.healingPerSecond, 11);
   assert.equal(mixed.effects.velocidadeMovimento, 11);
   const mixedCap = pan([{ itemId: tomato, quantity: 10 }, { itemId: 'cabbage', quantity: 10 }]);
-  assert.equal(mixedCap.effects.healingCapPerDay, 125, 'a panela divide o teto do tomate pelo número de ingredientes principais');
+  assert.equal(mixedCap.effects.healingCapPerDay, 250, 'o teto do tomate não é dividido pelos ingredientes principais');
+  const threeMainCap = pan([
+    { itemId: tomato, quantity: 10 }, { itemId: 'cabbage', quantity: 10 }, { itemId: 'wolf_meat', quantity: 10 },
+  ]);
+  assert.equal(threeMainCap.effects.healingPerSecond, 2 / 3);
+  assert.equal(threeMainCap.effects.healingCapPerDay, 250,
+    'o teto permanece integral com três ingredientes principais');
+  const partialTomatoCap = pan([{ itemId: tomato, quantity: 15 }, { itemId: 'cabbage', quantity: 5 }]);
+  assert.equal(partialTomatoCap.effects.healingPerSecond, 1.5);
+  assert.equal(partialTomatoCap.effects.healingCapPerDay, 375,
+    'o teto acompanha a quantidade de tomate sem divisão');
+  const rareMixedCap = pan([{ itemId: 'tomato:rare', quantity: 10 }, { itemId: 'cabbage:rare', quantity: 10 }]);
+  assert.equal(rareMixedCap.effects.healingCapPerDay, 1000,
+    'a raridade define o teto integral na receita mista');
+  const herbMixedCap = pan([
+    { itemId: tomato, quantity: 10 }, { itemId: 'cabbage', quantity: 10 }, { itemId: herbsLegendary, quantity: 10 },
+  ]);
+  assert.equal(herbMixedCap.effects.healingCapPerDay, 275,
+    'ervas multiplicam o teto integral sem divisão');
 
   // Ervas primeiro na lista não definem a raridade dos ingredientes principais.
   const herbsFirst = pan([
@@ -171,12 +191,12 @@ try {
     durationSeconds: 86400,
     customStoredField: 'preservar',
   };
-  delete legacyHerbMeal.effectVersion;
+  legacyHerbMeal.effectVersion = 4;
   const normalizedLegacy = normalizeCookingMealEffects(legacyHerbMeal);
   assert.equal(normalizedLegacy.effects.healingPerSecond, 12);
   assert.equal(normalizedLegacy.durationSeconds, 86400);
   assert.equal(normalizedLegacy.customStoredField, 'preservar');
-  assert.equal(normalizedLegacy.effectVersion, 4);
+  assert.equal(normalizedLegacy.effectVersion, 5);
 
   // Se a receita antiga não puder ser recalculada, zera efeitos sem perder a duração.
   const invalidLegacy = {
@@ -203,13 +223,13 @@ try {
     { itemId: herbsLegendary, quantity: 11 },
   ]), null);
 
-  // Refeições persistidas antes da versão 4 são recalculadas, sem mudar durationSeconds.
+  // Refeições persistidas antes da versão 5 são recalculadas, sem mudar durationSeconds.
   const legacyMeal = meal('legacy-meal', { forca: 12, destreza: 12 });
-  delete legacyMeal.effectVersion;
+  legacyMeal.effectVersion = 4;
   assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
     { forca: 2, destreza: 2, inteligencia: 2 });
   assert.equal(normalizeCookingMealEffects(legacyMeal).durationSeconds, 60);
-  assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 4);
+  assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 5);
 
   // Teto diário: vida cheia não consome o orçamento e a cura nunca ultrapassa o cap.
   const cappedEngine = createEngine();
