@@ -6160,6 +6160,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const openProfileSwitcher = async () => {
+    // Fecha o menu de origem antes de montar o seletor em portal no document.body.
+    setLobbyMenuOpen(false);
     setProfileSwitcherOpen(true);
     setProfileSwitcherLoading(true);
     setProfileSwitcherError('');
