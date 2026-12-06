@@ -55,6 +55,9 @@ jobs:
       - name: Teste dos três níveis de zoom por dispositivo
         run: npm run test:game-zoom
 
+      - name: Teste da bandeira inicial presa à carroça
+        run: npm run test:initial-flags
+
       - name: Teste de mira automática direcional
         run: npm run test:aim-assist
 
