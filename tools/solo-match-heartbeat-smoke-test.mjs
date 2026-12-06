@@ -61,6 +61,6 @@ assert.match(migration, /fibula_cleanup_stale_match_sessions/);
 assert.match(migration, /cron\.schedule\(/);
 assert.match(migration, /fibula_assert_profile_epoch/);
 assert.match(migration, /status = 'abandoned'/);
-assert.match(migration, /status = 'aborted'/);
+assert.match(migration, /then 'aborted'/);
 
 console.log('Solo match heartbeat smoke test passed.');
