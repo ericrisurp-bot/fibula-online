@@ -40,6 +40,9 @@ jobs:
       - name: Teste do núcleo de armazenamento do perfil ativo
         run: npm run test:profile-storage
 
+      - name: Teste de propriedade de equipamentos entre perfis
+        run: npm run test:profile-equipment-ownership
+
       - name: Verificação TypeScript
         run: npx tsc -b
 

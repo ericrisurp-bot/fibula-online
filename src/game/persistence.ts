@@ -768,7 +768,9 @@ export async function fetchPdLoadout(client: SupabaseClient): Promise<PdLoadout 
   }
 }
 
-export async function savePdLoadout(client: SupabaseClient, loadout: PdLoadout): Promise<boolean> {
+export type PdLoadoutSaveResult = { saved: true; message: null } | { saved: false; message: string };
+
+export async function savePdLoadout(client: SupabaseClient, loadout: PdLoadout): Promise<PdLoadoutSaveResult> {
   try {
     const { data, error } = await client.rpc('fibula_save_pd_loadout', {
       p_primary_class: loadout.primaryClass,
@@ -777,9 +779,15 @@ export async function savePdLoadout(client: SupabaseClient, loadout: PdLoadout):
       p_armors: loadout.armors,
       p_accessories: loadout.accessories,
     });
-    return !error && data === true;
+    if (error) {
+      return { saved: false, message: error.message || 'O servidor recusou o equipamento. Tente novamente.' };
+    }
+    if (data !== true) {
+      return { saved: false, message: 'O servidor não confirmou o equipamento. A seleção anterior foi restaurada.' };
+    }
+    return { saved: true, message: null };
   } catch {
-    return false;
+    return { saved: false, message: 'Não foi possível salvar o equipamento. Verifique sua conexão e tente novamente.' };
   }
 }
 

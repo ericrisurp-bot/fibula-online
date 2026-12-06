@@ -21,7 +21,7 @@ import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealE
 import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE, duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
-import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
+import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, type PdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
 import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
@@ -47,6 +47,7 @@ import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobby
 import PlayerProfileModal from './ui/PlayerProfileModal';
 import ProfileSwitcherModal from './components/ProfileSwitcherModal';
 import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
+import { clearProfileEquipmentSelections, findEquipmentOwnerInOtherProfile, getEquipmentIdsEquippedInOtherProfiles } from './game/profileEquipmentOwnership';
 import LobbyMenu from './ui/LobbyMenu';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
@@ -1297,6 +1298,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     days: { position: null as number | null, total: 0, previous: null as number | null, error: false },
   });
   const lastReportedPdRef = useRef<{ userId: string; loadout: string } | null>(null);
+  const lastPersistedPdLoadoutRef = useRef<PdLoadout | null>(null);
   const pdLoadoutSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const lastReportedMainCharacterRef = useRef<{ userId: string; character: ClassId } | null>(null);
   useEffect(() => {
@@ -1476,6 +1478,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   useEffect(() => {
     equipmentHydrationDoneRef.current = null;
     equipmentHydrationAttemptRef.current = null;
+    lastReportedPdRef.current = null;
+    lastPersistedPdLoadoutRef.current = null;
     setEquipmentHydratedUserId(null);
     setEquipmentHydrationRetry(0);
   }, [session.user.sub]);
@@ -1522,6 +1526,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           writeEquippedWeaponSelections(userId, validWeapons);
           if (CONFIG.rulesV2.armorCraftingEnabled) writeEquippedArmorSelections(userId, validArmors);
           writeEquippedAccessorySelections(userId, validAccessories);
+          lastPersistedPdLoadoutRef.current = {
+            primaryClass: loadout.primaryClass,
+            secondaryClass: loadout.secondaryClass,
+            weapons: validWeapons,
+            armors: validArmors,
+            accessories: validAccessories,
+          };
+        } else {
+          // Sem registro remoto: preserva o estado local existente como ponto de retorno.
+          lastPersistedPdLoadoutRef.current = {
+            primaryClass: characterPreferences[0] ?? null,
+            secondaryClass: characterPreferences[1] ?? null,
+            weapons: equippedWeaponIds,
+            armors: equippedArmorIds,
+            accessories: equippedAccessoryIds,
+          };
         }
         equipmentHydrationDoneRef.current = userId;
         setEquipmentHydratedUserId(userId);
@@ -1631,19 +1651,44 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     lastReportedPdRef.current = { userId: session.user.sub, loadout: loadoutSignature };
     const reportUserId = session.user.sub;
     pdLoadoutSaveQueueRef.current = pdLoadoutSaveQueueRef.current.then(async () => {
-      const saved = await savePdLoadout(supabase, {
+      const attemptedLoadout: PdLoadout = {
         primaryClass,
         secondaryClass,
         weapons: equippedWeaponIds,
         armors: effectiveEquippedArmorIds,
         accessories: effectiveEquippedAccessoryIds,
-      });
-      if (saved && lastReportedPdRef.current?.userId === reportUserId
+      };
+      const result = await savePdLoadout(supabase, attemptedLoadout);
+      if (result.saved && lastReportedPdRef.current?.userId === reportUserId
         && lastReportedPdRef.current.loadout === loadoutSignature) {
+        lastPersistedPdLoadoutRef.current = attemptedLoadout;
         void reportHighestPd(supabase);
-      } else if (!saved && lastReportedPdRef.current?.userId === reportUserId
+      } else if (!result.saved && lastReportedPdRef.current?.userId === reportUserId
         && lastReportedPdRef.current.loadout === loadoutSignature) {
-        lastReportedPdRef.current = null;
+        const previous = lastPersistedPdLoadoutRef.current;
+        if (previous) {
+          const restoredWeapons = previous.weapons as EquippedWeaponSelections;
+          const restoredArmors = previous.armors as EquippedArmorSelections;
+          const restoredAccessories = previous.accessories as EquippedAccessorySelections;
+          setEquippedWeaponIds(restoredWeapons);
+          setEquippedArmorIds(restoredArmors);
+          setEquippedAccessoryIds(restoredAccessories);
+          writeEquippedWeaponSelections(reportUserId, restoredWeapons);
+          if (CONFIG.rulesV2.armorCraftingEnabled) writeEquippedArmorSelections(reportUserId, restoredArmors);
+          writeEquippedAccessorySelections(reportUserId, restoredAccessories);
+          lastReportedPdRef.current = {
+            userId: reportUserId,
+            loadout: JSON.stringify({
+              classes: characterPreferences,
+              weapons: restoredWeapons,
+              armors: restoredArmors,
+              accessories: restoredAccessories,
+            }),
+          };
+        } else {
+          lastReportedPdRef.current = null;
+        }
+        setWeaponFeedback(result.message);
       }
     }).catch(() => undefined);
   }, [
@@ -1660,16 +1705,27 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     effectiveEquippedAccessoryIds,
     session.user.sub,
   ]);
+  const equipmentReservedByOtherProfiles = getEquipmentIdsEquippedInOtherProfiles(session.user.sub, getActiveProfileSlot(session.user.sub));
   const arsenalInventoryEntries: Array<
     | { kind: 'equipment'; item: ArsenalEquipment }
     | { kind: 'weapon'; weapon: CraftedWeapon }
     | { kind: 'armor'; armor: CraftedArmor }
     | { kind: 'accessory'; accessory: CraftedAccessory }
   > = [
-    ...arsenalItems.map(item => ({ kind: 'equipment' as const, item })),
-    ...craftedWeapons.filter(weapon => equippedWeaponIds[WEAPON_CLASS_BY_MODEL[weapon.model]] !== weapon.id).map(weapon => ({ kind: 'weapon' as const, weapon })),
-    ...(CONFIG.rulesV2.armorCraftingEnabled && armorListReady ? craftedArmors.filter(armor => !Object.values(equippedArmorIds).some(classSelections => Object.values(classSelections ?? {}).includes(armor.id))).map(armor => ({ kind: 'armor' as const, armor })) : []),
-    ...(accessoryListReady ? craftedAccessories.filter(accessory => !Object.values(effectiveEquippedAccessoryIds).some(slots => Object.values(slots ?? {}).includes(accessory.id))).map(accessory => ({ kind: 'accessory' as const, accessory })) : []),
+    ...arsenalItems.filter(item => !equipmentReservedByOtherProfiles.has(item.id)
+      && !Object.values(equipmentLoadouts).some(loadout => Object.values(loadout ?? {}).includes(item.id)))
+      .map(item => ({ kind: 'equipment' as const, item })),
+    ...craftedWeapons.filter(weapon => !equipmentReservedByOtherProfiles.has(weapon.id)
+      && equippedWeaponIds[WEAPON_CLASS_BY_MODEL[weapon.model]] !== weapon.id)
+      .map(weapon => ({ kind: 'weapon' as const, weapon })),
+    ...(CONFIG.rulesV2.armorCraftingEnabled && armorListReady
+      ? craftedArmors.filter(armor => !equipmentReservedByOtherProfiles.has(armor.id)
+        && !Object.values(equippedArmorIds).some(classSelections => Object.values(classSelections ?? {}).includes(armor.id)))
+        .map(armor => ({ kind: 'armor' as const, armor })) : []),
+    ...(accessoryListReady
+      ? craftedAccessories.filter(accessory => !equipmentReservedByOtherProfiles.has(accessory.id)
+        && !Object.values(effectiveEquippedAccessoryIds).some(slots => Object.values(slots ?? {}).includes(accessory.id)))
+        .map(accessory => ({ kind: 'accessory' as const, accessory })) : []),
   ];
   const arsenalInventoryCapacity = Math.max(ARSENAL_CAPACITY, arsenalInventoryEntries.length);
   const activeCraftingStation = LOBBY_CRAFTING_STATIONS.find(station => station.id === activeGameRoute.page) ?? null;
@@ -5396,6 +5452,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
   applyClassAndEquippedWeaponRef.current = applyClassAndEquippedWeapon;
   const equipCraftedWeapon = (weapon: CraftedWeapon) => {
+    const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, weapon.id, getActiveProfileSlot(session.user.sub));
+    if (ownerProfile !== null) {
+      setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.');
+      return;
+    }
     const classId = WEAPON_CLASS_BY_MODEL[weapon.model];
     const next = { ...equippedWeaponIds, [classId]: weapon.id };
     setEquippedWeaponIds(next);
@@ -5418,6 +5479,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const equipArsenalArmor = () => {
     if (!armorActionArmor) return;
     if (!activeArsenalClassId) return;
+    const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, armorActionArmor.id, getActiveProfileSlot(session.user.sub));
+    if (ownerProfile !== null) {
+      setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.');
+      return;
+    }
     const equippedElsewhere = PROFILE_CLASS_IDS.some(classId => classId !== activeArsenalClassId
       && Object.values(equippedArmorIds[classId] ?? {}).includes(armorActionArmor.id));
     if (equippedElsewhere) {
@@ -5503,6 +5569,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const action = arsenalActionItem;
     if (!action || !activeArsenalClassId) return;
     if (action.kind === 'accessory') {
+      const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, action.accessory.id, getActiveProfileSlot(session.user.sub));
+      if (ownerProfile !== null) { setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.'); return; }
       const equippedElsewhere = PROFILE_CLASS_IDS.some(classId => classId !== activeArsenalClassId && Object.values(equippedAccessoryIds[classId] ?? {}).includes(action.accessory.id));
       if (equippedElsewhere) { setWeaponFeedback('Desequipe este acessório da outra classe antes de transferi-lo.'); return; }
       const next = equipAccessoryForClass(equippedAccessoryIds, activeArsenalClassId, action.accessory);
@@ -5511,8 +5579,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     if (action.kind === 'weapon') {
       if (activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[action.weapon.model]) return;
+      const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, action.weapon.id, getActiveProfileSlot(session.user.sub));
+      if (ownerProfile !== null) { setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.'); return; }
       equipCraftedWeapon(action.weapon);
     } else {
+      const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, action.item.id, getActiveProfileSlot(session.user.sub));
+      if (ownerProfile !== null) { setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.'); return; }
       setEquipmentLoadouts(current => ({
         ...current,
         [activeArsenalClassId]: equipArsenalItem(current[activeArsenalClassId] ?? {}, action.item),
@@ -6229,7 +6301,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
       return;
     }
-    void runProfileSwitcherAction(() => deleteProfile(fibulaSupabase!, slot), false);
+    void runProfileSwitcherAction(async () => {
+      const result = await deleteProfile(fibulaSupabase!, slot);
+      clearProfileEquipmentSelections(session.user.sub, slot);
+      return result;
+    }, false);
   };
 
   const profileSwitcherBlockedReason = duoPeer
