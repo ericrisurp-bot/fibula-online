@@ -43,10 +43,6 @@ try {
     engine.wolfSpawnCountdown = 1e9;
 
     const center = CONFIG.map.size / 2;
-    engine.state.trees = [];
-    engine.state.rocks = [];
-    engine.state.cottonPlants = [];
-    engine.state.vegetablePlants = [];
     engine.state.enemies = [];
     engine.state.house.x = center;
     engine.state.house.y = center;
