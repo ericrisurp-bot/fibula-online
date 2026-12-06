@@ -35,12 +35,18 @@ function findLiteralBackslashNOutsideStrings(source) {
   return -1;
 }
 
-const lobbyMenuSource = readFileSync(new URL('../src/ui/LobbyMenu.tsx', import.meta.url), 'utf8');
-assert.equal(
-  findLiteralBackslashNOutsideStrings(lobbyMenuSource),
-  -1,
-  'LobbyMenu.tsx não deve conter \\n literal fora de strings/template',
-);
+for (const path of [
+  '../src/style.css',
+  '../src/components/ProfileSwitcherModal.tsx',
+  '../src/ui/LobbyMenu.tsx',
+]) {
+  const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.equal(
+    findLiteralBackslashNOutsideStrings(source),
+    -1,
+    `${path} não deve conter \\\\n literal fora de comentários/strings`,
+  );
+}
 
 const slots = [
   { slot: 1, exists: true, active: true, primary: 'guerreiro', secondary: 'mago', level: 12, highestPd: 340, highestSurvivalLevel: 9 },
