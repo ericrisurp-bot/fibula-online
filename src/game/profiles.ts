@@ -186,6 +186,32 @@ export function profileLabel(slot: ProfileSlotId): string {
   return `Perfil ${slot}`;
 }
 
+export type ProfileTile =
+  | { kind: 'profile'; slot: ProfileSlotId; primary: ClassId | null; highestPd: number; active: boolean }
+  | { kind: 'create'; slot: ProfileSlotId };
+
+/** Produz os perfis existentes e um único atalho no primeiro slot vazio. */
+export function buildProfileTiles(slots: readonly ProfileSlot[]): ProfileTile[] {
+  const tiles: ProfileTile[] = [];
+  let createAdded = false;
+  for (const slotId of PROFILE_SLOTS) {
+    const slot = slots.find(item => item.slot === slotId);
+    if (slot?.exists) {
+      tiles.push({
+        kind: 'profile',
+        slot: slot.slot,
+        primary: slot.primary,
+        highestPd: slot.highestPd,
+        active: slot.active,
+      });
+    } else if (!createAdded) {
+      tiles.push({ kind: 'create', slot: slotId });
+      createAdded = true;
+    }
+  }
+  return tiles;
+}
+
 export function profileClassesSummary(primary: ClassId | null, secondary: ClassId | null): string {
   if (!primary || !secondary) return 'Classes não definidas';
   return `${CLASS_LABELS[primary]} + ${CLASS_LABELS[secondary]}`;
@@ -253,39 +279,53 @@ export function profileCreationChoiceText(
   };
 }
 
-export type ProfileSlotActions = {
-  canCreate: boolean;
-  canSelect: boolean;
+export type ProfileModalActions = {
+  showPlay: boolean;
+  canPlay: boolean;
+  showDelete: boolean;
   canDelete: boolean;
-  disabledReason: string | null;
+  playClosesModal: boolean;
+  reason: string | null;
 };
 
-/** Regras puras de habilitação dos controles de cada slot do modal. */
-export function getProfileSlotActions(
-  slot: ProfileSlotId,
-  profiles: readonly ProfileSlot[],
+/** Deriva as ações disponíveis para o perfil atualmente selecionado. */
+export function getProfileModalActions(
+  selectedSlot: ProfileSlotId | null,
+  slots: readonly ProfileSlot[],
   busy: boolean,
   blockedReason: string | null,
-): ProfileSlotActions {
-  if (busy || blockedReason) {
-    return { canCreate: false, canSelect: false, canDelete: false, disabledReason: blockedReason || 'Operação de perfil em andamento.' };
+): ProfileModalActions {
+  const selected = selectedSlot === null ? null : slots.find(slot => slot.slot === selectedSlot && slot.exists) ?? null;
+  if (!selected) {
+    return { showPlay: false, canPlay: false, showDelete: false, canDelete: false, playClosesModal: false, reason: null };
   }
-  const profile = profiles.find(item => item.slot === slot);
-  if (!profile?.exists) {
-    const canCreate = canCreateProfile(slot, profiles);
-    return { canCreate, canSelect: false, canDelete: false, disabledReason: canCreate ? null : 'Este espaço não está disponível para criação.' };
-  }
-  if (profile.active) {
-    return { canCreate: false, canSelect: false, canDelete: false, disabledReason: 'Este perfil já está ativo.' };
-  }
-  const canSelect = canSwitchProfile(slot, profiles);
-  const canDelete = canDeleteProfile(slot, profiles);
+  const canAct = !busy && !blockedReason;
   return {
-    canCreate: false,
-    canSelect,
-    canDelete,
-    disabledReason: canSelect && canDelete ? null : 'Esta ação não está disponível.',
+    showPlay: true,
+    canPlay: canAct,
+    showDelete: !selected.active,
+    canDelete: !selected.active && canAct,
+    playClosesModal: selected.active,
+    reason: blockedReason || (busy ? 'Aguarde a operação de perfil terminar para continuar.' : null),
   };
+}
+
+export type ProfileModalSelectionState = {
+  selectedSlot: ProfileSlotId | null;
+  confirmation: ProfileDeleteConfirmationState;
+};
+
+/** Selecionar outro perfil ou abrir criação sempre cancela uma confirmação pendente. */
+export function transitionProfileModalSelection(
+  state: ProfileModalSelectionState,
+  action: 'select' | 'create' | 'clear' | 'cancel',
+  slot?: ProfileSlotId,
+): ProfileModalSelectionState {
+  if (action === 'select') {
+    return slot === undefined ? state : { selectedSlot: slot, confirmation: { step: 'idle' } };
+  }
+  if (action === 'cancel') return { ...state, confirmation: { step: 'idle' } };
+  return { selectedSlot: null, confirmation: { step: 'idle' } };
 }
 
 export type ProfileDeleteConfirmationState =
