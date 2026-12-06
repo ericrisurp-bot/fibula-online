@@ -193,8 +193,8 @@ export default function Controls({ onInventoryToggle, onCartToggle, cartActionVi
   }, [onMove, onAimClear]);
 
   useEffect(() => {
-    if (!aimEnabled || menuOpen || inventoryPanelOpen || flagWheelOpen) resetAim();
-  }, [aimEnabled, menuOpen, inventoryPanelOpen, flagWheelOpen]);
+    if (!aimEnabled || menuOpen || flagWheelOpen) resetAim();
+  }, [aimEnabled, menuOpen, flagWheelOpen]);
 
   useEffect(() => () => { aimPointerRef.current = null; onAimClear(); }, []);
 

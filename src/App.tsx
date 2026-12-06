@@ -7478,7 +7478,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </button>
         </section>
       </div>}
-      {inventoryPanelOpen && !showStart && !state.dead && <div className={`inventory-quick-panel ${houseAccessible && state.house.built ? 'has-house' : ''} ${refineryAccessible ? 'has-refinery' : ''}`} role="dialog" aria-label="Baú, mochila e carrinho">
+      {inventoryPanelOpen && !showStart && !state.dead && <div className="inventory-quick-overlay"><div className={`inventory-quick-panel ${houseAccessible && state.house.built ? 'has-house' : ''} ${refineryAccessible ? 'has-refinery' : ''}`} role="dialog" aria-label="Baú, mochila e carrinho">
 <header><strong>INVENTÁRIO</strong><button type="button" className="inventory-close-button" onPointerDown={handleInventoryClosePointerDown} onClick={handleInventoryCloseClick} aria-label="Fechar mochila" title="Fechar">×</button></header>
 <div className="inventory-quick-content">
 <div className="inventory-quick-column inventory-quick-left">
@@ -7668,7 +7668,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 <span style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span><small>{meal.name}</small><b>{meal.slot==='quick'?'Simples':'Elaborada'}</b><b>Consumir</b></button>;}) : <p className="house-storage-empty">Nenhuma refeição pronta no Baú.</p>}
 </div>}
 </section></div>}
-</div></div>}
+</div></div></div>}
 {!showStart && !state.dead && cartBuildAccessible && (() => {
   const recipe = [{ itemId: 'wood', quantity: CART_REPAIR_WOOD }];
   const description = recipe.map(({ itemId, quantity }) => {
