@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  getProfileSlotActions,
-  profileClassesSummary,
-  profileLabel,
+  buildProfileTiles,
   transitionProfileDeleteConfirmation,
   type ProfileDeleteConfirmationState,
   type ProfileSlot,
   type ProfileSlotId,
 } from '../game/profiles';
+import type { ClassId } from '../game/config';
+import ProfileClassAvatar from '../ui/ProfileClassAvatar';
 
 type Props = {
   open: boolean;
@@ -20,6 +20,13 @@ type Props = {
   onRequestCreate: (slot: ProfileSlotId) => void;
   onDelete: (slot: ProfileSlotId) => void;
   errorMessage: string;
+};
+
+const CLASS_LABELS: Record<ClassId, string> = {
+  guerreiro: 'Guerreiro',
+  mago: 'Mago',
+  arqueiro: 'Arqueiro',
+  druida: 'Druida',
 };
 
 export default function ProfileSwitcherModal({
@@ -80,14 +87,14 @@ export default function ProfileSwitcherModal({
   if (!open) return null;
 
   const confirmDelete = (slot: ProfileSlotId) => {
-    const next = transitionProfileDeleteConfirmation(deleteConfirmation, 'confirm');
     if (deleteConfirmation.step !== 'confirm' || deleteConfirmation.slot !== slot) return;
-    setDeleteConfirmation(next);
+    setDeleteConfirmation(transitionProfileDeleteConfirmation(deleteConfirmation, 'confirm'));
     onDelete(slot);
   };
   const handleDialogKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'BUTTON') event.stopPropagation();
   };
+  const tiles = buildProfileTiles(slots);
 
   return createPortal(
     <div className="profile-switcher-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
@@ -101,7 +108,7 @@ export default function ProfileSwitcherModal({
         onKeyDown={handleDialogKeyDown}
       >
         <header className="profile-switcher-header">
-          <div><span>CONTA DO JOGADOR</span><h2 id="profile-switcher-title">Trocar perfil</h2></div>
+          <h2 id="profile-switcher-title">Trocar perfil</h2>
           <button type="button" className="profile-switcher-close" data-profile-initial-focus aria-label="Fechar troca de perfil" onClick={onClose}>×</button>
         </header>
 
@@ -109,51 +116,58 @@ export default function ProfileSwitcherModal({
         {errorMessage && <p className="profile-switcher-error" role="alert">{errorMessage}</p>}
 
         {slots.length !== 3 ? (
-          <div className="profile-switcher-loading" role="status">{busy ? 'Carregando perfis…' : 'Não foi possível carregar os perfis.'}</div>
+          <div className="profile-switcher-loading" role="status">Carregando perfis…</div>
         ) : (
-          <div className="profile-switcher-slots">
-            {slots.map(slot => {
-              const actions = getProfileSlotActions(slot.slot, slots, busy, blockedReason);
-              const confirmingDelete = deleteConfirmation.step === 'confirm' && deleteConfirmation.slot === slot.slot;
-              return <article className={`profile-switcher-card${slot.active ? ' is-active' : ''}`} key={slot.slot}>
-                <div className="profile-switcher-card-heading">
-                  <h3>{profileLabel(slot.slot)}</h3>
-                  {slot.active && <span className="profile-switcher-active">Ativo</span>}
-                </div>
-                {slot.exists ? (
-                  <>
-                    <p className="profile-switcher-classes">{profileClassesSummary(slot.primary, slot.secondary)}</p>
-                    <div className="profile-switcher-stats">
-                      <div><span>NÍVEL</span><strong>{slot.level.toLocaleString('pt-BR')}</strong></div>
-                      <div><span>PD RECORDE</span><strong>{slot.highestPd.toLocaleString('pt-BR')}</strong></div>
-                      <div><span>SOBREVIVÊNCIA</span><strong>{slot.highestSurvivalLevel.toLocaleString('pt-BR')}</strong></div>
-                    </div>
-                    {!slot.active && !confirmingDelete && <div className="profile-switcher-actions">
-                      <button type="button" disabled={!actions.canSelect || busy} onClick={() => onSelect(slot.slot)}>Selecionar</button>
-                      <button type="button" className="danger" disabled={!actions.canDelete || busy} onClick={() => setDeleteConfirmation(transitionProfileDeleteConfirmation(deleteConfirmation, 'request', slot.slot))}>Excluir</button>
-                    </div>}
-                    {!slot.active && actions.disabledReason && <p className="profile-switcher-hint">{actions.disabledReason}</p>}
-                    {confirmingDelete && <div className="profile-switcher-confirm">
-                      <strong>Excluir {profileLabel(slot.slot)}?</strong>
-                      <p>Excluir apaga proficiências, nível e classes deste perfil. Baú e arsenal não são afetados.</p>
-                      <div className="profile-switcher-actions">
-                        <button type="button" disabled={busy} onClick={() => setDeleteConfirmation(transitionProfileDeleteConfirmation(deleteConfirmation, 'cancel'))}>Cancelar</button>
-                        <button type="button" className="danger" disabled={busy || !!blockedReason} onClick={() => confirmDelete(slot.slot)}>Confirmar exclusão</button>
-                      </div>
-                    </div>}
-                  </>
-                ) : (
-                  <>
-                    <p className="profile-switcher-empty">Espaço disponível para um novo personagem.</p>
-                    <button type="button" className="profile-switcher-create" data-profile-initial-focus={slot.slot === 1 ? true : undefined} disabled={!actions.canCreate || busy} onClick={() => onRequestCreate(slot.slot)}>Criar perfil</button>
-                    {actions.disabledReason && <p className="profile-switcher-hint">{actions.disabledReason}</p>}
-                  </>
-                )}
-              </article>;
-            })}
-          </div>
+          <>
+            <div className="profile-switcher-slots">
+              {tiles.map(tile => {
+                if (tile.kind === 'create') {
+                  return <div className="profile-switcher-tile" key={`create-${tile.slot}`}>
+                    <button
+                      type="button"
+                      className="profile-switcher-avatar player-profile-avatar is-create"
+                      aria-label="Novo perfil"
+                      disabled={busy || !!blockedReason}
+                      onClick={() => onRequestCreate(tile.slot)}
+                    >
+                      <span aria-hidden="true">+</span>
+                    </button>
+                    <span className="profile-switcher-tile-caption">NOVO</span>
+                  </div>;
+                }
+                const className = tile.primary ? CLASS_LABELS[tile.primary] : 'Classe não definida';
+                const confirmingDelete = deleteConfirmation.step === 'confirm' && deleteConfirmation.slot === tile.slot;
+                return <div className="profile-switcher-tile" key={`profile-${tile.slot}`}>
+                  <button
+                    type="button"
+                    className={`profile-switcher-avatar player-profile-avatar${tile.active ? ' is-active' : ''}`}
+                    aria-label={`Perfil ${tile.slot}, ${className}, PD ${tile.highestPd.toLocaleString('pt-BR')}.${tile.active ? ' Ativo' : ' Selecionar'}`}
+                    aria-current={tile.active ? 'true' : undefined}
+                    disabled={busy || !!blockedReason}
+                    onClick={() => tile.active ? onClose() : onSelect(tile.slot)}
+                  >
+                    {tile.primary && <ProfileClassAvatar classId={tile.primary} />}
+                  </button>
+                  <span className="profile-switcher-tile-pd">PD: {tile.highestPd.toLocaleString('pt-BR')}</span>
+                  {!tile.active && <button
+                    type="button"
+                    className="profile-switcher-delete"
+                    disabled={busy || !!blockedReason}
+                    onClick={() => setDeleteConfirmation(transitionProfileDeleteConfirmation(deleteConfirmation, 'request', tile.slot))}
+                  >Excluir</button>}
+                  {confirmingDelete && <span className="profile-switcher-delete-pending" aria-hidden="true" />}
+                </div>;
+              })}
+            </div>
+            {deleteConfirmation.step === 'confirm' && <div className="profile-switcher-confirm" role="group" aria-label={`Confirmar exclusão do Perfil ${deleteConfirmation.slot}`}>
+              <p>Excluir o Perfil {deleteConfirmation.slot}? Apaga proficiências, nível e classes deste perfil. Baú e arsenal não são afetados.</p>
+              <div className="profile-switcher-confirm-actions">
+                <button type="button" className="danger" disabled={busy || !!blockedReason} onClick={() => confirmDelete(deleteConfirmation.slot)}>Excluir</button>
+                <button type="button" disabled={busy} onClick={() => setDeleteConfirmation(transitionProfileDeleteConfirmation(deleteConfirmation, 'cancel'))}>Cancelar</button>
+              </div>
+            </div>}
+          </>
         )}
-        <footer className="profile-switcher-footer"><span>Os dados dos outros perfis não são carregados nesta etapa.</span><button type="button" onClick={onClose}>Fechar</button></footer>
       </section>
     </div>,
     document.body,
