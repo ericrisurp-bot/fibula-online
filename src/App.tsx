@@ -95,6 +95,37 @@ type RankingEntry = {
 let floatingWeaponSide: 1 | -1 = 1;
 let proficiencyStorageWarningShown = false;
 
+// Sprites dos indicadores de borda: a sombra é rasterizada uma única vez por cor/DPR.
+const flagEdgeIndicatorSprites = new Map<string, HTMLCanvasElement>();
+function getFlagEdgeIndicatorSprite(color: string, dpr: number): HTMLCanvasElement | null {
+  const key = `${color}:${dpr}`;
+  const cached = flagEdgeIndicatorSprites.get(key);
+  if (cached) return cached;
+
+  const logicalWidth = 52;
+  const logicalHeight = 48;
+  const sprite = document.createElement('canvas');
+  sprite.width = Math.ceil(logicalWidth * dpr);
+  sprite.height = Math.ceil(logicalHeight * dpr);
+  const spriteCtx = sprite.getContext('2d');
+  if (!spriteCtx) return null;
+
+  spriteCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  spriteCtx.globalAlpha = 0.82;
+  spriteCtx.fillStyle = color;
+  spriteCtx.shadowColor = color;
+  spriteCtx.shadowBlur = 5;
+  spriteCtx.beginPath();
+  spriteCtx.moveTo(26 + 9, 24);
+  spriteCtx.lineTo(26 - 5, 24 - 4.5);
+  spriteCtx.lineTo(26 - 5, 24 + 4.5);
+  spriteCtx.closePath();
+  spriteCtx.fill();
+
+  flagEdgeIndicatorSprites.set(key, sprite);
+  return sprite;
+}
+
 type AdventurerGuideObjectives = {
   cartFound: boolean; woodCollected: boolean; woodRemaining: number; cartRepaired: boolean;
   mission2WoodCollected: boolean; mission2WoodRemaining: number; mission2StoneCollected: boolean; mission2StoneRemaining: number; mission2CottonCollected: boolean; mission2CottonRemaining: number;
@@ -4066,19 +4097,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const x = w / 2 + dx * factor;
         const y = h / 2 + dy * factor;
         const angle = Math.atan2(dy, dx);
+        const flagIndicatorDpr = window.devicePixelRatio || 1;
+        const flagIndicatorSprite = getFlagEdgeIndicatorSprite(flag.color, flagIndicatorDpr);
+        if (!flagIndicatorSprite) continue;
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(angle);
-        ctx.globalAlpha = 0.82;
-        ctx.fillStyle = flag.color;
-        ctx.shadowColor = flag.color;
-        ctx.shadowBlur = 5;
-        ctx.beginPath();
-        ctx.moveTo(9, 0);
-        ctx.lineTo(-5, -4.5);
-        ctx.lineTo(-5, 4.5);
-        ctx.closePath();
-        ctx.fill();
+        // Alpha e sombra já estão incorporadas no sprite; evita aplicar efeitos duas vezes.
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+        ctx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
         ctx.restore();
       }
       if (perfMetrics && fpsDisplay) {
