@@ -16629,3 +16629,94 @@ body:has(.tailor-page) {
 
 
 /* Troca de perfil reativada para testes no preview. */
+
+
+/* P4 — Modais de equipamento Royale: somente paleta, bordas, sombras e botões.
+   O layout, dimensões, z-index e comportamento dos diálogos permanecem intactos. */
+.arsenal-weapon-info-backdrop,
+.arsenal-action-backdrop {
+  background:rgba(10,20,45,.78);
+}
+.arsenal-weapon-info-card,
+.arsenal-action-dialog {
+  border:2px solid var(--rl-border,#1f3a6e);
+  background:var(--rl-panel,#5d7fc8);
+  color:var(--rl-text,#ffffff);
+  box-shadow:0 18px 55px rgba(0,0,0,.38);
+}
+.arsenal-weapon-info-card>header strong,
+.arsenal-action-dialog>header strong {
+  color:var(--rl-text,#ffffff);
+}
+.arsenal-weapon-info-card>header button,
+.arsenal-action-dialog>header button {
+  border:1px solid var(--rl-border,#1f3a6e);
+  background:var(--rl-panel-soft,#4a68a8);
+  color:#ffffff;
+}
+.arsenal-weapon-info-card h3,
+.arsenal-weapon-info-card li span,
+.arsenal-weapon-info-damage span,
+.arsenal-weapon-info-stars {
+  color:var(--rl-card-muted,#4b628f);
+}
+.arsenal-item-info-details,
+.arsenal-weapon-info-damage,
+.arsenal-weapon-comparison,
+.arsenal-weapon-comparison-damage,
+.arsenal-weapon-info-card ul {
+  border:1px solid var(--rl-border,#1f3a6e);
+  border-radius:9px;
+  background:var(--rl-card,#eef5ff);
+  color:var(--rl-card-fg,#14305f);
+}
+.arsenal-item-info-details>div,
+.arsenal-weapon-info-card li,
+.arsenal-weapon-info-damage {
+  border-color:var(--rl-border,#1f3a6e);
+}
+.arsenal-item-info-details span,
+.arsenal-weapon-info-card li span {
+  color:var(--rl-card-muted,#4b628f);
+}
+.arsenal-item-info-details b,
+.arsenal-weapon-info-card li b,
+.arsenal-weapon-info-damage b {
+  color:var(--rl-card-fg,#14305f);
+}
+.arsenal-item-info-details>div:nth-child(2) b {
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:6px;
+  background:var(--rl-pill,#14305f);
+  color:#ffffff;
+}
+.arsenal-weapon-info-stars {
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:6px;
+  background:var(--rl-pill,#14305f);
+  color:var(--rl-gold,#f5b82e);
+}
+.arsenal-weapon-comparison .is-better {color:var(--rl-up,#17792f)}
+.arsenal-weapon-comparison .is-worse {color:var(--rl-down,#c0392b)}
+.arsenal-weapon-comparison .is-equal {color:var(--rl-card-muted,#4b628f)}
+.arsenal-action-dialog>.arsenal-action-button {
+  border:1px solid var(--rl-border,#1f3a6e);
+  background:var(--rl-gold,#f5b82e);
+  color:var(--rl-gold-fg,#3a2600);
+}
+.arsenal-action-dialog>.arsenal-action-button:not(.danger):not(:first-of-type) {
+  background:var(--rl-panel-soft,#4a68a8);
+  color:#ffffff;
+}
+.arsenal-action-dialog>.arsenal-action-button.danger {
+  border-color:var(--rl-border,#1f3a6e);
+  background:#a52d2d;
+  color:#ffffff;
+}
+.arsenal-weapon-info-card button:focus-visible,
+.arsenal-action-dialog button:focus-visible {
+  outline:3px solid var(--rl-gold,#f5b82e);
+  outline-offset:2px;
+}
