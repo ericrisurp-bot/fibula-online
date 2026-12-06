@@ -138,6 +138,16 @@ const modalSource = readFileSync(new URL('../src/components/ProfileSwitcherModal
 assert.equal((modalSource.match(/onDelete\(slot\)/g) || []).length, 1, 'onDelete deve existir apenas no handler de confirmação');
 assert.match(modalSource, /onClick=\{playSelected\}/, 'Jogar deve usar o handler explícito');
 assert.match(modalSource, /aria-pressed=\{selected\}/, 'quadrados devem expor aria-pressed');
+assert.match(
+  modalSource,
+  /tile\.active \? '\. Ativo' : ''/,
+  'aria-label do perfil ativo deve incluir Ativo antes de Selecionar',
+);
+assert.match(
+  modalSource,
+  /\{tile\.active && <span className="profile-switcher-active-badge">ATIVO<\/span>\}/,
+  'selo ATIVO deve ser irmão do botão para escapar do overflow do quadrado',
+);
 assert.match(modalSource, /onClick=\{\(\) => selectProfile\(tile\.slot\)\}/, 'tocar no quadrado apenas seleciona');
 assert.match(modalSource, /onRequestCreate\(tile\.slot\)/, 'NOVO deve abrir diretamente a criação');
 
