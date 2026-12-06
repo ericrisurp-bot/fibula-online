@@ -5322,10 +5322,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
       engine.activateStartingMeals(startingMeals);
+      engine.start();
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
       setFlags(flagsRef.current);
-      engine.start();
       gameStartedRef.current = true;
       installGameBackGuard();
       setShowStart(false);
@@ -5466,10 +5466,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const startingMeals = await loadPendingCookingMeals();
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
+        engine.restart(startingMeals);
         const initialCartFlag = createInitialCartFlag();
         flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
         setFlags(flagsRef.current);
-        engine.restart(startingMeals);
         gameStartedRef.current = true;
         installGameBackGuard();
         setShowStart(false);
@@ -6120,10 +6120,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const startingMeals = await loadPendingCookingMeals();
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
+      engine.restart(startingMeals);
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
       setFlags(flagsRef.current);
-      engine.restart(startingMeals);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da nova partida.');
     } finally {
