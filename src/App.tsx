@@ -46,7 +46,7 @@ import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
 import PlayerProfileModal from './ui/PlayerProfileModal';
 import ProfileSwitcherModal from './components/ProfileSwitcherModal';
-import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, profileStorageKey, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
+import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
 import { clearProfileEquipmentSelections, findEquipmentOwnerInOtherProfile, getEquipmentIdsEquippedInOtherProfiles } from './game/profileEquipmentOwnership';
 import LobbyMenu from './ui/LobbyMenu';
 import FriendsModal from './ui/FriendsModal';
