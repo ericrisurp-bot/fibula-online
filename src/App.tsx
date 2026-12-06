@@ -21,7 +21,7 @@ import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealE
 import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE, duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
-import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
+import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, type PdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
 import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
@@ -1298,6 +1298,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     days: { position: null as number | null, total: 0, previous: null as number | null, error: false },
   });
   const lastReportedPdRef = useRef<{ userId: string; loadout: string } | null>(null);
+  const lastPersistedPdLoadoutRef = useRef<PdLoadout | null>(null);
   const pdLoadoutSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const lastReportedMainCharacterRef = useRef<{ userId: string; character: ClassId } | null>(null);
   useEffect(() => {
@@ -1523,6 +1524,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           writeEquippedWeaponSelections(userId, validWeapons);
           if (CONFIG.rulesV2.armorCraftingEnabled) writeEquippedArmorSelections(userId, validArmors);
           writeEquippedAccessorySelections(userId, validAccessories);
+          lastPersistedPdLoadoutRef.current = {
+            primaryClass: loadout.primaryClass,
+            secondaryClass: loadout.secondaryClass,
+            weapons: validWeapons,
+            armors: validArmors,
+            accessories: validAccessories,
+          };
+        } else {
+          // Sem registro remoto: preserva o estado local existente como ponto de retorno.
+          lastPersistedPdLoadoutRef.current = {
+            primaryClass: characterPreferences[0] ?? null,
+            secondaryClass: characterPreferences[1] ?? null,
+            weapons: equippedWeaponIds,
+            armors: equippedArmorIds,
+            accessories: equippedAccessoryIds,
+          };
         }
         equipmentHydrationDoneRef.current = userId;
         setEquipmentHydratedUserId(userId);
@@ -1632,19 +1649,44 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     lastReportedPdRef.current = { userId: session.user.sub, loadout: loadoutSignature };
     const reportUserId = session.user.sub;
     pdLoadoutSaveQueueRef.current = pdLoadoutSaveQueueRef.current.then(async () => {
-      const saved = await savePdLoadout(supabase, {
+      const attemptedLoadout: PdLoadout = {
         primaryClass,
         secondaryClass,
         weapons: equippedWeaponIds,
         armors: effectiveEquippedArmorIds,
         accessories: effectiveEquippedAccessoryIds,
-      });
-      if (saved && lastReportedPdRef.current?.userId === reportUserId
+      };
+      const result = await savePdLoadout(supabase, attemptedLoadout);
+      if (result.saved && lastReportedPdRef.current?.userId === reportUserId
         && lastReportedPdRef.current.loadout === loadoutSignature) {
+        lastPersistedPdLoadoutRef.current = attemptedLoadout;
         void reportHighestPd(supabase);
-      } else if (!saved && lastReportedPdRef.current?.userId === reportUserId
+      } else if (!result.saved && lastReportedPdRef.current?.userId === reportUserId
         && lastReportedPdRef.current.loadout === loadoutSignature) {
-        lastReportedPdRef.current = null;
+        const previous = lastPersistedPdLoadoutRef.current;
+        if (previous) {
+          const restoredWeapons = previous.weapons as EquippedWeaponSelections;
+          const restoredArmors = previous.armors as EquippedArmorSelections;
+          const restoredAccessories = previous.accessories as EquippedAccessorySelections;
+          setEquippedWeaponIds(restoredWeapons);
+          setEquippedArmorIds(restoredArmors);
+          setEquippedAccessoryIds(restoredAccessories);
+          writeEquippedWeaponSelections(reportUserId, restoredWeapons);
+          if (CONFIG.rulesV2.armorCraftingEnabled) writeEquippedArmorSelections(reportUserId, restoredArmors);
+          writeEquippedAccessorySelections(reportUserId, restoredAccessories);
+          lastReportedPdRef.current = {
+            userId: reportUserId,
+            loadout: JSON.stringify({
+              classes: characterPreferences,
+              weapons: restoredWeapons,
+              armors: restoredArmors,
+              accessories: restoredAccessories,
+            }),
+          };
+        } else {
+          lastReportedPdRef.current = null;
+        }
+        setWeaponFeedback(result.message);
       }
     }).catch(() => undefined);
   }, [
