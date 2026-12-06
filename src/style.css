@@ -16628,5 +16628,4 @@ body:has(.tailor-page) {
 }
 
 
-/* Temporário: ocultar a troca de perfil até retomarmos a correção do modal. */
-.lobby-menu-profile-switch{display:none!important;}
+/* Troca de perfil reativada para testes no preview. */
