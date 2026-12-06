@@ -16589,3 +16589,6 @@ body:has(.tailor-page) {
   .profile-switcher-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   .profile-switcher-card{padding:8px;gap:7px}
 }
+
+/* Temporário: ocultar a troca de perfil até retomarmos a correção do modal. */
+.lobby-menu-profile-switch{display:none!important;}
