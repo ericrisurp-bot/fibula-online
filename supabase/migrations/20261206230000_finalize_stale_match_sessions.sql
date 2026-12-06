@@ -44,6 +44,10 @@ update public.fibula_solo_match_sessions
    set last_seen_at = pg_catalog.clock_timestamp()
  where status = 'started';
 
+create unique index if not exists fibula_solo_match_sessions_one_started_per_user_idx
+  on public.fibula_solo_match_sessions (user_id)
+  where status = 'started';
+
 create or replace function public.fibula_start_solo_match()
 returns uuid
 language plpgsql
@@ -65,12 +69,11 @@ begin
   values (v_user_id)
   on conflict (user_id) do nothing;
 
-  -- Serialize starts for the same account, then expire stale rows before
-  -- checking the one-open-session invariant.
-  perform 1
-    from public.fibula_profiles p
-   where p.user_id = v_user_id
-   for update;
+  -- Serialize starts without taking the profile row lock used by result
+  -- finalization, avoiding a profile/session lock-order deadlock.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_user_id::text, 0)
+  );
 
   with stale as (
     update public.fibula_solo_match_sessions s
@@ -382,6 +385,49 @@ begin
     returning id
   )
   select count(*)::integer into v_solo_abandoned from stale;
+
+  -- Follow the live Duo lock order (room -> session -> room participant -> player)
+  -- so cleanup cannot deadlock with heartbeat, report, or explicit leave RPCs.
+  perform 1
+    from public.fibula_duo_rooms r
+   where r.phase in ('starting', 'playing')
+     and (
+       exists (
+         select 1 from public.fibula_duo_match_sessions s
+          where s.room_id = r.id and s.status = 'playing'
+       )
+       or exists (
+         select 1 from public.fibula_duo_room_participants p
+          where p.room_id = r.id
+            and p.left_at is null
+            and p.last_seen_at < v_now - interval '90 seconds'
+       )
+     )
+   order by r.id
+   for update of r;
+
+  perform 1
+    from public.fibula_duo_match_sessions s
+    join public.fibula_duo_rooms r on r.id = s.room_id
+   where s.status = 'playing'
+   order by r.id
+   for update of s;
+
+  perform 1
+    from public.fibula_duo_room_participants p
+    join public.fibula_duo_rooms r on r.id = p.room_id
+   where r.phase in ('starting', 'playing')
+     and p.left_at is null
+   order by p.room_id, p.user_id
+   for update of p;
+
+  perform 1
+    from public.fibula_duo_match_players p
+    join public.fibula_duo_match_sessions s on s.match_id = p.match_id
+   where s.status = 'playing'
+     and p.player_status = 'alive'
+   order by p.match_id, p.user_id
+   for update of p;
 
   -- Duo already detects a stale peer from the surviving player's heartbeat.
   -- This scheduled fallback handles the case where nobody remains online to
