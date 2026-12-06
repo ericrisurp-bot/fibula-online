@@ -5,6 +5,7 @@ on:
     branches:
       - test/p0-proficiency-ci
       - feat/mobile-aim-assist-a1
+      - perf/donkey-nearby-obstacles
   pull_request:
     branches:
       - main
@@ -73,6 +74,9 @@ jobs:
 
       - name: Teste dos custos de madeira da carroça e do Guia
         run: npm run test:donkey-cart
+
+      - name: Equivalência de trajetória do burrinho com filtro de obstáculos próximos
+        run: npm run test:donkey-nearby-obstacles
 
       - name: Teste da contagem regressiva de convite Duo
         run: npm run test:duo-invite-timer
