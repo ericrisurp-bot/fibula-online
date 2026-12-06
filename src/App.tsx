@@ -58,6 +58,7 @@ import DuoChat from './ui/DuoChat';
 import { answerDuoTradeRequest, getDuoTradeSnapshot } from './game/duoTrade';
 import { activeProfileKey, getActiveProfileSlot, setActiveProfileSlot } from './game/activeProfile';
 import { waitForProfileSwitchSafe } from './game/profileSwitchGuard';
+import { getProfileSwitcherBlockedReason } from './game/profileSwitcherAvailability';
 import { useArenaAuth } from './auth/AuthGate';
 import { fibulaSupabase } from './auth/supabase';
 import { audioManager } from './audio/audioManager';
@@ -6428,13 +6429,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }, false);
   };
 
-  const profileSwitcherBlockedReason = duoPeer
-    ? 'Troca de perfil indisponível enquanto você estiver em uma sala Duo.'
-    : !showStart
-      ? 'Troca de perfil indisponível durante uma partida solo.'
-      : profileSwitcherBusy
-        ? 'Troca de perfil em andamento.'
-        : null;
+  const profileSwitcherBlockedReason = getProfileSwitcherBlockedReason({
+    duoRoomActive: !!duoPeer,
+    // houseMatchActiveRef also protects house synchronization and can outlive the
+    // visible match; it must not be used as proof that the player is in a match.
+    matchActive: gameStartedRef.current || gameStartPendingRef.current
+      || duoMatchStartingRef.current || !!duoPeer?.matchId,
+    operationBusy: profileSwitcherBusy,
+  });
 
   const requestProfileCreation = (slot: ProfileSlotId) => {
     if (profileSwitcherBlockedReason !== null) {
@@ -6500,6 +6502,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const creationChoiceText = creatingProfileSlot !== null
     ? profileCreationChoiceText(creatingProfileSlot, newProfileDraft[0], newProfileDraft[1])
     : null;
+  const selectedClassPrimary = creatingProfileSlot !== null ? newProfileDraft[0] : characterPreferences[0];
+  const selectedClassSecondary = creatingProfileSlot !== null ? newProfileDraft[1] : characterPreferences[1];
+  const hasValidClassPair = !!selectedClassPrimary && !!selectedClassSecondary
+    && selectedClassPrimary !== selectedClassSecondary;
   const classesPage = (profileOpen || choosing) && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page classes-page">
     <div className="station-page-content side-page-content"><section className="lobby-profile-modal lobby-classes-page side-page-panel">
       <div className="lobby-profile-tabs classes-tabs" role="tablist" aria-label="Classes disponíveis">
@@ -6524,15 +6530,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </section></div>
     {choosing && <section className="classes-choice-footer">
       <p>{creationChoiceText?.footer ?? 'Escolha uma classe principal e uma secundária. As duas estrelas precisam estar preenchidas.'}</p>
-      <div className="classes-choice-actions">
+      {hasValidClassPair && <div className="classes-choice-actions">
         {creatingProfileSlot !== null && <button type="button" disabled={classChoiceSubmitting} onClick={closeGamePage}>Cancelar</button>}
-        <button type="button" className="classes-choice-confirm" disabled={!(creatingProfileSlot !== null ? newProfileDraft[0] && newProfileDraft[1] && newProfileDraft[0] !== newProfileDraft[1] : characterPreferences[0] && characterPreferences[1] && characterPreferences[0] !== characterPreferences[1]) || classChoiceSubmitting} onClick={() => { setClassChoiceFeedback(''); setClassChoiceConfirmOpen(true); }}>Confirmar minhas classes</button>
-      </div>
+        <button type="button" className="classes-choice-confirm" disabled={classChoiceSubmitting} onClick={() => { setClassChoiceFeedback(''); setClassChoiceConfirmOpen(true); }}>Confirmar minhas classes</button>
+      </div>}
     </section>}
     {choosing && classChoiceConfirmOpen && <div className="classes-choice-dialog-backdrop" role="presentation">
       <section className="classes-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="classes-choice-confirm-title">
         <h2 id="classes-choice-confirm-title">Confirmar escolha</h2>
-        <p>{creationChoiceText?.confirmation ?? `Esta escolha é definitiva para sua conta. Principal: ${characterPreferences[0] ? CLASSES[characterPreferences[0]].label : '—'}. Secundária: ${characterPreferences[1] ? CLASSES[characterPreferences[1]].label : '—'}. Não será possível trocar depois.`}</p>
+        <p>{creationChoiceText?.confirmation ?? `Esta escolha é definitiva para sua conta. Principal: ${selectedClassPrimary ? CLASSES[selectedClassPrimary].label : '—'}. Secundária: ${selectedClassSecondary ? CLASSES[selectedClassSecondary].label : '—'}. Não será possível trocar depois.`}</p>
         {classChoiceFeedback && <p className="classes-choice-feedback" role="alert">{classChoiceFeedback}</p>}
         <div className="classes-choice-actions">
           <button type="button" disabled={classChoiceSubmitting} onClick={() => setClassChoiceConfirmOpen(false)}>Voltar</button>

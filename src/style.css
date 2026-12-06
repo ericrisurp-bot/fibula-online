@@ -16761,3 +16761,52 @@ body:has(.tailor-page) {
       max(12px,env(safe-area-inset-left));
   }
 }
+
+
+/* Correção do fluxo de criação de perfis: o rodapé fica no fluxo da página,
+   reservando espaço próprio e sem cobrir as estrelas de classe em telas móveis. */
+.first-class-entry .side-page.classes-page{
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height:0;
+}
+.first-class-entry .side-page.classes-page .station-page-content.side-page-content{
+  flex:1 1 auto;
+  height:auto!important;
+  max-height:none!important;
+  min-height:0;
+  padding-bottom:8px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+.first-class-entry .side-page.classes-page .side-page-panel{
+  flex:1 1 auto;
+  height:auto!important;
+  max-height:none!important;
+  min-height:0;
+}
+.first-class-entry .classes-choice-footer{
+  position:relative;
+  z-index:2;
+  flex:0 0 auto;
+  width:min(100% - 20px,640px);
+  margin:0 auto;
+  padding:10px 12px max(10px,env(safe-area-inset-bottom));
+  border:0;
+  border-top:1px solid var(--rl-border,#1f3a6e);
+  border-radius:0;
+  background:var(--rl-bg,#344d77);
+}
+.first-class-entry .side-page.classes-page .class-preference-star{
+  position:relative;
+  z-index:1;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+.first-class-entry .side-page.classes-page .class-preference-star svg{
+  pointer-events:none;
+}
+.first-class-entry .classes-choice-dialog-backdrop{
+  z-index:2147483647;
+}
