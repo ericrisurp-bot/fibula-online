@@ -116,11 +116,11 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Testes do motor
-        run: npm run test:engine
-
       - name: Testes da carroça e do burrinho
         run: npm run test:donkey-cart
 
       - name: Equivalência da trajetória com obstáculos próximos
         run: npm run test:donkey-nearby-obstacles
+
+      - name: Testes do motor
+        run: npm run test:engine
