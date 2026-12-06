@@ -5,7 +5,6 @@ import {
   getProfileModalActions,
   transitionProfileDeleteConfirmation,
   transitionProfileModalSelection,
-  type ProfileDeleteConfirmationState,
   type ProfileModalSelectionState,
   type ProfileSlot,
   type ProfileSlotId,
