@@ -16594,3 +16594,7 @@ body:has(.tailor-page) {
 .station-page.player-profile-side{
   z-index:2147483100!important;
 }
+
+
+/* Temporário: ocultar a troca de perfil até retomarmos a correção do modal. */
+.lobby-menu-profile-switch{display:none!important;}
