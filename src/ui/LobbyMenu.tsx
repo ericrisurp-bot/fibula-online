@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { drawLadino } from '../game/ladino';
-import { drawFloatingWeapon } from '../game/weapons';
-import { CONFIG, type ClassId, type WeaponId } from '../game/config';
+import type { ClassId } from '../game/config';
 import { isProfileSwitcherEnabled } from '../game/profiles';
 import ProfileClassAvatar from './ProfileClassAvatar';
 
