@@ -13,6 +13,7 @@ import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CO
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
+import { createInitialCartFlag as createInitialCartFlagData } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
@@ -2194,6 +2195,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const zoomRef = useRef(initialZoom);
   const cameraTransformRef = useRef({ scale: 1, left: 0, top: 0 });
   const flagsRef = useRef<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean }>>([]);
+  const createInitialCartFlag = () => {
+    const cart = engineRef.current?.state.cart;
+    return cart ? createInitialCartFlagData(cart, CONFIG.flags.colors) : null;
+  };
   const flagHoldRef = useRef<{ pointerId: number; clientX: number; clientY: number; timer: number | null } | null>(null);
   const [, setFlags] = useState<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean }>>([]);
   const [flagWheel, setFlagWheel] = useState<{ pointerId: number; screenX: number; screenY: number; originX: number; originY: number; selected: string | null } | null>(null);
@@ -5317,6 +5322,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       houseMatchClosedRef.current = false;
       engine.activateStartingMeals(startingMeals);
       engine.start();
+      const initialCartFlag = createInitialCartFlag();
+      flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
+      setFlags(flagsRef.current);
       gameStartedRef.current = true;
       installGameBackGuard();
       setShowStart(false);
@@ -5458,6 +5466,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
         engine.restart(startingMeals);
+        const initialCartFlag = createInitialCartFlag();
+        flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
+        setFlags(flagsRef.current);
         gameStartedRef.current = true;
         installGameBackGuard();
         setShowStart(false);
@@ -6109,6 +6120,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
       engine.restart(startingMeals);
+      const initialCartFlag = createInitialCartFlag();
+      flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
+      setFlags(flagsRef.current);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da nova partida.');
     } finally {
