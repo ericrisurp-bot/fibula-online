@@ -5,6 +5,7 @@ on:
     branches:
       - test/p0-proficiency-ci
       - feat/mobile-aim-assist-a1
+      - feat/q3b-profile-epoch
   pull_request:
     branches:
       - main
