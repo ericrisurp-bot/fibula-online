@@ -46,7 +46,8 @@ import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
 import PlayerProfileModal from './ui/PlayerProfileModal';
 import ProfileSwitcherModal from './components/ProfileSwitcherModal';
-import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
+import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, profileStorageKey, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
+import { clearProfileEquipmentSelections, findEquipmentOwnerInOtherProfile, getEquipmentIdsEquippedInOtherProfiles } from './game/profileEquipmentOwnership';
 import LobbyMenu from './ui/LobbyMenu';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
@@ -1660,16 +1661,27 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     effectiveEquippedAccessoryIds,
     session.user.sub,
   ]);
+  const equipmentReservedByOtherProfiles = getEquipmentIdsEquippedInOtherProfiles(session.user.sub, getActiveProfileSlot(session.user.sub));
   const arsenalInventoryEntries: Array<
     | { kind: 'equipment'; item: ArsenalEquipment }
     | { kind: 'weapon'; weapon: CraftedWeapon }
     | { kind: 'armor'; armor: CraftedArmor }
     | { kind: 'accessory'; accessory: CraftedAccessory }
   > = [
-    ...arsenalItems.map(item => ({ kind: 'equipment' as const, item })),
-    ...craftedWeapons.filter(weapon => equippedWeaponIds[WEAPON_CLASS_BY_MODEL[weapon.model]] !== weapon.id).map(weapon => ({ kind: 'weapon' as const, weapon })),
-    ...(CONFIG.rulesV2.armorCraftingEnabled && armorListReady ? craftedArmors.filter(armor => !Object.values(equippedArmorIds).some(classSelections => Object.values(classSelections ?? {}).includes(armor.id))).map(armor => ({ kind: 'armor' as const, armor })) : []),
-    ...(accessoryListReady ? craftedAccessories.filter(accessory => !Object.values(effectiveEquippedAccessoryIds).some(slots => Object.values(slots ?? {}).includes(accessory.id))).map(accessory => ({ kind: 'accessory' as const, accessory })) : []),
+    ...arsenalItems.filter(item => !equipmentReservedByOtherProfiles.has(item.id)
+      && !Object.values(equipmentLoadouts).some(loadout => Object.values(loadout ?? {}).includes(item.id)))
+      .map(item => ({ kind: 'equipment' as const, item })),
+    ...craftedWeapons.filter(weapon => !equipmentReservedByOtherProfiles.has(weapon.id)
+      && equippedWeaponIds[WEAPON_CLASS_BY_MODEL[weapon.model]] !== weapon.id)
+      .map(weapon => ({ kind: 'weapon' as const, weapon })),
+    ...(CONFIG.rulesV2.armorCraftingEnabled && armorListReady
+      ? craftedArmors.filter(armor => !equipmentReservedByOtherProfiles.has(armor.id)
+        && !Object.values(equippedArmorIds).some(classSelections => Object.values(classSelections ?? {}).includes(armor.id)))
+        .map(armor => ({ kind: 'armor' as const, armor })) : []),
+    ...(accessoryListReady
+      ? craftedAccessories.filter(accessory => !equipmentReservedByOtherProfiles.has(accessory.id)
+        && !Object.values(effectiveEquippedAccessoryIds).some(slots => Object.values(slots ?? {}).includes(accessory.id)))
+        .map(accessory => ({ kind: 'accessory' as const, accessory })) : []),
   ];
   const arsenalInventoryCapacity = Math.max(ARSENAL_CAPACITY, arsenalInventoryEntries.length);
   const activeCraftingStation = LOBBY_CRAFTING_STATIONS.find(station => station.id === activeGameRoute.page) ?? null;
@@ -5396,6 +5408,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
   applyClassAndEquippedWeaponRef.current = applyClassAndEquippedWeapon;
   const equipCraftedWeapon = (weapon: CraftedWeapon) => {
+    const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, weapon.id, getActiveProfileSlot(session.user.sub));
+    if (ownerProfile !== null) {
+      setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.');
+      return;
+    }
     const classId = WEAPON_CLASS_BY_MODEL[weapon.model];
     const next = { ...equippedWeaponIds, [classId]: weapon.id };
     setEquippedWeaponIds(next);
@@ -5418,6 +5435,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const equipArsenalArmor = () => {
     if (!armorActionArmor) return;
     if (!activeArsenalClassId) return;
+    const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, armorActionArmor.id, getActiveProfileSlot(session.user.sub));
+    if (ownerProfile !== null) {
+      setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.');
+      return;
+    }
     const equippedElsewhere = PROFILE_CLASS_IDS.some(classId => classId !== activeArsenalClassId
       && Object.values(equippedArmorIds[classId] ?? {}).includes(armorActionArmor.id));
     if (equippedElsewhere) {
@@ -5503,6 +5525,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const action = arsenalActionItem;
     if (!action || !activeArsenalClassId) return;
     if (action.kind === 'accessory') {
+      const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, action.accessory.id, getActiveProfileSlot(session.user.sub));
+      if (ownerProfile !== null) { setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.'); return; }
       const equippedElsewhere = PROFILE_CLASS_IDS.some(classId => classId !== activeArsenalClassId && Object.values(equippedAccessoryIds[classId] ?? {}).includes(action.accessory.id));
       if (equippedElsewhere) { setWeaponFeedback('Desequipe este acessório da outra classe antes de transferi-lo.'); return; }
       const next = equipAccessoryForClass(equippedAccessoryIds, activeArsenalClassId, action.accessory);
@@ -5511,8 +5535,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     if (action.kind === 'weapon') {
       if (activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[action.weapon.model]) return;
+      const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, action.weapon.id, getActiveProfileSlot(session.user.sub));
+      if (ownerProfile !== null) { setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.'); return; }
       equipCraftedWeapon(action.weapon);
     } else {
+      const ownerProfile = findEquipmentOwnerInOtherProfile(session.user.sub, action.item.id, getActiveProfileSlot(session.user.sub));
+      if (ownerProfile !== null) { setWeaponFeedback('Este equipamento já está equipado no Perfil ' + ownerProfile + '.'); return; }
       setEquipmentLoadouts(current => ({
         ...current,
         [activeArsenalClassId]: equipArsenalItem(current[activeArsenalClassId] ?? {}, action.item),
@@ -6229,7 +6257,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
       return;
     }
-    void runProfileSwitcherAction(() => deleteProfile(fibulaSupabase!, slot), false);
+    void runProfileSwitcherAction(async () => {
+      const result = await deleteProfile(fibulaSupabase!, slot);
+      clearProfileEquipmentSelections(session.user.sub, slot);
+      return result;
+    }, false);
   };
 
   const profileSwitcherBlockedReason = duoPeer
