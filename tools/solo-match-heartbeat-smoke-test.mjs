@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   isSoloMatchHeartbeatTerminal,
   SOLO_MATCH_HEARTBEAT_INTERVAL_MS,
@@ -52,5 +53,14 @@ try {
   globalThis.setInterval = originalSetInterval;
   globalThis.clearInterval = originalClearInterval;
 }
+
+const migration = readFileSync(new URL('../supabase/migrations/20261206230000_finalize_stale_match_sessions.sql', import.meta.url), 'utf8');
+assert.match(migration, /add column if not exists last_seen_at/);
+assert.match(migration, /interval '5 minutes'/);
+assert.match(migration, /fibula_cleanup_stale_match_sessions/);
+assert.match(migration, /cron\.schedule\(/);
+assert.match(migration, /fibula_assert_profile_epoch/);
+assert.match(migration, /status = 'abandoned'/);
+assert.match(migration, /status = 'aborted'/);
 
 console.log('Solo match heartbeat smoke test passed.');
