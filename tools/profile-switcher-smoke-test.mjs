@@ -134,6 +134,13 @@ assert.deepEqual(transitionProfileModalSelection(modalState, 'create'), {
 // O passo "confirmar" só encerra o estado pendente; a chamada onDelete fica no handler Confirmar.
 assert.deepEqual(transitionProfileDeleteConfirmation(modalState.confirmation, 'confirm'), { step: 'idle' });
 
+const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+assert.match(
+  appSource,
+  /if \(classChoice === 'needs-choice' \|\| creatingProfileSlot !== null\)/,
+  'a tela compartilhada de escolha de classes deve ser exibida também ao criar um perfil',
+);
+
 const modalSource = readFileSync(new URL('../src/components/ProfileSwitcherModal.tsx', import.meta.url), 'utf8');
 assert.equal((modalSource.match(/onDelete\(slot\)/g) || []).length, 1, 'onDelete deve existir apenas no handler de confirmação');
 assert.match(modalSource, /onClick=\{playSelected\}/, 'Jogar deve usar o handler explícito');
