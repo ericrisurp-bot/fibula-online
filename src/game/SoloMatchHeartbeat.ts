@@ -44,7 +44,7 @@ export function startSoloMatchHeartbeat(
     }
   };
 
-  void send();
   timer = setInterval(() => { void send(); }, SOLO_MATCH_HEARTBEAT_INTERVAL_MS);
+  void send();
   return stop;
 }
