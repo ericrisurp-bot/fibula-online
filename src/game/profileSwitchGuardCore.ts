@@ -46,7 +46,7 @@ export async function waitForProfileSwitchSafeWithDependencies<K extends string 
     }
     const pendingBatch = await dependencies.prepareProficiencyBatch(blockedKeys);
     const hasUnblockedPendingKeys = pendingBatch
-      ? Object.keys(pendingBatch.deltas ?? {}).some(key => !blockedKeys.has(key))
+      ? Object.keys(pendingBatch.deltas ?? {}).some(key => !(blockedKeys as ReadonlySet<string>).has(key))
       : false;
     if (hasUnblockedPendingKeys) {
       return { ok: false, reason: 'Ainda há um lote de proficiências pendente de envio. Tente novamente com conexão.' };
