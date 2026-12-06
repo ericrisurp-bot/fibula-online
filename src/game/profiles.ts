@@ -318,12 +318,13 @@ export type ProfileModalSelectionState = {
 /** Selecionar outro perfil ou abrir criação sempre cancela uma confirmação pendente. */
 export function transitionProfileModalSelection(
   state: ProfileModalSelectionState,
-  action: 'select' | 'create' | 'clear',
+  action: 'select' | 'create' | 'clear' | 'cancel',
   slot?: ProfileSlotId,
 ): ProfileModalSelectionState {
   if (action === 'select') {
     return slot === undefined ? state : { selectedSlot: slot, confirmation: { step: 'idle' } };
   }
+  if (action === 'cancel') return { ...state, confirmation: { step: 'idle' } };
   return { selectedSlot: null, confirmation: { step: 'idle' } };
 }
 
