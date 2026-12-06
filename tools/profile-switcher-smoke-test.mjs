@@ -58,9 +58,7 @@ function slot(slotId, exists, active = false, primary = 'mago', highestPd = 801)
   };
 }
 function shape(tiles) {
-  return tiles.map(tile => tile.kind === 'profile'
-    ? { kind: tile.kind, slot: tile.slot }
-    : { kind: tile.kind, slot: tile.slot });
+  return tiles.map(tile => ({ kind: tile.kind, slot: tile.slot }));
 }
 
 assert.deepEqual(shape(buildProfileTiles([slot(1, true, true), slot(2, false), slot(3, false)])), [
