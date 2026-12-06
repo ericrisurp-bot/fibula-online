@@ -31,7 +31,7 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
-      - name: Teste de heartbeat e finalização das partidas
+      - name: Teste de heartbeat, abandono e sessão única (Solo/Duo)
         run: npm run test:solo-match-heartbeat
 
       - name: Testes da camada de dados dos perfis
