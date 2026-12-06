@@ -135,11 +135,11 @@ assert.deepEqual(transitionProfileModalSelection(modalState, 'create'), {
 assert.deepEqual(transitionProfileDeleteConfirmation(modalState.confirmation, 'confirm'), { step: 'idle' });
 
 const modalSource = readFileSync(new URL('../src/components/ProfileSwitcherModal.tsx', import.meta.url), 'utf8');
-assert.equal((modalSource.match(/onDelete\\(slot\\)/g) || []).length, 1, 'onDelete deve existir apenas no handler de confirmação');
-assert.match(modalSource, /onClick=\\{playSelected\\}/, 'Jogar deve usar o handler explícito');
-assert.match(modalSource, /aria-pressed=\\{selected\\}/, 'quadrados devem expor aria-pressed');
-assert.match(modalSource, /onClick=\\{\\(\\) => selectProfile\\(tile\\.slot\\)\\}/, 'tocar no quadrado apenas seleciona');
-assert.match(modalSource, /onRequestCreate\\(tile\\.slot\\)/, 'NOVO deve abrir diretamente a criação');
+assert.equal((modalSource.match(/onDelete\(slot\)/g) || []).length, 1, 'onDelete deve existir apenas no handler de confirmação');
+assert.match(modalSource, /onClick=\{playSelected\}/, 'Jogar deve usar o handler explícito');
+assert.match(modalSource, /aria-pressed=\{selected\}/, 'quadrados devem expor aria-pressed');
+assert.match(modalSource, /onClick=\{\(\) => selectProfile\(tile\.slot\)\}/, 'tocar no quadrado apenas seleciona');
+assert.match(modalSource, /onRequestCreate\(tile\.slot\)/, 'NOVO deve abrir diretamente a criação');
 
 
 console.log('Profile switcher smoke test: OK (tiles, ações, seleção, bloqueios e confirmação de exclusão).');
