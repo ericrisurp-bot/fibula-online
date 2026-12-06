@@ -1032,6 +1032,20 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     );
   };
 
+  const abandonPendingSoloSessionAfterStartFailure = async () => {
+    const pendingSessionId = matchSessionIdRef.current;
+    if (!pendingSessionId) return;
+    matchSessionIdRef.current = null;
+    soloMatchHeartbeatStopRef.current?.();
+    soloMatchHeartbeatStopRef.current = null;
+    if (!fibulaSupabase) return;
+    try {
+      await abandonSoloMatchSession(fibulaSupabase, pendingSessionId);
+    } catch {
+      // Sem confirmação, o heartbeat já foi interrompido e o cron fará a limpeza.
+    }
+  };
+
   useEffect(() => () => {
     soloMatchHeartbeatStopRef.current?.();
     soloMatchHeartbeatStopRef.current = null;
@@ -5360,19 +5374,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       installGameBackGuard();
       setShowStart(false);
     } catch (error) {
-      const pendingSessionId = matchSessionIdRef.current;
-      if (pendingSessionId && fibulaSupabase && !gameStartedRef.current) {
-        try {
-          const abandoned = await abandonSoloMatchSession(fibulaSupabase, pendingSessionId);
-          if (abandoned !== 'rejected') {
-            matchSessionIdRef.current = null;
-            soloMatchHeartbeatStopRef.current?.();
-            soloMatchHeartbeatStopRef.current = null;
-          }
-        } catch {
-          // O heartbeat e o cleanup do servidor recuperam uma inicialização interrompida.
-        }
-      }
+      await abandonPendingSoloSessionAfterStartFailure();
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da partida. Tente novamente.');
     } finally {
       gameStartPendingRef.current = false;
@@ -6171,6 +6173,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
       setFlags(flagsRef.current);
     } catch (error) {
+      await abandonPendingSoloSessionAfterStartFailure();
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da nova partida.');
     } finally {
       gameStartPendingRef.current = false;
