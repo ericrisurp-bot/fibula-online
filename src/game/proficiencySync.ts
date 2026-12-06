@@ -1,9 +1,12 @@
+import { isStaleProfileError } from './profileEpoch.ts';
+
 export type ProficiencySyncErrorKind =
   | 'transient'
   | 'unknown_key'
   | 'fk_profile'
   | 'invalid_batch'
-  | 'auth';
+  | 'auth'
+  | 'stale_profile';
 
 export type ProficiencySyncErrorClassification = {
   kind: ProficiencySyncErrorKind;
@@ -23,6 +26,7 @@ function readErrorShape(error: unknown): ErrorShape {
 }
 
 export function classifyProficiencySyncError(error: unknown): ProficiencySyncErrorClassification {
+  if (isStaleProfileError(error)) return { kind: 'stale_profile' };
   const { code, message, status } = readErrorShape(error);
   const text = typeof message === 'string' ? message : String(message ?? '');
   const normalized = text.toLocaleLowerCase('pt-BR');
