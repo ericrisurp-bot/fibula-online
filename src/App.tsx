@@ -1478,6 +1478,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   useEffect(() => {
     equipmentHydrationDoneRef.current = null;
     equipmentHydrationAttemptRef.current = null;
+    lastReportedPdRef.current = null;
+    lastPersistedPdLoadoutRef.current = null;
     setEquipmentHydratedUserId(null);
     setEquipmentHydrationRetry(0);
   }, [session.user.sub]);
