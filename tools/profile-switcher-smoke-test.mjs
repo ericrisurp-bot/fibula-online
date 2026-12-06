@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   buildProfileTiles,
+  getProfileModalActions,
   transitionProfileDeleteConfirmation,
+  transitionProfileModalSelection,
 } from '../src/game/profiles.ts';
 
 function findLiteralBackslashNOutsideStrings(source) {
@@ -89,4 +91,55 @@ confirmation = transitionProfileDeleteConfirmation({ step: 'idle' }, 'request', 
 confirmation = transitionProfileDeleteConfirmation(confirmation, 'confirm');
 assert.deepEqual(confirmation, { step: 'idle' });
 
-console.log('Profile switcher smoke test: OK (tiles, segurança sem perfis e exclusão em duas etapas).');
+console.log('Profile switcher smoke test: OK (tiles, ações, seleção, bloqueios e confirmação de exclusão).');
+
+const activeSlots = [slot(1, true, true), slot(2, true, false), slot(3, false)];
+assert.deepEqual(getProfileModalActions(null, activeSlots, false, null), {
+  showPlay: false, canPlay: false, showDelete: false, canDelete: false, playClosesModal: false, reason: null,
+});
+assert.deepEqual(getProfileModalActions(1, activeSlots, false, null), {
+  showPlay: true, canPlay: true, showDelete: false, canDelete: false, playClosesModal: true, reason: null,
+});
+assert.deepEqual(getProfileModalActions(2, activeSlots, false, null), {
+  showPlay: true, canPlay: true, showDelete: true, canDelete: true, playClosesModal: false, reason: null,
+});
+assert.deepEqual(getProfileModalActions(2, activeSlots, false, 'Partida em andamento'), {
+  showPlay: true, canPlay: false, showDelete: true, canDelete: false,
+  playClosesModal: false, reason: 'Partida em andamento',
+});
+assert.deepEqual(getProfileModalActions(2, activeSlots, true, null), {
+  showPlay: true, canPlay: false, showDelete: true, canDelete: false,
+  playClosesModal: false, reason: 'Aguarde a operação de perfil terminar para continuar.',
+});
+
+let modalState = { selectedSlot: null, confirmation: { step: 'idle' } };
+assert.deepEqual(transitionProfileModalSelection(modalState, 'select', 2), {
+  selectedSlot: 2, confirmation: { step: 'idle' },
+});
+modalState = transitionProfileModalSelection(modalState, 'select', 2);
+modalState = {
+  ...modalState,
+  confirmation: transitionProfileDeleteConfirmation(modalState.confirmation, 'request', 2),
+};
+assert.deepEqual(modalState, { selectedSlot: 2, confirmation: { step: 'confirm', slot: 2 } });
+// Solicitar exclusão apenas abre a confirmação; não executa a exclusão.
+assert.deepEqual(transitionProfileDeleteConfirmation(modalState.confirmation, 'request', 2), modalState.confirmation);
+assert.deepEqual(transitionProfileModalSelection(modalState, 'select', 1), {
+  selectedSlot: 1, confirmation: { step: 'idle' },
+});
+assert.deepEqual(transitionProfileModalSelection(modalState, 'cancel'), {
+  selectedSlot: 2, confirmation: { step: 'idle' },
+});
+assert.deepEqual(transitionProfileModalSelection(modalState, 'create'), {
+  selectedSlot: null, confirmation: { step: 'idle' },
+});
+// O passo "confirmar" só encerra o estado pendente; a chamada onDelete fica no handler Confirmar.
+assert.deepEqual(transitionProfileDeleteConfirmation(modalState.confirmation, 'confirm'), { step: 'idle' });
+
+const modalSource = readFileSync(new URL('../src/components/ProfileSwitcherModal.tsx', import.meta.url), 'utf8');
+assert.equal((modalSource.match(/onDelete\\(slot\\)/g) || []).length, 1, 'onDelete deve existir apenas no handler de confirmação');
+assert.match(modalSource, /onClick=\\{playSelected\\}/, 'Jogar deve usar o handler explícito');
+assert.match(modalSource, /aria-pressed=\\{selected\\}/, 'quadrados devem expor aria-pressed');
+assert.match(modalSource, /onClick=\\{\\(\\) => selectProfile\\(tile\\.slot\\)\\}/, 'tocar no quadrado apenas seleciona');
+assert.match(modalSource, /onRequestCreate\\(tile\\.slot\\)/, 'NOVO deve abrir diretamente a criação');
+
