@@ -1,14 +1,29 @@
 const GUIDE_ENABLED_KEY = 'fibula-adventurer-guide-enabled';
 const GAME_ZOOM_KEY = 'fibula-game-zoom';
 
-const MIN_GAME_ZOOM = 0.8;
-
-function getMaxGameZoom(): number {
-  return typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45;
+export function getGameZoomLevels(): readonly [number, number, number] {
+  const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  return isTouch ? [1.75, 1.6, 1.45] : [1.45, 1.3, 1.15];
 }
 
 function getDefaultGameZoom(): number {
-  return typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches ? 1.55 : 1.3;
+  return getGameZoomLevels()[1];
+}
+
+export function snapGameZoom(zoom: number): number {
+  const levels = getGameZoomLevels();
+  if (!Number.isFinite(zoom)) return levels[1];
+  return levels.reduce((closest, level) =>
+    Math.abs(level - zoom) < Math.abs(closest - zoom) ? level : closest
+  , levels[0]);
+}
+
+export function stepGameZoom(current: number, direction: -1 | 1): number {
+  const levels = getGameZoomLevels();
+  const snapped = snapGameZoom(current);
+  const currentIndex = levels.indexOf(snapped as (typeof levels)[number]);
+  const nextIndex = Math.max(0, Math.min(levels.length - 1, currentIndex - direction));
+  return levels[nextIndex];
 }
 
 export function readAdventurerGuideEnabled(): boolean {
@@ -31,10 +46,10 @@ export function readGameZoom(): number {
   const fallback = getDefaultGameZoom();
   try {
     const saved = window.localStorage.getItem(GAME_ZOOM_KEY);
-    if (saved === null) return fallback;
+    if (saved === null || saved.trim() === '') return fallback;
     const parsed = Number(saved);
     if (!Number.isFinite(parsed)) return fallback;
-    return Math.max(MIN_GAME_ZOOM, Math.min(getMaxGameZoom(), parsed));
+    return snapGameZoom(parsed);
   } catch {
     return fallback;
   }
@@ -43,8 +58,7 @@ export function readGameZoom(): number {
 export function writeGameZoom(zoom: number): void {
   if (!Number.isFinite(zoom)) return;
   try {
-    const safeZoom = Math.max(MIN_GAME_ZOOM, Math.min(getMaxGameZoom(), zoom));
-    window.localStorage.setItem(GAME_ZOOM_KEY, String(safeZoom));
+    window.localStorage.setItem(GAME_ZOOM_KEY, String(snapGameZoom(zoom)));
   } catch {
     // O zoom permanece aplicado na partida atual mesmo sem persistência local.
   }
@@ -65,6 +79,6 @@ export function writeLandscapeMode(enabled: boolean): void {
   try {
     window.localStorage.setItem(LANDSCAPE_MODE_KEY, enabled ? '1' : '0');
   } catch {
-    // A preferência continua valendo durante a sessão se o armazenamento estiver indisponível.
+    // A preferência continua valendo durante a sessão mesmo sem persistência local.
   }
 }
