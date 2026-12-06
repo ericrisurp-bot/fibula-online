@@ -114,6 +114,7 @@ try {
   assert.deepEqual(getQuickRecipe('tucunare', 10).effects, { velocidadeAtaque: 12 });
   assert.deepEqual(getQuickRecipe('cabbage', 10).effects, { velocidadeMovimento: 2 });
   assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 2, healingCapPerDay: 250 });
+  assert.equal(getQuickRecipe('tomato', 10).effectVersion, 5);
   for (const [rarity, cap] of [['normal',250],['common',500],['uncommon',750],['rare',1000],['legendary',1250]]) {
     const itemId = rarity === 'normal' ? 'tomato' : 'tomato:' + rarity;
     assert.equal(getQuickRecipe(itemId, 10).effects.healingCapPerDay, cap, 'teto diário da raridade ' + rarity);
@@ -124,6 +125,7 @@ try {
 
   // Ervas potencializam cada efeito em pontos percentuais, sem dividir o bônus entre principais.
   const pan = (ingredients) => getPanMeal(ingredients);
+  assert.equal(pan([{ itemId: 'tomato', quantity: 10 }]).effectVersion, 5);
   const tomato = 'tomato';
   const herbsNormal = 'herbs';
   const herbsLegendary = 'herbs:legendary';
@@ -189,7 +191,6 @@ try {
     durationSeconds: 86400,
     customStoredField: 'preservar',
   };
-  delete legacyHerbMeal.effectVersion;
   legacyHerbMeal.effectVersion = 4;
   const normalizedLegacy = normalizeCookingMealEffects(legacyHerbMeal);
   assert.equal(normalizedLegacy.effects.healingPerSecond, 12);
@@ -222,7 +223,7 @@ try {
     { itemId: herbsLegendary, quantity: 11 },
   ]), null);
 
-  // Refeições persistidas antes da versão 4 são recalculadas, sem mudar durationSeconds.
+  // Refeições persistidas antes da versão 5 são recalculadas, sem mudar durationSeconds.
   const legacyMeal = meal('legacy-meal', { forca: 12, destreza: 12 });
   legacyMeal.effectVersion = 4;
   assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
