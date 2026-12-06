@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { drawLadino } from '../game/ladino';
-import { drawFloatingWeapon } from '../game/weapons';
-import { CONFIG, type ClassId, type WeaponId } from '../game/config';
-
-const CLASS_WEAPONS: Record<ClassId, WeaponId> = { guerreiro: 'espada', mago: 'cajado', arqueiro: 'arco', druida: 'bastao' };
+import { CONFIG, type ClassId } from '../game/config';
 
 export default function ProfileClassAvatar({ classId }: { classId: ClassId }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -22,12 +19,9 @@ export default function ProfileClassAvatar({ classId }: { classId: ClassId }) {
     ctx.save();
     ctx.translate(width / 2, height * 0.78);
     ctx.scale(Math.min(width / 44, height / 58), Math.min(width / 44, height / 58));
+    // O avatar representa a classe escolhida pelas cores e silhueta; não desenha
+    // arma flutuante, evitando que partes do arco apareçam no ícone de outras classes.
     drawLadino(ctx, classId, radius, { walking: false, phase: 0, breath: 0, carry: false, direction: 'front' });
-    drawFloatingWeapon(ctx, CLASS_WEAPONS[classId], radius, {
-      time: 0, facingX: 1, moving: false, hasEnemies: false, hasTarget: false,
-      aimAngle: -Math.PI / 2, carried: false, swingTimer: 0, swingAngle: 0,
-      forceVisible: true, preferredSide: -1,
-    });
     ctx.restore();
   }, [classId]);
   return <canvas ref={canvasRef} className="player-profile-avatar-canvas" aria-hidden="true" />;
