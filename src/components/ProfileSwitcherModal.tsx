@@ -155,7 +155,6 @@ export default function ProfileSwitcherModal({
                     disabled={busy || !!blockedReason}
                     onClick={() => setDeleteConfirmation(transitionProfileDeleteConfirmation(deleteConfirmation, 'request', tile.slot))}
                   >Excluir</button>}
-                  {confirmingDelete && <span className="profile-switcher-delete-pending" aria-hidden="true" />}
                 </div>;
               })}
             </div>
