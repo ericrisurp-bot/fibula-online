@@ -31,6 +31,17 @@ try {
   assert.equal(findEquipmentOwnerInOtherProfile('u1', 'armor-2', 1), 2);
   assert.equal(findEquipmentOwnerInOtherProfile('u1', 'not-equipped', 1), null);
 
+  // Perfil 1 conserva as chaves legadas literais e também precisa reservar seus itens.
+  stored.set('fibula-equipped-weapons:u1', JSON.stringify({ guerreiro: 'weapon-1' }));
+  stored.set('fibula:equipped-armors:u1', JSON.stringify({ mago: { peitoral: 'armor-1' } }));
+  stored.set('fibula:equipped-accessories:u1', JSON.stringify({ arqueiro: { pulseira: 'accessory-1' } }));
+  stored.set('fibula-arsenal-equipped-by-class', JSON.stringify({ druida: { capacete: 'legacy-1' } }));
+  const reservedForProfile2 = getEquipmentIdsEquippedInOtherProfiles('u1', 2);
+  for (const id of ['weapon-1', 'armor-1', 'accessory-1', 'legacy-1']) {
+    assert.equal(reservedForProfile2.has(id), true, id + ' deve ficar reservado pelo Perfil 1');
+  }
+  assert.equal(findEquipmentOwnerInOtherProfile('u1', 'weapon-1', 2), 1);
+
   // O Perfil 3 também reserva itens e não deve interferir no próprio Perfil 3.
   stored.set(profileStorageKey('fibula-arsenal-equipped', 'u1', 3), JSON.stringify({ capacete: 'legacy-3' }));
   assert.equal(findEquipmentOwnerInOtherProfile('u1', 'legacy-3', 1), 3);
