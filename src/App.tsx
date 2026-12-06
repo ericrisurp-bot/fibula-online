@@ -5736,6 +5736,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const toggleCart = () => engineRef.current?.toggleCart();
   const discardBagItem = (index: number) => engineRef.current?.discardBagItem(index);
   const transferCartToBag = (index: number) => engineRef.current?.transferCartToBag(index);
+  const transferBagToCart = (index: number) => engineRef.current?.transferBagToCart(index);
   const getBagSlotDestination = (index: number): 'refinery' | 'tecelaria' | 'cart' | 'house' | null => {
     const item = state.inventory[index];
     if (!item) return null;
