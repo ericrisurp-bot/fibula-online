@@ -16534,7 +16534,9 @@ body:has(.tailor-page) {
 }
 
 
-.lobby-menu-profile-switch{min-height:44px}\n\n/* Q2b — seletor de perfis. */
+.lobby-menu-profile-switch{min-height:44px}
+
+/* Q2b — seletor de perfis. */
 .profile-switcher-backdrop{
   position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;
   box-sizing:border-box;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
@@ -16579,7 +16581,7 @@ body:has(.tailor-page) {
 .profile-switcher-blocked,.profile-switcher-error{margin:0;padding:10px 12px;border:1px solid rgba(225,115,100,.42);border-radius:9px;background:rgba(120,35,28,.18);color:#ffd1c9;font-size:12px;line-height:1.45}
 .profile-switcher-blocked{border-color:rgba(201,169,107,.42);background:rgba(125,94,42,.14);color:#f0d9a8}
 .profile-switcher-loading{padding:26px 12px;color:#dce4d7;text-align:center;font-size:13px}
-.profile-switcher-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid rgba(206,219,199,.13)}
+.profile-switcher-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-top:10px;border-top:1px solid rgba(206,219,199,.13)}
 .profile-switcher-footer span{color:#9eae9e;font-size:9px;line-height:1.4}
 .profile-switcher-footer button{flex:0 0 auto;min-width:88px}
 .profile-switcher-dialog button:focus-visible{outline:3px solid #e7c77d;outline-offset:2px}

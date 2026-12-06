@@ -153,7 +153,7 @@ export default function ProfileSwitcherModal({
             })}
           </div>
         )}
-        <footer className="profile-switcher-footer"><span>Os dados dos outros perfis não são carregados nesta etapa.</span><button type="button" onClick={onClose}>Fechar</button></footer>
+        <footer className="profile-switcher-footer"><button type="button" onClick={onClose}>Fechar</button></footer>
       </section>
     </div>,
     document.body,
