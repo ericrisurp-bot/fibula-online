@@ -152,10 +152,9 @@ export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: num
     drawStaticLake(ctx);
   }
 
-  // Somente a pulsação permanece dinâmica.
-  shorePath(ctx, SHORELINE, 1);
-  ctx.save();
-  ctx.clip();
+  // Somente a pulsação permanece dinâmica. Seu alcance normalizado máximo é
+  // |0.34| + 0.225 = 0.565 (eixo) e 0.225 * 0.62 = 0.1395 (transversal),
+  // abaixo da margem da água (~0.97); portanto o traço nunca alcança a areia.
   const pulseDuration = 6;
   const pulseIndex = Math.floor(elapsed / pulseDuration) % 3;
   const pulseProgress = (elapsed % pulseDuration) / pulseDuration;
@@ -171,6 +170,5 @@ export function drawLake(ctx: CanvasRenderingContext2D, lake: Lake, elapsed: num
   ctx.strokeStyle = `rgba(211, 232, 211, ${pulseAlpha})`;
   ctx.lineWidth = 0.008;
   ctx.stroke();
-  ctx.restore();
   ctx.restore();
 }

@@ -46,6 +46,28 @@ globalThis.document = {
 };
 
 const { drawLake } = await import('../src/game/lakeRender.ts');
+
+// A pulsação deve permanecer dentro da água sem precisar de clip por frame.
+const pulseOffsets = [-0.34, 0, 0.34];
+let checkedPulseSamples = 0;
+let maxPulseExtent = 0;
+for (let pulseIndex = 0; pulseIndex <= 2; pulseIndex++) {
+  for (let progressStep = 0; progressStep <= 100; progressStep++) {
+    const pulseProgress = progressStep / 100;
+    const pulseRadius = 0.035 + pulseProgress * 0.19;
+    const pulseOffset = pulseOffsets[pulseIndex];
+    const axisExtent = Math.abs(pulseOffset) + pulseRadius;
+    const otherAxisExtent = pulseRadius * 0.62;
+    const extent = Math.max(axisExtent, otherAxisExtent);
+    maxPulseExtent = Math.max(maxPulseExtent, extent);
+    assert.ok(extent < 0.9,
+      `pulsação fora do limite: índice=${pulseIndex}, progresso=${pulseProgress}, extensão=${extent}`);
+    checkedPulseSamples++;
+  }
+}
+assert.equal(checkedPulseSamples, 303, 'deve validar 3 posições × 101 progressos');
+assert.ok(maxPulseExtent < 0.9, `extensão máxima da pulsação: ${maxPulseExtent}`);
+
 const visibleContext = makeContext((...args) => visibleDrawCalls.push(args));
 const lake = { x: 300, y: 400, rx: 180, ry: 130 };
 
