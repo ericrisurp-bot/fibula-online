@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -73,6 +75,9 @@ jobs:
 
       - name: Teste dos custos de madeira da carroça e do Guia
         run: npm run test:donkey-cart
+
+      - name: Equivalência de trajetória do burrinho com filtro de obstáculos próximos
+        run: npm run test:donkey-nearby-obstacles
 
       - name: Teste da contagem regressiva de convite Duo
         run: npm run test:duo-invite-timer

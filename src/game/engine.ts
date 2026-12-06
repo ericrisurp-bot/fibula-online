@@ -1870,6 +1870,20 @@ export class GameEngine {
     // os círculos aproximados do lago. O lago é validado separadamente pela elipse exata.
     const allObstacles = this.obstacleCircles(true);
     const obstacles = allObstacles.slice(0, Math.max(0, allObstacles.length - this.lakeCollisionCircles.length));
+    const maxObstacleRadius = obstacles.reduce((max, obstacle) => Math.max(max, obstacle.radius), 0);
+    // Margem conservadora cobre o deslocamento deste frame e a área de influência dos dois corpos.
+    const nearbyRadius = CONFIG.donkey.cartDistance
+      + CONFIG.donkey.obstacleClearance
+      + CONFIG.donkey.collisionRadius
+      + CONFIG.cart.collisionRadius
+      + travel
+      + maxObstacleRadius
+      + 120;
+    // Mantém a ordem original para preservar o desempate de nearestForward.
+    const nearbyObstacles = obstacles.filter(obstacle =>
+      Math.hypot(obstacle.x - donkeyX, obstacle.y - donkeyY) <= nearbyRadius
+      || Math.hypot(obstacle.x - cart.x, obstacle.y - cart.y) <= nearbyRadius,
+    );
     const playerInsideSoftObstacle = (obstacle: Vec & { radius: number }) =>
       Math.hypot(feet.x - obstacle.x, feet.y - obstacle.y)
         <= obstacle.radius + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance;
@@ -1884,7 +1898,7 @@ export class GameEngine {
 
     let sideObstacle: (Vec & { radius: number }) | undefined;
     let nearestForward = Infinity;
-    for (const obstacle of obstacles) {
+    for (const obstacle of nearbyObstacles) {
       if (playerInsideSoftObstacle(obstacle)) continue;
       const ox = obstacle.x - donkeyX, oy = obstacle.y - donkeyY;
       const forward = ox * directionX + oy * directionY;
@@ -1908,7 +1922,7 @@ export class GameEngine {
       const wall = CONFIG.map.wall;
       if (x < wall + radius || y < wall + radius || x > this.world - wall - radius || y > this.world - wall - radius) return false;
       if (isInsideLake(this.state.lake, x, y, radius)) return false;
-      for (const obstacle of obstacles) {
+      for (const obstacle of nearbyObstacles) {
         if (Math.hypot(x - obstacle.x, y - obstacle.y) < radius + obstacle.radius) return false;
       }
       return true;
@@ -1945,7 +1959,7 @@ export class GameEngine {
         || y > this.world - CONFIG.map.wall - radius - CONFIG.donkey.wallSoftDistance
       )) return false;
       if (!lakeSoftBypassed && isInsideLake(this.state.lake, x, y, radius + CONFIG.donkey.obstacleClearance)) return false;
-      for (const obstacle of obstacles) {
+      for (const obstacle of nearbyObstacles) {
         if (playerInsideSoftObstacle(obstacle)) continue;
         if (Math.hypot(x - obstacle.x, y - obstacle.y) < radius + obstacle.radius + CONFIG.donkey.obstacleClearance) return false;
       }
