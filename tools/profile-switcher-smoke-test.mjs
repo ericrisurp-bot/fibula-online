@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  getProfileSlotActions,
+  buildProfileTiles,
   transitionProfileDeleteConfirmation,
 } from '../src/game/profiles.ts';
-
 
 function findLiteralBackslashNOutsideStrings(source) {
   const slashN = String.fromCharCode(92) + 'n';
@@ -35,34 +34,52 @@ function findLiteralBackslashNOutsideStrings(source) {
   return -1;
 }
 
-const lobbyMenuSource = readFileSync(new URL('../src/ui/LobbyMenu.tsx', import.meta.url), 'utf8');
-assert.equal(
-  findLiteralBackslashNOutsideStrings(lobbyMenuSource),
-  -1,
-  'LobbyMenu.tsx não deve conter \\n literal fora de strings/template',
-);
+for (const path of [
+  '../src/style.css',
+  '../src/components/ProfileSwitcherModal.tsx',
+  '../src/ui/LobbyMenu.tsx',
+]) {
+  const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.equal(
+    findLiteralBackslashNOutsideStrings(source),
+    -1,
+    `${path} não deve conter \\\\n literal fora de comentários/strings`,
+  );
+}
 
-const slots = [
-  { slot: 1, exists: true, active: true, primary: 'guerreiro', secondary: 'mago', level: 12, highestPd: 340, highestSurvivalLevel: 9 },
-  { slot: 2, exists: true, active: false, primary: 'arqueiro', secondary: 'druida', level: 5, highestPd: 120, highestSurvivalLevel: 4 },
-  { slot: 3, exists: false, active: false, primary: null, secondary: null, level: 0, highestPd: 0, highestSurvivalLevel: 0 },
-];
+function slot(slotId, exists, active = false, primary = 'mago', highestPd = 801) {
+  return {
+    slot: slotId, exists, active,
+    primary: exists ? primary : null,
+    secondary: exists ? 'druida' : null,
+    level: exists ? 12 : 0,
+    highestPd: exists ? highestPd : 0,
+    highestSurvivalLevel: exists ? 9 : 0,
+  };
+}
+function shape(tiles) {
+  return tiles.map(tile => tile.kind === 'profile'
+    ? { kind: tile.kind, slot: tile.slot }
+    : { kind: tile.kind, slot: tile.slot });
+}
 
-assert.deepEqual(getProfileSlotActions(3, slots, false, null), {
-  canCreate: true, canSelect: false, canDelete: false, disabledReason: null,
-});
-assert.deepEqual(getProfileSlotActions(1, slots, false, null), {
-  canCreate: false, canSelect: false, canDelete: false, disabledReason: 'Este perfil já está ativo.',
-});
-assert.deepEqual(getProfileSlotActions(2, slots, false, null), {
-  canCreate: false, canSelect: true, canDelete: true, disabledReason: null,
-});
-assert.deepEqual(getProfileSlotActions(2, slots, true, null), {
-  canCreate: false, canSelect: false, canDelete: false, disabledReason: 'Operação de perfil em andamento.',
-});
-assert.deepEqual(getProfileSlotActions(3, slots, false, 'Não é possível durante partida solo.'), {
-  canCreate: false, canSelect: false, canDelete: false, disabledReason: 'Não é possível durante partida solo.',
-});
+assert.deepEqual(shape(buildProfileTiles([slot(1, true, true), slot(2, false), slot(3, false)])), [
+  { kind: 'profile', slot: 1 },
+  { kind: 'create', slot: 2 },
+]);
+assert.deepEqual(shape(buildProfileTiles([slot(1, true), slot(2, false), slot(3, true)])), [
+  { kind: 'profile', slot: 1 },
+  { kind: 'create', slot: 2 },
+  { kind: 'profile', slot: 3 },
+]);
+assert.deepEqual(shape(buildProfileTiles([slot(1, true), slot(2, true), slot(3, true)])), [
+  { kind: 'profile', slot: 1 },
+  { kind: 'profile', slot: 2 },
+  { kind: 'profile', slot: 3 },
+]);
+assert.deepEqual(shape(buildProfileTiles([slot(1, false), slot(2, false), slot(3, false)])), [
+  { kind: 'create', slot: 1 },
+]);
 
 let confirmation = { step: 'idle' };
 confirmation = transitionProfileDeleteConfirmation(confirmation, 'request', 2);
@@ -74,4 +91,4 @@ confirmation = transitionProfileDeleteConfirmation({ step: 'idle' }, 'request', 
 confirmation = transitionProfileDeleteConfirmation(confirmation, 'confirm');
 assert.deepEqual(confirmation, { step: 'idle' });
 
-console.log('Profile switcher smoke test: OK (slots vazio/ativo/inativo/bloqueado e exclusão em duas etapas).');
+console.log('Profile switcher smoke test: OK (tiles, segurança sem perfis, exclusão em duas etapas e anti-\\n).');
