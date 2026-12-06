@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/q2c-2-real-profile-switch
 
 permissions:
   contents: read
@@ -40,6 +41,9 @@ jobs:
 
       - name: Teste do núcleo de armazenamento do perfil ativo
         run: npm run test:profile-storage
+
+      - name: Teste de epoch e perfil desatualizado
+        run: npm run test:profile-epoch
 
       - name: Verificação TypeScript
         run: npx tsc -b

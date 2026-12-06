@@ -56,7 +56,8 @@ import { answerDuoTradeRequest, getDuoTradeSnapshot } from './game/duoTrade';
 import { activeProfileKey, getActiveProfileSlot, setActiveProfileSlot } from './game/activeProfile';
 import { waitForProfileSwitchSafe } from './game/profileSwitchGuard';
 import { useArenaAuth } from './auth/AuthGate';
-import { fibulaSupabase } from './auth/supabase';
+import { fibulaSupabase, profileEpochFetch } from './auth/supabase';
+import { registerProfileStaleHandler, setProfileEpoch } from './game/profileEpoch.ts';
 import { audioManager } from './audio/audioManager';
 import { ambience } from './audio/ambience';
 import { registerCombatSounds } from './audio/combatSounds';
@@ -603,6 +604,9 @@ export default function App() {
 
 function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const userId = session.user.sub;
+  const [profileStale, setProfileStale] = useState(false);
+
+  useEffect(() => registerProfileStaleHandler(() => setProfileStale(true)), []);
   const { updateAvailable } = useAndroidRelease();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -2694,6 +2698,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const { createClient } = await import('@supabase/supabase-js');
         const requestSupabase = createClient(supabaseUrl, publishableKey, {
           accessToken: async () => arenaSession.access_token,
+          global: { fetch: profileEpochFetch },
           auth: {
             autoRefreshToken: false,
             persistSession: false,
@@ -2822,6 +2827,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const { createClient } = await import('@supabase/supabase-js');
         const requestSupabase = createClient(supabaseUrl, publishableKey, {
           accessToken: async () => arenaSession.access_token,
+          global: { fetch: profileEpochFetch },
           auth: {
             autoRefreshToken: false,
             persistSession: false,
@@ -6182,7 +6188,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const runProfileSwitcherAction = async (
-    action: () => Promise<{ activeSlot: ProfileSlotId }>,
+    action: () => Promise<{ activeSlot: ProfileSlotId; epoch: number }>,
     requiresSafeSwitch = true,
   ) => {
     if (profileSwitcherBusy || profileSwitcherLoading) return;
@@ -6203,6 +6209,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       const result = await action();
       if (requiresSafeSwitch) {
+        setProfileEpoch(result.epoch);
         reloadStarted = onProfileChanged(session.user.sub, result.activeSlot);
         return;
       }
@@ -6278,6 +6285,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         return;
       }
       const result = await createProfile(fibulaSupabase, slot, primary, secondary);
+      setProfileEpoch(result.epoch);
       setCreatingProfileSlot(null);
       setNewProfileDraft([null, null]);
       setClassChoiceConfirmOpen(false);
@@ -6346,6 +6354,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   </PageFrame>;
 
 
+
+  if (profileStale) return <div className="profile-switcher-backdrop">
+    <section className="profile-switcher-dialog" role="alertdialog" aria-modal="true" aria-labelledby="profile-stale-title">
+      <header className="profile-switcher-header">
+        <div><span>SESSÃO DESATUALIZADA</span><h2 id="profile-stale-title">Perfil desatualizado</h2></div>
+      </header>
+      <p className="profile-switcher-error">O perfil ativo desta conta foi alterado em outro dispositivo. Recarregue o jogo para continuar no perfil correto.</p>
+      <footer className="profile-switcher-footer">
+        <button type="button" onClick={() => window.location.reload()}>Recarregar</button>
+      </footer>
+    </section>
+  </div>;
 
   if (classChoiceUserId !== session.user.sub || classChoice === 'loading') {
     return <main className="fibula-loading-screen" aria-live="polite"><LoadingSpinner /></main>;

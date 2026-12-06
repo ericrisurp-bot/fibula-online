@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ClassId } from './config';
 import { closedCoreStackItemId, parseCoreItemId, type CoreRarity } from './cores';
 import { isValidMatchStatsPayload, type MatchStatsPayload } from './matchStats';
+import { isStaleProfileError } from './profileEpoch.ts';
 
 export type PersistedHouseStack = { itemId: string; quantity: number };
 export type SoloMatchResult = {
@@ -530,9 +531,9 @@ export async function flushSoloMatchStatsOutbox(
         recordSoloMatchStatsAttempt(entry);
         break;
       }
-    } catch {
-      recordSoloMatchStatsAttempt(entry);
-      // Uma falha de rede encerra este ciclo; não fazemos retry agressivo.
+    } catch (error) {
+      if (!isStaleProfileError(error)) recordSoloMatchStatsAttempt(entry);
+      // Perfil desatualizado mantém a telemetria intacta e interrompe este ciclo.
       break;
     }
   }
@@ -618,7 +619,9 @@ export async function flushSoloMatchResultOutbox(
         removeSoloMatchStatsOutboxEntry(userId, entry.sessionId);
       }
       removeSoloMatchResultOutboxEntry(userId, entry.sessionId);
-    } catch {
+    } catch (error) {
+      // Inclui PERFIL_DESATUALIZADO: o resultado permanece na fila sem consumir tentativas.
+      if (isStaleProfileError(error)) break;
       // Falhas de rede ou respostas inesperadas mantêm o resultado para nova tentativa.
       break;
     }

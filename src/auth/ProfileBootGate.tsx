@@ -4,6 +4,7 @@ import { fibulaSupabase } from './supabase';
 import { listProfiles } from '../game/profiles';
 import { readCachedActiveProfileSlot, setActiveProfileSlot } from '../game/activeProfile';
 import LoadingSpinner from '../ui/LoadingSpinner';
+import { setProfileEpoch } from '../game/profileEpoch.ts';
 
 type Props = { children: ReactNode };
 
@@ -25,9 +26,11 @@ export default function ProfileBootGate({ children }: Props) {
         if (!fibulaSupabase) throw new Error('Supabase do Fíbula não configurado.');
         const result = await listProfiles(fibulaSupabase);
         if (!active) return;
+        setProfileEpoch(result.epoch);
         setActiveProfileSlot(userId, result.activeSlot);
       } catch {
         if (!active) return;
+        setProfileEpoch(null);
         setActiveProfileSlot(userId, readCachedActiveProfileSlot(userId) ?? 1);
       }
       if (active) setResolvedUserId(userId);
