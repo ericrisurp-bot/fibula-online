@@ -16654,10 +16654,11 @@ body:has(.tailor-page) {
   background:var(--rl-panel-soft,#4a68a8);
   color:#ffffff;
 }
-.arsenal-weapon-info-card h3,
+.arsenal-weapon-info-card h3 {
+  color:var(--rl-muted,#e6efff);
+}
 .arsenal-weapon-info-card li span,
-.arsenal-weapon-info-damage span,
-.arsenal-weapon-info-stars {
+.arsenal-weapon-info-damage span {
   color:var(--rl-card-muted,#4b628f);
 }
 .arsenal-item-info-details,
