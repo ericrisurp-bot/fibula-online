@@ -52,6 +52,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Teste dos três níveis de zoom por dispositivo
+        run: npm run test:game-zoom
+
       - name: Teste de mira automática direcional
         run: npm run test:aim-assist
 
