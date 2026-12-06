@@ -91,8 +91,6 @@ confirmation = transitionProfileDeleteConfirmation({ step: 'idle' }, 'request', 
 confirmation = transitionProfileDeleteConfirmation(confirmation, 'confirm');
 assert.deepEqual(confirmation, { step: 'idle' });
 
-console.log('Profile switcher smoke test: OK (tiles, ações, seleção, bloqueios e confirmação de exclusão).');
-
 const activeSlots = [slot(1, true, true), slot(2, true, false), slot(3, false)];
 assert.deepEqual(getProfileModalActions(null, activeSlots, false, null), {
   showPlay: false, canPlay: false, showDelete: false, canDelete: false, playClosesModal: false, reason: null,
@@ -143,3 +141,5 @@ assert.match(modalSource, /aria-pressed=\\{selected\\}/, 'quadrados devem expor 
 assert.match(modalSource, /onClick=\\{\\(\\) => selectProfile\\(tile\\.slot\\)\\}/, 'tocar no quadrado apenas seleciona');
 assert.match(modalSource, /onRequestCreate\\(tile\\.slot\\)/, 'NOVO deve abrir diretamente a criação');
 
+
+console.log('Profile switcher smoke test: OK (tiles, ações, seleção, bloqueios e confirmação de exclusão).');
