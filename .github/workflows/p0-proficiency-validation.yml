@@ -91,3 +91,36 @@ jobs:
 
       - name: Testes de equipamentos e acessórios
         run: npm run test:equipment-accessory-combat
+
+  validar_burrinho:
+    name: Validação isolada do burrinho e da carroça
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Verificação TypeScript
+        run: npx tsc -b
+
+      - name: Build
+        run: npm run build
+
+      - name: Testes do motor
+        run: npm run test:engine
+
+      - name: Testes da carroça e do burrinho
+        run: npm run test:donkey-cart
+
+      - name: Equivalência da trajetória com obstáculos próximos
+        run: npm run test:donkey-nearby-obstacles
