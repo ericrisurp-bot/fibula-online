@@ -53,7 +53,8 @@ import DuoTradeModal from './ui/DuoTradeModal';
 import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
 import DuoChat from './ui/DuoChat';
 import { answerDuoTradeRequest, getDuoTradeSnapshot } from './game/duoTrade';
-import { activeProfileKey } from './game/activeProfile';
+import { activeProfileKey, getActiveProfileSlot, setActiveProfileSlot } from './game/activeProfile';
+import { waitForProfileSwitchSafe } from './game/profileSwitchGuard';
 import { useArenaAuth } from './auth/AuthGate';
 import { fibulaSupabase } from './auth/supabase';
 import { audioManager } from './audio/audioManager';
@@ -610,6 +611,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const lobbyGrassCanvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const proficiencyBufferRef = useRef<ReturnType<typeof createProficiencyBuffer> | null>(null);
+  const profileSwitchProficiencyFlushRef = useRef<(() => Promise<boolean>) | null>(null);
+  const profileSwitchBlockedKeysRef = useRef<ReadonlySet<import('./game/engine').ProficiencyKey>>(new Set());
   const equippedArmorsRef = useRef<Partial<Record<ClassId, Partial<Record<ArmorPiece, CraftedArmor>>>>>({});
   const equippedAccessoriesRef = useRef<Partial<Record<ClassId, Partial<Record<AccessoryType, CraftedAccessory>>>>>({});
   const applyClassAndEquippedWeaponRef = useRef<(id: ClassId) => void>(() => {});
@@ -2652,6 +2655,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     let onlineResetUsed = false;
     let retryAfterRepair = false;
     const blockedKeys = new Set<import('./game/engine').ProficiencyKey>();
+    profileSwitchBlockedKeysRef.current = blockedKeys;
     const loggedErrorKinds = new Set<string>();
 
     const logErrorKindOnce = (kind: string, error: unknown) => {
@@ -2792,6 +2796,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       return succeeded;
     };
 
+    profileSwitchProficiencyFlushRef.current = flushProficiencies;
+    profileSwitchBlockedKeysRef.current = blockedKeys;
+
     let reconciled = false;
     let refreshing = false;
     const refreshServerProficiencies = async (force = false) => {
@@ -2872,6 +2879,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     window.addEventListener('focus', handleFocus);
     return () => {
       active = false;
+      if (profileSwitchProficiencyFlushRef.current === flushProficiencies) {
+        profileSwitchProficiencyFlushRef.current = null;
+        profileSwitchBlockedKeysRef.current = new Set();
+      }
       window.clearInterval(interval);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('focus', handleFocus);
@@ -6134,8 +6145,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setClassChoiceRetry(value => value + 1);
   };
 
-  const onProfileChanged = () => {
-    // Q2c implementará a hidratação isolada do perfil ativo. Esta etapa não recarrega dados de jogo.
+  const onProfileChanged = (userId: string, activeSlot: ProfileSlotId): boolean => {
+    const slotChanged = getActiveProfileSlot(userId) !== activeSlot;
+    try {
+      setActiveProfileSlot(userId, activeSlot);
+    } catch {
+      // O ProfileBootGate consulta o slot autoritativo no próximo boot.
+    }
+    if (slotChanged) {
+      window.location.reload();
+      return true;
+    }
+    return false;
   };
 
   const openProfileSwitcher = async () => {
@@ -6160,18 +6181,36 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setProfileSwitcherSlots(result.profiles);
   };
 
-  const runProfileSwitcherAction = async (action: () => Promise<unknown>) => {
+  const runProfileSwitcherAction = async (
+    action: () => Promise<{ activeSlot: ProfileSlotId }>,
+    requiresSafeSwitch = true,
+  ) => {
     if (profileSwitcherBusy || profileSwitcherLoading) return;
     setProfileSwitcherBusy(true);
     setProfileSwitcherError('');
+    let reloadStarted = false;
     try {
-      await action();
+      if (requiresSafeSwitch) {
+        if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+        const guard = await waitForProfileSwitchSafe(fibulaSupabase, session.user.sub, {
+          flushProficiencies: async () => profileSwitchProficiencyFlushRef.current?.() ?? false,
+          blockedKeys: profileSwitchBlockedKeysRef.current,
+        });
+        if (!guard.ok) {
+          setProfileSwitcherError(guard.reason);
+          return;
+        }
+      }
+      const result = await action();
+      if (requiresSafeSwitch) {
+        reloadStarted = onProfileChanged(session.user.sub, result.activeSlot);
+        return;
+      }
       await refreshProfileSwitcherSlots();
-      onProfileChanged();
     } catch (cause) {
       setProfileSwitcherError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação de perfil.');
     } finally {
-      setProfileSwitcherBusy(false);
+      if (!reloadStarted) setProfileSwitcherBusy(false);
     }
   };
 
@@ -6188,7 +6227,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileSwitcherError('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
       return;
     }
-    void runProfileSwitcherAction(() => deleteProfile(fibulaSupabase!, slot));
+    void runProfileSwitcherAction(() => deleteProfile(fibulaSupabase!, slot), false);
   };
 
   const profileSwitcherBlockedReason = duoPeer
@@ -6228,8 +6267,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setClassChoiceSubmitting(true);
     setProfileSwitcherBusy(true);
     setClassChoiceFeedback('');
+    let reloadStarted = false;
     try {
-      await createProfile(fibulaSupabase, slot, primary, secondary);
+      const guard = await waitForProfileSwitchSafe(fibulaSupabase, session.user.sub, {
+        flushProficiencies: async () => profileSwitchProficiencyFlushRef.current?.() ?? false,
+        blockedKeys: profileSwitchBlockedKeysRef.current,
+      });
+      if (!guard.ok) {
+        setClassChoiceFeedback(guard.reason);
+        return;
+      }
+      const result = await createProfile(fibulaSupabase, slot, primary, secondary);
       setCreatingProfileSlot(null);
       setNewProfileDraft([null, null]);
       setClassChoiceConfirmOpen(false);
@@ -6237,17 +6285,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileOpen(false);
       navigateToLobby();
       setActiveGameRoute({ page: 'lobby' });
-      try {
-        await refreshProfileSwitcherSlots();
-      } catch (refreshError) {
-        setProfileSwitcherError(refreshError instanceof Error ? refreshError.message : 'Não foi possível atualizar a lista de perfis.');
-      }
-      onProfileChanged();
+      reloadStarted = onProfileChanged(session.user.sub, result.activeSlot);
     } catch (cause) {
       setClassChoiceFeedback(cause instanceof Error ? cause.message : 'Não foi possível criar o perfil.');
     } finally {
-      setProfileSwitcherBusy(false);
-      setClassChoiceSubmitting(false);
+      if (!reloadStarted) {
+        setProfileSwitcherBusy(false);
+        setClassChoiceSubmitting(false);
+      }
     }
   };
 

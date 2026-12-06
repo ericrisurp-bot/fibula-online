@@ -231,12 +231,12 @@ export function profileStorageKey(base: string, userId: string, slot: ProfileSlo
 }
 
 
-/** Chave temporária: criação/troca ativa o perfil no servidor, mas Q2c ainda fará a hidratação isolada no cliente. */
+/** Ativo por padrão; definir fibula-profiles=0 no localStorage desliga o seletor como kill switch. */
 export function isProfileSwitcherEnabled(): boolean {
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem('fibula-profiles') === '1';
+    return typeof localStorage === 'undefined' || localStorage.getItem('fibula-profiles') !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 

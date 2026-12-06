@@ -34,6 +34,9 @@ jobs:
       - name: Teste das regras do modal de troca de perfil
         run: npm run test:profile-switcher
 
+      - name: Teste de segurança da troca de perfil
+        run: npm run test:profile-switch-guard
+
       - name: Teste do núcleo de armazenamento do perfil ativo
         run: npm run test:profile-storage
 
