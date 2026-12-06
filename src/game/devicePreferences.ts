@@ -79,6 +79,6 @@ export function writeLandscapeMode(enabled: boolean): void {
   try {
     window.localStorage.setItem(LANDSCAPE_MODE_KEY, enabled ? '1' : '0');
   } catch {
-    // A preferência continua valendo durante a sessão mesmo sem persistência local.
+    // A preferência continua valendo durante a sessão se o armazenamento estiver indisponível.
   }
 }
