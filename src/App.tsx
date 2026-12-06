@@ -21,6 +21,7 @@ import { clearLocalGameProgress, fetchResetEpoch, readLocalResetEpoch, writeLoca
 import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealError, getCookingServerState, startCookingProduction, collectCookingMeal, queueCookingMeal, returnCookingMeal, discardCookingMeal, consumeReadyCookingMeal as consumeReadyCookingMealOnServer, takePendingCookingMeals, getQuickRecipe, isCookingIngredient, normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from './game/cooking';
 import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE, duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
+import { startSoloMatchHeartbeat } from './game/SoloMatchHeartbeat';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
 import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, type PdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
@@ -675,6 +676,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const houseDeathFinalizeRef = useRef<Promise<boolean> | null>(null);
   const matchSummaryHandledRef = useRef(false);
   const matchSessionIdRef = useRef<string | null>(null);
+  const soloMatchHeartbeatStopRef = useRef<(() => void) | null>(null);
   const matchResultDrainRef = useRef<Promise<number> | null>(null);
   const matchResultDrainRequestedRef = useRef(false);
   const gameStartPendingRef = useRef(false);
@@ -982,10 +984,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const submitSoloMatchResult = async (snapshot: GameSnapshot): Promise<boolean> => {
     const sessionId = matchSessionIdRef.current;
     if (!sessionId) return true;
-    // Sair vivo continua usando o fluxo de abandono; não cria resultado de ranking.
+    // Sair vivo abandona no servidor; não cria resultado de ranking.
     if (!snapshot.dead) {
-      matchSessionIdRef.current = null;
-      return true;
+      if (!fibulaSupabase) return false;
+      try {
+        const abandoned = await abandonSoloMatchSession(fibulaSupabase, sessionId);
+        if (abandoned === 'rejected') return false;
+        matchSessionIdRef.current = null;
+        soloMatchHeartbeatStopRef.current?.();
+        soloMatchHeartbeatStopRef.current = null;
+        return true;
+      } catch {
+        return false;
+      }
     }
     if (!session.user.sub) return false;
     const survivalNights = Math.max(0, snapshot.nightNumber - (snapshot.dayNight === 'night' ? 1 : 0));
@@ -1006,6 +1017,40 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     return true;
   };
+
+  // The database clock and scheduled cleanup remain authoritative if the app is suspended.
+  const beginSoloMatchHeartbeat = (sessionId: string) => {
+    soloMatchHeartbeatStopRef.current?.();
+    soloMatchHeartbeatStopRef.current = startSoloMatchHeartbeat(
+      fibulaSupabase!,
+      sessionId,
+      () => {
+        if (matchSessionIdRef.current === sessionId) matchSessionIdRef.current = null;
+        soloMatchHeartbeatStopRef.current = null;
+        window.alert('Sua partida foi abandonada automaticamente por inatividade. O resultado não será contabilizado.');
+        void confirmExitToLobby();
+      },
+    );
+  };
+
+  const abandonPendingSoloSessionAfterStartFailure = async () => {
+    const pendingSessionId = matchSessionIdRef.current;
+    if (!pendingSessionId) return;
+    matchSessionIdRef.current = null;
+    soloMatchHeartbeatStopRef.current?.();
+    soloMatchHeartbeatStopRef.current = null;
+    if (!fibulaSupabase) return;
+    try {
+      await abandonSoloMatchSession(fibulaSupabase, pendingSessionId);
+    } catch {
+      // Sem confirmação, o heartbeat já foi interrompido e o cron fará a limpeza.
+    }
+  };
+
+  useEffect(() => () => {
+    soloMatchHeartbeatStopRef.current?.();
+    soloMatchHeartbeatStopRef.current = null;
+  }, []);
 
   useEffect(() => {
     const retryPendingResults = () => {
@@ -5301,12 +5346,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (houseDeathFinalizeRef.current) await houseDeathFinalizeRef.current;
       await confirmHouseSnapshotBeforeMatch(engine);
       const sessionId = await startSoloMatchSession(fibulaSupabase);
+      matchSessionIdRef.current = sessionId;
+      beginSoloMatchHeartbeat(sessionId);
       const accountProfile = await loadAccountProgress();
       const currentAccountLevel = Math.max(0, Number(accountProfile.level) || 0);
       setAccountLevel(currentAccountLevel);
       engine.setAccountLevel(currentAccountLevel);
       engine.configureSoloMatch();
-      matchSessionIdRef.current = sessionId;
       matchSummaryHandledRef.current = false;
       houseMatchClosedRef.current = false;
       const selectedClass = characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro';
@@ -5329,6 +5375,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       installGameBackGuard();
       setShowStart(false);
     } catch (error) {
+      await abandonPendingSoloSessionAfterStartFailure();
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da partida. Tente novamente.');
     } finally {
       gameStartPendingRef.current = false;
@@ -6057,6 +6104,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             void drainSoloMatchResults();
           }
           matchSessionIdRef.current = null;
+          soloMatchHeartbeatStopRef.current?.();
+          soloMatchHeartbeatStopRef.current = null;
         }
       }
 
@@ -6101,8 +6150,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       await confirmHouseSnapshotBeforeMatch(engine);
       const sessionId = await startSoloMatchSession(fibulaSupabase);
-      engine.configureSoloMatch();
       matchSessionIdRef.current = sessionId;
+      beginSoloMatchHeartbeat(sessionId);
+      engine.configureSoloMatch();
       matchSummaryHandledRef.current = false;
       houseMatchClosedRef.current = false;
       flagsRef.current = [];
@@ -6124,6 +6174,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
       setFlags(flagsRef.current);
     } catch (error) {
+      await abandonPendingSoloSessionAfterStartFailure();
       window.alert(error instanceof Error ? error.message : 'Não foi possível registrar o início da nova partida.');
     } finally {
       gameStartPendingRef.current = false;
