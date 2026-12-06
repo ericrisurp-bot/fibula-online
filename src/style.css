@@ -16589,3 +16589,8 @@ body:has(.tailor-page) {
   .profile-switcher-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   .profile-switcher-card{padding:8px;gap:7px}
 }
+
+/* Perfil do jogador aberto a partir do menu: deve ficar acima do menu do lobby. */
+.station-page.player-profile-side{
+  z-index:2147483100!important;
+}
