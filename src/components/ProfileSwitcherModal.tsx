@@ -196,14 +196,14 @@ export default function ProfileSwitcherModal({
                   <button
                     type="button"
                     className={`profile-switcher-avatar player-profile-avatar${selected ? ' is-selected' : ''}${tile.active ? ' is-active' : ''}`}
-                    aria-label={`Perfil ${tile.slot}, ${className}, PD ${tile.highestPd.toLocaleString('pt-BR')}. Selecionar`}
+                    aria-label={`Perfil ${tile.slot}, ${className}, PD ${tile.highestPd.toLocaleString('pt-BR')}${tile.active ? '. Ativo' : ''}. Selecionar`}
                     aria-pressed={selected}
                     aria-current={tile.active ? 'true' : undefined}
                     onClick={() => selectProfile(tile.slot)}
                   >
                     {tile.primary && <ProfileClassAvatar classId={tile.primary} />}
-                    {tile.active && <span className="profile-switcher-active-badge">ATIVO</span>}
                   </button>
+                  {tile.active && <span className="profile-switcher-active-badge">ATIVO</span>}
                   <span className="profile-switcher-tile-pd">PD: {tile.highestPd.toLocaleString('pt-BR')}</span>
                 </div>;
               })}
