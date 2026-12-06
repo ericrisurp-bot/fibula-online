@@ -55,8 +55,9 @@ declare
   v_session_id uuid := pg_catalog.gen_random_uuid();
   v_now timestamptz := pg_catalog.clock_timestamp();
 begin
+  perform private.fibula_assert_profile_epoch();
   if v_user_id is null
-    or (select auth.jwt()->>'iss') is distinct from 'https://jkbplwnklzhayzghizwh.supabase.co/auth/v1' then
+    or (select auth.jwt()->>'iss') is distinct from 'https://bqzplfvjvdylbwmulisz.supabase.co/auth/v1' then
     raise exception 'Sessão não autorizada.';
   end if;
 
@@ -112,13 +113,15 @@ as $function$
 declare
   v_user_id uuid := (select auth.uid());
   v_status text;
+  v_last_seen_at timestamptz;
 begin
+  perform private.fibula_assert_profile_epoch();
   if v_user_id is null
-    or (select auth.jwt()->>'iss') is distinct from 'https://jkbplwnklzhayzghizwh.supabase.co/auth/v1' then
+    or (select auth.jwt()->>'iss') is distinct from 'https://bqzplfvjvdylbwmulisz.supabase.co/auth/v1' then
     raise exception 'Sessão não autorizada.';
   end if;
 
-  select s.status into v_status
+  select s.status, s.last_seen_at into v_status, v_last_seen_at
     from public.fibula_solo_match_sessions s
    where s.id = p_session_id
      and s.user_id = v_user_id
@@ -130,6 +133,24 @@ begin
 
   if v_status <> 'started' then
     return v_status;
+  end if;
+
+  if v_last_seen_at < pg_catalog.clock_timestamp() - interval '5 minutes' then
+    update public.fibula_solo_match_sessions
+       set status = 'abandoned',
+           completed_at = pg_catalog.clock_timestamp(),
+           kills = null,
+           survival_nights = null
+     where id = p_session_id
+       and user_id = v_user_id
+       and status = 'started';
+
+    insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+    values (v_user_id, p_session_id, 'heartbeat_timeout_abandoned', pg_catalog.jsonb_build_object(
+      'reason', 'heartbeat_arrived_after_timeout',
+      'last_seen_at', v_last_seen_at
+    ));
+    return 'abandoned';
   end if;
 
   update public.fibula_solo_match_sessions
@@ -153,6 +174,183 @@ $function$;
 
 revoke all on function public.fibula_solo_match_heartbeat(uuid) from public, anon;
 grant execute on function public.fibula_solo_match_heartbeat(uuid) to authenticated;
+
+create or replace function public.fibula_finish_solo_match(
+  p_session_id uuid,
+  p_kills integer,
+  p_survival_nights integer,
+  p_ruleset_version text
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_session public.fibula_solo_match_sessions%rowtype;
+  v_now timestamptz := clock_timestamp();
+  v_elapsed_seconds numeric;
+  v_max_started_nights integer;
+  v_max_survival_nights integer;
+  v_max_kills integer := 0;
+  v_night_index integer;
+  v_night_target integer;
+  v_night_elapsed numeric;
+  v_progress numeric;
+  v_stage_progress numeric;
+  v_completed_stages integer;
+  v_scheduled_fraction numeric;
+  v_distribution numeric[] := array[0.30, 0.20, 0.25, 0.15, 0.10];
+begin
+  perform private.fibula_assert_profile_epoch();
+  if v_user_id is null
+    or (auth.jwt()->>'iss') is distinct from 'https://bqzplfvjvdylbwmulisz.supabase.co/auth/v1' then
+    raise exception 'Sessão não autorizada.';
+  end if;
+
+  select *
+    into v_session
+    from public.fibula_solo_match_sessions
+   where id = p_session_id
+     and user_id = v_user_id
+   for update;
+
+  if not found then
+    insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+    values (v_user_id, p_session_id, 'unknown_session', jsonb_build_object(
+      'kills', p_kills, 'survival_nights', p_survival_nights
+    ));
+    return 'rejected';
+  end if;
+
+  if v_session.status <> 'started' then
+    insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+    values (v_user_id, p_session_id, 'duplicate_submission', jsonb_build_object(
+      'status', v_session.status, 'kills', p_kills, 'survival_nights', p_survival_nights
+    ));
+    return 'duplicate';
+  end if;
+
+  if v_session.last_seen_at < v_now - interval '5 minutes' then
+    update public.fibula_solo_match_sessions
+       set status = 'abandoned', completed_at = v_now,
+           kills = null, survival_nights = null
+     where id = p_session_id and status = 'started';
+
+    insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+    values (v_user_id, p_session_id, 'heartbeat_timeout_abandoned', jsonb_build_object(
+      'reason', 'finish_arrived_after_heartbeat_timeout',
+      'last_seen_at', v_session.last_seen_at
+    ));
+    return 'rejected';
+  end if;
+
+  v_elapsed_seconds := greatest(0, extract(epoch from (v_now - v_session.started_at)));
+
+  if p_kills is null or p_kills < 0
+    or p_survival_nights is null or p_survival_nights < 0
+    or p_ruleset_version is distinct from v_session.ruleset_version
+    or p_ruleset_version is distinct from 'solo-v1' then
+    update public.fibula_solo_match_sessions
+       set status = 'rejected', completed_at = v_now,
+           kills = p_kills, survival_nights = p_survival_nights
+     where id = p_session_id;
+
+    insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+    values (v_user_id, p_session_id, 'invalid_summary_or_ruleset', jsonb_build_object(
+      'kills', p_kills, 'survival_nights', p_survival_nights,
+      'submitted_ruleset', p_ruleset_version,
+      'session_ruleset', v_session.ruleset_version,
+      'elapsed_seconds', v_elapsed_seconds
+    ));
+    return 'rejected';
+  end if;
+
+  -- CONFIG.dayNight: ciclo nominal 90s, mas uma noite concluída pode encerrar
+  -- após 30s de spawns + 5s de transição + 60s de dia. Para o limite máximo,
+  -- considera início já durante a noite e encerramento imediato após a última leva.
+  v_max_started_nights := floor(v_elapsed_seconds / 95)::integer + 1;
+  v_max_survival_nights := floor((v_elapsed_seconds + 60) / 95)::integer;
+
+  -- CONFIG.dayNight.firstNightSpawnCount=5, addedPerNight=5,
+  -- nightSpawnDuration=30 e distribuição [0.30,0.20,0.25,0.15,0.10].
+  -- Reproduz o teto de inimigos que poderiam ter sido agendados até o tempo do servidor.
+  for v_night_index in 1..v_max_started_nights loop
+    v_night_elapsed := v_elapsed_seconds - ((v_night_index - 1) * 95);
+    if v_night_elapsed < 0 then
+      exit;
+    end if;
+
+    v_progress := least(1, greatest(0, v_night_elapsed / 30));
+    v_stage_progress := v_progress * 5;
+    v_completed_stages := least(5, floor(v_stage_progress)::integer);
+    v_scheduled_fraction := 0;
+
+    if v_completed_stages > 0 then
+      for stage_index in 1..v_completed_stages loop
+        v_scheduled_fraction := v_scheduled_fraction + v_distribution[stage_index];
+      end loop;
+    end if;
+
+    if v_completed_stages < 5 then
+      v_scheduled_fraction := v_scheduled_fraction
+        + v_distribution[v_completed_stages + 1] * (v_stage_progress - v_completed_stages);
+    end if;
+
+    v_night_target := 5 + ((v_night_index - 1) * 5);
+    v_max_kills := v_max_kills + least(
+      v_night_target,
+      ceil(v_night_target * v_scheduled_fraction)::integer
+    );
+  end loop;
+
+  if p_survival_nights > v_max_survival_nights or p_kills > v_max_kills then
+    update public.fibula_solo_match_sessions
+       set status = 'rejected', completed_at = v_now,
+           kills = p_kills, survival_nights = p_survival_nights
+     where id = p_session_id;
+
+    insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+    values (v_user_id, p_session_id, 'impossible_match_result', jsonb_build_object(
+      'reported_kills', p_kills,
+      'maximum_possible_kills', v_max_kills,
+      'reported_survival_nights', p_survival_nights,
+      'maximum_possible_survival_nights', v_max_survival_nights,
+      'elapsed_seconds', v_elapsed_seconds,
+      'ruleset_version', p_ruleset_version
+    ));
+    return 'rejected';
+  end if;
+
+  update public.fibula_solo_match_sessions
+     set status = 'accepted', completed_at = v_now,
+         kills = p_kills, survival_nights = p_survival_nights
+   where id = p_session_id;
+
+  insert into public.fibula_solo_match_results (user_id, match_id, kills, survival_nights)
+  values (v_user_id, p_session_id, p_kills, p_survival_nights)
+  on conflict (user_id, match_id) do nothing;
+
+  if found then
+    update public.fibula_profiles
+       set kills = kills + p_kills,
+           highest_survival_level = greatest(highest_survival_level, p_survival_nights),
+           updated_at = v_now
+     where user_id = v_user_id;
+    return 'accepted';
+  end if;
+
+  insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+  values (v_user_id, p_session_id, 'duplicate_result_record', jsonb_build_object(
+    'kills', p_kills, 'survival_nights', p_survival_nights
+  ));
+  return 'duplicate';
+end;
+$function$;
+
+revoke all on function public.fibula_finish_solo_match(uuid, integer, integer, text) from public, anon;
+grant execute on function public.fibula_finish_solo_match(uuid, integer, integer, text) to authenticated;
 
 -- Scheduled by pg_cron. No client JWT is expected or trusted in this function.
 create or replace function public.fibula_cleanup_stale_match_sessions()
@@ -224,15 +422,16 @@ begin
       from terminal t
      where r.id = t.room_id
     returning r.id
+  ), closed_participants as (
+    update public.fibula_duo_room_participants p
+       set left_at = coalesce(p.left_at, v_now),
+           ready = false
+      from terminal t
+     where p.room_id = t.room_id
+       and p.left_at is null
+    returning p.user_id
   )
-  update public.fibula_duo_room_participants p
-     set left_at = coalesce(p.left_at, v_now),
-         ready = false
-    from terminal t
-   where p.room_id = t.room_id
-     and p.left_at is null;
-
-  get diagnostics v_duo_closed = row_count;
+  select count(*)::integer into v_duo_closed from terminal;
 
   -- Also close the rare startup room whose coordinated session was never
   -- created because both clients disappeared during initialization.
