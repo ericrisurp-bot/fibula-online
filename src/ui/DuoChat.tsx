@@ -26,9 +26,9 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [panelGeometry, setPanelGeometry] = useState(() => getDuoChatPanelGeometry({
     layoutHeight: typeof document !== 'undefined' ? document.documentElement.clientHeight : 640,
-    viewportHeight: typeof window !== 'undefined' ? window.visualViewport?.height ?? window.innerHeight : 640,
-    offsetTop: typeof window !== 'undefined' ? window.visualViewport?.offsetTop ?? 0 : 0,
   }));
+  const layoutHeightRef = useRef(typeof document !== 'undefined' ? document.documentElement.clientHeight : 640);
+  const viewportWidthRef = useRef(typeof window !== 'undefined' ? window.innerWidth : 0);
   const messagesRef = useRef<DuoChatMessage[]>([]);
   const openRef = useRef(open);
   const listRef = useRef<HTMLDivElement>(null);
@@ -90,20 +90,20 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   }, [roomId, userId, peerId, acceptBatch]);
 
   useEffect(() => {
-    const visual = window.visualViewport;
-    const update = () => setPanelGeometry(getDuoChatPanelGeometry({
-      layoutHeight: document.documentElement.clientHeight,
-      viewportHeight: visual?.height ?? window.innerHeight,
-      offsetTop: visual?.offsetTop ?? 0,
-    }));
-    update();
-    visual?.addEventListener('resize', update);
-    visual?.addEventListener('scroll', update);
-    window.addEventListener('resize', update);
+    const updateForOrientation = () => {
+      layoutHeightRef.current = document.documentElement.clientHeight;
+      viewportWidthRef.current = window.innerWidth;
+      setPanelGeometry(getDuoChatPanelGeometry({ layoutHeight: layoutHeightRef.current }));
+    };
+    const updateForWidthChange = () => {
+      if (window.innerWidth === viewportWidthRef.current) return;
+      updateForOrientation();
+    };
+    window.addEventListener('orientationchange', updateForOrientation);
+    window.addEventListener('resize', updateForWidthChange);
     return () => {
-      visual?.removeEventListener('resize', update);
-      visual?.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', updateForOrientation);
+      window.removeEventListener('resize', updateForWidthChange);
     };
   }, []);
 
@@ -119,9 +119,12 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   useLayoutEffect(() => {
     if (!open || !listRef.current || !atBottomRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [messages, open, panelGeometry.keyboardHeight, panelGeometry.maxHeight, panelGeometry.bottom]);
+  }, [messages, open, panelGeometry.maxHeight]);
 
   const openPanel = () => {
+    layoutHeightRef.current = document.documentElement.clientHeight;
+    viewportWidthRef.current = window.innerWidth;
+    setPanelGeometry(getDuoChatPanelGeometry({ layoutHeight: layoutHeightRef.current }));
     setOpen(true);
     openRef.current = true;
     setUnread(0);
@@ -167,7 +170,7 @@ export default function DuoChat({ roomId, userId, peerId, peerName }: Props) {
   };
 
   const panelStyle: CSSProperties = {
-    bottom: panelGeometry.bottom,
+    top: 'max(12px, env(safe-area-inset-top))',
     height: panelGeometry.maxHeight,
     maxHeight: panelGeometry.maxHeight,
   };
