@@ -14,7 +14,7 @@ function findLiteralBackslashNOutsideStrings(source) {
     const char = source[i];
     const next = source[i + 1];
     if (lineComment) {
-      if (char === '\n') lineComment = false;
+      if (char.charCodeAt(0) === 10) lineComment = false;
       continue;
     }
     if (blockComment) {
@@ -43,7 +43,7 @@ for (const path of [
   assert.equal(
     findLiteralBackslashNOutsideStrings(source),
     -1,
-    `${path} não deve conter \\\\n literal fora de comentários/strings`,
+    `${path} contém uma sequência de escape inválida fora de comentários/strings`,
   );
 }
 
@@ -91,4 +91,4 @@ confirmation = transitionProfileDeleteConfirmation({ step: 'idle' }, 'request', 
 confirmation = transitionProfileDeleteConfirmation(confirmation, 'confirm');
 assert.deepEqual(confirmation, { step: 'idle' });
 
-console.log('Profile switcher smoke test: OK (tiles, segurança sem perfis, exclusão em duas etapas e anti-\\n).');
+console.log('Profile switcher smoke test: OK (tiles, segurança sem perfis e exclusão em duas etapas).');
