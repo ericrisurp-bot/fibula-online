@@ -114,7 +114,7 @@ function getFlagEdgeIndicatorSprite(color: string, dpr: number): HTMLCanvasEleme
   spriteCtx.globalAlpha = 0.82;
   spriteCtx.fillStyle = color;
   spriteCtx.shadowColor = color;
-  spriteCtx.shadowBlur = 5 * dpr;
+  spriteCtx.shadowBlur = 5;
   spriteCtx.beginPath();
   spriteCtx.moveTo(26 + 9, 24);
   spriteCtx.lineTo(26 - 5, 24 - 4.5);
@@ -4103,6 +4103,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(angle);
+        // Alpha e sombra já estão incorporadas no sprite; evita aplicar efeitos duas vezes.
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
         ctx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
         ctx.restore();
       }
