@@ -5736,6 +5736,25 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const toggleCart = () => engineRef.current?.toggleCart();
   const discardBagItem = (index: number) => engineRef.current?.discardBagItem(index);
   const transferCartToBag = (index: number) => engineRef.current?.transferCartToBag(index);
+  const getBagSlotDestination = (index: number): 'refinery' | 'tecelaria' | 'cart' | 'house' | null => {
+    const item = state.inventory[index];
+    if (!item) return null;
+    const base = getBaseItemId(item.itemId);
+    if (refineryAccessible && (base === 'stone' || base === 'wood')) return 'refinery';
+    if (tecelariaAccessible && (base === 'cotton' || base === 'wolf_hide')) return 'tecelaria';
+    const cartAvailable = state.cart.stage === 'built' && cartAccessible;
+    if (cartAvailable && (!houseAccessible || cartDistance < houseDistance)) return 'cart';
+    if (houseAccessible) return 'house';
+    if (cartAvailable) return 'cart';
+    return null;
+  };
+  const handleBagSlotClick = (index: number) => {
+    const destination = getBagSlotDestination(index);
+    if (destination === 'refinery') { handleRefineryBagClick(index); return; }
+    if (destination === 'tecelaria') { handleTecelariaBagClick(index); return; }
+    if (destination === 'cart') { transferBagToCart(index); return; }
+    handleHouseBagClick(index);
+  };
   const handleRefineryBagClick = (index: number): boolean => {
     if (!refineryAccessible) return false;
     const engine = engineRef.current;
@@ -7463,7 +7482,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 <div className="inventory-quick-content">
 <div className="inventory-quick-column inventory-quick-left">
 <section><h3>Mochila <small>{state.inventory.length}/{CONFIG.inventory.maxSlots}</small></h3><div className="quick-slot-grid bag">
-{Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];return <div key={index} className={item?'quick-slot filled':'quick-slot'} style={{position:'relative',cursor:item&&((refineryAccessible&&['stone','wood'].includes(getBaseItemId(item.itemId)))||(tecelariaAccessible&&['cotton','wolf_hide'].includes(getBaseItemId(item.itemId)))||houseAccessible)?'pointer':undefined}} onClick={()=>{if(!handleRefineryBagClick(index)&&!handleTecelariaBagClick(index))handleHouseBagClick(index);}} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
+{Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];const destination=getBagSlotDestination(index);const destinationTitle=destination==='cart'?'Enviar para o carrinho':destination==='house'?'Enviar para o Baú':destination==='refinery'?'Enviar para a refinaria':destination==='tecelaria'?'Enviar para a tecelaria':undefined;return <div key={index} className={item?'quick-slot filled':'quick-slot'} style={{position:'relative',cursor:item&&destination?'pointer':undefined}} onClick={()=>handleBagSlotClick(index)} aria-label={item?`${item.itemId} x${item.quantity}${destinationTitle?' — '+destinationTitle:''}`:`Espaço ${index+1} vazio`} title={destinationTitle}>
 {item?<><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b><button type="button" className="bag-discard-button" style={{position:'absolute',top:2,right:2,width:18,height:18,padding:0,lineHeight:'16px',borderRadius:999,background:'#632f35',color:'#fff',border:'1px solid #d98b8b',fontSize:14}} onClick={event=>{event.stopPropagation();discardBagItem(index);}} aria-label={`Descartar ${item.itemId} x${item.quantity} da mochila`} title="Descartar item">×</button></>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
 </div></section>
 {state.cart.stage==='built'&&cartAccessible&&<section><h3>Carrinho <small>{state.cart.inventory.length}/{CONFIG.cart.capacitySlots}</small></h3><div className="quick-slot-grid cart">
