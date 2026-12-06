@@ -6380,8 +6380,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
   const profileSwitcherBlockedReason = getProfileSwitcherBlockedReason({
     duoRoomActive: !!duoPeer,
-    matchActive: gameStartedRef.current || houseMatchActiveRef.current
-      || gameStartPendingRef.current || duoMatchStartingRef.current,
+    // houseMatchActiveRef also protects house synchronization and can outlive the
+    // visible match; it must not be used as proof that the player is in a match.
+    matchActive: gameStartedRef.current || gameStartPendingRef.current
+      || duoMatchStartingRef.current || !!duoPeer?.matchId,
     operationBusy: profileSwitcherBusy,
   });
 
@@ -6451,6 +6453,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     : null;
   const selectedClassPrimary = creatingProfileSlot !== null ? newProfileDraft[0] : characterPreferences[0];
   const selectedClassSecondary = creatingProfileSlot !== null ? newProfileDraft[1] : characterPreferences[1];
+  const hasValidClassPair = !!selectedClassPrimary && !!selectedClassSecondary
+    && selectedClassPrimary !== selectedClassSecondary;
   const classesPage = (profileOpen || choosing) && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page classes-page">
     <div className="station-page-content side-page-content"><section className="lobby-profile-modal lobby-classes-page side-page-panel">
       <div className="lobby-profile-tabs classes-tabs" role="tablist" aria-label="Classes disponíveis">
@@ -6475,10 +6479,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </section></div>
     {choosing && <section className="classes-choice-footer">
       <p>{creationChoiceText?.footer ?? 'Escolha uma classe principal e uma secundária. As duas estrelas precisam estar preenchidas.'}</p>
-      <div className="classes-choice-actions">
+      {hasValidClassPair && <div className="classes-choice-actions">
         {creatingProfileSlot !== null && <button type="button" disabled={classChoiceSubmitting} onClick={closeGamePage}>Cancelar</button>}
-        <button type="button" className="classes-choice-confirm" disabled={!(creatingProfileSlot !== null ? newProfileDraft[0] && newProfileDraft[1] && newProfileDraft[0] !== newProfileDraft[1] : characterPreferences[0] && characterPreferences[1] && characterPreferences[0] !== characterPreferences[1]) || classChoiceSubmitting} onClick={() => { setClassChoiceFeedback(''); setClassChoiceConfirmOpen(true); }}>Confirmar minhas classes</button>
-      </div>
+        <button type="button" className="classes-choice-confirm" disabled={classChoiceSubmitting} onClick={() => { setClassChoiceFeedback(''); setClassChoiceConfirmOpen(true); }}>Confirmar minhas classes</button>
+      </div>}
     </section>}
     {choosing && classChoiceConfirmOpen && <div className="classes-choice-dialog-backdrop" role="presentation">
       <section className="classes-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="classes-choice-confirm-title">
