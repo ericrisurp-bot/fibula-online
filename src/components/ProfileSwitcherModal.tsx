@@ -136,7 +136,6 @@ export default function ProfileSwitcherModal({
                   </div>;
                 }
                 const className = tile.primary ? CLASS_LABELS[tile.primary] : 'Classe não definida';
-                const confirmingDelete = deleteConfirmation.step === 'confirm' && deleteConfirmation.slot === tile.slot;
                 return <div className="profile-switcher-tile" key={`profile-${tile.slot}`}>
                   <button
                     type="button"
