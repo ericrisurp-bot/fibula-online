@@ -66,7 +66,6 @@ try {
   engine.step(0.04);
   assert.ok(cart.x < farCallStart.x, 'o burrinho deve se aproximar mesmo além do limite de visão');
   cart.x = engine.state.player.x + CONFIG.donkey.cartDistance;
-  cart.x = engine.state.player.x + CONFIG.donkey.cartDistance;
   engine.toggleCart();
   assert.equal(cart.following, false, 'ordem próxima deve mandar o burrinho ficar');
   const parked = { x: cart.x, y: cart.y, angle: cart.angle, wheelPhase: cart.wheelPhase };
