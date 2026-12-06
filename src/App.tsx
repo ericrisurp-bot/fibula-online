@@ -1018,6 +1018,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return true;
   };
 
+  // The database clock and scheduled cleanup remain authoritative if the app is suspended.
   const beginSoloMatchHeartbeat = (sessionId: string) => {
     soloMatchHeartbeatStopRef.current?.();
     soloMatchHeartbeatStopRef.current = startSoloMatchHeartbeat(
