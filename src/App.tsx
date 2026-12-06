@@ -2197,8 +2197,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const flagsRef = useRef<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean }>>([]);
   const createInitialCartFlag = () => {
     const cart = engineRef.current?.state.cart;
-    const yellow = CONFIG.flags.colors.find(color => color.id === 'yellow');
-    return cart && yellow ? createInitialCartFlagData(cart, yellow) : null;
+    return cart ? createInitialCartFlagData(cart, CONFIG.flags.colors) : null;
   };
   const flagHoldRef = useRef<{ pointerId: number; clientX: number; clientY: number; timer: number | null } | null>(null);
   const [, setFlags] = useState<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean }>>([]);
