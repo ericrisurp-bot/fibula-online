@@ -279,6 +279,54 @@ export function profileCreationChoiceText(
   };
 }
 
+export type ProfileModalActions = {
+  showPlay: boolean;
+  canPlay: boolean;
+  showDelete: boolean;
+  canDelete: boolean;
+  playClosesModal: boolean;
+  reason: string | null;
+};
+
+/** Deriva as ações disponíveis para o perfil atualmente selecionado. */
+export function getProfileModalActions(
+  selectedSlot: ProfileSlotId | null,
+  slots: readonly ProfileSlot[],
+  busy: boolean,
+  blockedReason: string | null,
+): ProfileModalActions {
+  const selected = selectedSlot === null ? null : slots.find(slot => slot.slot === selectedSlot && slot.exists) ?? null;
+  if (!selected) {
+    return { showPlay: false, canPlay: false, showDelete: false, canDelete: false, playClosesModal: false, reason: null };
+  }
+  const canAct = !busy && !blockedReason;
+  return {
+    showPlay: true,
+    canPlay: canAct,
+    showDelete: !selected.active,
+    canDelete: !selected.active && canAct,
+    playClosesModal: selected.active,
+    reason: blockedReason || (busy ? 'Aguarde a operação de perfil terminar para continuar.' : null),
+  };
+}
+
+export type ProfileModalSelectionState = {
+  selectedSlot: ProfileSlotId | null;
+  confirmation: ProfileDeleteConfirmationState;
+};
+
+/** Selecionar outro perfil ou abrir criação sempre cancela uma confirmação pendente. */
+export function transitionProfileModalSelection(
+  state: ProfileModalSelectionState,
+  action: 'select' | 'create' | 'clear',
+  slot?: ProfileSlotId,
+): ProfileModalSelectionState {
+  if (action === 'select') {
+    return slot === undefined ? state : { selectedSlot: slot, confirmation: { step: 'idle' } };
+  }
+  return { selectedSlot: null, confirmation: { step: 'idle' } };
+}
+
 export type ProfileDeleteConfirmationState =
   | { step: 'idle' }
   | { step: 'confirm'; slot: ProfileSlotId };
