@@ -1027,7 +1027,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (matchSessionIdRef.current === sessionId) matchSessionIdRef.current = null;
         soloMatchHeartbeatStopRef.current = null;
         window.alert('Sua partida foi abandonada automaticamente por inatividade. O resultado não será contabilizado.');
-        void returnToLobby();
+        void confirmExitToLobby();
       },
     );
   };
