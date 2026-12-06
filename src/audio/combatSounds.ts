@@ -2,7 +2,7 @@ import { audioManager } from './audioManager';
 
 type SoundBuses = { sfxBus: GainNode; ambienceBus: GainNode; noiseBuffer: AudioBuffer };
 type Variation = { pitch: number; volume: number; duration: number; delay: number };
-type SoundKey = 'warrior' | 'mage' | 'mage-explosive' | 'archer' | 'druid' | 'mage-explosion' | 'wood' | 'wood-done' | 'stone' | 'stone-done' | 'cotton' | 'step' | 'step-carry';
+type SoundKey = 'warrior' | 'mage' | 'mage-explosive' | 'archer' | 'druid' | 'mage-explosion' | 'wood' | 'wood-done' | 'stone' | 'stone-done' | 'cotton' | 'step' | 'step-carry' | 'donkey-call';
 
 const lastVariation = new Map<SoundKey, string>();
 const lastStartedAt = new Map<SoundKey, number>();
@@ -195,4 +195,12 @@ export function registerCombatSounds() {
     else playDruidAttack(context, buses);
   });
   audioManager.register('explosion', (_event, context, buses) => playMageExplosion(context, buses));
+  audioManager.register('cartCall', (_event, context, buses) => {
+    const v = variation('donkey-call');
+    if (!v) return;
+    const start = context.currentTime + v.delay;
+    toneSource(context, buses, start, 0.16 * v.duration, 'sine', 620, 880, 0.045 * v.volume, v.pitch);
+    toneSource(context, buses, start + 0.075, 0.18 * v.duration, 'triangle', 780, 1040, 0.035 * v.volume, v.pitch);
+    noiseSource(context, buses, start, 0.09 * v.duration, 'bandpass', 900, 2600, 0.012 * v.volume, v.pitch);
+  });
 }

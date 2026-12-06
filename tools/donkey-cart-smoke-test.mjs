@@ -58,10 +58,14 @@ try {
   engine.state.player.x = engine.world / 2; engine.state.player.y = engine.world / 2;
   const feetY = engine.state.player.y + CONFIG.player.footOffset;
   cart.stage = 'built'; cart.carried = false; cart.angle = Math.PI; cart.following = true;
-  // A ordem só funciona quando o jogador está perto do burrinho.
-  cart.x = engine.state.player.x + CONFIG.donkey.cartDistance + CONFIG.cart.interactRadius + 1; cart.y = feetY;
+  // Fora do alcance, a mesma ordem chama o burrinho mesmo além da visão normal.
+  cart.x = engine.state.player.x + CONFIG.donkey.cartDistance + CONFIG.donkey.visionRange + 10; cart.y = feetY;
+  const farCallStart = { x: cart.x, y: cart.y };
   engine.toggleCart();
-  assert.equal(cart.following, true, 'fora do alcance o jogador não deve conseguir dar uma ordem');
+  assert.equal(cart.following, true, 'chamar de longe deve ativar o acompanhamento');
+  engine.step(0.04);
+  assert.ok(cart.x < farCallStart.x, 'o burrinho deve se aproximar mesmo além do limite de visão');
+  cart.x = engine.state.player.x + CONFIG.donkey.cartDistance;
   cart.x = engine.state.player.x + CONFIG.donkey.cartDistance;
   engine.toggleCart();
   assert.equal(cart.following, false, 'ordem próxima deve mandar o burrinho ficar');
@@ -107,10 +111,11 @@ try {
   obstacleEngine.state.house.built = true;
   obstacleEngine.state.refinery.x = 300; obstacleEngine.state.refinery.y = 300;
   obstacleEngine.state.tecelaria.x = obstacleEngine.world - 300; obstacleEngine.state.tecelaria.y = obstacleEngine.world - 300;
-  obstacleEngine.state.player.x = 1200; obstacleEngine.state.player.y = 960;
+  obstacleEngine.state.player.x = 1700; obstacleEngine.state.player.y = 960;
   obstacleEngine.state.cart.x = 840; obstacleEngine.state.cart.y = 1000;
   obstacleEngine.state.cart.angle = 0; obstacleEngine.state.cart.stage = 'built';
-  obstacleEngine.state.cart.health = 75; obstacleEngine.state.cart.following = true; obstacleEngine.state.cart.carried = false;
+  obstacleEngine.state.cart.health = 75; obstacleEngine.state.cart.following = false; obstacleEngine.state.cart.carried = false;
+  obstacleEngine.toggleCart();
   const obstacleCartStart = { x: obstacleEngine.state.cart.x, y: obstacleEngine.state.cart.y };
   const obstacleFeetStart = { x: obstacleEngine.state.player.x, y: obstacleEngine.state.player.y + CONFIG.player.footOffset };
   const obstacleDonkeyStart = {
@@ -375,7 +380,53 @@ try {
   assert.equal(brokenCartEngine.state.cart.health, 0, 'carroça quebrada não pode receber novos impactos');
   brokenCartEngine.stop();
 
-  console.log('OK: durabilidade 75, reparo, inventário, seguir/parar, velocidade, visão, vínculo rígido, rodas e seleção de alvo 90/10 dos slimes.');
+  const callEngine = new GameEngine(() => {}, { headless: true, seed: 20261208 });
+  callEngine.hordeTarget = 0;
+  callEngine.state.trees = []; callEngine.state.rocks = []; callEngine.state.cottonPlants = [];
+  callEngine.state.house.x = 300; callEngine.state.house.y = 300;
+  callEngine.state.refinery.x = 300; callEngine.state.refinery.y = callEngine.world - 300;
+  callEngine.state.tecelaria.x = callEngine.world - 300; callEngine.state.tecelaria.y = 300;
+  callEngine.state.player.x = callEngine.world / 2; callEngine.state.player.y = callEngine.world / 2;
+  const callFeetY = callEngine.state.player.y + CONFIG.player.footOffset;
+  callEngine.state.cart.stage = 'built';
+  callEngine.state.cart.health = callEngine.state.cart.maxHealth;
+  callEngine.state.cart.following = false;
+  callEngine.state.cart.carried = false;
+  callEngine.state.cart.angle = 0;
+  callEngine.state.cart.x = callEngine.state.player.x - CONFIG.donkey.cartDistance - 800;
+  callEngine.state.cart.y = callFeetY;
+  const callSounds = [];
+  callEngine.onSound = event => callSounds.push(event);
+  const callDonkeyStart = callEngine.state.cart.x;
+  assert.equal(callEngine.callCart(), true, 'chamada distante deve ser aceita');
+  assert.equal(callEngine.state.cart.following, true, 'chamada ativa o modo de acompanhamento');
+  assert.equal(callSounds.filter(event => event.type === 'cartCall').length, 1, 'chamada toca um som curto');
+  assert.equal(callEngine.callCart(), false, 'cooldown impede chamadas repetidas imediatas');
+  assert.equal(callSounds.filter(event => event.type === 'cartCall').length, 1, 'cooldown não repete o som');
+  callEngine.step(0.04);
+  assert.ok(callEngine.state.cart.x > callDonkeyStart, 'chamada a 800 unidades ignora o limite de visão e move na direção do jogador');
+  assert.ok(callEngine.state.cart.x - callDonkeyStart <= CONFIG.cart.unloadedPullSpeed * CONFIG.donkey.idleSpeedFactor * 0.04, 'chamada mantém o limite de velocidade normal do burrinho parado');
+  for (let frame = 0; frame < Math.ceil(CONFIG.donkey.callCooldown / 0.04); frame++) callEngine.step(0.04);
+  assert.equal(callEngine.callCart(), true, 'chamada pode ser repetida após 2 segundos');
+  assert.equal(callSounds.filter(event => event.type === 'cartCall').length, 2, 'nova chamada após cooldown toca novamente');
+  callEngine.state.cart.carried = true;
+  callEngine.step(0.04);
+  const carriedCartX = callEngine.state.cart.x;
+  callEngine.state.cart.carried = false;
+  callEngine.state.cart.following = true;
+  callEngine.step(0.04);
+  assert.equal(callEngine.state.cart.x, carriedCartX, 'ao carregar a carroça, o estado chamado é limpo e ela não continua vindo de longe');
+  callEngine.stop();
+
+  assert.equal(CONFIG.donkey.callCooldown, 2, 'cooldown do chamado deve ser de dois segundos');
+  assert.match(appSource, /if \(k === 'y' && !e\.repeat\) \{\s*engine\.toggleCart\(\);/);
+  assert.match(appSource, /cartActionVisible = state\.cart\.stage === 'built' && !state\.cart\.carried/);
+  assert.match(controlsSource, /cartNeedsCall \? 'Chamar burrinho'/);
+  assert.match(appSource, /cartNeedsCall=\{cartNeedsCall\}/);
+  assert.match(await readFile(new URL('../src/audio/types.ts', import.meta.url), 'utf8'), /type: 'cartCall'/);
+  assert.match(await readFile(new URL('../src/audio/combatSounds.ts', import.meta.url), 'utf8'), /audioManager\.register\('cartCall'/);
+
+  console.log('OK: durabilidade, reparo, inventário, seguir/parar, chamado a distância, cooldown, som, obstáculos, velocidade/proficiência, vínculo rígido e alvos 90/10 dos slimes.');
 } finally {
   await server.close();
 }

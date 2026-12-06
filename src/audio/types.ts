@@ -3,7 +3,8 @@ export type SoundEvent =
   | { type: 'gather'; kind: 'wood' | 'stone' | 'cotton'; done?: boolean }
   | { type: 'step'; foot: 'left' | 'right'; carrying: boolean; night: number; interval: number }
   | { type: 'dayNight'; phase: 'day' | 'dusk' | 'night' }
-  | { type: 'explosion'; kind: 'mage' };
+  | { type: 'explosion'; kind: 'mage' }
+  | { type: 'cartCall' };
 
 export type SoundType = SoundEvent['type'];
 export type SoundEventOf<T extends SoundType> = Extract<SoundEvent, { type: T }>;
