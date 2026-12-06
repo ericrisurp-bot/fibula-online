@@ -238,27 +238,37 @@ try {
     { itemId: 'wood', quantity: 3 },
   ];
   transferEngine.transferBagToCart(2);
-  assert.deepEqual(transferEngine.state.cart.inventory, [{ itemId: 'wood', quantity: CONFIG.cart.maxPerSlot }], 'transferência deve respeitar maxPerSlot');
+  assert.deepEqual(transferEngine.state.cart.inventory, [
+    { itemId: 'wood', quantity: CONFIG.cart.maxPerSlot },
+    { itemId: 'wood', quantity: 2 },
+  ], 'transferência deve dividir a quantidade em pilhas respeitando maxPerSlot');
   assert.deepEqual(transferEngine.state.inventory, [
     { itemId: 'stone', quantity: 3 },
     { itemId: 'cotton', quantity: 2 },
-    { itemId: 'wood', quantity: 2 },
-  ], 'transferência deve mover apenas o slot escolhido e manter a quantidade que não coube');
+  ], 'transferência deve remover da mochila o slot de madeira totalmente acomodado');
   transferEngine.transferBagToCart(1);
   assert.deepEqual(transferEngine.state.cart.inventory, [
     { itemId: 'wood', quantity: CONFIG.cart.maxPerSlot },
+    { itemId: 'wood', quantity: 2 },
     { itemId: 'cotton', quantity: 2 },
-  ], 'transferência de outro slot deve preservar os itens não selecionados');
+  ], 'transferência de outro slot deve preservar as pilhas existentes e adicionar algodão');
   assert.deepEqual(transferEngine.state.inventory, [
     { itemId: 'stone', quantity: 3 },
-    { itemId: 'wood', quantity: 2 },
   ], 'somente o slot transferido deve sair da mochila');
 
-  transferEngine.state.cart.inventory = Array.from({ length: CONFIG.cart.capacitySlots }, (_, index) => ({ itemId: `slot-${index}`, quantity: 1 }));
-  transferEngine.state.inventory = [{ itemId: 'extra', quantity: 1 }];
+  transferEngine.state.cart.inventory = Array.from(
+    { length: CONFIG.cart.capacitySlots },
+    () => ({ itemId: 'wood', quantity: CONFIG.cart.maxPerSlot }),
+  );
+  transferEngine.state.inventory = [{ itemId: 'wood', quantity: 3 }];
   transferEngine.transferBagToCart(0);
   assert.equal(transferEngine.state.cart.inventory.length, CONFIG.cart.capacitySlots, 'transferência não pode exceder capacitySlots');
-  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'extra', quantity: 1 }], 'item deve permanecer na mochila quando o carrinho está cheio');
+  assert.deepEqual(
+    transferEngine.state.cart.inventory,
+    Array.from({ length: CONFIG.cart.capacitySlots }, () => ({ itemId: 'wood', quantity: CONFIG.cart.maxPerSlot })),
+    'carrinho cheio deve manter todas as pilhas inalteradas',
+  );
+  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'wood', quantity: 3 }], 'madeira deve permanecer intacta na mochila quando não há espaço real no carrinho');
 
   transferEngine.state.cart.inventory = [];
   transferEngine.state.inventory = [{ itemId: 'far-item', quantity: 2 }];
