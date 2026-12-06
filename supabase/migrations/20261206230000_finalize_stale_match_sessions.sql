@@ -48,6 +48,62 @@ create unique index if not exists fibula_solo_match_sessions_one_started_per_use
   on public.fibula_solo_match_sessions (user_id)
   where status = 'started';
 
+-- Profile creation/switching must use the same heartbeat lease as the
+-- scheduled cleanup. Expire stale Solo sessions synchronously so an old
+-- 'started' row cannot block a profile change until the cron's next tick.
+create or replace function private.fibula_profile_assert_can_switch(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_now timestamptz := pg_catalog.clock_timestamp();
+begin
+  perform public.fibula_duo_expire_stale();
+
+  if exists (
+    select 1
+      from public.fibula_duo_room_participants p
+      join public.fibula_duo_rooms r on r.id = p.room_id
+     where p.user_id = p_user_id
+       and p.left_at is null
+       and r.phase in ('lobby', 'starting', 'playing')
+  ) then
+    raise exception 'Saia do Duo antes de trocar de perfil.';
+  end if;
+
+  with stale_sessions as (
+    update public.fibula_solo_match_sessions s
+       set status = 'abandoned',
+           completed_at = v_now,
+           kills = null,
+           survival_nights = null
+     where s.user_id = p_user_id
+       and s.status = 'started'
+       and s.last_seen_at < v_now - interval '5 minutes'
+    returning s.id, s.last_seen_at
+  )
+  insert into public.fibula_solo_match_alerts (user_id, session_id, alert_type, details)
+  select p_user_id, stale.id, 'heartbeat_timeout_abandoned',
+         pg_catalog.jsonb_build_object(
+           'reason', 'profile_switch_guard_cleanup',
+           'last_seen_at', stale.last_seen_at
+         )
+    from stale_sessions stale;
+
+  if exists (
+    select 1
+      from public.fibula_solo_match_sessions s
+     where s.user_id = p_user_id
+       and s.status = 'started'
+       and s.last_seen_at >= v_now - interval '5 minutes'
+  ) then
+    raise exception 'Termine ou abandone a partida atual antes de trocar de perfil.';
+  end if;
+end;
+$function$;
+
 create or replace function public.fibula_start_solo_match()
 returns uuid
 language plpgsql
