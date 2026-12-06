@@ -37,7 +37,8 @@
     "test:profiles": "node --experimental-strip-types tools/profiles-logic-smoke-test.mjs",
     "test:profile-switcher": "node --experimental-strip-types tools/profile-switcher-smoke-test.mjs",
     "test:profile-switch-guard": "node --experimental-strip-types tools/profile-switch-guard-smoke-test.mjs",
-    "test:profile-storage": "node --experimental-strip-types tools/profile-storage-smoke-test.mjs"
+    "test:profile-storage": "node --experimental-strip-types tools/profile-storage-smoke-test.mjs",
+    "test:profile-equipment-ownership": "node --experimental-strip-types tools/profile-equipment-ownership-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
