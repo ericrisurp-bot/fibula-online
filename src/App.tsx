@@ -2253,6 +2253,39 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [flagHotkeyOpen, setFlagHotkeyOpen] = useState(false);
   const inventoryPanelOpenRef = useRef(false);
   const [inventoryPanelOpen, setInventoryPanelOpen] = useState(false);
+  const inventoryPanelRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!inventoryPanelOpen) return;
+    const panel = inventoryPanelRef.current;
+    const overlay = panel?.parentElement;
+    if (!panel || !overlay) return;
+
+    const updateFit = () => {
+      const styles = window.getComputedStyle(overlay);
+      const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+      const verticalPadding = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+      const availableWidth = Math.max(1, overlay.clientWidth - horizontalPadding);
+      const availableHeight = Math.max(1, overlay.clientHeight - verticalPadding);
+      const naturalWidth = Math.max(panel.scrollWidth, panel.offsetWidth);
+      const naturalHeight = Math.max(panel.scrollHeight, panel.offsetHeight);
+      const scale = Math.min(1, availableWidth / naturalWidth, availableHeight / naturalHeight);
+      panel.style.setProperty('--inventory-fit-scale', String(Math.max(0.35, scale)));
+    };
+
+    updateFit();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateFit) : null;
+    observer?.observe(panel);
+    const content = panel.querySelector('.inventory-quick-content');
+    if (content) observer?.observe(content);
+    window.addEventListener('resize', updateFit);
+    window.visualViewport?.addEventListener('resize', updateFit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateFit);
+      window.visualViewport?.removeEventListener('resize', updateFit);
+      panel.style.removeProperty('--inventory-fit-scale');
+    };
+  }, [inventoryPanelOpen]);
   const [refineryFeedback, setRefineryFeedback] = useState('');
   const [tecelariaFeedback, setTecelariaFeedback] = useState('');
   const [houseFeedback, setHouseFeedback] = useState('');
@@ -7555,7 +7588,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </button>
         </section>
       </div>}
-      {inventoryPanelOpen && !showStart && !state.dead && <div className="inventory-quick-overlay"><div className={`inventory-quick-panel ${houseAccessible && state.house.built ? 'has-house' : ''} ${refineryAccessible ? 'has-refinery' : ''}`} role="dialog" aria-label="Baú, mochila e carrinho">
+      {inventoryPanelOpen && !showStart && !state.dead && <div className="inventory-quick-overlay"><div ref={inventoryPanelRef} className={`inventory-quick-panel ${houseAccessible && state.house.built ? 'has-house' : ''} ${refineryAccessible ? 'has-refinery' : ''}`} role="dialog" aria-label="Baú, mochila e carrinho">
 <header><strong>INVENTÁRIO</strong><button type="button" className="inventory-close-button" onPointerDown={handleInventoryClosePointerDown} onClick={handleInventoryCloseClick} aria-label="Fechar mochila" title="Fechar">×</button></header>
 <div className="inventory-quick-content">
 <div className="inventory-quick-column inventory-quick-left">
