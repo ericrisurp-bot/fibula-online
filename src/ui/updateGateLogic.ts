@@ -12,7 +12,9 @@ export function decideGate({
   remote: ReleaseVersion | null | undefined;
   status: UpdateGateStatus;
 }): UpdateGateDecision {
-  if (status !== 'success' || !remote) return 'allow';
+  if (status !== 'success' || !remote
+    || typeof remote.versionName !== 'string'
+    || !/^\\d+\\.\\d+\\.\\d+$/.test(remote.versionName)) return 'allow';
   return isNewerRelease(installed, remote) ? 'block' : 'allow';
 }
 
