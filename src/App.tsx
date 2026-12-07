@@ -1925,7 +1925,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!isKnownGamePath(window.location.pathname)) window.history.replaceState(null, '', '/');
     syncGameRoute();
     return () => window.removeEventListener('popstate', syncGameRoute);
-  }, []);
+  }, [ensureAllowed]);
   const cookingIngredientStacks = sortHouseStorageStacks(getCookingIngredientStacks(lobbyChestItems), 'alphabetical');
   const sortedLobbyChestItems = sortHouseStorageStacks(normalizeHouseInventory(lobbyChestItems), 'alphabetical');
   const visibleMatchHouseItems = normalizeHouseInventory(state.house.inventory.filter(item => isMatchChestItem(item.itemId)));
