@@ -14,7 +14,7 @@ export function decideGate({
 }): UpdateGateDecision {
   if (status !== 'success' || !remote
     || typeof remote.versionName !== 'string'
-    || !/^\\d+\\.\\d+\\.\\d+$/.test(remote.versionName)) return 'allow';
+    || !/^\d+\.\d+\.\d+$/.test(remote.versionName)) return 'allow';
   return isNewerRelease(installed, remote) ? 'block' : 'allow';
 }
 
