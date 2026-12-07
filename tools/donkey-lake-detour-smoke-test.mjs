@@ -151,6 +151,30 @@ try {
             assert.fail('carroça ficou parada por mais de 1 s fora da chegada (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ')');
           }
         }
+        if (!arrived) {
+          const cart = engine.state.cart;
+          const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
+          const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
+          const targetX = engine.state.player.x;
+          const targetY = engine.state.player.y + CONFIG.player.footOffset;
+          console.error('Diagnóstico sem chegada:', {
+            cart: { x: cart.x, y: cart.y, angle: cart.angle },
+            donkey: { x: donkeyX, y: donkeyY }, target: { x: targetX, y: targetY },
+            distance: Math.hypot(targetX - donkeyX, targetY - donkeyY),
+            speed: engine.donkeySpeed, stalled: engine.donkeyStalled,
+            detourSide: engine.donkeyDetourSide, lake: engine.state.lake,
+            donkeyWaypoint: engine.donkeyDetourSide === null ? null : lakeDetourWaypoint(
+              engine.state.lake, { x: donkeyX, y: donkeyY }, { x: targetX, y: targetY },
+              CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance,
+              engine.donkeyDetourSide,
+            ),
+            cartWaypoint: engine.donkeyDetourSide === null ? null : lakeDetourWaypoint(
+              engine.state.lake, cart, { x: targetX, y: targetY },
+              CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance,
+              engine.donkeyDetourSide,
+            ),
+          });
+        }
         assert.ok(arrived,
           'carroça não chegou em ' + maxTicks + ' ticks (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ', jogador móvel=' + movingPlayer + ')');
         completedScenarios += 1;
