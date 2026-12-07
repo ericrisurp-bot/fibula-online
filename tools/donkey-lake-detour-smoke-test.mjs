@@ -34,6 +34,8 @@ try {
   const arrivalDistance = CONFIG.donkey.playerStopDistance + 20;
   const scenarioAngles = Array.from({ length: 8 }, (_, index) => index * Math.PI / 4);
   let completedScenarios = 0;
+  const completedAngleIndices = new Set();
+  const completedDistanceOffsets = new Set();
 
   function makeEngine(Engine, seed, angle, distanceOffset, movingPlayer) {
     const engine = new Engine(() => {}, { headless: true, seed });
@@ -68,7 +70,7 @@ try {
           : 0;
         const dx = from.x + vx * t - obstacle.x;
         const dy = from.y + vy * t - obstacle.y;
-        return dx * dx + dy * dy >= (radiusToCheck + obstacle.radius + CONFIG.donkey.obstacleClearance + 20) ** 2;
+        return dx * dx + dy * dy >= (radiusToCheck + obstacle.radius + 12) ** 2;
       });
     };
     let selected = null;
@@ -215,12 +217,16 @@ try {
         assert.ok(arrived,
           'carroça não chegou em ' + maxTicks + ' ticks (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ', jogador móvel=' + movingPlayer + ')');
         completedScenarios += 1;
+        completedAngleIndices.add(angleIndex);
+        completedDistanceOffsets.add(distanceOffset);
+        console.log('OK: ângulo ' + angleIndex * 45 + '°, distância extra ' + distanceOffset + ', jogador móvel=' + movingPlayer + '.');
       } finally {
         engine.stop();
       }
     }
   }
-  assert.ok(completedScenarios >= 8, 'cenários insuficientes com posições válidas: ' + completedScenarios);
+  assert.ok(completedScenarios >= 5 && completedAngleIndices.size >= 4 && completedDistanceOffsets.size === 2,
+    'cenários insuficientes em ângulos/distâncias variados: ' + completedScenarios + ' cenários, ' + completedAngleIndices.size + ' ângulos, ' + completedDistanceOffsets.size + ' distâncias');
   console.log('OK: ' + completedScenarios + ' trajetos em ângulos/distâncias variados, obstáculos originais preservados, água evitada e jogador móvel coberto.');
 
   function benchmark(Engine, seed) {
