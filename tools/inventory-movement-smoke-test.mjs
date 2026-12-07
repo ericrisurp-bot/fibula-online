@@ -5,7 +5,7 @@ const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const controls = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
 const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 
-assert.ok(app.includes('className="inventory-quick-overlay"><div ref={inventoryPanelRef} className={`'), 'painel medido está ligado ao overlay');
+assert.ok(app.includes('className="inventory-quick-overlay inventory-quick-overlay-with-controls"><div ref={inventoryPanelRef} className={`'), 'painel medido está ligado ao overlay');
 assert.ok(css.includes('max(12px,env(safe-area-inset-bottom))'), 'overlay usa a área segura inferior sem reservar espaço fixo');
 assert.ok(!css.includes('calc(166px + env(safe-area-inset-bottom))'), 'overlay não reserva uma faixa fixa que reduza o modal');
 assert.match(app, /aria-label="Baú, mochila e carrinho"/);
