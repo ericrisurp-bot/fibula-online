@@ -438,7 +438,8 @@ try {
 
   const prepareCallPhaseEngine = (phase, following = false, distance = 800) => {
     const testEngine = new GameEngine(() => {}, { headless: true, seed: 20261209 });
-    testEngine.hordeTarget = 100000;
+    testEngine.hordeTarget = 0;
+    testEngine.cooperativeOptions = { waitForNightRelease: true };
     testEngine.state.trees = []; testEngine.state.rocks = []; testEngine.state.cottonPlants = [];
     testEngine.state.house.x = 300; testEngine.state.house.y = 300;
     testEngine.state.refinery.x = 300; testEngine.state.refinery.y = testEngine.world - 300;
