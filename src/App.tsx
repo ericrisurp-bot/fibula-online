@@ -1851,7 +1851,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setViewedProfileUserId(session.user.sub);
     setPlayerProfileOpen(true);
   };
-  const closeGamePage = () => {
+  const closeGamePage = async () => {
+    if (!(await ensureAllowed())) return;
     if (creatingProfileSlot !== null) {
       setCreatingProfileSlot(null);
       setNewProfileDraft([null, null]);
@@ -1881,7 +1882,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setPlayerProfileOpen(false); setViewedProfileUserId(null);
   };
   useEffect(() => {
-    const syncGameRoute = () => {
+    const syncGameRoute = async () => {
       if (gameStartedRef.current) {
         window.history.pushState({ fibulaGameBackGuard: true }, '', window.location.href);
         setExitConfirmationError('');
@@ -1889,6 +1890,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         return;
       }
       const route = readGameRoute(window.location.pathname) ?? { page: 'lobby' as const };
+      if (route.page === 'lobby' && !(await ensureAllowed())) return;
       // O botão Voltar do navegador/dispositivo sempre encerra a navegação interna
       // e retorna ao Lobby, em vez de restaurar a página anterior.
       if (route.page !== 'lobby') {
