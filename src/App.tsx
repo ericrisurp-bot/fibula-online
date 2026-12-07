@@ -3421,10 +3421,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         perfMetrics.lastFrameAt = perfFrameStartedAt;
       }
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      // Limita o buffer interno a Full HD conforme a orientação, sem alterar o tamanho visual.
-      const portrait = h > w;
-      const maxWidth = portrait ? 1080 : 1920;
-      const maxHeight = portrait ? 1920 : 1080;
+      // Limita o buffer interno sem alterar o tamanho visual nem a câmera.
       const { bufferDpr: dpr } = computeRenderBudget({ cssW: w, cssH: h, dpr: window.devicePixelRatio || 1 });
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
