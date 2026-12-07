@@ -24,8 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - name: TypeScript e build
         run: npm run build
       - name: Testes de comportamento da carroça
