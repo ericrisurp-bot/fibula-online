@@ -19,18 +19,28 @@ export const CAMP_SPRITE_URLS = {
   refinery: '/assets/bau/Refinaria.png?v=20261126-2',
   tecelaria: '/assets/bau/Tecelaria.png?v=20261126-1',
 } as const;
-export type CampSpriteKey = keyof typeof CAMP_SPRITE_URLS;
-export const campSpriteImages: Record<CampSpriteKey, HTMLImageElement | null> = {
+export const campSpriteImages: Record<string, HTMLImageElement | null> = {
   campfire: null, chest: null, refinery: null, tecelaria: null,
 };
 export const ESSENTIAL_ASSET_TIMEOUT_MS = 3_000;
-type AssetTarget = { cache: Record<string, HTMLImageElement | null | undefined>; key: string; src: string };
+
+type AssetTarget = {
+  cache: Record<string, HTMLImageElement | HTMLImageElement | null | undefined>;
+  key: string;
+  src: string;
+};
 
 export function getEssentialAssetTargets(): AssetTarget[] {
   return [
-    ...Object.entries(ITEM_SPRITE_FILES).map(([key, file]) => ({ cache: itemSpriteImages, key, src: \`/assets/items/\${file}\` })),
-    ...Object.entries(CORE_SPRITE_FILES).map(([, file]) => ({ cache: coreSpriteImages, key: file, src: \`/assets/cores/\${file}\` })),
-    ...Object.entries(CAMP_SPRITE_URLS).map(([key, src]) => ({ cache: campSpriteImages, key, src })),
+    ...Object.entries(ITEM_SPRITE_FILES).map(([key, file]) => ({
+      cache: itemSpriteImages, key, src: '/assets/items/' + file,
+    })),
+    ...Object.entries(CORE_SPRITE_FILES).map(([, file]) => ({
+      cache: coreSpriteImages, key: file, src: '/assets/cores/' + file,
+    })),
+    ...Object.entries(CAMP_SPRITE_URLS).map(([key, src]) => ({
+      cache: campSpriteImages, key, src,
+    })),
   ];
 }
 
