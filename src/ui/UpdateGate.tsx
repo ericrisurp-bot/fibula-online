@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { App } from '@capacitor/app';
 import { useAndroidRelease, type AndroidRelease } from './AndroidRelease';
-import { decideGate, type UpdateGateDecision } from './updateGateLogic';
+import { checkGateWithTimeout, type UpdateGateDecision } from './updateGateLogic';
 
 type UpdateGateContextValue = { isBlocked: boolean; ensureAllowed: () => Promise<boolean> };
 const UpdateGateContext = createContext<UpdateGateContextValue>({ isBlocked: false, ensureAllowed: async () => true });
@@ -23,26 +23,27 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
   const decisionRef = useRef<UpdateGateDecision>('allow');
   const runningCheck = useRef<Promise<boolean> | null>(null);
   const started = useRef(false);
+  const installedRef = useRef<{ versionName: string | null; versionCode: number | null }>({ versionName: currentVersionName, versionCode: currentVersionCode });
 
   const performForcedCheck = useCallback(async (): Promise<boolean> => {
     if (!isAndroid) return true;
     if (runningCheck.current) return runningCheck.current;
     const task = (async () => {
-      const request = Promise.all([App.getInfo(), forceCheck()]);
-      let timeoutId: number | undefined;
-      const timeoutResult = new Promise<{ info: null; remote: null; status: 'timeout' }>((resolve) => {
-        timeoutId = window.setTimeout(() => resolve({ info: null, remote: null, status: 'timeout' }), GATE_TIMEOUT_MS);
+      const result = await checkGateWithTimeout({
+        installed: () => installedRef.current,
+        fetchRemote: async () => {
+          const [info, remote] = await Promise.all([App.getInfo(), forceCheck()]);
+          const build = Number.parseInt(info.build, 10);
+          installedRef.current = {
+            versionName: info.version || null,
+            versionCode: Number.isSafeInteger(build) && build > 0 ? build : null,
+          };
+          return remote;
+        },
+        timeoutMs: GATE_TIMEOUT_MS,
       });
-      const result = await Promise.race([
-        request.then(([info, remote]) => ({ info, remote, status: remote ? 'success' as const : 'failed' as const })),
-        timeoutResult,
-      ]).catch(() => ({ info: null, remote: null, status: 'failed' as const }));
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      const installed = result.info ? {
-        versionName: result.info.version || null,
-        versionCode: Number.parseInt(result.info.build, 10) > 0 ? Number.parseInt(result.info.build, 10) : null,
-      } : { versionName: currentVersionName, versionCode: currentVersionCode };
-      const decision = decideGate({ installed, remote: result.remote, status: result.status });
+      const installed = installedRef.current;
+      const decision = result.decision;
       setInstalledVersion(installed.versionName);
       decisionRef.current = decision;
       lastCheckAt.current = Date.now();
