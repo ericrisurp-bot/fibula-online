@@ -56,8 +56,23 @@ try {
     const uy = Math.sin(angle);
     const baseDistance = Math.max(worldLake.rx, worldLake.ry) + 260 + distanceOffset;
     const obstacles = engine.obstacleCircles(true);
+    const worldObstacles = obstacles.slice(0, Math.max(0, obstacles.length - engine.lakeCollisionCircles.length));
+    assert.ok(engine.state.trees.length > 0 && engine.state.rocks.length > 0, 'mundo de teste deve manter árvores e pedras reais');
+    const pathClear = (from, to, radiusToCheck) => {
+      const vx = to.x - from.x;
+      const vy = to.y - from.y;
+      const length2 = vx * vx + vy * vy;
+      return worldObstacles.every(obstacle => {
+        const t = length2 > 0
+          ? Math.max(0, Math.min(1, ((obstacle.x - from.x) * vx + (obstacle.y - from.y) * vy) / length2))
+          : 0;
+        const dx = from.x + vx * t - obstacle.x;
+        const dy = from.y + vy * t - obstacle.y;
+        return dx * dx + dy * dy >= (radiusToCheck + obstacle.radius + CONFIG.donkey.obstacleClearance + 20) ** 2;
+      });
+    };
     let selected = null;
-    for (let radius = baseDistance; radius <= baseDistance + 1000; radius += 50) {
+    for (let radius = baseDistance; radius <= baseDistance + 1500; radius += 50) {
       const playerFeet = { x: worldLake.x + ux * radius, y: worldLake.y + uy * radius };
       const donkey = { x: worldLake.x - ux * radius, y: worldLake.y - uy * radius };
       const cartAngle = Math.atan2(uy, ux);
@@ -73,6 +88,18 @@ try {
       if (!clear(playerFeet, CONFIG.player.footRadius)
         || !clear(donkey, CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance + 20)
         || !clear(cart, CONFIG.cart.collisionRadius + CONFIG.donkey.obstacleClearance + 20)) continue;
+      const detourMargin = CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance;
+      const cartDetourMargin = CONFIG.cart.collisionRadius + CONFIG.donkey.obstacleClearance;
+      const left = lakeDetourWaypoint(worldLake, donkey, playerFeet, detourMargin, 1)
+        ?? lakeDetourWaypoint(worldLake, cart, playerFeet, cartDetourMargin, 1);
+      const right = lakeDetourWaypoint(worldLake, donkey, playerFeet, detourMargin, -1)
+        ?? lakeDetourWaypoint(worldLake, cart, playerFeet, cartDetourMargin, -1);
+      if (!left || !right) continue;
+      const leftLength = Math.hypot(left.x - donkey.x, left.y - donkey.y) + Math.hypot(playerFeet.x - left.x, playerFeet.y - left.y);
+      const rightLength = Math.hypot(right.x - donkey.x, right.y - donkey.y) + Math.hypot(playerFeet.x - right.x, playerFeet.y - right.y);
+      const firstWaypoint = leftLength <= rightLength ? left : right;
+      if (!pathClear(donkey, firstWaypoint, CONFIG.donkey.collisionRadius)
+        || !pathClear(cart, firstWaypoint, CONFIG.cart.collisionRadius)) continue;
       selected = { playerFeet, donkey, cart, cartAngle };
       break;
     }
