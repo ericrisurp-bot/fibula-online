@@ -435,6 +435,98 @@ try {
   assert.match(await readFile(new URL('../src/audio/types.ts', import.meta.url), 'utf8'), /type: 'cartCall'/);
   assert.match(await readFile(new URL('../src/audio/combatSounds.ts', import.meta.url), 'utf8'), /audioManager\.register\('cartCall'/);
 
+
+  const prepareCallPhaseEngine = (phase, following = false, distance = 800) => {
+    const testEngine = new GameEngine(() => {}, { headless: true, seed: 20261209 });
+    testEngine.hordeTarget = 100000;
+    testEngine.state.trees = []; testEngine.state.rocks = []; testEngine.state.cottonPlants = [];
+    testEngine.state.house.x = 300; testEngine.state.house.y = 300;
+    testEngine.state.refinery.x = 300; testEngine.state.refinery.y = testEngine.world - 300;
+    testEngine.state.tecelaria.x = testEngine.world - 300; testEngine.state.tecelaria.y = 300;
+    testEngine.state.player.x = testEngine.world / 2;
+    testEngine.state.player.y = testEngine.world / 2;
+    testEngine.phase = phase;
+    testEngine.phaseElapsed = 0;
+    testEngine.state.dayNight = phase;
+    testEngine.state.cart.stage = 'built';
+    testEngine.state.cart.health = testEngine.state.cart.maxHealth;
+    testEngine.state.cart.carried = false;
+    testEngine.state.cart.following = following;
+    testEngine.state.cart.angle = 0;
+    testEngine.state.cart.x = testEngine.state.player.x - CONFIG.donkey.cartDistance - distance;
+    testEngine.state.cart.y = testEngine.state.player.y + CONFIG.player.footOffset;
+    return testEngine;
+  };
+
+  const dayCallEngine = prepareCallPhaseEngine('day');
+  const dayCallSounds = [];
+  dayCallEngine.onSound = event => dayCallSounds.push(event);
+  assert.equal(dayCallEngine.callCart(), true, 'chamado distante durante o dia deve ser aceito');
+  assert.equal(dayCallEngine.donkeyCalled, true, 'chamado diurno deve marcar donkeyCalled');
+  assert.equal(dayCallEngine.state.cart.following, true, 'chamado diurno deve ativar o acompanhamento');
+  const playerCallLabel = dayCallEngine.state.floatingDamage.find(label => label.label === 'Vem!');
+  assert.ok(playerCallLabel, 'chamado diurno deve mostrar Vem! sobre o personagem');
+  assert.equal(playerCallLabel.x, dayCallEngine.state.player.x);
+  assert.equal(playerCallLabel.y, dayCallEngine.state.player.y - CONFIG.player.radius * 1.8);
+  assert.equal(playerCallLabel.color, '#f5b82e');
+  assert.equal(dayCallSounds.filter(event => event.type === 'cartCall').length, 1);
+  for (let frame = 0; frame < 18; frame++) dayCallEngine.step(0.04);
+  const donkeyAfterCall = {
+    x: dayCallEngine.state.cart.x + Math.cos(dayCallEngine.state.cart.angle) * CONFIG.donkey.cartDistance,
+    y: dayCallEngine.state.cart.y + Math.sin(dayCallEngine.state.cart.angle) * CONFIG.donkey.cartDistance,
+  };
+  const neighLabel = dayCallEngine.state.floatingDamage.find(label => label.label === 'Iiirrr!');
+  assert.ok(neighLabel, 'após 0,7 s o burrinho deve relinchar');
+  assert.equal(neighLabel.x, donkeyAfterCall.x, 'relincho deve aparecer na posição atual do burrinho');
+  assert.equal(neighLabel.y, donkeyAfterCall.y - 42);
+  assert.equal(neighLabel.color, '#d7b66e');
+  dayCallEngine.stop();
+
+  const nightCallEngine = prepareCallPhaseEngine('night');
+  const nightCallSounds = [];
+  nightCallEngine.onSound = event => nightCallSounds.push(event);
+  const nightCartStart = { x: nightCallEngine.state.cart.x, y: nightCallEngine.state.cart.y };
+  assert.equal(nightCallEngine.callCart(), false, 'chamado distante durante a noite deve ser recusado');
+  assert.equal(nightCallEngine.donkeyCalled, false, 'chamado noturno não deve marcar donkeyCalled');
+  assert.equal(nightCallEngine.state.cart.following, false, 'chamado noturno não deve alterar following');
+  assert.equal(nightCallEngine.donkeyCallCooldownUntil, nightCallEngine.elapsed + CONFIG.donkey.callCooldown, 'chamado noturno deve aplicar cooldown');
+  assert.equal(nightCallSounds.filter(event => event.type === 'cartCall').length, 1, 'chamado noturno deve tocar cartCall');
+  const nightPlayerLabel = nightCallEngine.state.floatingDamage.find(label => label.label === 'Vem!');
+  assert.ok(nightPlayerLabel, 'chamado noturno deve mostrar Vem! sobre o personagem');
+  assert.equal(nightPlayerLabel.x, nightCallEngine.state.player.x);
+  assert.equal(nightPlayerLabel.y, nightCallEngine.state.player.y - CONFIG.player.radius * 1.8);
+  for (let frame = 0; frame < 125; frame++) nightCallEngine.step(0.04);
+  assert.deepEqual({ x: nightCallEngine.state.cart.x, y: nightCallEngine.state.cart.y }, nightCartStart, 'chamado noturno não deve mover a carroça em 5 segundos');
+  assert.equal(nightCallEngine.donkeyCalled, false);
+  assert.equal(nightCallEngine.state.floatingDamage.some(label => label.label === 'Iiirrr!'), false, 'chamado noturno nunca deve gerar relincho');
+  assert.equal(nightCallSounds.filter(event => event.type === 'cartCall').length, 1, 'cooldown noturno deve impedir outro som imediato');
+  nightCallEngine.stop();
+
+  const duskCancelEngine = prepareCallPhaseEngine('day');
+  assert.equal(duskCancelEngine.callCart(), true);
+  assert.ok(duskCancelEngine.donkeyNeighAt !== null, 'chamado diurno deve agendar relincho');
+  const duskCartStart = { x: duskCancelEngine.state.cart.x, y: duskCancelEngine.state.cart.y };
+  duskCancelEngine.phase = 'night';
+  duskCancelEngine.state.dayNight = 'night';
+  duskCancelEngine.step(0.04);
+  assert.equal(duskCancelEngine.donkeyCalled, false, 'anoitecer deve cancelar chamado em andamento');
+  assert.equal(duskCancelEngine.donkeyNeighAt, null, 'anoitecer deve limpar relincho pendente');
+  assert.deepEqual({ x: duskCancelEngine.state.cart.x, y: duskCancelEngine.state.cart.y }, duskCartStart, 'burrinho chamado não pode continuar avançando após anoitecer');
+  assert.equal(duskCancelEngine.state.floatingDamage.some(label => label.label === 'Iiirrr!'), false);
+  duskCancelEngine.stop();
+
+  const nightFollowingNearEngine = prepareCallPhaseEngine('night', true, 100);
+  const nearFollowingStart = nightFollowingNearEngine.state.cart.x;
+  nightFollowingNearEngine.step(0.04);
+  assert.ok(nightFollowingNearEngine.state.cart.x > nearFollowingStart, 'à noite, burrinho já seguindo deve continuar dentro da visionRange');
+  nightFollowingNearEngine.stop();
+
+  const nightFollowingFarEngine = prepareCallPhaseEngine('night', true, CONFIG.donkey.visionRange + 50);
+  const farFollowingStart = { x: nightFollowingFarEngine.state.cart.x, y: nightFollowingFarEngine.state.cart.y };
+  nightFollowingFarEngine.step(0.04);
+  assert.deepEqual({ x: nightFollowingFarEngine.state.cart.x, y: nightFollowingFarEngine.state.cart.y }, farFollowingStart, 'à noite, burrinho já seguindo deve parar fora da visionRange');
+  nightFollowingFarEngine.stop();
+
   console.log('OK: durabilidade, reparo, inventário, seguir/parar, chamado a distância, cooldown, som, obstáculos, velocidade/proficiência, vínculo rígido e alvos 90/10 dos slimes.');
 } finally {
   await server.close();
