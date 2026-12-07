@@ -16979,3 +16979,31 @@ body:has(.tailor-page) {
   min-height:0!important;
   overflow:visible!important;
 }
+
+
+/* Com o inventário aberto, reservar uma faixa lateral real para o joystick.
+   Os controles ficam acima do overlay, enquanto o painel é deslocado para a direita;
+   assim o analógico e os botões de descarte recebem toques independentes. */
+@media (pointer:coarse) and (max-width:950px),(pointer:coarse) and (max-height:600px){
+  .game-shell .inventory-quick-overlay.inventory-quick-overlay-with-controls{
+    z-index:2147483000!important;
+    padding-left:calc(clamp(82px,22vw,104px) + env(safe-area-inset-left))!important;
+  }
+  .game-shell .mobile-controls.inventory-open{
+    z-index:2147483001!important;
+  }
+  .game-shell .mobile-controls.inventory-open .joystick-touch-area{
+    inset:auto auto 0 0!important;
+    width:clamp(82px,22vw,104px)!important;
+    height:55%!important;
+    pointer-events:auto!important;
+  }
+  .game-shell .inventory-quick-panel .bag-discard-button{
+    width:30px!important;
+    height:30px!important;
+    min-width:30px!important;
+    min-height:30px!important;
+    line-height:28px!important;
+    touch-action:manipulation;
+  }
+}
