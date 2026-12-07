@@ -112,7 +112,7 @@ try {
           const previousY = cart.y;
           engine.elapsed += dt;
           if (movingPlayer) {
-            engine.state.player.x += -scenarioAngles[angleIndex] * 0 + -Math.sin(scenarioAngles[angleIndex]) * 0.02;
+            engine.state.player.x += -Math.sin(scenarioAngles[angleIndex]) * 0.02;
             engine.state.player.y += Math.cos(scenarioAngles[angleIndex]) * 0.02;
           }
           engine.updateDonkeyCart(dt);
