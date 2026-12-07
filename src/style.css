@@ -16757,8 +16757,14 @@ body:has(.tailor-page) {
   .game-shell .inventory-quick-overlay{
     padding:max(12px,env(safe-area-inset-top))
       max(12px,env(safe-area-inset-right))
-      calc(190px + env(safe-area-inset-bottom))
+      calc(166px + env(safe-area-inset-bottom))
       max(12px,env(safe-area-inset-left));
+  }
+  /* Usa a largura do painel para distribuir os slots da mochila em mais colunas,
+     evitando uma grade estreita e alta no celular. */
+  .game-shell .inventory-quick-overlay .inventory-quick-panel .quick-slot-grid.bag{
+    width:100%;
+    max-width:none;
   }
 }
 
