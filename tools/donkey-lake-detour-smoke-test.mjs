@@ -167,6 +167,12 @@ try {
             speed: engine.donkeySpeed, stalled: engine.donkeyStalled,
             following: cart.following, carried: cart.carried, moving: cart.moving,
             donkeyCalled: engine.donkeyCalled, closestDistance, closestTick,
+            avoidSide: engine.donkeyAvoidSide, avoidTimer: engine.donkeyAvoidTimer,
+            nearestObstacles: engine.obstacleCircles(true).map(obstacle => ({
+              x: obstacle.x, y: obstacle.y, radius: obstacle.radius,
+              donkeyDistance: Math.hypot(obstacle.x - donkeyX, obstacle.y - donkeyY),
+              cartDistance: Math.hypot(obstacle.x - cart.x, obstacle.y - cart.y),
+            })).sort((a, b) => Math.min(a.donkeyDistance, a.cartDistance) - Math.min(b.donkeyDistance, b.cartDistance)).slice(0, 8),
             detourSide: engine.donkeyDetourSide, lake: engine.state.lake,
             donkeyWaypoint: engine.donkeyDetourSide === null ? null : lakeDetourWaypoint(
               engine.state.lake, { x: donkeyX, y: donkeyY }, { x: targetX, y: targetY },
