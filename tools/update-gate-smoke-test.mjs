@@ -11,7 +11,11 @@ assert.equal(decideGate({ installed, remote: newer, status: 'failed' }), 'allow'
 assert.equal(decideGate({ installed, remote: newer, status: 'timeout' }), 'allow', 'timeout libera');
 assert.equal(decideGate({ installed, remote: { versionName: 'inválida', versionCode: null }, status: 'success' }), 'allow', 'remoto inválido libera');
 
-const simulatedLatest = async (manifest) => async () => manifest;
+const simulatedLatest = (manifest) => async () => {
+  const mockedLatestJsonResponse = { ok: true, json: async () => manifest };
+  if (!mockedLatestJsonResponse.ok) throw new Error('latest.json indisponível');
+  return mockedLatestJsonResponse.json();
+};
 const blocked = await checkGateWithTimeout({ installed, fetchRemote: await simulatedLatest(newer), timeoutMs: 50 });
 assert.equal(blocked.decision, 'block', 'latest.json simulado mais novo bloqueia entrada');
 assert.equal(blocked.remote?.versionName, '1.5.0', 'manifesto simulado alimenta o modal');
