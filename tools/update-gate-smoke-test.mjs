@@ -29,4 +29,6 @@ assert.match(gateUi, /Baixar e instalar/, 'modal oferece download e instalação
 assert.doesNotMatch(gateUi, /onClose|Fechar|Jogar agora/, 'modal não oferece saída para o jogo');
 assert.match(appUi, /const handleLobbyPlay = async \(\) => \{\s*if \(!\(await ensureAllowed\(\)\)\) return;/, 'Play valida o gate antes de abrir partida');
 assert.match(appUi, /const beginLobbyPlay = async \(\) => \{\s*if \(!\(await ensureAllowed\(\)\)\) return;/, 'início de lobby revalida o gate');
+assert.match(appUi, /const closeGamePage = async \\(\\) => \\{\\s*if \\(!\\(await ensureAllowed\\(\\)\\)\\) return;/, 'retorno ao lobby revalida o gate');
+assert.match(appUi, /const syncGameRoute = async \\(\\) => \\{[\\s\\S]*?if \\(!\\(await ensureAllowed\\(\\)\\)\\) return;/, 'navegação de volta ao lobby revalida o gate');
 console.log('update-gate: OK');
