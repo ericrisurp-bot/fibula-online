@@ -398,6 +398,7 @@ try {
   callEngine.state.refinery.x = 300; callEngine.state.refinery.y = callEngine.world - 300;
   callEngine.state.tecelaria.x = callEngine.world - 300; callEngine.state.tecelaria.y = 300;
   callEngine.state.player.x = callEngine.world / 2; callEngine.state.player.y = callEngine.world / 2;
+  callEngine.phase = 'day'; callEngine.phaseElapsed = 0; callEngine.state.dayNight = 'day';
   const callFeetY = callEngine.state.player.y + CONFIG.player.footOffset;
   callEngine.state.cart.stage = 'built';
   callEngine.state.cart.health = callEngine.state.cart.maxHealth;
