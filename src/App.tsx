@@ -1852,6 +1852,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setPlayerProfileOpen(true);
   };
   const closeGamePage = async () => {
+    // O retorno ao lobby também respeita a última versão confirmada pelo UpdateGate.
     if (!(await ensureAllowed())) return;
     if (creatingProfileSlot !== null) {
       setCreatingProfileSlot(null);
