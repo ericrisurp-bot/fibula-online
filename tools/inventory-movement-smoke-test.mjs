@@ -36,3 +36,9 @@ assert.ok(css.includes('.inventory-quick-content{') && css.includes('overflow:vi
 assert.ok(css.includes('.inventory-quick-column{') && css.includes('overflow:visible!important'), 'colunas não dependem de rolagem interna');
 
 console.log('Inventory movement smoke test: OK (pointer controls, X multitouch, aim preservation and full inventory viewport fit).');
+
+assert.ok(app.includes('inventory-quick-overlay-with-controls'), 'overlay reserva faixa para o joystick no celular');
+assert.ok(app.includes('width:30,height:30,minWidth:30,minHeight:30'), 'botão de descarte tem área de toque ampliada');
+assert.ok(controls.includes('mobile-controls inventory-open'), 'controles identificam inventário aberto');
+assert.ok(css.includes('z-index:2147483000!important') && css.includes('z-index:2147483001!important'), 'joystick fica acima do overlay');
+assert.ok(css.includes('width:clamp(82px,22vw,104px)!important'), 'faixa de movimento não cobre os botões do painel');
