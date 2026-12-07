@@ -1946,21 +1946,22 @@ export class GameEngine {
     // Um lado é escolhido apenas no início do contorno e mantido até o
     // segmento direto voltar a ficar livre, evitando alternância entre margens.
     const detourMargin = CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance;
+    const cartDetourMargin = CONFIG.cart.collisionRadius + CONFIG.donkey.obstacleClearance;
     let waypoint: Vec | null = null;
     if (this.donkeyDetourSide !== null) {
       waypoint = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, this.donkeyDetourSide);
       // O reboque pode continuar junto à margem mesmo depois de o burrinho
       // já ter deixado livre o segmento direto; mantém o contorno até ambos
       // os segmentos (burrinho e carroça) ficarem desimpedidos.
-      if (!waypoint) waypoint = lakeDetourWaypoint(this.state.lake, cart, feet, detourMargin, this.donkeyDetourSide);
+      if (!waypoint) waypoint = lakeDetourWaypoint(this.state.lake, cart, feet, cartDetourMargin, this.donkeyDetourSide);
       if (!waypoint) this.donkeyDetourSide = null;
     }
     if (!waypoint) {
       let left = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, 1);
-      if (!left) left = lakeDetourWaypoint(this.state.lake, cart, feet, detourMargin, 1);
+      if (!left) left = lakeDetourWaypoint(this.state.lake, cart, feet, cartDetourMargin, 1);
       if (left) {
         let right = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, -1);
-        if (!right) right = lakeDetourWaypoint(this.state.lake, cart, feet, detourMargin, -1);
+        if (!right) right = lakeDetourWaypoint(this.state.lake, cart, feet, cartDetourMargin, -1);
         if (right) {
           const leftLength = Math.hypot(left.x - donkeyX, left.y - donkeyY) + Math.hypot(feet.x - left.x, feet.y - left.y);
           const rightLength = Math.hypot(right.x - donkeyX, right.y - donkeyY) + Math.hypot(feet.x - right.x, feet.y - right.y);
