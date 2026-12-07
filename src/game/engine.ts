@@ -2131,7 +2131,7 @@ export class GameEngine {
       if (Math.hypot(x - this.state.house.x, y - this.state.house.y) < CONFIG.cart.minimumHouseDistance) continue;
       if (this.state.trees.some(tree => Math.hypot(x - this.treeBase(tree).x, y - this.treeBase(tree).y) < 38 + this.treeFootprintRadius(tree))) continue;
       this.state.cart = {
-        x, y, angle: Math.PI, wheelPhase: 0, following: true,
+        x, y, angle: Math.PI, wheelPhase: 0, following: true, moving: false,
         stage: 'broken', health: 0, maxHealth: CONFIG.cart.maxHealth,
         everBuilt: false, carried: false, inventory: [],
       };
