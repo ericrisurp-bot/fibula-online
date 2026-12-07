@@ -3104,6 +3104,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     let fpsDisplay: HTMLDivElement | null = null;
     let fpsFrameCount = 0;
     let fpsWindowStart = 0;
+    // Inicia o download e a decodificação em paralelo à preparação do mundo.
+    void preloadEssentialAssets();
     const engine = new GameEngine((next) => {
       if (perfMetrics) perfMetrics.emits += 1;
       setState(next);
@@ -3306,8 +3308,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
     };
     engineRef.current = engine;
-    // Começa a decodificar os sprites essenciais enquanto o mundo fica pronto no Lobby.
-    void preloadEssentialAssets();
     // Carrega o total da carroça sem atrasar a partida; falhas remotas usam o total local.
     void (async () => {
       const serverTotals: Partial<Record<import('./game/engine').ProficiencyKey, number>> = {};
