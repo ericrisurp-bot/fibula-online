@@ -45,7 +45,7 @@ try {
       element.style.setProperty('--lobby-scale', '1');
       element.style.setProperty('--lobby-size-compensation', '1');
     });
-    await page.screenshot({
+    const beforeScreenshot = await page.screenshot({
       path: outputDir.pathname + 'before-' + viewport.width + 'x' + viewport.height + '.png',
       fullPage: true,
     });
@@ -74,10 +74,13 @@ try {
       play: result.play,
       invite: result.invite,
     });
-    await page.screenshot({
+    const afterScreenshot = await page.screenshot({
       path: outputDir.pathname + 'after-' + viewport.width + 'x' + viewport.height + '.png',
       fullPage: true,
     });
+    if (viewport.width === 412) {
+      assert.deepEqual(afterScreenshot, beforeScreenshot, '412x915 deve permanecer pixel a pixel idêntico.');
+    }
   }
 
   for (const key of ['play', 'invite']) {
