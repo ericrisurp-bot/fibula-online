@@ -25,7 +25,6 @@ assert.match(css, /\.inventory-quick-overlay \.inventory-quick-panel \.quick-slo
 assert.match(css, /\.mobile-quick-buttons\{[^}]*pointer-events:auto!important/s);
 assert.match(css, /\.joystick-touch-area\{[^}]*pointer-events:auto/s);
 
-console.log('Inventory movement smoke test: OK (panel hit-testing, reserved mobile control area, pointer capture, X multitouch and aim preservation).');
 
 assert.ok(app.includes('new ResizeObserver(updateFit)'), 'inventário recalcula escala quando o conteúdo muda');
 assert.ok(app.includes('availableHeight / naturalHeight'), 'escala considera altura natural total do painel');
@@ -34,3 +33,5 @@ assert.ok(app.includes('ref={inventoryPanelRef}'), 'painel usa a referência de 
 assert.ok(css.includes('transform:scale(var(--inventory-fit-scale,1))!important'), 'painel inteiro recebe a escala calculada');
 assert.ok(css.includes('.inventory-quick-content{') && css.includes('overflow:visible!important'), 'conteúdo não depende de rolagem interna');
 assert.ok(css.includes('.inventory-quick-column{') && css.includes('overflow:visible!important'), 'colunas não dependem de rolagem interna');
+
+console.log('Inventory movement smoke test: OK (pointer controls, X multitouch, aim preservation and full inventory viewport fit).');
