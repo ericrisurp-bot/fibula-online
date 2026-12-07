@@ -2033,6 +2033,9 @@ export class GameEngine {
       || feet.y >= this.world - CONFIG.map.wall - CONFIG.donkey.wallSoftDistance;
 
     let sideObstacle: (Vec & { radius: number }) | undefined;
+    let sideObstacleFromCart = false;
+    let sideObstacleOriginX = donkeyX;
+    let sideObstacleOriginY = donkeyY;
     let nearestForward = Infinity;
     for (const obstacle of nearbyObstacles) {
       if (playerInsideSoftObstacle(obstacle)) continue;
@@ -2043,6 +2046,24 @@ export class GameEngine {
       if (forward > 0 && forward <= softRadius + CONFIG.donkey.cartDistance && lateral <= softRadius && forward < nearestForward) {
         nearestForward = forward;
         sideObstacle = obstacle;
+        sideObstacleFromCart = false;
+        sideObstacleOriginX = donkeyX;
+        sideObstacleOriginY = donkeyY;
+      }
+
+      // A carroça fica atrás do burrinho: obstáculos laterais podem bloquear
+      // o reboque mesmo quando já estão atrás do centro do burrinho.
+      const cartOx = obstacle.x - cart.x, cartOy = obstacle.y - cart.y;
+      const cartForward = cartOx * directionX + cartOy * directionY;
+      const cartLateral = Math.abs(cartOx * directionY - cartOy * directionX);
+      const cartSoftRadius = CONFIG.cart.collisionRadius + obstacle.radius + CONFIG.donkey.obstacleClearance;
+      if (cartForward > 0 && cartForward <= cartSoftRadius + CONFIG.donkey.cartDistance
+        && cartLateral <= cartSoftRadius && cartForward < nearestForward) {
+        nearestForward = cartForward;
+        sideObstacle = obstacle;
+        sideObstacleFromCart = true;
+        sideObstacleOriginX = cart.x;
+        sideObstacleOriginY = cart.y;
       }
     }
     if (!lakeSoftBypassed && isInsideLake(
@@ -2075,8 +2096,9 @@ export class GameEngine {
         && rigidClear(straightCartX, straightCartY, CONFIG.cart.collisionRadius)
         && straightCartX >= margin && straightCartY >= margin
         && straightCartX <= this.world - margin && straightCartY <= this.world - margin;
-      if (straightPathFree) {
-        const cross = directionX * (sideObstacle.y - donkeyY) - directionY * (sideObstacle.x - donkeyX);
+      if (straightPathFree || sideObstacleFromCart) {
+        const cross = directionX * (sideObstacle.y - sideObstacleOriginY)
+          - directionY * (sideObstacle.x - sideObstacleOriginX);
         this.donkeyAvoidSide = cross >= 0 ? -1 : 1;
         this.donkeyAvoidTimer = CONFIG.donkey.avoidSideDuration;
       }
