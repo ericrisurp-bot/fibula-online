@@ -25,7 +25,7 @@ export const campSpriteImages: Record<string, HTMLImageElement | null> = {
 export const ESSENTIAL_ASSET_TIMEOUT_MS = 3_000;
 
 type AssetTarget = {
-  cache: Record<string, HTMLImageElement | HTMLImageElement | null | undefined>;
+  cache: Record<string, HTMLImageElement | null | undefined>;
   key: string;
   src: string;
 };
