@@ -2056,11 +2056,11 @@ export class GameEngine {
       if (waypoint) {
         const cartOx = obstacle.x - cart.x, cartOy = obstacle.y - cart.y;
         const cartForward = cartOx * directionX + cartOy * directionY;
-        const cartLateral = Math.abs(cartOx * directionY - cartOy * directionX);
+        const cartDistanceToObstacle = Math.hypot(cartOx, cartOy);
         const cartSoftRadius = CONFIG.cart.collisionRadius + obstacle.radius + CONFIG.donkey.obstacleClearance;
-        if (cartForward > 0 && cartForward <= cartSoftRadius + CONFIG.donkey.cartDistance
-          && cartLateral <= cartSoftRadius && cartForward < nearestForward) {
-          nearestForward = cartForward;
+        if (cartForward > -cartSoftRadius && cartDistanceToObstacle <= cartSoftRadius + CONFIG.donkey.cartDistance
+          && cartDistanceToObstacle < nearestForward) {
+          nearestForward = cartDistanceToObstacle;
           sideObstacle = obstacle;
           sideObstacleFromCart = true;
           sideObstacleOriginX = cart.x;
