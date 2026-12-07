@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { checkGateWithTimeout, decideGate } from '../src/ui/updateGateLogic.ts';
 
 const installed = { versionName: '1.4.0', versionCode: 104 };
@@ -21,4 +22,11 @@ assert.equal(invalid.decision, 'allow', 'manifesto inválido não bloqueia');
 const timeout = await checkGateWithTimeout({ installed, fetchRemote: () => new Promise(() => {}), timeoutMs: 5 });
 assert.equal(timeout.status, 'timeout');
 assert.equal(timeout.decision, 'allow');
+const gateUi = readFileSync(new URL('../src/ui/UpdateGate.tsx', import.meta.url), 'utf8');
+const appUi = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+assert.match(gateUi, /isBlocked && blockedRelease \? <div className="update-gate-backdrop"/, 'versão nova confirmada renderiza modal bloqueante');
+assert.match(gateUi, /Baixar e instalar/, 'modal oferece download e instalação');
+assert.doesNotMatch(gateUi, /onClose|Fechar|Jogar agora/, 'modal não oferece saída para o jogo');
+assert.match(appUi, /const handleLobbyPlay = async \(\) => \{\s*if \(!\(await ensureAllowed\(\)\)\) return;/, 'Play valida o gate antes de abrir partida');
+assert.match(appUi, /const beginLobbyPlay = async \(\) => \{\s*if \(!\(await ensureAllowed\(\)\)\) return;/, 'início de lobby revalida o gate');
 console.log('update-gate: OK');
