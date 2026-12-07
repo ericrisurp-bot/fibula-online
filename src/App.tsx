@@ -83,7 +83,8 @@ import ClassStatBars, { ClassFace } from './ui/ClassStatBars';
 import StatusDuo from './ui/StatusDuo';
 import BackToLobbyButton from './ui/BackToLobbyButton';
 import SideNav, { type SideNavId } from './ui/SideNav';
-import { AndroidReleaseButton, useAndroidRelease } from './ui/AndroidRelease';
+import { AndroidReleaseButton } from './ui/AndroidRelease';
+import { useUpdateGate } from './ui/UpdateGate';
 import SwordOpening from './ui/SwordOpening';
 type RankingEntry = {
   user_id: string;
@@ -638,7 +639,7 @@ export default function App() {
 
 function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const userId = session.user.sub;
-  const { updateAvailable } = useAndroidRelease();
+  const { isBlocked: updateGateBlocked, ensureAllowed } = useUpdateGate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const duoPeerCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -1850,7 +1851,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setViewedProfileUserId(session.user.sub);
     setPlayerProfileOpen(true);
   };
-  const closeGamePage = () => {
+  const closeGamePage = async () => {
+    // O retorno ao lobby também respeita a última versão confirmada pelo UpdateGate.
+    if (!(await ensureAllowed())) return;
     if (creatingProfileSlot !== null) {
       setCreatingProfileSlot(null);
       setNewProfileDraft([null, null]);
@@ -1880,7 +1883,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setPlayerProfileOpen(false); setViewedProfileUserId(null);
   };
   useEffect(() => {
-    const syncGameRoute = () => {
+    const syncGameRoute = async () => {
       if (gameStartedRef.current) {
         window.history.pushState({ fibulaGameBackGuard: true }, '', window.location.href);
         setExitConfirmationError('');
@@ -1888,6 +1891,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         return;
       }
       const route = readGameRoute(window.location.pathname) ?? { page: 'lobby' as const };
+      if (!(await ensureAllowed())) return;
       // O botão Voltar do navegador/dispositivo sempre encerra a navegação interna
       // e retorna ao Lobby, em vez de restaurar a página anterior.
       if (route.page !== 'lobby') {
@@ -1922,7 +1926,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!isKnownGamePath(window.location.pathname)) window.history.replaceState(null, '', '/');
     syncGameRoute();
     return () => window.removeEventListener('popstate', syncGameRoute);
-  }, []);
+  }, [ensureAllowed]);
   const cookingIngredientStacks = sortHouseStorageStacks(getCookingIngredientStacks(lobbyChestItems), 'alphabetical');
   const sortedLobbyChestItems = sortHouseStorageStacks(normalizeHouseInventory(lobbyChestItems), 'alphabetical');
   const visibleMatchHouseItems = normalizeHouseInventory(state.house.inventory.filter(item => isMatchChestItem(item.itemId)));
@@ -5303,7 +5307,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
   };
 
-  const beginLobbyPlay = () => {
+  const beginLobbyPlay = async () => {
+    if (!(await ensureAllowed())) return;
     if (landscapeMode && Capacitor.getPlatform() === 'web') {
       const stage = canvasRef.current?.parentElement;
       if (stage?.requestFullscreen && !document.fullscreenElement) {
@@ -5321,8 +5326,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     void startGame();
   };
 
-  const handleLobbyPlay = () => {
-    if (updateAvailable) return;
+  const handleLobbyPlay = async () => {
+    if (!(await ensureAllowed())) return;
     if (duoPeer && (duoPeer.role !== 'host' || duoPeer.status !== 'connected' || !duoPeer.peerReady)) return;
     const role = duoPeer ? 'leader' : 'solo';
     if (adventurerGuideEnabled && !adventurerGuideFinishedHidden && !lobbyTutorialDismissedRef.current && !readTutorialDismissed()) {
@@ -5332,8 +5337,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     beginLobbyPlay();
   };
 
-  const handleLobbyReady = () => {
-    if (updateAvailable || duoPeer?.role !== 'guest' || duoPeer.status !== 'connected' || duoPeer.matchId) return;
+  const handleLobbyReady = async () => {
+    if (!(await ensureAllowed()) || duoPeer?.role !== 'guest' || duoPeer.status !== 'connected' || duoPeer.matchId) return;
     if (!duoPeer.selfReady && adventurerGuideEnabled && !adventurerGuideFinishedHidden
       && !lobbyTutorialDismissedRef.current && !readTutorialDismissed()) {
       duoReadyActionRef.current?.();
@@ -6343,6 +6348,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     } catch { /* A confirmação do servidor não depende do cache local. */ }
     setClassChoiceUserId(session.user.sub);
     setClassChoice('chosen');
+    if (!(await ensureAllowed())) return { success: false, message: 'Atualização obrigatória disponível. Instale a nova versão para continuar.' };
     setProfileOpen(false);
     navigateToLobby();
     setActiveGameRoute({ page: 'lobby' });
@@ -6515,6 +6521,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setNewProfileDraft([null, null]);
       setClassChoiceConfirmOpen(false);
       setProfileSwitcherOpen(false);
+      if (!(await ensureAllowed())) return;
       setProfileOpen(false);
       navigateToLobby();
       setActiveGameRoute({ page: 'lobby' });
@@ -7274,12 +7281,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <span className="lobby-top-emoji" aria-hidden="true">🧰</span>
             <span>BAÚ</span>
           </button>
-        {duoPeer?.role === 'guest' ? <button className="lobby-play-trigger duo-ready-trigger" type="button" disabled={updateAvailable || duoPeer.status !== 'connected'} aria-pressed={duoPeer.selfReady} onClick={handleLobbyReady} title={updateAvailable ? 'Atualize o aplicativo para jogar' : duoPeer.status === 'connected' ? 'Confirmar sua prontidão' : 'Aguardando conexão'}>
+        {duoPeer?.role === 'guest' ? <button className="lobby-play-trigger duo-ready-trigger" type="button" disabled={updateGateBlocked || duoPeer.status !== 'connected'} aria-pressed={duoPeer.selfReady} onClick={handleLobbyReady} title={updateGateBlocked ? 'Atualize o aplicativo para jogar' : duoPeer.status === 'connected' ? 'Confirmar sua prontidão' : 'Aguardando conexão'}>
           {duoPeer.status !== 'connected' ? 'Conectando…' : duoPeer.selfReady ? 'CANCELAR PRONTO' : 'PRONTO'}
-        </button> : <button className="lobby-play-trigger" type="button" onClick={handleLobbyPlay} disabled={updateAvailable || Boolean(duoPeer && (duoPeer.status !== 'connected' || !duoPeer.peerReady))} aria-disabled={updateAvailable || Boolean(duoPeer && (duoPeer.status !== 'connected' || !duoPeer.peerReady))} aria-label="Jogar" title={updateAvailable ? 'Atualize o aplicativo para entrar em uma partida' : duoPeer ? duoPeer.status !== 'connected' || !duoPeer.peerReady ? `Aguardando ${duoPeer.friendName} ficar pronto` : 'Modo cooperativo em preparação' : 'Entrar no mundo'}>
+        </button> : <button className="lobby-play-trigger" type="button" onClick={handleLobbyPlay} disabled={updateGateBlocked || Boolean(duoPeer && (duoPeer.status !== 'connected' || !duoPeer.peerReady))} aria-disabled={updateGateBlocked || Boolean(duoPeer && (duoPeer.status !== 'connected' || !duoPeer.peerReady))} aria-label="Jogar" title={updateGateBlocked ? 'Atualize o aplicativo para entrar em uma partida' : duoPeer ? duoPeer.status !== 'connected' || !duoPeer.peerReady ? `Aguardando ${duoPeer.friendName} ficar pronto` : 'Modo cooperativo em preparação' : 'Entrar no mundo'}>
           Jogar
         </button>}
-        {updateAvailable && <p className="lobby-update-required" role="status">Atualização obrigatória: baixe a nova versão para jogar.</p>}
+
 
         <div className="lobby-workshop">
           <button className="lobby-workshop-trigger" type="button" aria-label="Abrir Oficina: Bigorna" title="Oficina — Bigorna" onClick={() => openStation('bigorna')}>
