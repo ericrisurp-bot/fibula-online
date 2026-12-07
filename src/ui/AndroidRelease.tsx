@@ -568,7 +568,7 @@ export function AndroidReleaseButton() {
       ? 'Concluir instalação do APK'
     : checking
       ? 'Verificando versões publicadas'
-      : checkFailed
+      : checkFailed && !updateAvailable
         ? 'Falha ao verificar atualização. Toque para tentar novamente.'
       : updateAvailable
         ? 'Atualização obrigatória disponível. Baixar APK novo.'
@@ -579,7 +579,7 @@ export function AndroidReleaseButton() {
       ? 'Autorizar ou continuar a instalação do APK baixado'
     : checking
       ? 'Verificando se existe uma versão nova'
-      : checkFailed
+      : checkFailed && !updateAvailable
         ? 'A consulta ao GitHub falhou. Toque para tentar novamente.'
       : updateAvailable
         ? `NEW · Atualizar para a versão ${release?.versionName ?? ''}`
