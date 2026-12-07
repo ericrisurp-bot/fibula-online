@@ -2339,7 +2339,12 @@ export class GameEngine {
     const edgeDistance = distanceToLakeEdge(this.state.lake, feet.x, feet.y);
     const nearShore = edgeDistance >= -12 && edgeDistance <= CONFIG.lake.fishingRange;
     const threatened = this.state.enemies.some(enemy => (!enemy.animalKind || enemy.animalKind === 'wolf') && Math.hypot(enemy.x - feet.x, enemy.y - feet.y) <= CONFIG.weapons[this.state.weapon].range);
-    const canFish = nearShore && !this.state.player.moving && !this.state.cart.carried && !threatened;
+    const gathering = this.state.treeChopTimer > 0
+      || this.state.rockMineTimer > 0
+      || this.state.cottonHarvestTimer > 0
+      || this.state.knifeSwingTimer > 0;
+    const canFish = nearShore && !this.state.player.moving && !gathering
+      && !this.state.cart.carried && !threatened;
     if (!canFish) {
       this.fishingTimer = 0;
       this.state.fishing = false;
@@ -4274,7 +4279,8 @@ export class GameEngine {
     }
   }
   private autoKnife() {
-    if (this.state.cart.carried || this.local.knifeHitTimer > 0) return;
+    if (this.state.player.moving || this.fishingTimer > 0
+      || this.state.cart.carried || this.local.knifeHitTimer > 0) return;
     const feet = playerFeet(this.state.player);
     const target = this.state.enemies
       .filter((enemy): enemy is Enemy & { animalKind: 'wolf' | 'chicken' } => !!enemy.animalKind)
@@ -4320,7 +4326,8 @@ export class GameEngine {
   }
 
   private autoGather() {
-    if (this.state.cart.carried || this.local.combatLockTimer > 0 || this.state.knifeSwingTimer > 0) return;
+    if (this.state.player.moving || this.fishingTimer > 0
+      || this.state.cart.carried || this.local.combatLockTimer > 0 || this.state.knifeSwingTimer > 0) return;
     const weapon = CONFIG.weapons[this.state.weapon];
     const p = this.state.player;
     // Combate tem prioridade, mas sua velocidade não determina a cadência de coleta.
