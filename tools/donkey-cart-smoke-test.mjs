@@ -440,7 +440,8 @@ try {
     const testEngine = new GameEngine(() => {}, { headless: true, seed: 20261209 });
     testEngine.hordeTarget = 0;
     testEngine.cooperativeOptions = { waitForNightRelease: true };
-    testEngine.state.trees = []; testEngine.state.rocks = []; testEngine.state.cottonPlants = [];
+    testEngine.state.trees = []; testEngine.state.rocks = []; testEngine.state.cottonPlants = []; testEngine.state.vegetablePlants = [];
+    testEngine.state.lake.rx = 0; testEngine.state.lake.ry = 0;
     testEngine.state.house.x = 300; testEngine.state.house.y = 300;
     testEngine.state.refinery.x = 300; testEngine.state.refinery.y = testEngine.world - 300;
     testEngine.state.tecelaria.x = testEngine.world - 300; testEngine.state.tecelaria.y = 300;
