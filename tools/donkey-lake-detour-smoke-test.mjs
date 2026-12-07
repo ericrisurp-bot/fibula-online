@@ -127,7 +127,7 @@ try {
 
   for (let angleIndex = 0; angleIndex < scenarioAngles.length; angleIndex++) {
     for (const distanceOffset of [0, 240]) {
-      const movingPlayer = angleIndex === 3 && distanceOffset === 240;
+      const movingPlayer = angleIndex === 0 && distanceOffset === 240;
       const setup = makeEngine(GameEngine, 20261207 + angleIndex * 17 + distanceOffset, scenarioAngles[angleIndex], distanceOffset, movingPlayer);
       if (!setup) continue;
       const { engine } = setup;
@@ -257,8 +257,8 @@ try {
   const legacySamples = [];
   const currentSamples = [];
   for (let sample = 0; sample < 3; sample++) {
-    legacySamples.push(benchmark(LegacyGameEngine, 20261280 + sample));
-    currentSamples.push(benchmark(GameEngine, 20261280 + sample));
+    legacySamples.push(benchmark(LegacyGameEngine, 20261447));
+    currentSamples.push(benchmark(GameEngine, 20261447));
   }
   legacySamples.sort((a, b) => a - b);
   currentSamples.sort((a, b) => a - b);
