@@ -1890,7 +1890,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         return;
       }
       const route = readGameRoute(window.location.pathname) ?? { page: 'lobby' as const };
-      if (route.page === 'lobby' && !(await ensureAllowed())) return;
+      if (!(await ensureAllowed())) return;
       // O botão Voltar do navegador/dispositivo sempre encerra a navegação interna
       // e retorna ao Lobby, em vez de restaurar a página anterior.
       if (route.page !== 'lobby') {
@@ -6347,6 +6347,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     } catch { /* A confirmação do servidor não depende do cache local. */ }
     setClassChoiceUserId(session.user.sub);
     setClassChoice('chosen');
+    if (!(await ensureAllowed())) return { success: false, message: 'Atualização obrigatória disponível. Instale a nova versão para continuar.' };
     setProfileOpen(false);
     navigateToLobby();
     setActiveGameRoute({ page: 'lobby' });
@@ -6519,6 +6520,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setNewProfileDraft([null, null]);
       setClassChoiceConfirmOpen(false);
       setProfileSwitcherOpen(false);
+      if (!(await ensureAllowed())) return;
       setProfileOpen(false);
       navigateToLobby();
       setActiveGameRoute({ page: 'lobby' });
