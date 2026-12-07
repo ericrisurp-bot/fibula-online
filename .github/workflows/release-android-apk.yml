@@ -122,28 +122,15 @@ jobs:
 
       - name: Create release metadata
         env:
-          VERSION_NAME: ${{ inputs.version_name }}
-          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: \${{ inputs.version_name }}
+          VERSION_CODE: \${{ inputs.version_code }}
         run: |
           APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
           APK_SIZE="$(stat -c '%s' "$APK_PATH")"
           APK_SHA256="$(sha256sum "$APK_PATH" | cut -d ' ' -f 1)"
           APK_URL="https://github.com/ericrisurp-bot/fibula-online/releases/download/android-v$VERSION_NAME/app-release.apk"
-          printf '{
-  "versionName": "%s",
-  "versionCode": %s,
-  "applicationId": "com.iericris.fibulaonline",
-  "apk": "app-release.apk"
-}
-' "$VERSION_NAME" "$VERSION_CODE" > fibula-version.json
-          printf '{
-  "versionName": "%s",
-  "versionCode": %s,
-  "apkUrl": "%s",
-  "size": %s,
-  "sha256": "%s"
-}
-' "$VERSION_NAME" "$VERSION_CODE" "$APK_URL" "$APK_SIZE" "$APK_SHA256" > latest.json
+          printf '{\n  "versionName": "%s",\n  "versionCode": %s,\n  "applicationId": "com.iericris.fibulaonline",\n  "apk": "app-release.apk"\n}\n' "$VERSION_NAME" "$VERSION_CODE" > fibula-version.json
+          printf '{\n  "versionName": "%s",\n  "versionCode": %s,\n  "apkUrl": "%s",\n  "size": %s,\n  "sha256": "%s"\n}\n' "$VERSION_NAME" "$VERSION_CODE" "$APK_URL" "$APK_SIZE" "$APK_SHA256" > latest.json
 
       - name: Upload signed APK validation artifact
         uses: actions/upload-artifact@v4
