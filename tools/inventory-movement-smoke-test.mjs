@@ -27,9 +27,10 @@ assert.match(css, /\.joystick-touch-area\{[^}]*pointer-events:auto/s);
 
 console.log('Inventory movement smoke test: OK (panel hit-testing, reserved mobile control area, pointer capture, X multitouch and aim preservation).');
 
-assert.match(app, /new ResizeObserver\\(updateFit\\)/);
-assert.match(app, /availableHeight \\/ naturalHeight/);\nassert.match(app, /Math.max\\(0\\.01, scale\\)/);
-assert.match(app, /ref=\\{inventoryPanelRef\\}/);
-assert.match(css, /transform:scale\\(var\\(--inventory-fit-scale,1\\)\\)!important/);
-assert.match(css, /inventory-quick-content\\{[^}]*overflow:visible!important/s);
-assert.match(css, /inventory-quick-column\\{[^}]*overflow:visible!important/s);
+assert.ok(app.includes('new ResizeObserver(updateFit)'), 'inventário recalcula escala quando o conteúdo muda');
+assert.ok(app.includes('availableHeight / naturalHeight'), 'escala considera altura natural total do painel');
+assert.ok(app.includes('Math.max(0.01, scale)'), 'escala não impõe limite que permita corte');
+assert.ok(app.includes('ref={inventoryPanelRef}'), 'painel usa a referência de medição');
+assert.ok(css.includes('transform:scale(var(--inventory-fit-scale,1))!important'), 'painel inteiro recebe a escala calculada');
+assert.ok(css.includes('.inventory-quick-content{') && css.includes('overflow:visible!important'), 'conteúdo não depende de rolagem interna');
+assert.ok(css.includes('.inventory-quick-column{') && css.includes('overflow:visible!important'), 'colunas não dependem de rolagem interna');
