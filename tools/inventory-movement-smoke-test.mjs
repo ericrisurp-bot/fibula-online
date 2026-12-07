@@ -26,3 +26,10 @@ assert.match(css, /\.mobile-quick-buttons\{[^}]*pointer-events:auto!important/s)
 assert.match(css, /\.joystick-touch-area\{[^}]*pointer-events:auto/s);
 
 console.log('Inventory movement smoke test: OK (panel hit-testing, reserved mobile control area, pointer capture, X multitouch and aim preservation).');
+
+assert.match(app, /new ResizeObserver\\(updateFit\\)/);
+assert.match(app, /availableHeight \\/ naturalHeight/);
+assert.match(app, /ref=\\{inventoryPanelRef\\}/);
+assert.match(css, /transform:scale\\(var\\(--inventory-fit-scale,1\\)\\)!important/);
+assert.match(css, /inventory-quick-content\\{[^}]*overflow:visible!important/s);
+assert.match(css, /inventory-quick-column\\{[^}]*overflow:visible!important/s);
