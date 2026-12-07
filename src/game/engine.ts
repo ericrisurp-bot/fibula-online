@@ -2064,7 +2064,7 @@ export class GameEngine {
         const cartForward = cartOx * directionX + cartOy * directionY;
         const cartDistanceToObstacle = Math.hypot(cartOx, cartOy);
         const cartSoftRadius = CONFIG.cart.collisionRadius + obstacle.radius + CONFIG.donkey.obstacleClearance;
-        if (cartForward > -cartSoftRadius && cartDistanceToObstacle <= cartSoftRadius + CONFIG.donkey.cartDistance
+        if (cartForward > 0 && cartDistanceToObstacle <= cartSoftRadius + CONFIG.donkey.cartDistance
           && cartDistanceToObstacle < nearestForward) {
           nearestForward = cartDistanceToObstacle;
           sideObstacle = obstacle;
