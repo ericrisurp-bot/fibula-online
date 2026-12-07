@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { playerFeet } from './game/ground';
 import { isWorldRectVisible } from './game/viewportCulling';
 import { computeRenderBudget } from './game/renderBudget';
+import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages, ITEM_SPRITE_FILES, itemSpriteImages, preloadEssentialAssets } from './game/preloadAssets';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
@@ -304,14 +305,11 @@ const isProfileClassId = (value: unknown): value is ClassId =>
   typeof value === 'string' && PROFILE_CLASS_IDS.includes(value as ClassId);
 
 const itemIcon = (itemId: string) => parseCoreItemId(itemId)?.kind === 'closed' ? '💎' : parseCoreItemId(itemId)?.kind === 'revealed' ? '💠' : getBaseItemId(itemId) === 'wood' ? '🪵' : getBaseItemId(itemId) === 'stone' ? '🪨' : getBaseItemId(itemId) === 'tin' ? '🥫' : getBaseItemId(itemId) === 'bronze' ? '🟤' : getBaseItemId(itemId) === 'cotton' ? '☁️' : getBaseItemId(itemId) === 'tomato' ? '🍅' : getBaseItemId(itemId) === 'cabbage' ? '🥬' : getBaseItemId(itemId) === 'herbs' ? '🌿' : getBaseItemId(itemId) === 'linen' ? '🧵' : getBaseItemId(itemId) === 'wolf_meat' ? '🥩' : getBaseItemId(itemId) === 'wolf_hide' ? '🟫' : getBaseItemId(itemId) === 'chicken_meat' ? '🍗' : getBaseItemId(itemId) === 'feather' ? '🪶' : getBaseItemId(itemId) === 'jabuticaba' ? '🫐' : getBaseItemId(itemId) === 'tilapia' ? '🐟' : getBaseItemId(itemId) === 'tambaqui' ? '🐠' : getBaseItemId(itemId) === 'pintado_surubim' ? '🐡' : getBaseItemId(itemId) === 'lambari' ? '🐟' : getBaseItemId(itemId) === 'tucunare' ? '🐠' : '📦';
-const MATERIAL_SPRITE_FILES: Record<string, string> = { wood: 'wood.png', stone: 'stone.png', tin: 'Estanho.png', wolf_hide: 'wolf-hide.png', cotton: 'cotton.png', bronze: 'bronze.png', linen: 'linen.png', refined_leather: 'refined-leather.png' };
-const INGREDIENT_SPRITE_FILES: Record<string, string> = { wolf_meat: 'wolf-meat.png', chicken_meat: 'chicken-meat.png', tomato: 'tomato.png', cabbage: 'cabbage.png', herbs: 'herbs.png', sugarcane: 'sugarcane.png', jabuticaba: 'jabuticaba.png', potato: 'potato.png', carrot: 'carrot.png', feather: 'feather.png' };
-const ITEM_SPRITE_FILES: Record<string, string> = { ...MATERIAL_SPRITE_FILES, ...INGREDIENT_SPRITE_FILES };
-const CORE_SPRITE_FILES = { closed: 'nucleo-fechado.png', weapon: 'nucleo-armas.png', armor: 'nucleo-armaduras.png', accessory: 'nucleo-acessorios.png' } as const;
+
 const COTTON_SPRITE_BOUNDS: ResourceSpriteBounds = { left: -22, top: -37, right: 22, bottom: 28 };
 const VEGETABLE_SPRITE_BOUNDS: ResourceSpriteBounds = { left: -34, top: -68, right: 34, bottom: 34 };
 const JABUTICABA_FRUIT_BOUNDS: ResourceSpriteBounds = { left: -64, top: -100, right: 64, bottom: 12 };
-const coreSpriteImages: Record<string, HTMLImageElement> = {};
+
 function drawCoreSprite(ctx: CanvasRenderingContext2D, file: string, x: number, y: number, size: number): boolean {
   if (typeof Image === 'undefined') return false;
   let sprite = coreSpriteImages[file];
@@ -319,7 +317,7 @@ function drawCoreSprite(ctx: CanvasRenderingContext2D, file: string, x: number, 
   if (!sprite.complete || sprite.naturalWidth === 0) return false;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size); ctx.restore(); return true;
 }
-const itemSpriteImages: Record<string, HTMLImageElement> = {};
+
 function drawItemSprite(ctx: CanvasRenderingContext2D, itemId: string, x: number, y: number, size: number): boolean {
  const file=ITEM_SPRITE_FILES[itemId]; if(!file||typeof Image==='undefined')return false;
  let sprite=itemSpriteImages[itemId]; if(!sprite){sprite=new Image();sprite.src=`/assets/items/${file}`;itemSpriteImages[itemId]=sprite;return false;}
@@ -3308,6 +3306,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
     };
     engineRef.current = engine;
+    // Começa a decodificar os sprites essenciais enquanto o mundo fica pronto no Lobby.
+    void preloadEssentialAssets();
     // Carrega o total da carroça sem atrasar a partida; falhas remotas usam o total local.
     void (async () => {
       const serverTotals: Partial<Record<import('./game/engine').ProficiencyKey, number>> = {};
@@ -5404,6 +5404,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
       engine.activateStartingMeals(startingMeals);
+      await preloadEssentialAssets();
       engine.start();
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
@@ -5549,6 +5550,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const startingMeals = await loadPendingCookingMeals();
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
+        await preloadEssentialAssets();
         engine.restart(startingMeals);
         const initialCartFlag = createInitialCartFlag();
         flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
@@ -7968,7 +7970,6 @@ function drawFireGlow(ctx: CanvasRenderingContext2D, x: number, y: number, radiu
   ctx.restore();
 }
 
-let campfireSprite: HTMLImageElement | null = null;
 let campfireFlameSprites: HTMLCanvasElement[] | null = null;
 let campfireReducedMotion: boolean | null = null;
 
@@ -8054,9 +8055,11 @@ function drawCampfireFlames(ctx: CanvasRenderingContext2D, campfire: { x: number
 
 function drawCampfire(ctx: CanvasRenderingContext2D, campfire: { x: number; y: number }, elapsed: number, glowFactor: number) {
   if (typeof Image === 'undefined') return;
+  let campfireSprite = campSpriteImages.campfire;
   if (!campfireSprite) {
     campfireSprite = new Image();
-    campfireSprite.src = '/assets/bau/Fogueira.png?v=20261126-1';
+    campfireSprite.src = CAMP_SPRITE_URLS.campfire;
+    campSpriteImages.campfire = campfireSprite;
   }
   if (!campfireSprite.complete || campfireSprite.naturalWidth === 0) return;
   ctx.save();
@@ -8068,12 +8071,13 @@ function drawCampfire(ctx: CanvasRenderingContext2D, campfire: { x: number; y: n
   drawCampfireFlames(ctx, campfire, elapsed, glowFactor);
 }
 
-let campChestSprite: HTMLImageElement | null = null;
 function drawCampChest(ctx: CanvasRenderingContext2D, house: GameSnapshot['house']) {
   if (typeof Image === 'undefined') return;
+  let campChestSprite = campSpriteImages.chest;
   if (!campChestSprite) {
     campChestSprite = new Image();
-    campChestSprite.src = '/assets/bau/Bau.png?v=20261126';
+    campChestSprite.src = CAMP_SPRITE_URLS.chest;
+    campSpriteImages.chest = campChestSprite;
   }
   if (!campChestSprite.complete || campChestSprite.naturalWidth === 0) return;
   ctx.save();
@@ -8082,12 +8086,13 @@ function drawCampChest(ctx: CanvasRenderingContext2D, house: GameSnapshot['house
   ctx.restore();
 }
 
-let campRefinerySprite: HTMLImageElement | null = null;
 function drawRefinery(ctx: CanvasRenderingContext2D, refinery: GameSnapshot['refinery'], elapsed: number, glowFactor: number) {
   if (!refinery.built || typeof Image === 'undefined') return;
+  let campRefinerySprite = campSpriteImages.refinery;
   if (!campRefinerySprite) {
     campRefinerySprite = new Image();
-    campRefinerySprite.src = '/assets/bau/Refinaria.png?v=20261126-2';
+    campRefinerySprite.src = CAMP_SPRITE_URLS.refinery;
+    campSpriteImages.refinery = campRefinerySprite;
   }
   if (!campRefinerySprite.complete || campRefinerySprite.naturalWidth === 0) return;
   ctx.save();
@@ -8098,12 +8103,13 @@ function drawRefinery(ctx: CanvasRenderingContext2D, refinery: GameSnapshot['ref
   drawFireGlow(ctx, refinery.x + REFINERY_GLOW_OFFSET_X, refinery.y + REFINERY_GLOW_OFFSET_Y, REFINERY_GLOW_RADIUS, REFINERY_GLOW_BASE_INTENSITY * pulse * glowFactor);
 }
 
-let campTecelariaSprite: HTMLImageElement | null = null;
 function drawTecelaria(ctx: CanvasRenderingContext2D, building: GameSnapshot['tecelaria']) {
   if (!building.built || typeof Image === 'undefined') return;
+  let campTecelariaSprite = campSpriteImages.tecelaria;
   if (!campTecelariaSprite) {
     campTecelariaSprite = new Image();
-    campTecelariaSprite.src = '/assets/bau/Tecelaria.png?v=20261126-1';
+    campTecelariaSprite.src = CAMP_SPRITE_URLS.tecelaria;
+    campSpriteImages.tecelaria = campTecelariaSprite;
   }
   if (!campTecelariaSprite.complete || campTecelariaSprite.naturalWidth === 0) return;
   ctx.save();
