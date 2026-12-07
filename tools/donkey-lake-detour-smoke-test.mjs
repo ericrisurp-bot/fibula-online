@@ -105,6 +105,8 @@ try {
       const { engine } = setup;
       let stoppedTicks = 0;
       let arrived = false;
+      let closestDistance = Infinity;
+      let closestTick = -1;
       try {
         for (let tick = 0; tick < maxTicks; tick++) {
           const cart = engine.state.cart;
@@ -125,6 +127,7 @@ try {
           const targetX = engine.state.player.x;
           const targetY = engine.state.player.y + CONFIG.player.footOffset;
           const distance = Math.hypot(targetX - donkeyX, targetY - donkeyY);
+          if (distance < closestDistance) { closestDistance = distance; closestTick = tick; }
           if (distance <= arrivalDistance) {
             arrived = true;
             break;
@@ -162,6 +165,8 @@ try {
             donkey: { x: donkeyX, y: donkeyY }, target: { x: targetX, y: targetY },
             distance: Math.hypot(targetX - donkeyX, targetY - donkeyY),
             speed: engine.donkeySpeed, stalled: engine.donkeyStalled,
+            following: cart.following, carried: cart.carried, moving: cart.moving,
+            donkeyCalled: engine.donkeyCalled, closestDistance, closestTick,
             detourSide: engine.donkeyDetourSide, lake: engine.state.lake,
             donkeyWaypoint: engine.donkeyDetourSide === null ? null : lakeDetourWaypoint(
               engine.state.lake, { x: donkeyX, y: donkeyY }, { x: targetX, y: targetY },
