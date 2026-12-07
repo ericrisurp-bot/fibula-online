@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { isNewerRelease } from '../src/ui/releaseVersion.ts';
+const v=(versionName,versionCode)=>({versionName,versionCode});
+assert.equal(isNewerRelease(v('1.0.0',10),v('1.0.0',11)),true,'código maior');
+assert.equal(isNewerRelease(v('1.0.0',10),v('9.0.0',10)),false,'código igual');
+assert.equal(isNewerRelease(v('9.0.0',12),v('1.0.0',11)),false,'código menor');
+assert.equal(isNewerRelease(v('1.2.0',null),v('1.3.0',15)),true,'código instalado ausente');
+assert.equal(isNewerRelease(v('1.2.0',14),v('1.3.0',null)),true,'código remoto ausente');
+assert.equal(isNewerRelease(v('1.2.0',null),v('1.2.1',null)),true,'nome maior');
+assert.equal(isNewerRelease(v('1.2.1',null),v('1.2.0',null)),false,'nome menor');
+assert.equal(isNewerRelease(v('1.2.0',null),v('1.2.0',null)),false,'nome igual');
+assert.equal(isNewerRelease(v('x',null),v('1.2.0',null)),false,'nome instalado inválido');
+assert.equal(isNewerRelease(v('1.2.0',null),v('x',null)),false,'nome remoto inválido');
+assert.equal(isNewerRelease(v('1.2.0',-1),v('1.2.1',0)),true,'códigos inválidos usam nome');
+console.log('release-version: OK');
