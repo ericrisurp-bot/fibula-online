@@ -1953,15 +1953,17 @@ export class GameEngine {
     }
     if (!waypoint) {
       const left = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, 1);
-      const right = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, -1);
-      if (left && right) {
-        const leftLength = Math.hypot(left.x - donkeyX, left.y - donkeyY) + Math.hypot(feet.x - left.x, feet.y - left.y);
-        const rightLength = Math.hypot(right.x - donkeyX, right.y - donkeyY) + Math.hypot(feet.x - right.x, feet.y - right.y);
-        this.donkeyDetourSide = leftLength <= rightLength ? 1 : -1;
-        waypoint = this.donkeyDetourSide === 1 ? left : right;
-      } else if (left || right) {
-        this.donkeyDetourSide = left ? 1 : -1;
-        waypoint = left ?? right;
+      if (left) {
+        const right = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, -1);
+        if (right) {
+          const leftLength = Math.hypot(left.x - donkeyX, left.y - donkeyY) + Math.hypot(feet.x - left.x, feet.y - left.y);
+          const rightLength = Math.hypot(right.x - donkeyX, right.y - donkeyY) + Math.hypot(feet.x - right.x, feet.y - right.y);
+          this.donkeyDetourSide = leftLength <= rightLength ? 1 : -1;
+          waypoint = this.donkeyDetourSide === 1 ? left : right;
+        } else {
+          this.donkeyDetourSide = 1;
+          waypoint = left;
+        }
       } else {
         this.donkeyDetourSide = null;
       }
