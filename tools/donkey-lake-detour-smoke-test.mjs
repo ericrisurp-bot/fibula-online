@@ -138,6 +138,13 @@ try {
               distance, speed: engine.donkeySpeed, stalled: engine.donkeyStalled,
               lake: engine.state.lake,
               waypoint: engine.donkeyDetourSide === null ? null : lakeDetourWaypoint(engine.state.lake, { x: donkeyX, y: donkeyY }, { x: targetX, y: targetY }, CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance, engine.donkeyDetourSide),
+              nearestTrees: engine.state.trees.map(tree => {
+                const base = engine.treeBase(tree);
+                return { x: base.x, y: base.y, distance: Math.hypot(base.x - donkeyX, base.y - donkeyY), radius: engine.treeFootprintRadius(tree) };
+              }).sort((a, b) => a.distance - b.distance).slice(0, 3),
+              nearestRocks: engine.state.rocks.map(rock => ({
+                x: rock.x, y: rock.y, distance: Math.hypot(rock.x - donkeyX, rock.y - donkeyY), radius: engine.rockFootprintRadius(rock),
+              })).sort((a, b) => a.distance - b.distance).slice(0, 3),
               progressSamples: engine.donkeyProgressSamples.slice(-5),
               detourSide: engine.donkeyDetourSide,
             });
