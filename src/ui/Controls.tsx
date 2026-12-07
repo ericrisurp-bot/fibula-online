@@ -9,6 +9,7 @@ type Props = {
   cartActionVisible: boolean;
   cartNeedsCall: boolean;
   cartFollowing: boolean;
+  cartMoving: boolean;
   storeToCartVisible: boolean;
   storeToCartDisabled: boolean;
   onStoreToCart: () => void;
@@ -63,7 +64,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
   const classSwipePointer = useRef<{ id: number; startX: number; startY: number; changed: boolean } | null>(null);
@@ -360,7 +361,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
     <div className="mobile-quick-buttons" aria-label="Controles de ação">
       <div className="mobile-action-diamond" aria-label="Ações Y, X, B e A">
         <button type="button" className={cartActionVisible ? 'game-action-button action-y is-active' : 'game-action-button action-y'} disabled={!cartActionVisible} aria-disabled={!cartActionVisible} aria-label={cartNeedsCall ? 'Chamar burrinho' : cartFollowing ? 'Parar burrinho' : 'Chamar burrinho'} title={cartNeedsCall ? 'Chamar burrinho' : cartFollowing ? 'Parar burrinho' : 'Chamar burrinho'} onPointerDown={event => { event.preventDefault(); event.stopPropagation(); if (cartActionVisible) onCartToggle(); }}>
-          Y<span className={cartFollowing ? 'game-action-status is-following' : 'game-action-status is-stopped'} aria-hidden="true" />
+          Y<span className={cartMoving ? 'game-action-status is-moving' : 'game-action-status is-stopped'} aria-hidden="true" />
         </button>
         <button type="button" className="game-action-button action-x is-active" aria-label="X: abrir mochila, baú e carrinho" title="X: abrir mochila, baú e carrinho" onPointerDown={event => runTouchAction(event, () => { setMenuOpen(false); onInventoryToggle(); })} onClick={event => runClickAction(event, () => { setMenuOpen(false); onInventoryToggle(); })}>X</button>
         <button type="button" className={actionBVisible && !actionBDisabled ? 'game-action-button action-b is-active' : 'game-action-button action-b'} disabled={!actionBVisible || actionBDisabled} aria-disabled={!actionBVisible || actionBDisabled} aria-label={actionBLabel} title={actionBLabel} onPointerDown={event => { event.preventDefault(); event.stopPropagation(); if (actionBVisible && !actionBDisabled) runActionB(); }}>

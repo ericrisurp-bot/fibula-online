@@ -9858,7 +9858,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 }
 .game-shell .mobile-action-diamond .game-action-button:focus-visible{outline:2px solid #f6efe0;outline-offset:3px}
 .game-shell .game-action-status{position:absolute;top:5px;right:6px;width:6px;height:6px;border:1px solid rgba(20,20,20,.8);border-radius:50%}
-.game-shell .game-action-status.is-following{background:#7bd65a}
+.game-shell .game-action-status.is-moving{background:#7bd65a}
 .game-shell .game-action-status.is-stopped{background:#ff6b5e}
 .game-shell .joystick-guide-ring{display:none!important}
 /* O analógico mantém 104px (94px em telas estreitas) e ignora a escala dos controles. */

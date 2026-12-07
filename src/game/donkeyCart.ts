@@ -12,6 +12,8 @@ export type DonkeyCartState = {
   wheelPhase: number;
   /** Quando falso, o conjunto fica parado até o jogador ordenar que siga. */
   following: boolean;
+  /** Indica movimento físico do conjunto, independente do comando following. */
+  moving: boolean;
   stage: DonkeyCartStage;
   /** Vida interna do conjunto; não representa uma barra visual. */
   health: number;
@@ -53,6 +55,7 @@ export function createDonkeyCartState(
     angle: Math.PI,
     wheelPhase: 0,
     following: true,
+    moving: false,
     stage: 'broken',
     health: 0,
     maxHealth,
@@ -114,6 +117,7 @@ export function constructDonkeyCart(
     state: {
       ...state,
       stage: 'built',
+      moving: false,
       health: state.maxHealth,
       following: true,
       everBuilt: true,
@@ -137,6 +141,7 @@ export function damageDonkeyCart(state: DonkeyCartState): DonkeyCartState {
   return {
     ...state,
     stage: 'broken',
+    moving: false,
     health: 0,
     following: false,
     carried: false,
