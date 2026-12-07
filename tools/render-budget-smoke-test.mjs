@@ -6,7 +6,7 @@ const cases = [
   { name: 'celular normal 393x852 DPR 3', cssW: 393, cssH: 852, dpr: 3, before: 1.5, after: 1.5 },
   { name: 'DPI reduzido 720x1600 DPR 1.5', cssW: 720, cssH: 1600, dpr: 1.5, before: 1.2 },
   { name: 'DPI reduzido 1080x2400 DPR 1', cssW: 1080, cssH: 2400, dpr: 1, before: 0.8 },
-  { name: 'tablet grande 1280x800 DPR 2', cssW: 1280, cssH: 800, dpr: 2, before: 1.5 },
+  { name: 'tablet grande 1280x800 DPR 2', cssW: 1280, cssH: 800, dpr: 2, before: 1.35 },
   { name: 'paisagem 915x412 DPR 2.6', cssW: 915, cssH: 412, dpr: 2.6, before: 1.5 },
   { name: 'celular comum máximo 430x932 DPR 3', cssW: 430, cssH: 932, dpr: 3, before: 1.5, after: 1.5 },
 ];
