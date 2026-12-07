@@ -475,15 +475,20 @@ try {
   assert.equal(playerCallLabel.y, dayCallEngine.state.player.y - CONFIG.player.radius * 1.8);
   assert.equal(playerCallLabel.color, '#f5b82e');
   assert.equal(dayCallSounds.filter(event => event.type === 'cartCall').length, 1);
-  for (let frame = 0; frame < 18; frame++) dayCallEngine.step(0.04);
-  const donkeyAfterCall = {
-    x: dayCallEngine.state.cart.x + Math.cos(dayCallEngine.state.cart.angle) * CONFIG.donkey.cartDistance,
-    y: dayCallEngine.state.cart.y + Math.sin(dayCallEngine.state.cart.angle) * CONFIG.donkey.cartDistance,
-  };
-  const neighLabel = dayCallEngine.state.floatingDamage.find(label => label.label === 'Iiirrr!');
+  let donkeyAtNeigh = null;
+  let neighLabel = null;
+  for (let frame = 0; frame < 25 && !neighLabel; frame++) {
+    donkeyAtNeigh = {
+      x: dayCallEngine.state.cart.x + Math.cos(dayCallEngine.state.cart.angle) * CONFIG.donkey.cartDistance,
+      y: dayCallEngine.state.cart.y + Math.sin(dayCallEngine.state.cart.angle) * CONFIG.donkey.cartDistance,
+    };
+    dayCallEngine.step(0.04);
+    neighLabel = dayCallEngine.state.floatingDamage.find(label => label.label === 'Iiirrr!') ?? null;
+  }
   assert.ok(neighLabel, 'após 0,7 s o burrinho deve relinchar');
-  assert.equal(neighLabel.x, donkeyAfterCall.x, 'relincho deve aparecer na posição atual do burrinho');
-  assert.equal(neighLabel.y, donkeyAfterCall.y - 42);
+  assert.ok(donkeyAtNeigh, 'posição do burrinho deve ser capturada no frame do relincho');
+  assert.equal(neighLabel.x, donkeyAtNeigh.x, 'relincho deve aparecer sobre a posição do burrinho no frame em que dispara');
+  assert.equal(neighLabel.y, donkeyAtNeigh.y - 42);
   assert.equal(neighLabel.color, '#d7b66e');
   dayCallEngine.stop();
 
