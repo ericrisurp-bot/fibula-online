@@ -54,7 +54,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     })();
     runningCheck.current = task;
     try { return await task; } finally { runningCheck.current = null; }
-  }, [currentVersionCode, currentVersionName, forceCheck, isAndroid]);
+  }, [forceCheck, isAndroid]);
 
   const ensureAllowed = useCallback(async (): Promise<boolean> => {
     if (!isAndroid) return true;
