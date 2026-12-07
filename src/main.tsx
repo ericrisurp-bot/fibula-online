@@ -5,6 +5,7 @@ import AuthGate from './auth/AuthGate';
 import ProfileBootGate from './auth/ProfileBootGate';
 import InstallPrompt from './ui/InstallPrompt';
 import { AndroidReleaseProvider } from './ui/AndroidRelease';
+import UpdateGate from './ui/UpdateGate';
 import PublicDownloadPage from './ui/PublicDownloadPage';
 import WorldBackdropPreview from './ui/WorldBackdropPreview';
 import './style.css';
@@ -34,6 +35,7 @@ createRoot(document.getElementById('root')!).render(
         {isPublicDownload ? (
           <PublicDownloadPage />
         ) : (
+          <UpdateGate>
           <>
             <AuthGate>
               <ProfileBootGate>
@@ -42,6 +44,7 @@ createRoot(document.getElementById('root')!).render(
             </AuthGate>
             <InstallPrompt />
           </>
+          </UpdateGate>
         )}
       </AndroidReleaseProvider>
     )}
