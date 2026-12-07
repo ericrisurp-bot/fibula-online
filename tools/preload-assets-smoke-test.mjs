@@ -11,7 +11,7 @@ class FakeImage {
   set src(value) {
     this._src = value;
     if (FakeImage.neverResolve) return;
-    const failed = value.includes(FakeImage.failMatch);
+    const failed = FakeImage.failMatch !== '' && value.includes(FakeImage.failMatch);
     queueMicrotask(() => {
       this.complete = true;
       this.naturalWidth = failed ? 0 : 32;
@@ -41,9 +41,9 @@ assert.ok(allTargets.length > 0, 'the central manifest must contain assets');
 assert.equal(progress, allTargets.length, 'progress must report every settled asset');
 for (const target of allTargets) {
   const image = target.cache[target.key];
-  assert.ok(image, \`missing shared cache entry: \${target.src}\`);
-  assert.equal(image.complete, true, \`asset did not finish loading: \${target.src}\`);
-  assert.ok(image.naturalWidth > 0, \`asset did not decode: \${target.src}\`);
+  assert.ok(image, 'missing shared cache entry: ' + target.src);
+  assert.equal(image.complete, true, 'asset did not finish loading: ' + target.src);
+  assert.ok(image.naturalWidth > 0, 'asset did not decode: ' + target.src);
 }
 
 FakeImage.failMatch = '/assets/items/wood.png';
@@ -61,7 +61,7 @@ const timeoutModule = await import('../src/game/preloadAssets.ts?case=timeout');
 const startedAt = Date.now();
 await timeoutModule.preloadEssentialAssets();
 const elapsed = Date.now() - startedAt;
-assert.ok(elapsed >= timeoutModule.ESSENTIAL_ASSET_TIMEOUT_MS - 100, \`timeout returned too early: \${elapsed}ms\`);
-assert.ok(elapsed < timeoutModule.ESSENTIAL_ASSET_TIMEOUT_MS + 500, \`timeout exceeded its 3s budget: \${elapsed}ms\`);
+assert.ok(elapsed >= timeoutModule.ESSENTIAL_ASSET_TIMEOUT_MS - 100, 'timeout returned too early: ' + elapsed + 'ms');
+assert.ok(elapsed < timeoutModule.ESSENTIAL_ASSET_TIMEOUT_MS + 500, 'timeout exceeded its 3s budget: ' + elapsed + 'ms');
 
-console.log(\`Preload assets smoke test passed (\${allTargets.length} essential assets; failure isolation; \${elapsed}ms timeout).\`);
+console.log('Preload assets smoke test passed (' + allTargets.length + ' essential assets; failure isolation; ' + elapsed + 'ms timeout).');
