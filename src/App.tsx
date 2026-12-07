@@ -2253,6 +2253,39 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [flagHotkeyOpen, setFlagHotkeyOpen] = useState(false);
   const inventoryPanelOpenRef = useRef(false);
   const [inventoryPanelOpen, setInventoryPanelOpen] = useState(false);
+  const inventoryPanelRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!inventoryPanelOpen) return;
+    const panel = inventoryPanelRef.current;
+    const overlay = panel?.parentElement;
+    if (!panel || !overlay) return;
+
+    const updateFit = () => {
+      const styles = window.getComputedStyle(overlay);
+      const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+      const verticalPadding = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+      const availableWidth = Math.max(1, overlay.clientWidth - horizontalPadding);
+      const availableHeight = Math.max(1, overlay.clientHeight - verticalPadding);
+      const naturalWidth = Math.max(panel.scrollWidth, panel.offsetWidth);
+      const naturalHeight = Math.max(panel.scrollHeight, panel.offsetHeight);
+      const scale = Math.min(1, availableWidth / naturalWidth, availableHeight / naturalHeight);
+      panel.style.setProperty('--inventory-fit-scale', String(Math.max(0.01, scale)));
+    };
+
+    updateFit();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateFit) : null;
+    observer?.observe(panel);
+    const content = panel.querySelector('.inventory-quick-content');
+    if (content) observer?.observe(content);
+    window.addEventListener('resize', updateFit);
+    window.visualViewport?.addEventListener('resize', updateFit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateFit);
+      window.visualViewport?.removeEventListener('resize', updateFit);
+      panel.style.removeProperty('--inventory-fit-scale');
+    };
+  }, [inventoryPanelOpen]);
   const [refineryFeedback, setRefineryFeedback] = useState('');
   const [tecelariaFeedback, setTecelariaFeedback] = useState('');
   const [houseFeedback, setHouseFeedback] = useState('');
@@ -7555,13 +7588,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </button>
         </section>
       </div>}
-      {inventoryPanelOpen && !showStart && !state.dead && <div className="inventory-quick-overlay"><div className={`inventory-quick-panel ${houseAccessible && state.house.built ? 'has-house' : ''} ${refineryAccessible ? 'has-refinery' : ''}`} role="dialog" aria-label="Baú, mochila e carrinho">
+      {inventoryPanelOpen && !showStart && !state.dead && <div className="inventory-quick-overlay"><div ref={inventoryPanelRef} className={`inventory-quick-panel ${houseAccessible && state.house.built ? 'has-house' : ''} ${refineryAccessible ? 'has-refinery' : ''}`} role="dialog" aria-label="Baú, mochila e carrinho">
 <header><strong>INVENTÁRIO</strong><button type="button" className="inventory-close-button" onPointerDown={handleInventoryClosePointerDown} onClick={handleInventoryCloseClick} aria-label="Fechar mochila" title="Fechar">×</button></header>
 <div className="inventory-quick-content">
 <div className="inventory-quick-column inventory-quick-left">
 <section><h3>Mochila <small>{state.inventory.length}/{CONFIG.inventory.maxSlots}</small></h3><div className="quick-slot-grid bag">
 {Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];const destination=getBagSlotDestination(index);const destinationTitle=destination==='cart'?'Enviar para o carrinho':destination==='house'?'Enviar para o Baú':destination==='refinery'?'Enviar para a refinaria':destination==='tecelaria'?'Enviar para a tecelaria':undefined;return <div key={index} className={item?'quick-slot filled':'quick-slot'} style={{position:'relative',cursor:item&&destination?'pointer':undefined}} onClick={()=>handleBagSlotClick(index)} aria-label={item?`${item.itemId} x${item.quantity}${destinationTitle?' — '+destinationTitle:''}`:`Espaço ${index+1} vazio`} title={destinationTitle}>
-{item?<><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b><button type="button" className="bag-discard-button" style={{position:'absolute',top:2,right:2,width:18,height:18,padding:0,lineHeight:'16px',borderRadius:999,background:'#632f35',color:'#fff',border:'1px solid #d98b8b',fontSize:14}} onClick={event=>{event.stopPropagation();discardBagItem(index);}} aria-label={`Descartar ${item.itemId} x${item.quantity} da mochila`} title="Descartar item">×</button></>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
+{item?<><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b><button type="button" className="bag-discard-button" style={{position:'absolute',top:2,right:2,width:18,height:18,padding:0,lineHeight:'16px',borderRadius:999,background:'#632f35',color:'#fff',border:'1px solid #d98b8b',fontSize:14}} onPointerDown={event=>{event.preventDefault();event.stopPropagation();discardBagItem(index);}} onClick={event=>{event.stopPropagation();if(event.detail===0)discardBagItem(index);}} aria-label={`Descartar ${item.itemId} x${item.quantity} da mochila`} title="Descartar item">×</button></>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
 </div></section>
 {state.cart.stage==='built'&&cartAccessible&&<section><h3>Carrinho <small>{state.cart.inventory.length}/{CONFIG.cart.capacitySlots}</small></h3><div className="quick-slot-grid cart">
 {Array.from({length:CONFIG.cart.capacitySlots},(_,index)=>{const item=state.cart.inventory[index];return <div key={index} className={item?'quick-slot filled':'quick-slot'} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
