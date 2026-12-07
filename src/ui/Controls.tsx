@@ -275,7 +275,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
     if (classSwipePointer.current?.id === e.pointerId) classSwipePointer.current = null;
   };
 
-  return <div className={inventoryPanelOpen ? 'mobile-controls inventory-open' : 'mobile-controls'} ref={controlsRef} aria-label="Controles de celular"
+  return <div className="mobile-controls" ref={controlsRef} aria-label="Controles de celular"
     onPointerDown={onSecondaryPointerDown}
     onPointerMove={onSecondaryPointerMove}
     onPointerUp={onSecondaryPointerEnd}
