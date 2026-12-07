@@ -64,6 +64,9 @@ jobs:
       - name: Teste do cache de árvores e pedras
         run: npm run test:environment-sprite-cache
 
+      - name: Teste de pré-carregamento de sprites essenciais
+        run: npm run test:preload-assets
+
       - name: Teste de vida selvagem e efeitos
         run: npm run test:wildlife-effects
 
