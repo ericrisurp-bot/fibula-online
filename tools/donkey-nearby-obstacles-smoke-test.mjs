@@ -24,6 +24,7 @@ try {
   const { CONFIG } = config;
   const { lakeColliderCircles, lakeSteeringCircles, lakeDetourWaypoint } = lake;
 
+  const center = CONFIG.map.size / 2;
   const seeds = [0x13579bdf, 0x2468ace0, 0x5eed1234];
   const lakeCases = [
     { name: 'lago próximo da casa', offsetX: 300, offsetY: 0 },
@@ -117,9 +118,7 @@ try {
         const expectedDonkey = { x: expected[sample][4], y: expected[sample][5] };
         const expectedPlayer = { x: expected[sample][6], y: expected[sample][7] };
         if (lakeDetourWaypoint(
-          lakeCase.name === 'lago próximo da casa' ? {
-            x: center + lakeCase.offsetX, y: center + lakeCase.offsetY, rx: 180, ry: 140, size: 'medium',
-          } : {
+          {
             x: center + lakeCase.offsetX, y: center + lakeCase.offsetY, rx: 180, ry: 140, size: 'medium',
           },
           expectedDonkey,
