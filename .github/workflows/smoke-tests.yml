@@ -1,0 +1,44 @@
+name: Smoke tests essenciais
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-tests:
+    name: TypeScript, build e smoke tests essenciais
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Verificação TypeScript
+        run: npx tsc -b
+
+      - name: Build
+        run: npm run build
+
+      - name: Teste do orçamento de renderização
+        run: npm run test:render-budget
+
+      - name: Teste do bloqueio de atualização
+        run: npm run test:update-gate
+
+      - name: Teste de pré-carregamento de sprites essenciais
+        run: npm run test:preload-assets

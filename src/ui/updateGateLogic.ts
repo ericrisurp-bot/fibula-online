@@ -1,4 +1,4 @@
-import { isNewerRelease, type ReleaseVersion } from './releaseVersion';
+import { isNewerRelease, type ReleaseVersion } from './releaseVersion.ts';
 
 export type UpdateGateStatus = 'success' | 'failed' | 'timeout';
 export type UpdateGateDecision = 'allow' | 'block';
