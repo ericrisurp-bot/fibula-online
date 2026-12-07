@@ -1,0 +1,40 @@
+name: UpdateGate - validar versão e build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'src/App.tsx'
+      - 'src/main.tsx'
+      - 'src/style.css'
+      - 'src/ui/AndroidRelease.tsx'
+      - 'src/ui/UpdateGate.tsx'
+      - 'src/ui/updateGateLogic.ts'
+      - 'src/ui/releaseVersion.ts'
+      - 'tools/update-gate-smoke-test.mjs'
+      - '.github/workflows/update-gate-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: TypeScript, build e smoke do UpdateGate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+      - name: Verificação TypeScript
+        run: npx tsc -b
+      - name: Build
+        run: npm run build
+      - name: Smoke test do UpdateGate
+        run: npm run test:update-gate
