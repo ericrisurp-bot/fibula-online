@@ -23,7 +23,7 @@ export async function checkGateWithTimeout<T extends ReleaseVersion>({
   fetchRemote,
   timeoutMs = 4000,
 }: {
-  installed: ReleaseVersion;
+  installed: ReleaseVersion | (() => ReleaseVersion);
   fetchRemote: () => Promise<T | null>;
   timeoutMs?: number;
 }): Promise<{ decision: UpdateGateDecision; status: UpdateGateStatus; remote: T | null }> {
@@ -38,6 +38,6 @@ export async function checkGateWithTimeout<T extends ReleaseVersion>({
   if (timeout) clearTimeout(timeout);
   return {
     ...result,
-    decision: decideGate({ installed, remote: result.remote, status: result.status }),
+    decision: decideGate({ installed: typeof installed === 'function' ? installed() : installed, remote: result.remote, status: result.status }),
   };
 }
