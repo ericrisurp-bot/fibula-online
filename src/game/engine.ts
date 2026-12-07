@@ -1658,6 +1658,8 @@ export class GameEngine {
     this.donkeyCallCooldownUntil = this.elapsed + CONFIG.donkey.callCooldown;
     this.onSound?.({ type: 'cartCall' });
     if (this.phase === 'night') {
+      this.donkeyCalled = false;
+      this.donkeyNeighAt = null;
       this.addFloatingLabel(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, 'Vem!', '#f5b82e');
       this.emit();
       return false;
@@ -1871,14 +1873,6 @@ export class GameEngine {
       this.donkeyCalled = false;
       this.donkeyNeighAt = null;
     }
-    if (this.donkeyNeighAt !== null && this.elapsed >= this.donkeyNeighAt) {
-      if (this.donkeyCalled && this.phase !== 'night' && !this.state.dead && cart.stage === 'built' && !cart.carried) {
-        const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
-        const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
-        this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
-      }
-      this.donkeyNeighAt = null;
-    }
     if (this.state.dead || cart.stage !== 'built' || cart.carried || !cart.following || dt <= 0) {
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       return;
@@ -1901,6 +1895,14 @@ export class GameEngine {
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.donkeyProgressSamples = [];
       return;
+    }
+    if (this.donkeyNeighAt !== null && this.elapsed >= this.donkeyNeighAt) {
+      if (this.donkeyCalled && this.phase !== 'night' && !this.state.dead && cart.stage === 'built' && !cart.carried) {
+        const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
+        const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
+        this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
+      }
+      this.donkeyNeighAt = null;
     }
     if (distance > visionRange && !this.donkeyCalled) {
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
