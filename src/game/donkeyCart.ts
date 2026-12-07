@@ -117,6 +117,7 @@ export function constructDonkeyCart(
     state: {
       ...state,
       stage: 'built',
+      moving: false,
       health: state.maxHealth,
       following: true,
       everBuilt: true,
@@ -140,6 +141,7 @@ export function damageDonkeyCart(state: DonkeyCartState): DonkeyCartState {
   return {
     ...state,
     stage: 'broken',
+    moving: false,
     health: 0,
     following: false,
     carried: false,
