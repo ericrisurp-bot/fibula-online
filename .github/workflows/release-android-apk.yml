@@ -165,6 +165,7 @@ jobs:
           gh release create "android-v$VERSION_NAME" \
             android/app/build/outputs/apk/release/app-release.apk \
             fibula-version.json \
+            latest.json \
             --target "$GITHUB_SHA" \
             --title "Fíbula Online v$VERSION_NAME" \
             --notes "Instalador Android oficial do Fíbula Online v$VERSION_NAME. Código da versão: ${{ inputs.version_code }}."
