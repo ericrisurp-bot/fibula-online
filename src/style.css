@@ -16952,3 +16952,30 @@ body:has(.tailor-page) {
     scroll-behavior:auto;
   }
 }
+
+
+/* Inventário: ajustar o painel inteiro à viewport, sem rolagem interna ou cortes.
+   A escala considera mochila, carrinho, Baú e estruturas acessíveis. */
+.game-shell .inventory-quick-overlay{
+  padding:max(12px,env(safe-area-inset-top))
+    max(12px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom))
+    max(12px,env(safe-area-inset-left))!important;
+}
+.game-shell .inventory-quick-overlay .inventory-quick-panel{
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  transform:scale(var(--inventory-fit-scale,1))!important;
+  transform-origin:center center!important;
+}
+.game-shell .inventory-quick-overlay .inventory-quick-panel .inventory-quick-content{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
+.game-shell .inventory-quick-overlay .inventory-quick-panel .inventory-quick-column{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
