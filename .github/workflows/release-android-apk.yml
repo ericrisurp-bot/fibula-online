@@ -122,8 +122,8 @@ jobs:
 
       - name: Create release metadata
         env:
-          VERSION_NAME: \${{ inputs.version_name }}
-          VERSION_CODE: \${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
         run: |
           APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
           APK_SIZE="$(stat -c '%s' "$APK_PATH")"
