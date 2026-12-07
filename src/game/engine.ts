@@ -1945,7 +1945,7 @@ export class GameEngine {
 
     // Um lado é escolhido apenas no início do contorno e mantido até o
     // segmento direto voltar a ficar livre, evitando alternância entre margens.
-    const detourMargin = CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance;
+    const detourMargin = CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance;
     let waypoint: Vec | null = null;
     if (this.donkeyDetourSide !== null) {
       waypoint = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, this.donkeyDetourSide);
