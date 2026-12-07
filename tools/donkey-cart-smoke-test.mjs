@@ -526,9 +526,11 @@ try {
   nightFollowingNearEngine.stop();
 
   const nightFollowingFarEngine = prepareCallPhaseEngine('night', true, CONFIG.donkey.visionRange + 50);
+  nightFollowingFarEngine.donkeySpeed = 20;
   const farFollowingStart = { x: nightFollowingFarEngine.state.cart.x, y: nightFollowingFarEngine.state.cart.y };
   nightFollowingFarEngine.step(0.04);
   assert.deepEqual({ x: nightFollowingFarEngine.state.cart.x, y: nightFollowingFarEngine.state.cart.y }, farFollowingStart, 'à noite, burrinho já seguindo deve parar fora da visionRange');
+  assert.equal(nightFollowingFarEngine.state.cart.moving, false, 'à noite fora da visionRange deve indicar parado mesmo com velocidade residual');
   nightFollowingFarEngine.stop();
 
 
