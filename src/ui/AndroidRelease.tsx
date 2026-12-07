@@ -5,8 +5,10 @@ import { FileTransfer } from '@capacitor/file-transfer';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { DownloadModal } from './DownloadModal';
+import { isNewerRelease } from './releaseVersion';
 
 const RELEASES_URL = 'https://api.github.com/repos/ericrisurp-bot/fibula-online/releases?per_page=10';
+const LATEST_MANIFEST_URL = 'https://github.com/ericrisurp-bot/fibula-online/releases/latest/download/latest.json';
 const LATEST_APK_URL = 'https://github.com/ericrisurp-bot/fibula-online/releases/latest/download/app-release.apk';
 const RELEASE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const RELEASE_RETRY_INTERVAL_MS = 30 * 1000;
@@ -19,6 +21,15 @@ type ReleaseApiResponse = {
   headers: { get: (name: string) => string | null };
   json: () => Promise<unknown>;
 };
+
+async function requestLatestManifest(): Promise<ReleaseApiResponse> {
+  const url = `${LATEST_MANIFEST_URL}?t=${Date.now()}`;
+  if (Capacitor.getPlatform() === 'android') {
+    const response = await CapacitorHttp.get({ url, headers: { Accept: 'application/json', 'Cache-Control': 'no-store' }, connectTimeout: 15000, readTimeout: 15000 });
+    return { status: response.status, ok: response.status >= 200 && response.status < 300, headers: { get: () => null }, json: async () => response.data };
+  }
+  return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } });
+}
 
 async function requestReleaseList(etag: string | null): Promise<ReleaseApiResponse> {
   const headers = {
@@ -116,6 +127,17 @@ function parseRelease(value: unknown): AndroidRelease | null {
     apkSha256: apk.digest.slice('sha256:'.length).toLowerCase(),
     publishedAt: null,
   };
+}
+
+function parseLatestManifest(value: unknown): AndroidRelease | null {
+  if (!value || typeof value !== 'object') return null;
+  const item = value as { versionName?: unknown; versionCode?: unknown; apkUrl?: unknown; size?: unknown; sha256?: unknown };
+  if (typeof item.versionName !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(item.versionName)) return null;
+  const versionCode = typeof item.versionCode === 'number' && Number.isSafeInteger(item.versionCode) && item.versionCode > 0 ? item.versionCode : null;
+  if (typeof item.apkUrl !== 'string' || !/^https:\\/\\//i.test(item.apkUrl)) return null;
+  if (typeof item.size !== 'number' || !Number.isSafeInteger(item.size) || item.size <= 0) return null;
+  if (typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(item.sha256)) return null;
+  return { versionName: item.versionName, versionCode, apkUrl: item.apkUrl, apkSize: item.size, apkSha256: item.sha256.toLowerCase(), publishedAt: null };
 }
 
 function isCachedRelease(value: unknown): value is AndroidRelease {
@@ -239,6 +261,20 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      try {
+        const manifestResponse = await requestLatestManifest();
+        if (!manifestResponse.ok) throw new Error(`Manifesto indisponível (HTTP ${manifestResponse.status}).`);
+        const manifestRelease = parseLatestManifest(await manifestResponse.json());
+        if (!manifestRelease) throw new Error('Manifesto de versão inválido.');
+        setRelease(manifestRelease);
+        setPreviousRelease(null);
+        setCheckFailed(false);
+        writeReleaseCache(manifestRelease, null);
+        return manifestRelease;
+      } catch {
+        // A API de Releases permanece como reserva se o manifesto estático falhar.
+      }
+
       let response: ReleaseApiResponse;
       try {
         response = await requestReleaseList(readReleaseEtag());
@@ -341,10 +377,9 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [refresh]);
 
-  const updateAvailable = isAndroid && !!release && (
-    currentVersionCode !== null && release.versionCode !== null
-      ? release.versionCode > currentVersionCode
-      : currentVersionName !== null && compareVersionNames(release.versionName, currentVersionName) > 0
+  const updateAvailable = isAndroid && !!release && isNewerRelease(
+    { versionName: currentVersionName, versionCode: currentVersionCode },
+    { versionName: release.versionName, versionCode: release.versionCode },
   );
 
   const downloadLatest = useCallback(async (targetRelease?: AndroidRelease) => {
@@ -525,7 +560,7 @@ export function AndroidReleaseButton() {
   const [modalOpen, setModalOpen] = useState(false);
   const closeModal = useCallback(() => setModalOpen(false), []);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  if (!isSupported || !updateAvailable || checkFailed) return null;
+  if (!isSupported || !updateAvailable) return null;
 
   const label = downloading
     ? `Baixando APK: ${downloadProgress}%`
