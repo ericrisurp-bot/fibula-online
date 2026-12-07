@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { App } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
 import { useAndroidRelease, type AndroidRelease } from './AndroidRelease';
 import { decideGate, type UpdateGateDecision } from './updateGateLogic';
 
@@ -14,9 +13,8 @@ export function useUpdateGate(): UpdateGateContextValue {
 }
 
 export default function UpdateGate({ children }: { children: ReactNode }) {
-  const { isAndroid, forceCheck, release, currentVersionName, currentVersionCode, downloadLatest, downloading, downloadProgress, pendingApkPath } = useAndroidRelease();
+  const { isAndroid, forceCheck, currentVersionName, currentVersionCode, downloadLatest, downloading, downloadProgress, pendingApkPath } = useAndroidRelease();
   const [initialized, setInitialized] = useState(!isAndroid);
-  const [checking, setChecking] = useState(false);
   const [showChecking, setShowChecking] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [blockedRelease, setBlockedRelease] = useState<AndroidRelease | null>(null);
@@ -29,14 +27,16 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     if (!isAndroid) return true;
     if (runningCheck.current) return runningCheck.current;
     const task = (async () => {
-      setChecking(true);
       const request = Promise.all([App.getInfo(), forceCheck()]);
+      let timeoutId: number | undefined;
+      const timeoutResult = new Promise<{ info: null; remote: null; status: 'timeout' }>((resolve) => {
+        timeoutId = window.setTimeout(() => resolve({ info: null, remote: null, status: 'timeout' }), GATE_TIMEOUT_MS);
+      });
       const result = await Promise.race([
         request.then(([info, remote]) => ({ info, remote, status: remote ? 'success' as const : 'failed' as const })),
-        new Promise<{ info: null; remote: null; status: 'timeout' }>((resolve) => {
-          window.setTimeout(() => resolve({ info: null, remote: null, status: 'timeout' }), GATE_TIMEOUT_MS);
-        }),
+        timeoutResult,
       ]).catch(() => ({ info: null, remote: null, status: 'failed' as const }));
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       const installed = result.info ? {
         versionName: result.info.version || null,
         versionCode: Number.parseInt(result.info.build, 10) > 0 ? Number.parseInt(result.info.build, 10) : null,
@@ -46,7 +46,6 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
       lastCheckAt.current = Date.now();
       setBlockedRelease(decision === 'block' ? result.remote as AndroidRelease : null);
       setIsBlocked(decision === 'block');
-      setChecking(false);
       setInitialized(true);
       return decision !== 'block';
     })();
