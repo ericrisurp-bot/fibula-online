@@ -145,10 +145,21 @@ export function lakeDetourWaypoint(
   const pFactor = Math.sqrt(p2 - 1) / p2;
   const pTx = px / p2 - side * py * pFactor;
   const pTy = py / p2 + side * px * pFactor;
-  // Tangência a partir da posição atual, avançada alguns graus no sentido
-  // escolhido. Assim o segmento até o waypoint não aponta para o centro do lago.
+  const qFactor = Math.sqrt(q2 - 1) / q2;
+  const qSide = -side;
+  const qTx = qx / q2 - qSide * qy * qFactor;
+  const qTy = qy / q2 + qSide * qx * qFactor;
   const startAngle = Math.atan2(pTy, pTx);
-  const angle = startAngle + side * 0.14;
+  const endAngle = Math.atan2(qTy, qTx);
+  let arc = endAngle - startAngle;
+  if (side > 0) {
+    while (arc <= 0) arc += Math.PI * 2;
+  } else {
+    while (arc >= 0) arc -= Math.PI * 2;
+  }
+  // Avança poucos graus a partir da tangência, no sentido do arco que leva
+  // ao segundo ponto tangente; isso também funciona para diagonais invertidas.
+  const angle = startAngle + Math.sign(arc) * 0.14;
   const nx = Math.cos(angle) / rx;
   const ny = Math.sin(angle) / ry;
   const normalLength = Math.hypot(nx, ny) || 1;
