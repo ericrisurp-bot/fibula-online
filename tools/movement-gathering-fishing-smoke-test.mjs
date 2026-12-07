@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const engine = await readFile(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
 
 function methodBody(name) {
-  const marker = name + '() {';
+  const marker = 'private ' + name + '(';
   const start = engine.indexOf(marker);
   assert.ok(start >= 0, 'método ' + name + ' deve existir');
   const open = engine.indexOf('{', start);
