@@ -530,6 +530,81 @@ try {
   assert.deepEqual({ x: nightFollowingFarEngine.state.cart.x, y: nightFollowingFarEngine.state.cart.y }, farFollowingStart, 'à noite, burrinho já seguindo deve parar fora da visionRange');
   nightFollowingFarEngine.stop();
 
+
+  assert.equal(dayCallEngine.state.cart.moving, true, 'chamado diurno em deslocamento deve marcar moving');
+  const stoppedMovingEngine = prepareCallPhaseEngine('day', false, 800);
+  assert.equal(stoppedMovingEngine.state.cart.moving, false, 'burrinho parado deve iniciar com moving false');
+  stoppedMovingEngine.step(0.04);
+  assert.equal(stoppedMovingEngine.state.cart.moving, false, 'burrinho parado deve manter moving false');
+  stoppedMovingEngine.stop();
+
+  const hysteresisEngine = prepareCallPhaseEngine('day', false, 800);
+  hysteresisEngine.donkeySpeed = 7;
+  hysteresisEngine.updateDonkeyMoving();
+  assert.equal(hysteresisEngine.state.cart.moving, true, 'velocidade acima de 6 px/s deve ligar moving');
+  hysteresisEngine.donkeySpeed = 0;
+  hysteresisEngine.elapsed = 0.39;
+  hysteresisEngine.updateDonkeyMoving();
+  assert.equal(hysteresisEngine.state.cart.moving, true, 'histerese deve manter moving por 0,4 s simulados');
+  hysteresisEngine.elapsed = 0.41;
+  hysteresisEngine.updateDonkeyMoving();
+  assert.equal(hysteresisEngine.state.cart.moving, false, 'histerese deve desligar moving após 0,4 s');
+  hysteresisEngine.stop();
+
+  const arrivalEngine = prepareCallPhaseEngine('day', true, CONFIG.donkey.playerStopDistance + 100);
+  arrivalEngine.donkeySpeed = 30;
+  let arrivalDetected = false;
+  for (let frame = 0; frame < 150; frame++) {
+    arrivalEngine.step(0.04);
+    const donkeyX = arrivalEngine.state.cart.x + Math.cos(arrivalEngine.state.cart.angle) * CONFIG.donkey.cartDistance;
+    const donkeyY = arrivalEngine.state.cart.y + Math.sin(arrivalEngine.state.cart.angle) * CONFIG.donkey.cartDistance;
+    const feet = { x: arrivalEngine.state.player.x, y: arrivalEngine.state.player.y + CONFIG.player.footOffset };
+    if (Math.hypot(feet.x - donkeyX, feet.y - donkeyY) <= CONFIG.donkey.playerStopDistance) {
+      arrivalDetected = true;
+      assert.equal(arrivalEngine.state.cart.moving, false, 'ao chegar ao jogador o burrinho deve indicar parado');
+      break;
+    }
+  }
+  assert.equal(arrivalDetected, true, 'o cenário deve alcançar a distância de parada em tempo simulado');
+  arrivalEngine.stop();
+
+  const stalledMovingEngine = prepareCallPhaseEngine('day', true, 800);
+  stalledMovingEngine.donkeySpeed = 20;
+  stalledMovingEngine.donkeyStalled = true;
+  stalledMovingEngine.donkeyStallDistance = 800;
+  stalledMovingEngine.step(0.04);
+  assert.equal(stalledMovingEngine.state.cart.moving, false, 'burrinho preso deve indicar parado imediatamente');
+  stalledMovingEngine.stop();
+
+  const carriedMovingEngine = prepareCallPhaseEngine('day', true, 800);
+  carriedMovingEngine.donkeySpeed = 20;
+  carriedMovingEngine.state.cart.carried = true;
+  carriedMovingEngine.step(0.04);
+  assert.equal(carriedMovingEngine.state.cart.moving, false, 'carroça carregada deve indicar parado');
+  carriedMovingEngine.stop();
+
+  const brokenMovingEngine = prepareCallPhaseEngine('day', true, 800);
+  brokenMovingEngine.donkeySpeed = 20;
+  brokenMovingEngine.state.cart.stage = 'broken';
+  brokenMovingEngine.step(0.04);
+  assert.equal(brokenMovingEngine.state.cart.moving, false, 'carroça quebrada deve indicar parado');
+  brokenMovingEngine.stop();
+
+  const nightMovingEngine = prepareCallPhaseEngine('night', true, CONFIG.donkey.visionRange + 50);
+  nightMovingEngine.donkeySpeed = 20;
+  nightMovingEngine.step(0.04);
+  assert.equal(nightMovingEngine.state.cart.moving, false, 'à noite fora da visionRange deve indicar parado');
+  nightMovingEngine.stop();
+
+  const controlsSourceForMoving = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
+  const appSourceForMoving = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const styleSourceForMoving = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(controlsSourceForMoving, /cartMoving\s*\?\s*'game-action-status is-moving'\s*:\s*'game-action-status is-stopped'/);
+  assert.match(appSourceForMoving, /cartMoving=\{state\.cart\.moving\}/);
+  assert.match(styleSourceForMoving, /game-action-status\.is-moving\{background:#7bd65a\}/);
+  assert.match(styleSourceForMoving, /game-action-status\.is-stopped\{background:#ff6b5e\}/);
+  assert.doesNotMatch(controlsSourceForMoving, /className=\{cartFollowing\s*\?/);
+
   console.log('OK: durabilidade, reparo, inventário, seguir/parar, chamado a distância, cooldown, som, obstáculos, velocidade/proficiência, vínculo rígido e alvos 90/10 dos slimes.');
 } finally {
   await server.close();
