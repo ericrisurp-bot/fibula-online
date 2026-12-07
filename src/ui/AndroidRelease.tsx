@@ -132,9 +132,9 @@ function parseRelease(value: unknown): AndroidRelease | null {
 function parseLatestManifest(value: unknown): AndroidRelease | null {
   if (!value || typeof value !== 'object') return null;
   const item = value as { versionName?: unknown; versionCode?: unknown; apkUrl?: unknown; size?: unknown; sha256?: unknown };
-  if (typeof item.versionName !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(item.versionName)) return null;
+  if (typeof item.versionName !== 'string' || !/^\d+\.\d+\.\d+$/.test(item.versionName)) return null;
   const versionCode = typeof item.versionCode === 'number' && Number.isSafeInteger(item.versionCode) && item.versionCode > 0 ? item.versionCode : null;
-  if (typeof item.apkUrl !== 'string' || !/^https:\\/\\//i.test(item.apkUrl)) return null;
+  if (typeof item.apkUrl !== 'string' || !/^https:\/\//i.test(item.apkUrl)) return null;
   if (typeof item.size !== 'number' || !Number.isSafeInteger(item.size) || item.size <= 0) return null;
   if (typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(item.sha256)) return null;
   return { versionName: item.versionName, versionCode, apkUrl: item.apkUrl, apkSize: item.size, apkSha256: item.sha256.toLowerCase(), publishedAt: null };
