@@ -137,7 +137,7 @@ try {
               donkey: { x: donkeyX, y: donkeyY }, target: { x: targetX, y: targetY },
               distance, speed: engine.donkeySpeed, stalled: engine.donkeyStalled,
               lake: engine.state.lake,
-              waypoint: engine.donkeyDetourSide === null ? null : lakeDetourWaypoint(engine.state.lake, { x: donkeyX, y: donkeyY }, { x: targetX, y: targetY }, CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance, engine.donkeyDetourSide),
+              waypoint: engine.donkeyDetourSide === null ? null : (lakeDetourWaypoint(engine.state.lake, { x: donkeyX, y: donkeyY }, { x: targetX, y: targetY }, CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance, engine.donkeyDetourSide) ?? lakeDetourWaypoint(engine.state.lake, cart, { x: targetX, y: targetY }, CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance, engine.donkeyDetourSide)),
               nearestTrees: engine.state.trees.map(tree => {
                 const base = engine.treeBase(tree);
                 return { x: base.x, y: base.y, distance: Math.hypot(base.x - donkeyX, base.y - donkeyY), radius: engine.treeFootprintRadius(tree) };
