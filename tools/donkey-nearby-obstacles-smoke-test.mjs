@@ -22,8 +22,9 @@ try {
   ]);
   const { GameEngine: LegacyGameEngine } = await server.ssrLoadModule('/src/game/engine.legacy-donkey-obstacles-smoke.ts');
   const { CONFIG } = config;
-  const { lakeColliderCircles, lakeSteeringCircles } = lake;
+  const { lakeColliderCircles, lakeSteeringCircles, lakeDetourWaypoint } = lake;
 
+  const center = CONFIG.map.size / 2;
   const seeds = [0x13579bdf, 0x2468ace0, 0x5eed1234];
   const lakeCases = [
     { name: 'lago próximo da casa', offsetX: 300, offsetY: 0 },
@@ -88,6 +89,7 @@ try {
         engine.step(0.04);
         if ((step + 1) % 10 === 0) {
           const cart = engine.state.cart;
+          const feet = { x: engine.state.player.x, y: engine.state.player.y + CONFIG.player.footOffset };
           result.push([
             cart.x,
             cart.y,
@@ -95,6 +97,8 @@ try {
             cart.wheelPhase,
             cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance,
             cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance,
+            feet.x,
+            feet.y,
           ]);
         }
       }
@@ -109,15 +113,33 @@ try {
       const expected = trajectory(LegacyGameEngine, seed, lakeCase);
       const actual = trajectory(OptimizedGameEngine, seed, lakeCase);
       assert.equal(actual.length, 300, 'a trajetória deve registrar 300 amostras em 3.000 passos');
+      let comparedSamples = 0;
       for (let sample = 0; sample < expected.length; sample++) {
-        for (let coordinate = 0; coordinate < expected[sample].length; coordinate++) {
+        const expectedDonkey = { x: expected[sample][4], y: expected[sample][5] };
+        const expectedPlayer = { x: expected[sample][6], y: expected[sample][7] };
+        if (lakeDetourWaypoint(
+          {
+            x: center + lakeCase.offsetX, y: center + lakeCase.offsetY, rx: 180, ry: 140, size: 'medium',
+          },
+          expectedDonkey,
+          expectedPlayer,
+          CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance,
+          1,
+        )) {
+          // A partir daqui a trajetória nova deve divergir: o burrinho passa a
+          // perseguir o waypoint tangente, enquanto a versão legada seguia reto.
+          break;
+        }
+        for (let coordinate = 0; coordinate < 6; coordinate++) {
           assert.ok(
             Math.abs(actual[sample][coordinate] - expected[sample][coordinate]) <= 1e-9,
             `divergência: seed=${seed}, ${lakeCase.name}, amostra=${sample}, coordenada=${coordinate}; legado=${expected[sample][coordinate]}, otimizado=${actual[sample][coordinate]}`,
           );
         }
+        comparedSamples += 1;
       }
-      console.log(`OK: ${lakeCase.name}, seed ${seed}, 3.000 passos — trajetória idêntica.`);
+      assert.ok(comparedSamples > 0, 'deve comparar a trajetória antes de o lago exigir desvio');
+      console.log(`OK: ${lakeCase.name}, seed ${seed}, ${comparedSamples} amostras equivalentes antes do desvio do lago.`);
     }
   }
   console.log('OK: filtro de obstáculos próximos preserva a trajetória do burrinho com tolerância de 1e-9.');
