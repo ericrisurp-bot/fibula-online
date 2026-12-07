@@ -18,6 +18,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
   const [showChecking, setShowChecking] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [blockedRelease, setBlockedRelease] = useState<AndroidRelease | null>(null);
+  const [installedVersion, setInstalledVersion] = useState<string | null>(currentVersionName);
   const lastCheckAt = useRef(0);
   const decisionRef = useRef<UpdateGateDecision>('allow');
   const runningCheck = useRef<Promise<boolean> | null>(null);
@@ -42,6 +43,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
         versionCode: Number.parseInt(result.info.build, 10) > 0 ? Number.parseInt(result.info.build, 10) : null,
       } : { versionName: currentVersionName, versionCode: currentVersionCode };
       const decision = decideGate({ installed, remote: result.remote, status: result.status });
+      setInstalledVersion(installed.versionName);
       decisionRef.current = decision;
       lastCheckAt.current = Date.now();
       setBlockedRelease(decision === 'block' ? result.remote as AndroidRelease : null);
@@ -80,7 +82,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
         <h1 id="update-gate-title">Atualização obrigatória</h1>
         <p>Uma nova versão do Fíbula Online está disponível. Baixe e instale para continuar jogando.</p>
         <div className="update-gate-versions">
-          <div className="update-gate-version"><span>VERSÃO INSTALADA</span><strong>{currentVersionName ?? 'Atual'}</strong></div>
+          <div className="update-gate-version"><span>VERSÃO INSTALADA</span><strong>{installedVersion ?? 'Atual'}</strong></div>
           <div className="update-gate-version"><span>NOVA VERSÃO</span><strong>{blockedRelease.versionName}</strong></div>
         </div>
         {downloading && <><p>Baixando APK oficial: {downloadProgress}%</p><div className="update-gate-progress"><span style={{ width: `${downloadProgress}%` }} /></div></>}
