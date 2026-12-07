@@ -1899,9 +1899,11 @@ export class GameEngine {
       const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
       const visionRange = CONFIG.donkey.visionRange
         + CONFIG.cartProficiency.visionRangeBonus * (this.cartProficiencyLevel / CONFIG.cartProficiency.maxLevel);
-      const nightOutsideVision = this.phase === 'night'
-        && Math.hypot(feet.x - donkeyX, feet.y - donkeyY) > visionRange;
-      this.updateDonkeyMoving(nightOutsideVision);
+      const distance = Math.hypot(feet.x - donkeyX, feet.y - donkeyY);
+      const mustBeStopped = this.donkeyStalled
+        || distance <= CONFIG.donkey.playerStopDistance
+        || (this.phase === 'night' && distance > visionRange);
+      this.updateDonkeyMoving(mustBeStopped);
       return;
     }
     const margin = CONFIG.map.wall + CONFIG.cart.wallMargin;
