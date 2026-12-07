@@ -20,7 +20,8 @@ assert.match(controls, /runTouchAction\(event, \(\) => \{ setMenuOpen\(false\); 
 
 assert.match(css, /\.game-shell \.inventory-quick-overlay\{[^}]*pointer-events:none!important/s);
 assert.match(css, /\.game-shell \.inventory-quick-overlay \.inventory-quick-panel\{[^}]*pointer-events:auto!important/s);
-assert.match(css, /calc\(190px \+ env\(safe-area-inset-bottom\)\)/);
+assert.match(css, /calc\(166px \+ env\(safe-area-inset-bottom\)\)/);
+assert.match(css, /\.inventory-quick-overlay \.inventory-quick-panel \.quick-slot-grid\.bag\{[^}]*max-width:none/s);
 assert.match(css, /\.mobile-quick-buttons\{[^}]*pointer-events:auto!important/s);
 assert.match(css, /\.joystick-touch-area\{[^}]*pointer-events:auto/s);
 
