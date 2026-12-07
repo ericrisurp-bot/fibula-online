@@ -123,7 +123,7 @@ try {
           },
           expectedDonkey,
           expectedPlayer,
-          CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance,
+          CONFIG.donkey.cartDistance + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance,
           1,
         )) {
           // A partir daqui a trajetória nova deve divergir: o burrinho passa a
