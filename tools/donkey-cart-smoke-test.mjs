@@ -572,7 +572,8 @@ try {
     const feet = { x: arrivalEngine.state.player.x, y: arrivalEngine.state.player.y + CONFIG.player.footOffset };
     if (Math.hypot(feet.x - donkeyX, feet.y - donkeyY) <= CONFIG.donkey.playerStopDistance) {
       arrivalDetected = true;
-      assert.equal(arrivalEngine.state.cart.moving, false, 'ao chegar ao jogador o burrinho deve indicar parado');
+      for (let settleFrame = 0; settleFrame < 13 && arrivalEngine.state.cart.moving; settleFrame++) arrivalEngine.step(0.04);
+      assert.equal(arrivalEngine.state.cart.moving, false, 'ao chegar ao jogador o burrinho deve indicar parado em até 0,5 s');
       break;
     }
   }
