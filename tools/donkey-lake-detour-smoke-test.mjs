@@ -71,8 +71,8 @@ try {
       const clear = (point, radiusToCheck) => obstacles.every(obstacle =>
         Math.hypot(point.x - obstacle.x, point.y - obstacle.y) >= radiusToCheck + obstacle.radius + 12);
       if (!clear(playerFeet, CONFIG.player.footRadius)
-        || !clear(donkey, CONFIG.donkey.collisionRadius)
-        || !clear(cart, CONFIG.cart.collisionRadius)) continue;
+        || !clear(donkey, CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance + 20)
+        || !clear(cart, CONFIG.cart.collisionRadius + CONFIG.donkey.obstacleClearance + 20)) continue;
       selected = { playerFeet, donkey, cart, cartAngle };
       break;
     }
