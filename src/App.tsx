@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { playerFeet } from './game/ground';
 import { isWorldRectVisible } from './game/viewportCulling';
+import { computeRenderBudget } from './game/renderBudget';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
@@ -3424,7 +3425,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const portrait = h > w;
       const maxWidth = portrait ? 1080 : 1920;
       const maxHeight = portrait ? 1920 : 1080;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5, maxWidth / w, maxHeight / h);
+      const { bufferDpr: dpr } = computeRenderBudget({ cssW: w, cssH: h, dpr: window.devicePixelRatio || 1 });
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       }
