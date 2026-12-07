@@ -490,6 +490,8 @@ try {
   assert.equal(nightCallEngine.callCart(), false, 'chamado distante durante a noite deve ser recusado');
   assert.equal(nightCallEngine.donkeyCalled, false, 'chamado noturno não deve marcar donkeyCalled');
   assert.equal(nightCallEngine.state.cart.following, false, 'chamado noturno não deve alterar following');
+  assert.equal(nightCallEngine.callCart(), false, 'cooldown deve bloquear uma segunda chamada noturna imediata');
+  assert.equal(nightCallSounds.filter(event => event.type === 'cartCall').length, 1, 'segunda chamada bloqueada não deve repetir o som');
   assert.equal(nightCallEngine.donkeyCallCooldownUntil, nightCallEngine.elapsed + CONFIG.donkey.callCooldown, 'chamado noturno deve aplicar cooldown');
   assert.equal(nightCallSounds.filter(event => event.type === 'cartCall').length, 1, 'chamado noturno deve tocar cartCall');
   const nightPlayerLabel = nightCallEngine.state.floatingDamage.find(label => label.label === 'Vem!');
