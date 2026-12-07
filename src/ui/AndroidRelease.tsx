@@ -68,7 +68,7 @@ type ApkInstallerPlugin = {
 
 const ApkInstaller = registerPlugin<ApkInstallerPlugin>('ApkInstaller');
 
-type AndroidRelease = {
+export type AndroidRelease = {
   versionName: string;
   versionCode: number | null;
   apkUrl: string;
@@ -92,6 +92,7 @@ type AndroidReleaseContextValue = {
   isSupported: boolean;
   downloadLatest: (targetRelease?: AndroidRelease) => Promise<void>;
   retryCheck: () => Promise<AndroidRelease | null>;
+  forceCheck: () => Promise<AndroidRelease | null>;
 };
 
 const AndroidReleaseContext = createContext<AndroidReleaseContextValue | null>(null);
@@ -361,6 +362,8 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
     }
   }, [isAndroid]);
 
+  const forceCheck = useCallback(() => refresh(true), [refresh]);
+
   const retryCheck = useCallback(async (): Promise<AndroidRelease | null> => {
     const now = Date.now();
     if (now - lastRetryAt.current < RELEASE_RETRY_INTERVAL_MS) return null;
@@ -544,7 +547,8 @@ export function AndroidReleaseProvider({ children }: { children: ReactNode }) {
     isSupported,
     downloadLatest,
     retryCheck,
-  }), [release, previousRelease, currentVersionName, currentVersionCode, isAndroid, updateAvailable, checking, checkFailed, downloading, downloadProgress, pendingApkPath, isSupported, downloadLatest, retryCheck]);
+    forceCheck,
+  }), [release, previousRelease, currentVersionName, currentVersionCode, isAndroid, updateAvailable, checking, checkFailed, downloading, downloadProgress, pendingApkPath, isSupported, downloadLatest, retryCheck, forceCheck]);
 
   return <AndroidReleaseContext.Provider value={value}>{children}</AndroidReleaseContext.Provider>;
 }
