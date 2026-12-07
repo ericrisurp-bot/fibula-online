@@ -72,7 +72,7 @@ try {
       });
     };
     let selected = null;
-    for (let radius = baseDistance; radius <= baseDistance + 1500; radius += 50) {
+    for (let radius = baseDistance; radius <= baseDistance + 1800; radius += 50) {
       const playerFeet = { x: worldLake.x + ux * radius, y: worldLake.y + uy * radius };
       const donkey = { x: worldLake.x - ux * radius, y: worldLake.y - uy * radius };
       const cartAngle = Math.atan2(uy, ux);
@@ -98,8 +98,7 @@ try {
       const leftLength = Math.hypot(left.x - donkey.x, left.y - donkey.y) + Math.hypot(playerFeet.x - left.x, playerFeet.y - left.y);
       const rightLength = Math.hypot(right.x - donkey.x, right.y - donkey.y) + Math.hypot(playerFeet.x - right.x, playerFeet.y - right.y);
       const firstWaypoint = leftLength <= rightLength ? left : right;
-      if (!pathClear(donkey, firstWaypoint, CONFIG.donkey.collisionRadius)
-        || !pathClear(cart, firstWaypoint, CONFIG.cart.collisionRadius)) continue;
+      if (!pathClear(donkey, firstWaypoint, CONFIG.donkey.collisionRadius)) continue;
       selected = { playerFeet, donkey, cart, cartAngle };
       break;
     }
