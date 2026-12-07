@@ -56,6 +56,7 @@ try {
   engine.state.refinery.x = 300; engine.state.refinery.y = engine.world - 300;
   engine.state.tecelaria.x = engine.world - 300; engine.state.tecelaria.y = 300;
   engine.state.player.x = engine.world / 2; engine.state.player.y = engine.world / 2;
+  engine.phase = 'day'; engine.phaseElapsed = 0; engine.state.dayNight = 'day';
   const feetY = engine.state.player.y + CONFIG.player.footOffset;
   cart.stage = 'built'; cart.carried = false; cart.angle = Math.PI; cart.following = true;
   // Fora do alcance, a mesma ordem chama o burrinho mesmo além da visão normal.
