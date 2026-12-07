@@ -105,6 +105,7 @@ try {
   assert.equal(CONFIG.donkey.obstacleClearance, 100, 'rota deve preservar 100 unidades de folga dos obstáculos');
 
   const obstacleEngine = new GameEngine(() => {}, { headless: true, seed: 20261104 });
+  obstacleEngine.phase = 'day'; obstacleEngine.phaseElapsed = 0; obstacleEngine.state.dayNight = 'day';
   obstacleEngine.hordeTarget = 0;
   obstacleEngine.state.trees = []; obstacleEngine.state.rocks = []; obstacleEngine.state.cottonPlants = [];
   obstacleEngine.state.house.x = 1100; obstacleEngine.state.house.y = 1000;
