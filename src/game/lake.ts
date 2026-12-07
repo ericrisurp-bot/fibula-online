@@ -108,3 +108,64 @@ export function pushOutOfLake(lake: Lake, entity: { x: number; y: number }, radi
   }
 }
 
+/**
+ * Ponto intermediário de contorno quando o segmento cruza a elipse inflada.
+ * side escolhe o sentido do arco (+1 anti-horário, -1 horário).
+ * O cálculo usa tangentes no círculo unitário transformado, sem iterações,
+ * coleções ou alocações auxiliares por chamada.
+ */
+export function lakeDetourWaypoint(
+  lake: Lake,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  margin: number,
+  side: 1 | -1,
+): { x: number; y: number } | null {
+  const rx = lake.rx + margin;
+  const ry = lake.ry + margin;
+  if (rx <= 0 || ry <= 0) return null;
+
+  const px = (from.x - lake.x) / rx;
+  const py = (from.y - lake.y) / ry;
+  const qx = (to.x - lake.x) / rx;
+  const qy = (to.y - lake.y) / ry;
+  const p2 = px * px + py * py;
+  const q2 = qx * qx + qy * qy;
+  if (p2 <= 1 || q2 <= 1) return null;
+
+  const vx = qx - px;
+  const vy = qy - py;
+  const length2 = vx * vx + vy * vy;
+  if (length2 <= 1e-12) return null;
+  const projection = Math.max(0, Math.min(1, -(px * vx + py * vy) / length2));
+  const closestX = px + vx * projection;
+  const closestY = py + vy * projection;
+  if (closestX * closestX + closestY * closestY > 1) return null;
+
+  const pFactor = Math.sqrt(p2 - 1) / p2;
+  const pTx = px / p2 - side * py * pFactor;
+  const pTy = py / p2 + side * px * pFactor;
+  const qFactor = Math.sqrt(q2 - 1) / q2;
+  const qSide = -side;
+  const qTx = qx / q2 - qSide * qy * qFactor;
+  const qTy = qy / q2 + qSide * qx * qFactor;
+
+  const startAngle = Math.atan2(pTy, pTx);
+  const endAngle = Math.atan2(qTy, qTx);
+  let arc = endAngle - startAngle;
+  if (side > 0) {
+    while (arc <= 0) arc += Math.PI * 2;
+  } else {
+    while (arc >= 0) arc -= Math.PI * 2;
+  }
+  const angle = startAngle + arc * 0.5;
+  const nx = Math.cos(angle) / rx;
+  const ny = Math.sin(angle) / ry;
+  const normalLength = Math.hypot(nx, ny) || 1;
+  const safety = 8;
+  return {
+    x: lake.x + rx * Math.cos(angle) + nx / normalLength * safety,
+    y: lake.y + ry * Math.sin(angle) + ny / normalLength * safety,
+  };
+}
+
