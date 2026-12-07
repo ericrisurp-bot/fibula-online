@@ -68,7 +68,7 @@ try {
           : 0;
         const dx = from.x + vx * t - obstacle.x;
         const dy = from.y + vy * t - obstacle.y;
-        return dx * dx + dy * dy >= (radiusToCheck + obstacle.radius + CONFIG.donkey.obstacleClearance + 20) ** 2;
+        return dx * dx + dy * dy >= (radiusToCheck + obstacle.radius + 12) ** 2;
       });
     };
     let selected = null;
