@@ -125,8 +125,12 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
         run: |
-          printf '{\n  "versionName": "%s",\n  "versionCode": %s,\n  "applicationId": "com.iericris.fibulaonline",\n  "apk": "app-release.apk"\n}\n' \
-            "$VERSION_NAME" "$VERSION_CODE" > fibula-version.json
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          APK_SIZE="$(stat -c '%s' "$APK_PATH")"
+          APK_SHA256="$(sha256sum "$APK_PATH" | cut -d ' ' -f 1)"
+          APK_URL="https://github.com/ericrisurp-bot/fibula-online/releases/download/android-v$VERSION_NAME/app-release.apk"
+          printf '{\n  "versionName": "%s",\n  "versionCode": %s,\n  "applicationId": "com.iericris.fibulaonline",\n  "apk": "app-release.apk"\n}\n' "$VERSION_NAME" "$VERSION_CODE" > fibula-version.json
+          printf '{\n  "versionName": "%s",\n  "versionCode": %s,\n  "apkUrl": "%s",\n  "size": %s,\n  "sha256": "%s"\n}\n' "$VERSION_NAME" "$VERSION_CODE" "$APK_URL" "$APK_SIZE" "$APK_SHA256" > latest.json
 
       - name: Upload signed APK validation artifact
         uses: actions/upload-artifact@v4
@@ -135,6 +139,7 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             fibula-version.json
+            latest.json
           if-no-files-found: error
           retention-days: 30
 
@@ -147,6 +152,7 @@ jobs:
           gh release create "android-v$VERSION_NAME" \
             android/app/build/outputs/apk/release/app-release.apk \
             fibula-version.json \
+            latest.json \
             --target "$GITHUB_SHA" \
             --title "Fíbula Online v$VERSION_NAME" \
             --notes "Instalador Android oficial do Fíbula Online v$VERSION_NAME. Código da versão: ${{ inputs.version_code }}."
