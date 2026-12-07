@@ -127,7 +127,7 @@ try {
 
   for (let angleIndex = 0; angleIndex < scenarioAngles.length; angleIndex++) {
     for (const distanceOffset of [0, 240]) {
-      const movingPlayer = angleIndex === 0 && distanceOffset === 240;
+      const movingPlayer = angleIndex === 4 && distanceOffset === 240;
       const setup = makeEngine(GameEngine, 20261207 + angleIndex * 17 + distanceOffset, scenarioAngles[angleIndex], distanceOffset, movingPlayer);
       if (!setup) continue;
       const { engine } = setup;
