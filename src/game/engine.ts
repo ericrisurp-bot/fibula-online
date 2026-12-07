@@ -2051,19 +2051,21 @@ export class GameEngine {
         sideObstacleOriginY = donkeyY;
       }
 
-      // A carroça fica atrás do burrinho: obstáculos laterais podem bloquear
-      // o reboque mesmo quando já estão atrás do centro do burrinho.
-      const cartOx = obstacle.x - cart.x, cartOy = obstacle.y - cart.y;
-      const cartForward = cartOx * directionX + cartOy * directionY;
-      const cartLateral = Math.abs(cartOx * directionY - cartOy * directionX);
-      const cartSoftRadius = CONFIG.cart.collisionRadius + obstacle.radius + CONFIG.donkey.obstacleClearance;
-      if (cartForward > 0 && cartForward <= cartSoftRadius + CONFIG.donkey.cartDistance
-        && cartLateral <= cartSoftRadius && cartForward < nearestForward) {
-        nearestForward = cartForward;
-        sideObstacle = obstacle;
-        sideObstacleFromCart = true;
-        sideObstacleOriginX = cart.x;
-        sideObstacleOriginY = cart.y;
+      // Durante o contorno do lago, a carroça pode alcançar uma árvore
+      // que já ficou atrás do burrinho, mas ainda está à frente do reboque.
+      if (waypoint) {
+        const cartOx = obstacle.x - cart.x, cartOy = obstacle.y - cart.y;
+        const cartForward = cartOx * directionX + cartOy * directionY;
+        const cartLateral = Math.abs(cartOx * directionY - cartOy * directionX);
+        const cartSoftRadius = CONFIG.cart.collisionRadius + obstacle.radius + CONFIG.donkey.obstacleClearance;
+        if (cartForward > 0 && cartForward <= cartSoftRadius + CONFIG.donkey.cartDistance
+          && cartLateral <= cartSoftRadius && cartForward < nearestForward) {
+          nearestForward = cartForward;
+          sideObstacle = obstacle;
+          sideObstacleFromCart = true;
+          sideObstacleOriginX = cart.x;
+          sideObstacleOriginY = cart.y;
+        }
       }
     }
     if (!lakeSoftBypassed && isInsideLake(
