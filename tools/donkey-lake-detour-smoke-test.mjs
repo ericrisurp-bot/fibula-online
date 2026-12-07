@@ -108,8 +108,8 @@ try {
       try {
         for (let tick = 0; tick < maxTicks; tick++) {
           const cart = engine.state.cart;
-          const previousX = cart.x;
-          const previousY = cart.y;
+          const previousDonkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
+          const previousDonkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
           engine.elapsed += dt;
           if (movingPlayer) {
             engine.state.player.x += -Math.sin(scenarioAngles[angleIndex]) * 0.02;
@@ -129,7 +129,7 @@ try {
             arrived = true;
             break;
           }
-          const moved = Math.hypot(cart.x - previousX, cart.y - previousY);
+          const moved = Math.hypot(donkeyX - previousDonkeyX, donkeyY - previousDonkeyY);
           stoppedTicks = moved < 0.05 ? stoppedTicks + 1 : 0;
           if (stoppedTicks >= 25) {
             console.error('Diagnóstico do travamento:', {
