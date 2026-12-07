@@ -1937,7 +1937,7 @@ export class GameEngine {
     if (distance > visionRange && !this.donkeyCalled) {
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.donkeyProgressSamples = [];
-      this.updateDonkeyMoving(this.phase === 'night');
+      this.updateDonkeyMoving(this.donkeyStalled || this.phase === 'night');
       return;
     }
 
