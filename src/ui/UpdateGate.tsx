@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useAndroidRelease, type AndroidRelease } from './AndroidRelease';
-import { checkGateWithTimeout, type UpdateGateDecision } from './updateGateLogic';
+import { decideGate, type UpdateGateDecision } from './updateGateLogic';
 
 type UpdateGateContextValue = { isBlocked: boolean; ensureAllowed: () => Promise<boolean> };
 const UpdateGateContext = createContext<UpdateGateContextValue>({ isBlocked: false, ensureAllowed: async () => true });
@@ -30,22 +30,18 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     if (runningCheck.current) return runningCheck.current;
     const task = (async () => {
       setChecking(true);
-      const installedPromise = App.getInfo().catch(() => null);
-      const result = await checkGateWithTimeout({
-        installed: { versionName: currentVersionName, versionCode: currentVersionCode },
-        fetchRemote: async () => {
-          const [remote, info] = await Promise.all([forceCheck(), installedPromise]);
-          if (!info) throw new Error('Não foi possível identificar a versão instalada.');
-          // Atualiza a referência de versão instalada com os dados nativos atuais.
-          resultInstalled.current = { versionName: info.version || null, versionCode: Number.parseInt(info.build, 10) || null };
-          return remote;
-        },
-        timeoutMs: GATE_TIMEOUT_MS,
-      });
-      const installed = resultInstalled.current ?? { versionName: currentVersionName, versionCode: currentVersionCode };
-      const decision = result.status === 'success' && result.remote
-        ? (await import('./updateGateLogic')).decideGate({ installed, remote: result.remote, status: result.status })
-        : result.decision;
+      const request = Promise.all([App.getInfo(), forceCheck()]);
+      const result = await Promise.race([
+        request.then(([info, remote]) => ({ info, remote, status: remote ? 'success' as const : 'failed' as const })),
+        new Promise<{ info: null; remote: null; status: 'timeout' }>((resolve) => {
+          window.setTimeout(() => resolve({ info: null, remote: null, status: 'timeout' }), GATE_TIMEOUT_MS);
+        }),
+      ]).catch(() => ({ info: null, remote: null, status: 'failed' as const }));
+      const installed = result.info ? {
+        versionName: result.info.version || null,
+        versionCode: Number.parseInt(result.info.build, 10) > 0 ? Number.parseInt(result.info.build, 10) : null,
+      } : { versionName: currentVersionName, versionCode: currentVersionCode };
+      const decision = decideGate({ installed, remote: result.remote, status: result.status });
       decisionRef.current = decision;
       lastCheckAt.current = Date.now();
       setBlockedRelease(decision === 'block' ? result.remote as AndroidRelease : null);
@@ -57,8 +53,6 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     runningCheck.current = task;
     try { return await task; } finally { runningCheck.current = null; }
   }, [currentVersionCode, currentVersionName, forceCheck, isAndroid]);
-
-  const resultInstalled = useRef<{ versionName: string | null; versionCode: number | null } | null>(null);
 
   const ensureAllowed = useCallback(async (): Promise<boolean> => {
     if (!isAndroid) return true;
