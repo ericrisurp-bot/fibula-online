@@ -131,8 +131,15 @@ try {
           }
           const moved = Math.hypot(cart.x - previousX, cart.y - previousY);
           stoppedTicks = moved < 0.05 ? stoppedTicks + 1 : 0;
-          assert.ok(stoppedTicks < 25,
-            'carroça ficou parada por mais de 1 s fora da chegada (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ')');
+          if (stoppedTicks >= 25) {
+            console.error('Diagnóstico do travamento:', {
+              tick, cart: { x: cart.x, y: cart.y, angle: cart.angle },
+              donkey: { x: donkeyX, y: donkeyY }, target: { x: targetX, y: targetY },
+              distance, speed: engine.donkeySpeed, stalled: engine.donkeyStalled,
+              detourSide: engine.donkeyDetourSide,
+            });
+            assert.fail('carroça ficou parada por mais de 1 s fora da chegada (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ')');
+          }
         }
         assert.ok(arrived,
           'carroça não chegou em ' + maxTicks + ' ticks (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ', jogador móvel=' + movingPlayer + ')');
