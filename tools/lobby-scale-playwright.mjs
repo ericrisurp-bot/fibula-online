@@ -27,9 +27,7 @@ try {
     + css
     + '</style></head><body><main class="lobby-screen" aria-label="Lobby de teste">'
     + '<button class="lobby-play-trigger" type="button">Jogar</button>'
-    + '<aside class="lobby-invite-card"><span class="lobby-card-kicker">CONVITE</span>'
-    + '<span class="lobby-friend-icon">+</span><strong>Convide um amigo</strong>'
-    + '<small>Jogue em dupla</small><button type="button">Convidar</button></aside>'
+    + '<button class="lobby-duo-invite" type="button" aria-label="Convidar amigo">+</button>'
     + '</main></body></html>';
   await page.setContent(html);
 
@@ -61,9 +59,9 @@ try {
     const result = await page.evaluate(() => {
       const screen = document.querySelector('.lobby-screen');
       const play = screen?.querySelector('.lobby-play-trigger');
-      const invite = screen?.querySelector('.lobby-invite-card');
+      const invite = screen?.querySelector('.lobby-duo-invite');
       if (!(play instanceof HTMLElement) || !(invite instanceof HTMLElement)) {
-        throw new Error('Elementos de comparação ausentes.');
+        throw new Error('Botão Play ou convite Duo ausente.');
       }
       return {
         play: play.getBoundingClientRect().width / window.innerWidth,

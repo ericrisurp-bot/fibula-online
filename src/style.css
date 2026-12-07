@@ -17035,7 +17035,3 @@ body:has(.tailor-page) {
   width: calc(48px * var(--lobby-size-compensation, 1));
   height: calc(48px * var(--lobby-size-compensation, 1));
 }
-.lobby-screen:not(.is-page-backdrop) .lobby-invite-card {
-  width: calc(180px * var(--lobby-size-compensation, 1));
-  box-sizing: border-box;
-}
