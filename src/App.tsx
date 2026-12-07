@@ -2269,7 +2269,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const naturalWidth = Math.max(panel.scrollWidth, panel.offsetWidth);
       const naturalHeight = Math.max(panel.scrollHeight, panel.offsetHeight);
       const scale = Math.min(1, availableWidth / naturalWidth, availableHeight / naturalHeight);
-      panel.style.setProperty('--inventory-fit-scale', String(Math.max(0.35, scale)));
+      panel.style.setProperty('--inventory-fit-scale', String(Math.max(0.01, scale)));
     };
 
     updateFit();
