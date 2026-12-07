@@ -9,6 +9,9 @@ assert.ok(app.includes('className="inventory-quick-overlay"><div ref={inventoryP
 assert.ok(css.includes('max(12px,env(safe-area-inset-bottom))'), 'overlay usa a área segura inferior sem reservar espaço fixo');
 assert.ok(!css.includes('calc(166px + env(safe-area-inset-bottom))'), 'overlay não reserva uma faixa fixa que reduza o modal');
 assert.match(app, /aria-label="Baú, mochila e carrinho"/);
+assert.match(app, /className="bag-discard-button"[^]*?onPointerDown=\{event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);discardBagItem\(index\);\}\}/, 'descarte responde no pointerdown sem depender do click sintetizado durante o movimento');
+assert.match(app, /if\(event\.detail===0\)discardBagItem\(index\)/, 'descarte mantém acionamento por teclado');
+assert.match(app, /width:18,height:18/, 'tamanho original do botão de descarte permanece inalterado');
 
 const aimResetEffect = controls.match(/useEffect\(\(\) => \{\s*if \(!aimEnabled[^]*?\}, \[[^\]]*\]\);/);
 assert.ok(aimResetEffect, 'efeito de reset da mira permanece presente');
