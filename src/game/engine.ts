@@ -13,7 +13,7 @@ import { isMatchChestItem } from './houseMatchItems';
 import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, addClosedCoreToInventory, closedCoreItemId, createClosedCore, parseCoreItemId, type CoreDrop } from './cores';
 import { constructDonkeyCart, damageDonkeyCart, type DonkeyCartState } from './donkeyCart';
 import { getDrawnMuzzle, markArrowReleased, rangedMuzzle } from './rangedWeapons';
-import { distanceToLakeEdge, isInsideLake, lakeColliderCircles, lakeSteeringCircles, lakeSlideDirection, pushOutOfLake, type Lake, type LakeCircle } from './lake';
+import { distanceToLakeEdge, isInsideLake, lakeColliderCircles, lakeSteeringCircles, lakeSlideDirection, lakeDetourWaypoint, pushOutOfLake, type Lake, type LakeCircle } from './lake';
 import { WEAPON_ACTIVE_ATTRIBUTES, WEAPON_CLASS_BY_MODEL, WEAPON_CORE_POINTS_PER_VALUE, type EquippedWeapon, type WeaponModel } from './weapons';
 import type { MatchClassUsage } from './classUsage';
 import type { ArmorPiece } from './armor';
@@ -395,6 +395,7 @@ export class GameEngine {
   private donkeyNeighAt: number | null = null;
   private donkeyAvoidSide: 1 | -1 = 1;
   private donkeyAvoidTimer = 0;
+  private donkeyDetourSide: 1 | -1 | null = null;
   private donkeyProgressSamples: Array<{ time: number; progress: number }> = [];
   private donkeyStalled = false;
   private donkeyStallDistance = 0;
@@ -1921,6 +1922,7 @@ export class GameEngine {
     if (distance <= CONFIG.donkey.playerStopDistance) {
       this.donkeyCalled = false;
       this.donkeyNeighAt = null;
+      this.donkeyDetourSide = null;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.donkeyProgressSamples = [];
       this.updateDonkeyMoving(true);
@@ -1941,7 +1943,35 @@ export class GameEngine {
       return;
     }
 
-    const directionX = dx / distance, directionY = dy / distance;
+    // Um lado é escolhido apenas no início do contorno e mantido até o
+    // segmento direto voltar a ficar livre, evitando alternância entre margens.
+    const detourMargin = CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance;
+    let waypoint: Vec | null = null;
+    if (this.donkeyDetourSide !== null) {
+      waypoint = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, this.donkeyDetourSide);
+      if (!waypoint) this.donkeyDetourSide = null;
+    }
+    if (!waypoint) {
+      const left = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, 1);
+      const right = lakeDetourWaypoint(this.state.lake, { x: donkeyX, y: donkeyY }, feet, detourMargin, -1);
+      if (left && right) {
+        const leftLength = Math.hypot(left.x - donkeyX, left.y - donkeyY) + Math.hypot(feet.x - left.x, feet.y - left.y);
+        const rightLength = Math.hypot(right.x - donkeyX, right.y - donkeyY) + Math.hypot(feet.x - right.x, feet.y - right.y);
+        this.donkeyDetourSide = leftLength <= rightLength ? 1 : -1;
+        waypoint = this.donkeyDetourSide === 1 ? left : right;
+      } else if (left || right) {
+        this.donkeyDetourSide = left ? 1 : -1;
+        waypoint = left ?? right;
+      } else {
+        this.donkeyDetourSide = null;
+      }
+    }
+    const targetX = waypoint?.x ?? feet.x;
+    const targetY = waypoint?.y ?? feet.y;
+    const targetDx = targetX - donkeyX, targetDy = targetY - donkeyY;
+    const targetDistance = Math.hypot(targetDx, targetDy);
+    const directionX = targetDx / (targetDistance || 1);
+    const directionY = targetDy / (targetDistance || 1);
     const proficiencyFactor = CONFIG.cartProficiency.baseFactor
       + (CONFIG.cartProficiency.maxFactor - CONFIG.cartProficiency.baseFactor)
         * (this.cartProficiencyLevel / CONFIG.cartProficiency.maxLevel);
@@ -1967,7 +1997,7 @@ export class GameEngine {
 
     const acceleration = targetSpeed > this.donkeySpeed ? CONFIG.donkey.acceleration : CONFIG.donkey.deceleration;
     this.donkeySpeed += Math.sign(targetSpeed - this.donkeySpeed) * Math.min(Math.abs(targetSpeed - this.donkeySpeed), acceleration * dt);
-    const travel = Math.min(distance - CONFIG.donkey.playerStopDistance, this.donkeySpeed * dt);
+    const travel = Math.min(targetDistance, distance - CONFIG.donkey.playerStopDistance, this.donkeySpeed * dt);
     if (travel <= 0) { this.updateDonkeyMoving(); return; }
 
     // obstacleCircles(true) contém primeiro os obstáculos do mundo e, ao final,
