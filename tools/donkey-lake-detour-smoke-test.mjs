@@ -136,6 +136,9 @@ try {
               tick, cart: { x: cart.x, y: cart.y, angle: cart.angle },
               donkey: { x: donkeyX, y: donkeyY }, target: { x: targetX, y: targetY },
               distance, speed: engine.donkeySpeed, stalled: engine.donkeyStalled,
+              lake: engine.state.lake,
+              waypoint: engine.donkeyDetourSide === null ? null : lakeDetourWaypoint(engine.state.lake, { x: donkeyX, y: donkeyY }, { x: targetX, y: targetY }, CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance, engine.donkeyDetourSide),
+              progressSamples: engine.donkeyProgressSamples.slice(-5),
               detourSide: engine.donkeyDetourSide,
             });
             assert.fail('carroça ficou parada por mais de 1 s fora da chegada (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ')');
