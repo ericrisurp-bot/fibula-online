@@ -67,6 +67,9 @@ jobs:
       - name: Teste do índice espacial
         run: npm run test:spatial-index
 
+      - name: Smoke test da carroça e do burrinho
+        run: npm run test:donkey-cart
+
       - name: Testes de proficiências
         run: npm run test:proficiency
 
@@ -81,9 +84,6 @@ jobs:
 
       - name: Teste do viewport e teclado do chat Duo
         run: npm run test:duo-chat-viewport
-
-      - name: Teste dos custos de madeira da carroça e do Guia
-        run: npm run test:donkey-cart
 
       - name: Equivalência de trajetória do burrinho com filtro de obstáculos próximos
         run: npm run test:donkey-nearby-obstacles
