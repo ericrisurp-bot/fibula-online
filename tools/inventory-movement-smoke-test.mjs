@@ -6,6 +6,8 @@ const controls = await readFile(new URL('../src/ui/Controls.tsx', import.meta.ur
 const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 
 assert.match(app, /className="inventory-quick-overlay"><div className={`inventory-quick-panel/);
+assert.ok(css.includes('max(12px,env(safe-area-inset-bottom))'), 'overlay usa a área segura inferior sem reservar espaço fixo');
+assert.ok(!css.includes('calc(166px + env(safe-area-inset-bottom))'), 'overlay não reserva uma faixa fixa que reduza o modal');
 assert.match(app, /aria-label="Baú, mochila e carrinho"/);
 
 const aimResetEffect = controls.match(/useEffect\(\(\) => \{\s*if \(!aimEnabled[^]*?\}, \[[^\]]*\]\);/);
@@ -20,8 +22,6 @@ assert.match(controls, /runTouchAction\(event, \(\) => \{ setMenuOpen\(false\); 
 
 assert.match(css, /\.game-shell \.inventory-quick-overlay\{[^}]*pointer-events:none!important/s);
 assert.match(css, /\.game-shell \.inventory-quick-overlay \.inventory-quick-panel\{[^}]*pointer-events:auto!important/s);
-assert.match(css, /max\\(12px,env\\(safe-area-inset-bottom\\)\\)/);
-assert.doesNotMatch(css, /calc\\(166px \\+ env\\(safe-area-inset-bottom\\)\\)/);
 assert.match(css, /\.inventory-quick-overlay \.inventory-quick-panel \.quick-slot-grid\.bag\{[^}]*max-width:none/s);
 assert.match(css, /\.mobile-quick-buttons\{[^}]*pointer-events:auto!important/s);
 assert.match(css, /\.joystick-touch-area\{[^}]*pointer-events:auto/s);
