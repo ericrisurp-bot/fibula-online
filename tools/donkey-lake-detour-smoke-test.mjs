@@ -4,7 +4,7 @@ import { unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
 const legacyPath = new URL('../src/game/engine.legacy-donkey-lake-bench.ts', import.meta.url);
-await writeFile(legacyPath, execFileSync('git', ['show', 'origin/main:src/game/engine.ts'], { encoding: 'utf8' }), 'utf8');
+await writeFile(legacyPath, execFileSync('git', ['show', 'd616fd77aa5b54c34e014b733fcbdfac8b0a64d6:src/game/engine.ts'], { encoding: 'utf8' }), 'utf8');
 
 const server = await createServer({
   configFile: './vite.config.ts',
