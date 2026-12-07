@@ -15,6 +15,7 @@
     "test:game-zoom": "node --experimental-strip-types tools/game-zoom-smoke-test.mjs",
     "test:initial-flags": "node --experimental-strip-types tools/initial-flags-smoke-test.mjs",
     "test:donkey-nearby-obstacles": "node tools/donkey-nearby-obstacles-smoke-test.mjs",
+    "test:donkey-lake": "node tools/donkey-lake-detour-smoke-test.mjs",
     "preview": "vite preview",
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
