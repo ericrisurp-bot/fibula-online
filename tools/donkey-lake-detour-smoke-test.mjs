@@ -150,13 +150,17 @@ try {
     assert.ok(setup, 'benchmark precisa de posição inicial válida');
     const { engine } = setup;
     const iterations = 12000;
+    engine.state.player.moving = true;
+    const initialCart = { x: engine.state.cart.x, y: engine.state.cart.y, angle: engine.state.cart.angle };
     try {
       for (let i = 0; i < 1000; i++) {
+        Object.assign(engine.state.cart, initialCart);
         engine.elapsed += dt;
         engine.updateDonkeyCart(dt);
       }
       const start = performance.now();
       for (let i = 0; i < iterations; i++) {
+        Object.assign(engine.state.cart, initialCart);
         engine.elapsed += dt;
         engine.updateDonkeyCart(dt);
       }
