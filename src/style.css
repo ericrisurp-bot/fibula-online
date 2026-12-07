@@ -17017,3 +17017,25 @@ body:has(.tailor-page) {
 .update-gate-progress span{display:block;height:100%;background:var(--rl-gold,#f5b82e);transition:width .15s}
 .update-gate-dialog button:focus-visible{outline:3px solid var(--rl-gold,#f5b82e);outline-offset:3px}
 @media(max-width:380px){.update-gate-dialog{padding:15px}.update-gate-dialog h1{font-size:19px}}
+
+/* Escala automática restrita ao lobby livre; telas de página/modal e a partida não são afetadas. */
+.lobby-screen:not(.is-page-backdrop) {
+  zoom: var(--lobby-scale, 1);
+  width: calc(100vw / var(--lobby-scale, 1));
+  height: calc(100vh / var(--lobby-scale, 1));
+  right: auto;
+  bottom: auto;
+}
+@media (orientation: portrait) {
+  .lobby-screen:not(.is-page-backdrop) .lobby-play-trigger {
+    width: calc(31vw / var(--lobby-scale, 1));
+  }
+}
+.lobby-screen:not(.is-page-backdrop) .lobby-duo-invite {
+  width: calc(48px * var(--lobby-size-compensation, 1));
+  height: calc(48px * var(--lobby-size-compensation, 1));
+}
+.lobby-screen:not(.is-page-backdrop) .lobby-invite-card {
+  width: calc(180px * var(--lobby-size-compensation, 1));
+  box-sizing: border-box;
+}
