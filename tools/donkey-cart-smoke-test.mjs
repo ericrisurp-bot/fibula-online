@@ -599,6 +599,19 @@ try {
   assert.equal(nightMovingEngine.state.cart.moving, false, 'à noite fora da visionRange deve indicar parado');
   nightMovingEngine.stop();
 
+
+  const nightStoppedOutsideEngine = prepareCallPhaseEngine('night', false, CONFIG.donkey.visionRange + 50);
+  nightStoppedOutsideEngine.donkeySpeed = 20;
+  nightStoppedOutsideEngine.step(0.04);
+  assert.equal(nightStoppedOutsideEngine.state.cart.moving, false, 'à noite fora da visão deve permanecer vermelho mesmo quando following já está desligado');
+  nightStoppedOutsideEngine.stop();
+
+  const arrivedStoppedEngine = prepareCallPhaseEngine('day', false, CONFIG.donkey.playerStopDistance - 1);
+  arrivedStoppedEngine.donkeySpeed = 20;
+  arrivedStoppedEngine.step(0.04);
+  assert.equal(arrivedStoppedEngine.state.cart.moving, false, 'proximidade do jogador deve prevalecer sobre a histerese mesmo com following desligado');
+  arrivedStoppedEngine.stop();
+
   const controlsSourceForMoving = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
   const appSourceForMoving = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const styleSourceForMoving = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
