@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { unlink, writeFile } from 'node:fs/promises';
+import { createServer } from 'vite';
+
+const legacyPath = new URL('../src/game/engine.legacy-donkey-lake-bench.ts', import.meta.url);
+await writeFile(legacyPath, execFileSync('git', ['show', 'origin/main:src/game/engine.ts'], { encoding: 'utf8' }), 'utf8');
+
+const server = await createServer({
+  configFile: './vite.config.ts',
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'error',
+});
+
+try {
+  const [{ GameEngine }, { GameEngine: LegacyGameEngine }, { CONFIG }, { isInsideLake, lakeDetourWaypoint }] = await Promise.all([
+    server.ssrLoadModule('/src/game/engine.ts'),
+    server.ssrLoadModule('/src/game/engine.legacy-donkey-lake-bench.ts'),
+    server.ssrLoadModule('/src/game/config.ts'),
+    server.ssrLoadModule('/src/game/lake.ts'),
+  ]);
+  const lake = { x: 0, y: 0, rx: 180, ry: 125, size: 'medium' };
+  const from = { x: -520, y: 0 };
+  const to = { x: 520, y: 0 };
+  const left = lakeDetourWaypoint(lake, from, to, 45, 1);
+  const right = lakeDetourWaypoint(lake, from, to, 45, -1);
+  assert.ok(left && right, 'os dois lados devem produzir waypoint quando o segmento cruza a elipse');
+  assert.ok(left.y < 0 && right.y > 0, 'os lados devem produzir desvios opostos');
+  assert.equal(lakeDetourWaypoint(lake, from, { x: -520, y: 400 }, 45, 1), null, 'segmento livre não deve criar waypoint');
+
+  const dt = 0.04;
+  const maxTicks = 3000;
+  const arrivalDistance = CONFIG.donkey.playerStopDistance + 20;
+  const scenarioAngles = Array.from({ length: 8 }, (_, index) => index * Math.PI / 4);
+  let completedScenarios = 0;
+
+  function makeEngine(Engine, seed, angle, distanceOffset, movingPlayer) {
+    const engine = new Engine(() => {}, { headless: true, seed });
+    engine.phase = 'day';
+    engine.phaseElapsed = 0;
+    engine.state.dayNight = 'day';
+    engine.hordeTarget = 0;
+    engine.hordeSpawned = 0;
+    engine.hordeScheduled = 0;
+    engine.treeSpawnCountdown = 1e9;
+    engine.rockSpawnCountdown = 1e9;
+    engine.cottonSpawnCountdown = 1e9;
+    engine.vegetableSpawnCountdown = 1e9;
+    engine.chickenSpawnCountdown = 1e9;
+    engine.wolfSpawnCountdown = 1e9;
+    engine.state.enemies = [];
+
+    const worldLake = engine.state.lake;
+    const ux = Math.cos(angle);
+    const uy = Math.sin(angle);
+    const baseDistance = Math.max(worldLake.rx, worldLake.ry) + 260 + distanceOffset;
+    const obstacles = engine.obstacleCircles(true);
+    let selected = null;
+    for (let radius = baseDistance; radius <= baseDistance + 1000; radius += 50) {
+      const playerFeet = { x: worldLake.x + ux * radius, y: worldLake.y + uy * radius };
+      const donkey = { x: worldLake.x - ux * radius, y: worldLake.y - uy * radius };
+      const cartAngle = Math.atan2(uy, ux);
+      const cart = {
+        x: donkey.x - Math.cos(cartAngle) * CONFIG.donkey.cartDistance,
+        y: donkey.y - Math.sin(cartAngle) * CONFIG.donkey.cartDistance,
+      };
+      const wall = CONFIG.map.wall + CONFIG.cart.wallMargin + CONFIG.donkey.collisionRadius;
+      if ([playerFeet, donkey, cart].some(point =>
+        point.x < wall || point.y < wall || point.x > engine.world - wall || point.y > engine.world - wall)) continue;
+      const clear = (point, radiusToCheck) => obstacles.every(obstacle =>
+        Math.hypot(point.x - obstacle.x, point.y - obstacle.y) >= radiusToCheck + obstacle.radius + 12);
+      if (!clear(playerFeet, CONFIG.player.footRadius)
+        || !clear(donkey, CONFIG.donkey.collisionRadius)
+        || !clear(cart, CONFIG.cart.collisionRadius)) continue;
+      selected = { playerFeet, donkey, cart, cartAngle };
+      break;
+    }
+    if (!selected) {
+      engine.stop();
+      return null;
+    }
+
+    engine.state.player.x = selected.playerFeet.x;
+    engine.state.player.y = selected.playerFeet.y - CONFIG.player.footOffset;
+    engine.state.player.moving = movingPlayer;
+    const cart = engine.state.cart;
+    cart.x = selected.cart.x;
+    cart.y = selected.cart.y;
+    cart.angle = selected.cartAngle;
+    cart.stage = 'built';
+    cart.health = cart.maxHealth;
+    cart.following = false;
+    cart.carried = false;
+    cart.moving = false;
+    assert.equal(engine.callCart(), true, 'chamada distante deve ser aceita');
+    return { engine, movingPlayer, ux, uy };
+  }
+
+  for (let angleIndex = 0; angleIndex < scenarioAngles.length; angleIndex++) {
+    for (const distanceOffset of [0, 240]) {
+      const movingPlayer = angleIndex === 3 && distanceOffset === 240;
+      const setup = makeEngine(GameEngine, 20261207 + angleIndex * 17 + distanceOffset, scenarioAngles[angleIndex], distanceOffset, movingPlayer);
+      if (!setup) continue;
+      const { engine } = setup;
+      let stoppedTicks = 0;
+      let arrived = false;
+      try {
+        for (let tick = 0; tick < maxTicks; tick++) {
+          const cart = engine.state.cart;
+          const previousX = cart.x;
+          const previousY = cart.y;
+          engine.elapsed += dt;
+          if (movingPlayer) {
+            engine.state.player.x += -scenarioAngles[angleIndex] * 0 + -Math.sin(scenarioAngles[angleIndex]) * 0.02;
+            engine.state.player.y += Math.cos(scenarioAngles[angleIndex]) * 0.02;
+          }
+          engine.updateDonkeyCart(dt);
+          const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
+          const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
+          assert.equal(isInsideLake(engine.state.lake, donkeyX, donkeyY, CONFIG.donkey.collisionRadius), false,
+            'burrinho não pode entrar na água');
+          assert.equal(isInsideLake(engine.state.lake, cart.x, cart.y, CONFIG.cart.collisionRadius), false,
+            'carroça não pode entrar na água');
+          const targetX = engine.state.player.x;
+          const targetY = engine.state.player.y + CONFIG.player.footOffset;
+          const distance = Math.hypot(targetX - donkeyX, targetY - donkeyY);
+          if (distance <= arrivalDistance) {
+            arrived = true;
+            break;
+          }
+          const moved = Math.hypot(cart.x - previousX, cart.y - previousY);
+          stoppedTicks = moved < 0.05 ? stoppedTicks + 1 : 0;
+          assert.ok(stoppedTicks < 25,
+            'carroça ficou parada por mais de 1 s fora da chegada (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ')');
+        }
+        assert.ok(arrived,
+          'carroça não chegou em ' + maxTicks + ' ticks (ângulo ' + angleIndex * 45 + '°, offset ' + distanceOffset + ', jogador móvel=' + movingPlayer + ')');
+        completedScenarios += 1;
+      } finally {
+        engine.stop();
+      }
+    }
+  }
+  assert.ok(completedScenarios >= 8, 'cenários insuficientes com posições válidas: ' + completedScenarios);
+  console.log('OK: ' + completedScenarios + ' trajetos em ângulos/distâncias variados, obstáculos originais preservados, água evitada e jogador móvel coberto.');
+
+  function benchmark(Engine, seed) {
+    const setup = makeEngine(Engine, seed, 0, 240, false);
+    assert.ok(setup, 'benchmark precisa de posição inicial válida');
+    const { engine } = setup;
+    const iterations = 12000;
+    try {
+      for (let i = 0; i < 1000; i++) {
+        engine.elapsed += dt;
+        engine.updateDonkeyCart(dt);
+      }
+      const start = performance.now();
+      for (let i = 0; i < iterations; i++) {
+        engine.elapsed += dt;
+        engine.updateDonkeyCart(dt);
+      }
+      return (performance.now() - start) / iterations;
+    } finally {
+      engine.stop();
+    }
+  }
+
+  const legacySamples = [];
+  const currentSamples = [];
+  for (let sample = 0; sample < 3; sample++) {
+    legacySamples.push(benchmark(LegacyGameEngine, 20261280 + sample));
+    currentSamples.push(benchmark(GameEngine, 20261280 + sample));
+  }
+  legacySamples.sort((a, b) => a - b);
+  currentSamples.sort((a, b) => a - b);
+  const legacyAverageMs = legacySamples[1];
+  const currentAverageMs = currentSamples[1];
+  const ratio = currentAverageMs / legacyAverageMs;
+  console.log('Bench updateDonkeyCart: main=' + legacyAverageMs.toFixed(5) + ' ms/tick, branch=' + currentAverageMs.toFixed(5) + ' ms/tick, variação=' + ((ratio - 1) * 100).toFixed(1) + '%.');
+  assert.ok(ratio <= 1.2, 'custo subiu ' + ((ratio - 1) * 100).toFixed(1) + '% (limite 20%)');
+} finally {
+  await server.close();
+  await unlink(legacyPath).catch(() => {});
+}
