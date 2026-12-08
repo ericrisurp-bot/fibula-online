@@ -1143,6 +1143,29 @@ try {
     refinerySuperiorMilestone.stop();
   }
 
+  const refineryMilestoneOverflow = makeRefineryEngine(0x3c000017);
+  try {
+    refineryMilestoneOverflow.random = () => 0.99;
+    refineryMilestoneOverflow.state.refinery.stonesProcessed = 40;
+    refineryMilestoneOverflow.state.refinery.tinProduced = 8;
+    refineryMilestoneOverflow.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 5 }];
+    refineryMilestoneOverflow.state.refinery.stoneStock = 5;
+    refineryMilestoneOverflow.state.refinery.woodStock = 2;
+    refineryMilestoneOverflow.state.refinery.outputInventory = [
+      { itemId: 'tin', quantity: 4 },
+      ...Array.from({ length: CONFIG.refinery.outputCapacity - 1 }, (_, index) => ({ itemId: 'occupied-milestone-' + index, quantity: CONFIG.inventory.maxPerSlot })),
+    ];
+    advanceRefinery(refineryMilestoneOverflow, CONFIG.refinery.batchInterval * 2);
+    assert.equal(refineryMilestoneOverflow.state.refinery.stonesProcessed, 40,
+      'O lote do marco deve aguardar se a pedra superior garantida não couber.');
+    assert.equal(refineryMilestoneOverflow.state.refinery.stoneStock, 5);
+    assert.equal(refineryMilestoneOverflow.state.refinery.woodStock, 2);
+    assert.equal(refineryMilestoneOverflow.state.refinery.outputInventory[0].quantity, 4,
+      'O estanho também não deve ser inserido antes de ambas as recompensas garantidas caberem.');
+  } finally {
+    refineryMilestoneOverflow.stop();
+  }
+
   const refineryShort = makeRefineryEngine(0x3c000003);
   try {
     refineryShort.random = () => 0;
