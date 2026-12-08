@@ -26,8 +26,8 @@ const known = createPerfRecorder(10);
 for (const frameMs of [1, 2, 3, 4]) known.record(frameMs, 2, 10, 3, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8);
 const knownSummary = known.summarize();
 assert.equal(knownSummary.frameMs.p50, 2.5);
-assert.equal(knownSummary.frameMs.p95, 3.85);
-assert.equal(knownSummary.frameMs.p99, 3.97);
+assert.ok(Math.abs(knownSummary.frameMs.p95 - 3.85) < 1e-9);
+assert.ok(Math.abs(knownSummary.frameMs.p99 - 3.97) < 1e-9);
 assert.equal(knownSummary.frameMs.over33Percent, 0);
 assert.equal(knownSummary.frameMs.over50Percent, 0);
 
