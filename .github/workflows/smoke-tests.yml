@@ -20,6 +20,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Buscar main para comparação visual
+        run: git fetch origin main:refs/remotes/origin/main
+
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
