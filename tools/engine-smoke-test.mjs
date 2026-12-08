@@ -1382,6 +1382,42 @@ try {
     tecRarity.stop();
   }
 
+  // No 15º ciclo de matéria-prima Normal: produto processado permanece Normal
+  // e a recompensa garantida é a própria matéria-prima em Comum.
+  const tecNormalCottonMilestone = makeTecelariaEngine(0x3c00001b);
+  try {
+    tecNormalCottonMilestone.random = () => 0.99;
+    for (let cycle = 0; cycle < 15; cycle += 1) {
+      tecNormalCottonMilestone.state.tecelaria.cottonBuffer = [{ itemId: 'cotton', quantity: 3 }];
+      advanceTecelaria(tecNormalCottonMilestone, CONFIG.tecelaria.cottonProcessInterval);
+    }
+    assert.deepEqual(tecNormalCottonMilestone.state.tecelaria.outputInventory
+      .filter(item => ['linen', 'cotton:common'].includes(item.itemId))
+      .sort((a, b) => a.itemId.localeCompare(b.itemId)), [
+      { itemId: 'cotton:common', quantity: 1 },
+      { itemId: 'linen', quantity: 15 },
+    ], 'No 15º ciclo, 15 linhos Normais e 1 algodão Comum são entregues.');
+  } finally {
+    tecNormalCottonMilestone.stop();
+  }
+
+  const tecNormalHideMilestone = makeTecelariaEngine(0x3c00001c);
+  try {
+    tecNormalHideMilestone.random = () => 0.99;
+    for (let cycle = 0; cycle < 15; cycle += 1) {
+      tecNormalHideMilestone.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide', quantity: 3 }];
+      advanceTecelaria(tecNormalHideMilestone, CONFIG.tecelaria.hideProcessInterval);
+    }
+    assert.deepEqual(tecNormalHideMilestone.state.tecelaria.outputInventory
+      .filter(item => ['refined_leather', 'wolf_hide:common'].includes(item.itemId))
+      .sort((a, b) => a.itemId.localeCompare(b.itemId)), [
+      { itemId: 'refined_leather', quantity: 15 },
+      { itemId: 'wolf_hide:common', quantity: 1 },
+    ], 'No 15º ciclo, 15 couros refinados Normais e 1 couro de lobo Comum são entregues.');
+  } finally {
+    tecNormalHideMilestone.stop();
+  }
+
   const tecSuperiorMilestones = makeTecelariaEngine(0x3c000018);
   try {
     tecSuperiorMilestones.random = () => 0.99;
