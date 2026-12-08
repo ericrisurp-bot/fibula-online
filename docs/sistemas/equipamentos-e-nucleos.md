@@ -228,19 +228,21 @@ A armadura é fabricada na **Alfaiataria**.
 
 A Tecelaria aceita dois insumos:
 
-| Insumo | Lote consumido | Produto garantido | Tempo por lote | Bônus |
+| Insumo | Lote consumido | Produto garantido | Tempo por lote | Chance de matéria-prima superior |
 |---|---:|---:|---:|---|
 | Algodão | 3 | 1 Linho | 3 segundos | 3% por unidade consumida |
 | Couro de lobo | 3 | 1 Couro refinado | 5 segundos | 3% por unidade consumida |
 
-- A raridade do material de entrada é preservada no produto garantido.
-- Cada uma das três unidades consumidas faz uma tentativa independente de produzir uma unidade adicional, com chance de 3%.
-- O bônus só é contabilizado se houver espaço no reservatório de saída; bônus que não couber é descartado. O produto garantido não é perdido.
+- A raridade do material de entrada é preservada no produto processado garantido.
+- Cada uma das três unidades consumidas faz uma tentativa independente de 3% para devolver uma unidade adicional da própria matéria-prima na raridade imediatamente superior: algodão gera algodão superior; couro de lobo gera couro de lobo superior. Nunca gera linho superior nem couro refinado superior como bônus.
+- Algodão e couro têm contadores independentes e persistentes entre partidas, cada um de 0 a 44: a cada 45 algodões processados (15 lotes), o 15º lote entrega seu 1 linho normalmente e mais 1 algodão de raridade imediatamente superior; a cada 45 couros de lobo processados (15 lotes), o 15º lote entrega seu 1 couro refinado normalmente e mais 1 couro de lobo de raridade imediatamente superior. Após cada recompensa, apenas o contador daquele material volta a zero. Exemplo com insumo Normal: 1 linho Normal + 1 algodão Comum; ou 1 couro refinado Normal + 1 couro de lobo Comum. Um material nunca avança o contador do outro.
+- A raridade superior é calculada a partir da raridade do lote que completa o marco: Normal → Comum → Incomum → Raro → Lendário. Matérias-primas Lendárias não geram uma raridade acima de Lendário.
+- O produto processado garantido e a matéria-prima superior garantida no marco de 45 unidades precisam caber no reservatório antes do lote avançar; se não couberem, a produção aguarda sem consumir os insumos. Bônus aleatórios de 3% que não couberem são descartados.
 - A Tecelaria trabalha uma única matéria-prima por vez; não há produção simultânea de linho e couro refinado.
 - Cada lote completo entra na fila no momento em que fica disponível após um depósito; depósitos intercalados preservam essa ordem, inclusive quando a mesma matéria-prima é depositada novamente depois da outra.
 - O algodão leva 3 segundos por lote e o couro de lobo leva 5 segundos por lote.
 - A matéria da vez só processa quando existe uma pilha com pelo menos três unidades.
-- Se não houver espaço para armazenar o produto garantido, a produção fica parada sem consumir materiais.
+- Se não houver espaço para armazenar o produto base e a recompensa superior garantida do marco, a produção fica parada sem consumir materiais.
 - Algodão e couro de lobo são abastecidos a partir da mochila, estando o jogador dentro do raio de interação da Tecelaria.
 
 **Capacidades atuais:**
@@ -249,9 +251,9 @@ A Tecelaria aceita dois insumos:
 |---|---:|---:|---:|
 | Algodão | 4 | 9 | 36 |
 | Couro de lobo | 4 | 9 | 36 |
-| Saída compartilhada (linho + couro refinado) | 10 | 5 | 50 |
+| Saída compartilhada (linho, couro refinado e matérias-primas superiores) | 10 | 5 | 50 |
 
-A saída é compartilhada pelo linho e pelo couro refinado. A fila serializa a produção; uma saída cheia pausa a matéria que está na vez sem consumir seus materiais.
+A saída é compartilhada pelo linho, couro refinado e matérias-primas superiores devolvidas pelos bônus (algodão e couro de lobo). A fila serializa a produção; uma saída cheia pausa a matéria que está na vez sem consumir seus materiais.
 
 ### 9.3 Refinaria — produção implementada
 
@@ -265,8 +267,8 @@ A Refinaria transforma pedra em estanho. A madeira é consumida como combustíve
 - A raridade da primeira pilha de pedra elegível é preservada no estanho garantido.
 - Cada uma das cinco pedras consumidas faz uma tentativa independente de 3% para produzir uma pedra de raridade imediatamente superior à pedra de entrada. Esse bônus não produz estanho adicional.
 - A progressão de raridade da pedra é Normal → Comum → Incomum → Raro → Lendário. A pedra Normal usa o ID-base `stone`; as demais usam seus IDs com raridade.
-- A cada 9 lotes processados (45 pedras), a Refinaria garante mais uma pedra de raridade imediatamente superior, além do estanho garantido daquele lote.
-- No 9º lote, portanto, o jogador recebe 1 estanho garantido e 1 pedra superior garantida; a garantia não substitui o estanho.
+- A Refinaria mantém um contador persistente de 0 a 44 pedras processadas, salvo entre partidas. A cada 45 pedras acumuladas, garante mais uma pedra de raridade imediatamente superior, além do estanho garantido daquele lote; após a recompensa, o contador volta a zero. Exemplo: 10 pedras em uma partida + 35 na seguinte completam o marco.
+- No lote que completa as 45 pedras, o jogador recebe 1 estanho garantido e 1 pedra superior garantida; a garantia não substitui o estanho.
 - O estanho garantido e a pedra superior do marco de 45 pedras precisam caber no reservatório antes do lote avançar. Se faltar espaço para qualquer uma dessas recompensas garantidas, a produção para sem consumir pedra ou madeira.
 - Pedras superiores geradas pela chance aleatória de 3% que não couberem no reservatório são descartadas; o estanho e a pedra superior garantida nunca são perdidos.
 - Ao refinar Lendário, não existe uma raridade superior; portanto, não é gerada pedra acima de Lendário.

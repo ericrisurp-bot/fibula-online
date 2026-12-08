@@ -372,6 +372,7 @@ export class GameEngine {
   private animation = 0;
   private refineryProcessTimer = 0;
   private tecelariaProcessTimer = 0;
+  private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
   private tecelariaHideProcessTimer = 0;
   private randomState: number;
   private headless: boolean;
@@ -746,6 +747,20 @@ export class GameEngine {
       bau: progress.bau === true,
       refinery: progress.refinery === true,
       tecelaria: progress.tecelaria === true,
+    };
+  }
+
+  getProductionMilestoneProgress(): { refineryStones: number; tecelariaCotton: number; tecelariaHide: number } {
+    return { ...this.productionMilestoneProgress };
+  }
+
+  setProductionMilestoneProgress(progress: Partial<{ refineryStones: number; tecelariaCotton: number; tecelariaHide: number }>): void {
+    const normalize = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
+      ? Math.min(44, Math.max(0, Math.floor(value))) : 0;
+    this.productionMilestoneProgress = {
+      refineryStones: normalize(progress.refineryStones),
+      tecelariaCotton: normalize(progress.tecelariaCotton),
+      tecelariaHide: normalize(progress.tecelariaHide),
     };
   }
 
@@ -1326,13 +1341,37 @@ export class GameEngine {
     if (material === 'cotton') this.tecelariaHideProcessTimer = 0;
     else this.tecelariaProcessTimer = 0;
 
-    const rarity = getItemRarity(itemId);
-    const outputItemId = getRarityItemId(material === 'cotton' ? 'linen' : 'refined_leather', rarity);
-    const guaranteed = addToInventory(building.outputInventory, outputItemId, 1, {
+    const inputRarity = getItemRarity(itemId);
+    const nextRarity: Record<ResourceRarity, ResourceRarity | null> = {
+      common: 'uncommon',
+      uncommon: 'rare',
+      rare: 'legendary',
+      legendary: null,
+    };
+    const outputBaseId = material === 'cotton' ? 'linen' : 'refined_leather';
+    const outputItemId = getRarityItemId(outputBaseId, inputRarity);
+    const superiorRarity = inputRarity ? nextRarity[inputRarity] : 'common';
+    // Os bônus seguem a lógica da Refinaria: retornam a matéria-prima superior,
+    // nunca uma versão superior do produto processado.
+    const superiorMaterialBaseId = material === 'cotton' ? 'cotton' : 'wolf_hide';
+    const superiorMaterialItemId = superiorRarity ? getRarityItemId(superiorMaterialBaseId, superiorRarity) : null;
+    const progressKey = material === 'cotton' ? 'tecelariaCotton' : 'tecelariaHide';
+    const progressBefore = this.productionMilestoneProgress[progressKey];
+    const completesSuperiorMilestone = progressBefore + 3 >= CONFIG.tecelaria.superiorMaterialEvery;
+
+    const outputLimits = {
       maxSlots: CONFIG.tecelaria.outputCapacity,
       maxPerSlot: CONFIG.inventory.maxPerSlot,
-    });
+    };
+    const guaranteed = addToInventory(building.outputInventory, outputItemId, 1, outputLimits);
     if (guaranteed.added !== 1) return;
+
+    let guaranteedOutputInventory = guaranteed.inventory;
+    if (completesSuperiorMilestone && superiorMaterialItemId) {
+      const guaranteedSuperior = addToInventory(guaranteedOutputInventory, superiorMaterialItemId, 1, outputLimits);
+      if (guaranteedSuperior.added !== 1) return;
+      guaranteedOutputInventory = guaranteedSuperior.inventory;
+    }
 
     const nextTimer = timer + dt;
     if (nextTimer < interval) {
@@ -1344,16 +1383,15 @@ export class GameEngine {
     eligible.quantity -= 3;
     const nextBuffer = buffer.filter(stack => stack.quantity > 0);
     let produced = guaranteed.added;
-    let outputInventory = guaranteed.inventory;
-    for (let index = 0; index < 3; index += 1) {
-      if (this.random() >= CONFIG.tecelaria.bonusChance) continue;
-      const bonus = addToInventory(outputInventory, outputItemId, 1, {
-        maxSlots: CONFIG.tecelaria.outputCapacity,
-        maxPerSlot: CONFIG.inventory.maxPerSlot,
-      });
-      outputInventory = bonus.inventory;
-      produced += bonus.added;
+    let outputInventory = guaranteedOutputInventory;
+    if (superiorMaterialItemId) {
+      for (let index = 0; index < 3; index += 1) {
+        if (this.random() >= CONFIG.tecelaria.bonusChance) continue;
+        const bonus = addToInventory(outputInventory, superiorMaterialItemId, 1, outputLimits);
+        outputInventory = bonus.inventory;
+      }
     }
+    this.productionMilestoneProgress[progressKey] = (progressBefore + 3) % CONFIG.tecelaria.superiorMaterialEvery;
     if (material === 'cotton') {
       building.cottonBuffer = nextBuffer;
       building.cottonProcessed += 3;
@@ -1373,7 +1411,7 @@ export class GameEngine {
       this.tecelariaProcessTimer = 0;
       this.tecelariaHideProcessTimer = 0;
     }
-    // O garantido é preservado; bônus que não couber no reservatório é descartado.
+    // Produto base e garantia de raridade são preservados; bônus de 3% que não couber é descartado.
   }
 
   loadTecelariaCottonFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
@@ -1627,9 +1665,8 @@ export class GameEngine {
     const inputRarity = getItemRarity(stone.itemId);
     const superiorRarity = inputRarity ? nextStoneRarity[inputRarity] : 'common';
     const superiorStoneItemId = superiorRarity ? getRarityItemId('stone', superiorRarity) : null;
-    const completesSuperiorMilestone = Math.floor(
-      (refinery.stonesProcessed + CONFIG.refinery.stonesPerBatch) / CONFIG.refinery.stonesPerSuperiorGuarantee,
-    ) > Math.floor(refinery.stonesProcessed / CONFIG.refinery.stonesPerSuperiorGuarantee);
+    const completesSuperiorMilestone = this.productionMilestoneProgress.refineryStones
+      + CONFIG.refinery.stonesPerBatch >= CONFIG.refinery.stonesPerSuperiorGuarantee;
 
     const outputLimits = {
       maxSlots: CONFIG.refinery.outputCapacity,
@@ -1671,6 +1708,9 @@ export class GameEngine {
     // O estanho garantido e a pedra superior do marco de 45 pedras nunca são descartados.
     // Bônus aleatórios de pedra superior que não couberem no reservatório são descartados.
     refinery.outputInventory = outputInventory;
+    this.productionMilestoneProgress.refineryStones = (
+      this.productionMilestoneProgress.refineryStones + CONFIG.refinery.stonesPerBatch
+    ) % CONFIG.refinery.stonesPerSuperiorGuarantee;
     refinery.stonesProcessed += CONFIG.refinery.stonesPerBatch;
     refinery.tinProduced += guaranteedTin.added;
     if (!refinery.stoneBuffer.some(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch)) this.refineryProcessTimer = 0;

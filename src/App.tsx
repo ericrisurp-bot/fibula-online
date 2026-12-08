@@ -141,12 +141,18 @@ type AdventurerGuideObjectives = {
   permanentChestBuilt: boolean;
   itemStored: boolean; refineryWoodRemaining: number; refineryStoneRemaining: number;
   refineryBuilt: boolean; permanentRefineryBuilt: boolean; stoneRefined: boolean; nightStarted: boolean; nightSurvived: boolean;
+  refineryStoneMilestoneProgress: number; tecelariaCottonMilestoneProgress: number; tecelariaHideMilestoneProgress: number;
   mission7WoodCollected: boolean; mission7WoodRemaining: number;
   mission7CottonCollected: boolean; mission7CottonRemaining: number;
   mission7StoneCollected: boolean; mission7StoneRemaining: number;
   tecelariaBuilt: boolean; permanentTecelariaBuilt: boolean; cottonRefined: boolean; wolvesKilled: number;
   chickensKilled: number; leatherRefined: boolean; survivedNights: number;
 };
+function clampProductionMilestoneProgress(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(44, Math.max(0, Math.floor(value))) : 0;
+}
+
 function getAdventurerGuideMission(objectives: AdventurerGuideObjectives): number {
   return !([objectives.cartFound, objectives.woodCollected, objectives.cartRepaired].every(Boolean)) ? 1
     : !([objectives.mission2WoodCollected, objectives.mission2StoneCollected, objectives.mission2CottonCollected].every(Boolean)) ? 2
@@ -166,6 +172,7 @@ const EMPTY_ADVENTURER_GUIDE_OBJECTIVES: AdventurerGuideObjectives = {
   permanentChestBuilt: false,
   itemStored: false, refineryWoodRemaining: 20, refineryStoneRemaining: 15,
   refineryBuilt: false, permanentRefineryBuilt: false, stoneRefined: false, nightStarted: false, nightSurvived: false,
+  refineryStoneMilestoneProgress: 0, tecelariaCottonMilestoneProgress: 0, tecelariaHideMilestoneProgress: 0,
   mission7WoodCollected: false, mission7WoodRemaining: 15,
   mission7CottonCollected: false, mission7CottonRemaining: 8,
   mission7StoneCollected: false, mission7StoneRemaining: 8,
@@ -774,6 +781,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ? data.objectives as Partial<AdventurerGuideObjectives> : {};
         const objectives: Partial<AdventurerGuideObjectives> = {
           ...savedObjectives,
+          refineryStoneMilestoneProgress: clampProductionMilestoneProgress(savedObjectives.refineryStoneMilestoneProgress),
+          tecelariaCottonMilestoneProgress: clampProductionMilestoneProgress(savedObjectives.tecelariaCottonMilestoneProgress),
+          tecelariaHideMilestoneProgress: clampProductionMilestoneProgress(savedObjectives.tecelariaHideMilestoneProgress),
           woodRemaining: clampGuideWoodRemaining(savedObjectives.woodRemaining, CART_REPAIR_WOOD),
           mission4WoodRemaining: completedMissions.includes(4) || savedObjectives.mission4WoodCollected === true
             ? 0 : clampGuideWoodRemaining(savedObjectives.mission4WoodRemaining, CAMP_CHEST_WOOD),
@@ -791,6 +801,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ...(completedMissions.includes(9) ? { chickensKilled: 3, leatherRefined: true, survivedNights: 5 } : {}),
         };
         campProgressRef.current = { completedMissions, objectives };
+        engineRef.current?.setProductionMilestoneProgress({
+          refineryStones: objectives.refineryStoneMilestoneProgress,
+          tecelariaCotton: objectives.tecelariaCottonMilestoneProgress,
+          tecelariaHide: objectives.tecelariaHideMilestoneProgress,
+        });
         setCompletedMissions(current => [...new Set([...current, ...completedMissions])].sort((a, b) => a - b));
         loaded = true;
       } catch (error) {
@@ -3220,7 +3235,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         refineryStoneRemaining: Math.max(0, 15 - Math.min(15, collected.mission5Stone)),
         refineryBuilt: guideCurrent.refineryBuilt || (next.refinery.built && !previousGuide?.refinery.built),
         permanentRefineryBuilt: guideCurrent.permanentRefineryBuilt || engineRef.current?.permanentCamp.refinery === true || (next.refinery.built && !previousGuide?.refinery.built),
-        stoneRefined: guideCurrent.stoneRefined || (mission === 6 && next.refinery.stonesProcessed > (previousGuide?.refinery.stonesProcessed ?? 0)), 
+        stoneRefined: guideCurrent.stoneRefined || (mission === 6 && next.refinery.stonesProcessed > (previousGuide?.refinery.stonesProcessed ?? 0)),
+        refineryStoneMilestoneProgress: engineRef.current?.getProductionMilestoneProgress().refineryStones ?? guideCurrent.refineryStoneMilestoneProgress,
+        tecelariaCottonMilestoneProgress: engineRef.current?.getProductionMilestoneProgress().tecelariaCotton ?? guideCurrent.tecelariaCottonMilestoneProgress,
+        tecelariaHideMilestoneProgress: engineRef.current?.getProductionMilestoneProgress().tecelariaHide ?? guideCurrent.tecelariaHideMilestoneProgress, 
         nightStarted: guideCurrent.nightStarted || (mission === 6 && next.dayNight === 'night' && previousGuide?.dayNight !== 'night'),
         nightSurvived: guideCurrent.nightSurvived || (mission === 6 && guideCurrent.nightStarted && next.dayNight === 'dawn' && !next.dead),
         mission7WoodCollected, mission7WoodRemaining: Math.max(0, 15 - Math.min(15, collected.mission7Wood)),
@@ -3336,6 +3354,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
     };
     engineRef.current = engine;
+    engine.setProductionMilestoneProgress({
+      refineryStones: campProgressRef.current.objectives.refineryStoneMilestoneProgress,
+      tecelariaCotton: campProgressRef.current.objectives.tecelariaCottonMilestoneProgress,
+      tecelariaHide: campProgressRef.current.objectives.tecelariaHideMilestoneProgress,
+    });
     // Carrega o total da carroça sem atrasar a partida; falhas remotas usam o total local.
     void (async () => {
       const serverTotals: Partial<Record<import('./game/engine').ProficiencyKey, number>> = {};
