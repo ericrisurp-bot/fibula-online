@@ -372,6 +372,7 @@ export class GameEngine {
   private animation = 0;
   private refineryProcessTimer = 0;
   private tecelariaProcessTimer = 0;
+  private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
   private tecelariaHideProcessTimer = 0;
   private randomState: number;
   private headless: boolean;
@@ -746,6 +747,20 @@ export class GameEngine {
       bau: progress.bau === true,
       refinery: progress.refinery === true,
       tecelaria: progress.tecelaria === true,
+    };
+  }
+
+  getProductionMilestoneProgress(): { refineryStones: number; tecelariaCotton: number; tecelariaHide: number } {
+    return { ...this.productionMilestoneProgress };
+  }
+
+  setProductionMilestoneProgress(progress: Partial<{ refineryStones: number; tecelariaCotton: number; tecelariaHide: number }>): void {
+    const normalize = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
+      ? Math.min(44, Math.max(0, Math.floor(value))) : 0;
+    this.productionMilestoneProgress = {
+      refineryStones: normalize(progress.refineryStones),
+      tecelariaCotton: normalize(progress.tecelariaCotton),
+      tecelariaHide: normalize(progress.tecelariaHide),
     };
   }
 
@@ -1340,10 +1355,9 @@ export class GameEngine {
     // nunca uma versão superior do produto processado.
     const superiorMaterialBaseId = material === 'cotton' ? 'cotton' : 'wolf_hide';
     const superiorMaterialItemId = superiorRarity ? getRarityItemId(superiorMaterialBaseId, superiorRarity) : null;
-    const processedBefore = material === 'cotton' ? building.cottonProcessed : building.hideProcessed;
-    const completesSuperiorMilestone = Math.floor(
-      (processedBefore + 3) / CONFIG.tecelaria.superiorMaterialEvery,
-    ) > Math.floor(processedBefore / CONFIG.tecelaria.superiorMaterialEvery);
+    const progressKey = material === 'cotton' ? 'tecelariaCotton' : 'tecelariaHide';
+    const progressBefore = this.productionMilestoneProgress[progressKey];
+    const completesSuperiorMilestone = progressBefore + 3 >= CONFIG.tecelaria.superiorMaterialEvery;
 
     const outputLimits = {
       maxSlots: CONFIG.tecelaria.outputCapacity,
@@ -1377,6 +1391,7 @@ export class GameEngine {
         outputInventory = bonus.inventory;
       }
     }
+    this.productionMilestoneProgress[progressKey] = (progressBefore + 3) % CONFIG.tecelaria.superiorMaterialEvery;
     if (material === 'cotton') {
       building.cottonBuffer = nextBuffer;
       building.cottonProcessed += 3;
@@ -1650,9 +1665,8 @@ export class GameEngine {
     const inputRarity = getItemRarity(stone.itemId);
     const superiorRarity = inputRarity ? nextStoneRarity[inputRarity] : 'common';
     const superiorStoneItemId = superiorRarity ? getRarityItemId('stone', superiorRarity) : null;
-    const completesSuperiorMilestone = Math.floor(
-      (refinery.stonesProcessed + CONFIG.refinery.stonesPerBatch) / CONFIG.refinery.stonesPerSuperiorGuarantee,
-    ) > Math.floor(refinery.stonesProcessed / CONFIG.refinery.stonesPerSuperiorGuarantee);
+    const completesSuperiorMilestone = this.productionMilestoneProgress.refineryStones
+      + CONFIG.refinery.stonesPerBatch >= CONFIG.refinery.stonesPerSuperiorGuarantee;
 
     const outputLimits = {
       maxSlots: CONFIG.refinery.outputCapacity,
@@ -1694,6 +1708,9 @@ export class GameEngine {
     // O estanho garantido e a pedra superior do marco de 45 pedras nunca são descartados.
     // Bônus aleatórios de pedra superior que não couberem no reservatório são descartados.
     refinery.outputInventory = outputInventory;
+    this.productionMilestoneProgress.refineryStones = (
+      this.productionMilestoneProgress.refineryStones + CONFIG.refinery.stonesPerBatch
+    ) % CONFIG.refinery.stonesPerSuperiorGuarantee;
     refinery.stonesProcessed += CONFIG.refinery.stonesPerBatch;
     refinery.tinProduced += guaranteedTin.added;
     if (!refinery.stoneBuffer.some(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch)) this.refineryProcessTimer = 0;
