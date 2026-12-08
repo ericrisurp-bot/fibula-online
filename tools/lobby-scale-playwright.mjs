@@ -16,6 +16,8 @@ const mainCss = execFileSync('git', ['show', 'origin/main:src/style.css'], {
 const tempDir = mkdtempSync(join(tmpdir(), 'fibula-lobby-main-'));
 const mainCssPath = join(tempDir, 'main-style.css');
 writeFileSync(mainCssPath, mainCss, 'utf8');
+const mainCssFromTempFile = readFileSync(mainCssPath, 'utf8');
+const stableVisualCss = '<style>*{animation:none!important;transition:none!important;caret-color:transparent!important}</style>';
 
 const outputDir = join(root, 'artifacts/lobby-scale');
 mkdirSync(outputDir, { recursive: true });
@@ -32,7 +34,7 @@ const scaledViewports = [
 const htmlFor = (css, scaled, scale = 1) => '<!doctype html><html><head>'
   + '<meta name="viewport" content="width=device-width, initial-scale=1"><style>'
   + css
-  + '</style></head><body><main class="lobby-screen" aria-label="Lobby de teste"'
+  + '</style>' + stableVisualCss + '</head><body><main' class="lobby-screen" aria-label="Lobby de teste"'
   + (scaled ? ' data-lobby-scaled="true" style="--lobby-scale:' + scale + '"' : '')
   + '><button class="lobby-play-trigger" type="button">Jogar</button>'
   + '<button class="lobby-duo-invite" type="button" aria-label="Convidar amigo">+</button>'
@@ -78,7 +80,7 @@ try {
     const prPage = await context.newPage();
     await mainPage.setViewportSize({ width: viewport.width, height: viewport.height });
     await prPage.setViewportSize({ width: viewport.width, height: viewport.height });
-    await mainPage.setContent(htmlFor(mainCss, false));
+    await mainPage.setContent(htmlFor(mainCssFromTempFile, false));
     await prPage.setContent(htmlFor(prCss, false));
 
     const mainLayout = await readLayout(mainPage);
