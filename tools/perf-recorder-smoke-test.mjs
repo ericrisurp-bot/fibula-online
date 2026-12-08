@@ -34,7 +34,7 @@ assert.equal(knownSummary.frameMs.over50Percent, 0);
 const worst = createPerfRecorder(8);
 for (const frameMs of [12, 80, 25, 65, 10, 51, 40]) worst.record(frameMs, 1, 5, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9);
 assert.deepEqual(worst.summarize().worstFrames.map(frame => frame.frameMs), [80, 65, 51, 40, 25]);
-assert.equal(worst.summarize().frameMs.over33Percent, 5 * 100 / 7);
+assert.equal(worst.summarize().frameMs.over33Percent, 4 * 100 / 7);
 assert.equal(worst.summarize().frameMs.over50Percent, 3 * 100 / 7);
 
 const bounded = createPerfRecorder(3);
