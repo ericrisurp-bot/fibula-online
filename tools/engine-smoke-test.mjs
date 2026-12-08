@@ -1074,7 +1074,8 @@ try {
 
   assert.equal(CONFIG.refinery.stonesPerBatch, 5);
   assert.equal(CONFIG.refinery.batchInterval, 10);
-  assert.equal(CONFIG.refinery.tinBonusChance, 0.03);
+  assert.equal(CONFIG.refinery.superiorStoneChance, 0.03);
+  assert.equal(CONFIG.refinery.stonesPerSuperiorGuarantee, 45);
   assert.equal(CONFIG.tecelaria.cottonSlotCapacity, 9);
   assert.equal(CONFIG.tecelaria.hideSlotCapacity, 9);
   assert.equal(CONFIG.tecelaria.cottonSlots * CONFIG.tecelaria.cottonSlotCapacity, 36);
@@ -1112,12 +1113,34 @@ try {
     refineryBonus.state.refinery.stoneStock = 5;
     refineryBonus.state.refinery.woodStock = 2;
     advanceRefinery(refineryBonus, CONFIG.refinery.batchInterval + 0.1);
-    assert.equal(refineryBonus.state.refinery.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 6);
-    assert.ok(refineryBonus.state.refinery.outputInventory.every(item => item.itemId === 'tin:uncommon'));
-    assert.equal(refineryBonus.state.refinery.tinProduced, 6);
+    assert.deepEqual(refineryBonus.state.refinery.outputInventory, [
+      { itemId: 'tin:uncommon', quantity: 1 },
+      { itemId: 'stone:rare', quantity: 5 },
+    ], 'Cada pedra consumida tem uma tentativa independente de 3% para gerar pedra de raridade superior.');
+    assert.equal(refineryBonus.state.refinery.tinProduced, 1, 'O bônus de 3% não produz estanho adicional.');
     assert.equal(refineryBonus.state.refinery.stonesProcessed, 5);
   } finally {
     refineryBonus.stop();
+  }
+
+  const refinerySuperiorMilestone = makeRefineryEngine(0x3c000016);
+  try {
+    refinerySuperiorMilestone.random = () => 0.99;
+    for (let cycle = 0; cycle < 9; cycle += 1) {
+      refinerySuperiorMilestone.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 5 }];
+      refinerySuperiorMilestone.state.refinery.stoneStock = 5;
+      refinerySuperiorMilestone.state.refinery.woodStock = 2;
+      advanceRefinery(refinerySuperiorMilestone, CONFIG.refinery.batchInterval + 0.1);
+    }
+    assert.equal(refinerySuperiorMilestone.state.refinery.stonesProcessed, 45);
+    assert.equal(refinerySuperiorMilestone.state.refinery.tinProduced, 9);
+    assert.equal(refinerySuperiorMilestone.state.refinery.outputInventory
+      .filter(item => item.itemId === 'tin').reduce((sum, item) => sum + item.quantity, 0), 9);
+    assert.deepEqual(refinerySuperiorMilestone.state.refinery.outputInventory
+      .filter(item => item.itemId === 'stone:common'), [{ itemId: 'stone:common', quantity: 1 }],
+    'No nono ciclo, a pedra superior é garantida junto com o estanho.');
+  } finally {
+    refinerySuperiorMilestone.stop();
   }
 
   const refineryShort = makeRefineryEngine(0x3c000003);
