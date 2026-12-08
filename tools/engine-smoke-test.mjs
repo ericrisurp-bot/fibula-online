@@ -1391,12 +1391,11 @@ try {
       tecNormalCottonMilestone.state.tecelaria.cottonBuffer = [{ itemId: 'cotton', quantity: 3 }];
       advanceTecelaria(tecNormalCottonMilestone, CONFIG.tecelaria.cottonProcessInterval);
     }
-    assert.deepEqual(tecNormalCottonMilestone.state.tecelaria.outputInventory
+    const cottonMilestoneOutput = tecNormalCottonMilestone.state.tecelaria.outputInventory
       .filter(item => ['linen', 'cotton:common'].includes(item.itemId))
-      .sort((a, b) => a.itemId.localeCompare(b.itemId)), [
-      { itemId: 'cotton:common', quantity: 1 },
-      { itemId: 'linen', quantity: 15 },
-    ], 'No 15º ciclo, 15 linhos Normais e 1 algodão Comum são entregues.');
+      .reduce((totals, item) => ({ ...totals, [item.itemId]: (totals[item.itemId] ?? 0) + item.quantity }), {});
+    assert.deepEqual(cottonMilestoneOutput, { linen: 15, 'cotton:common': 1 },
+      'No 15º ciclo, 15 linhos Normais e 1 algodão Comum são entregues.');
   } finally {
     tecNormalCottonMilestone.stop();
   }
@@ -1408,12 +1407,11 @@ try {
       tecNormalHideMilestone.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide', quantity: 3 }];
       advanceTecelaria(tecNormalHideMilestone, CONFIG.tecelaria.hideProcessInterval);
     }
-    assert.deepEqual(tecNormalHideMilestone.state.tecelaria.outputInventory
+    const hideMilestoneOutput = tecNormalHideMilestone.state.tecelaria.outputInventory
       .filter(item => ['refined_leather', 'wolf_hide:common'].includes(item.itemId))
-      .sort((a, b) => a.itemId.localeCompare(b.itemId)), [
-      { itemId: 'refined_leather', quantity: 15 },
-      { itemId: 'wolf_hide:common', quantity: 1 },
-    ], 'No 15º ciclo, 15 couros refinados Normais e 1 couro de lobo Comum são entregues.');
+      .reduce((totals, item) => ({ ...totals, [item.itemId]: (totals[item.itemId] ?? 0) + item.quantity }), {});
+    assert.deepEqual(hideMilestoneOutput, { refined_leather: 15, 'wolf_hide:common': 1 },
+      'No 15º ciclo, 15 couros refinados Normais e 1 couro de lobo Comum são entregues.');
   } finally {
     tecNormalHideMilestone.stop();
   }
