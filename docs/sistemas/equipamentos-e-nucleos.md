@@ -251,9 +251,9 @@ A Tecelaria aceita dois insumos:
 |---|---:|---:|---:|
 | Algodão | 4 | 9 | 36 |
 | Couro de lobo | 4 | 9 | 36 |
-| Saída compartilhada (linho + couro refinado) | 10 | 5 | 50 |
+| Saída compartilhada (linho, couro refinado e matérias-primas superiores) | 10 | 5 | 50 |
 
-A saída é compartilhada pelo linho e pelo couro refinado. A fila serializa a produção; uma saída cheia pausa a matéria que está na vez sem consumir seus materiais.
+A saída é compartilhada pelo linho, couro refinado e matérias-primas superiores devolvidas pelos bônus (algodão e couro de lobo). A fila serializa a produção; uma saída cheia pausa a matéria que está na vez sem consumir seus materiais.
 
 ### 9.3 Refinaria — produção implementada
 
