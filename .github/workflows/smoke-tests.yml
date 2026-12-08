@@ -55,6 +55,9 @@ jobs:
       - name: Teste determinístico e benchmark da separação de inimigos
         run: npm run test:separate-enemies
 
+      - name: Teste do toggle diagnóstico da camada de noite
+        run: npm run test:night-layer-diagnostic
+
       - name: Teste de desvio da carroça no lago
         run: npm run test:donkey-lake
 
