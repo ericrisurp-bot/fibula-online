@@ -43,6 +43,10 @@ const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
 const HOUSE_STORAGE_SLOTS = 120;
 
+function separationCellKey(cellX: number, cellY: number): number {
+  return (cellX + 512) * 1024 + (cellY + 512);
+}
+
 function createEmptyClassUsage(): MatchClassUsage {
   return {
     guerreiro: { seconds: 0, damage: 0, kills: 0 },
@@ -353,6 +357,9 @@ export class GameEngine {
   private phaseElapsed = 0;
   private duskSignaled = false;
   private nightNumber = 0;
+  private separationHostilesBuffer: Enemy[] = [];
+  private separationGrid = new Map<number, Enemy[]>();
+  private separationGridCells: Enemy[][] = [];
   private perfDiagnosticsEnabled = false;
   private perfDiagnostics = {
     moveEnemiesMs: 0, moveEnemiesCalls: 0, separateEnemiesMs: 0, separateCalls: 0,
@@ -4392,8 +4399,15 @@ export class GameEngine {
     const minY = minX;
     const maxY = maxX;
 
+    const hostiles = this.separationHostilesBuffer;
+    const grid = this.separationGrid;
+    const gridCells = this.separationGridCells;
+
     for (let iteration = 0; iteration < iterations; iteration++) {
-      const hostiles = this.state.enemies.filter(enemy => !enemy.animalKind);
+      hostiles.length = 0;
+      for (const enemy of this.state.enemies) {
+        if (!enemy.animalKind) hostiles.push(enemy);
+      }
       if (profiling) {
         if (iteration === 0) {
           this.perfDiagnostics.hostileCountTotal += hostiles.length;
@@ -4401,14 +4415,28 @@ export class GameEngine {
         }
         this.perfDiagnostics.iterations += 1;
       }
-      const grid = new Map<number, Enemy[]>();
-      const cellKey = (cellX: number, cellY: number) => (cellX + 512) * 1024 + (cellY + 512);
+
+      for (const cell of gridCells) cell.length = 0;
+      grid.clear();
+      let nextCellIndex = 0;
       for (const enemy of hostiles) {
-        const key = cellKey(Math.floor(enemy.x / cellSize), Math.floor(enemy.y / cellSize));
-        const cell = grid.get(key);
-        if (cell) cell.push(enemy);
-        else grid.set(key, [enemy]);
-        if (profiling) this.perfDiagnostics.maxCellOccupancy = Math.max(this.perfDiagnostics.maxCellOccupancy, cell?.length ?? 1);
+        const key = separationCellKey(Math.floor(enemy.x / cellSize), Math.floor(enemy.y / cellSize));
+        let cell = grid.get(key);
+        const previousCellLength = cell?.length ?? 1;
+        if (cell) {
+          cell.push(enemy);
+        } else {
+          cell = gridCells[nextCellIndex];
+          if (cell) cell.length = 0;
+          else {
+            cell = [];
+            gridCells.push(cell);
+          }
+          nextCellIndex += 1;
+          cell.push(enemy);
+          grid.set(key, cell);
+        }
+        if (profiling) this.perfDiagnostics.maxCellOccupancy = Math.max(this.perfDiagnostics.maxCellOccupancy, previousCellLength);
       }
 
       const cellReach = Math.ceil(minDistance / cellSize);
@@ -4417,7 +4445,7 @@ export class GameEngine {
         const cellY = Math.floor(enemy.y / cellSize);
         for (let offsetY = -cellReach; offsetY <= cellReach; offsetY++) {
           for (let offsetX = -cellReach; offsetX <= cellReach; offsetX++) {
-            const neighbors = grid.get(cellKey(cellX + offsetX, cellY + offsetY));
+            const neighbors = grid.get(separationCellKey(cellX + offsetX, cellY + offsetY));
             if (!neighbors) continue;
             for (const other of neighbors) {
               if (other.id <= enemy.id) continue;
