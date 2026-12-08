@@ -9,6 +9,7 @@ const server = await createServer({
 });
 
 const CELL_SIZE = 64;
+let CONFIG;
 const STEPS = 600;
 const CHECK_EVERY = 100;
 const SEEDS = 20;
@@ -113,8 +114,8 @@ function comparePositions(reference, optimized, label) {
 try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const configModule = await server.ssrLoadModule('/src/game/config.ts');
-  const minDistance = configModule.CONFIG.enemy.separation.minDistance;
-  const iterations = configModule.CONFIG.enemy.separation.iterations;
+  CONFIG = configModule.CONFIG;
+  const iterations = CONFIG.enemy.separation.iterations;
   assert.equal(iterations, 2, 'O teste espera a configuração atual de duas iterações.');
 
   for (let seed = 1; seed <= SEEDS; seed++) {
