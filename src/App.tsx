@@ -4250,7 +4250,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       ctx.restore();
       // Neblina e vinheta são renderizadas em um overlay reutilizado a 6,25% da resolução para reduzir o custo de renderização.
       const overlayStartedAt = perfMetrics ? performance.now() : 0;
-      if (shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
+      if (octx && shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
         const overlayWidth = Math.ceil(w * overlayScale);
         const overlayHeight = Math.ceil(h * overlayScale);
         if (overlay.width !== overlayWidth || overlay.height !== overlayHeight) {
