@@ -1313,6 +1313,21 @@ try {
     tecBonus.stop();
   }
 
+  const tecHideBonus = makeTecelariaEngine(0x3c00001a);
+  try {
+    tecHideBonus.random = () => 0;
+    tecHideBonus.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide', quantity: 3 }];
+    advanceTecelaria(tecHideBonus, CONFIG.tecelaria.hideProcessInterval);
+    assert.deepEqual(tecHideBonus.state.tecelaria.outputInventory, [
+      { itemId: 'refined_leather', quantity: 1 },
+      { itemId: 'refined_leather:common', quantity: 3 },
+    ], 'O bônus de 3% do couro gera couro refinado de raridade superior.');
+    assert.equal(tecHideBonus.state.tecelaria.hideProcessed, 3);
+    assert.equal(tecHideBonus.state.tecelaria.refinedLeatherProduced, 4);
+  } finally {
+    tecHideBonus.stop();
+  }
+
   const tecCapacity = makeTecelariaEngine(0x3c000009);
   try {
     tecCapacity.state.inventory = [{ itemId: 'cotton', quantity: 11 }];
