@@ -52,7 +52,7 @@ type Props = {
   perfTelemetryEnabled: boolean;
   nightLayerEnabledRef: { current: boolean };
   perfTelemetryActive: boolean;
-  perfRecordingSecondsRemaining: number | null;
+  perfRecordingStartedAt: number | null;
   perfReport: string | null;
   onStartPerfRecording: () => void;
   onClosePerfReport: () => void;
@@ -72,10 +72,18 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, nightLayerEnabledRef, perfTelemetryActive, perfRecordingSecondsRemaining, perfReport, onStartPerfRecording, onClosePerfReport, onPerfTelemetryToggle }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, nightLayerEnabledRef, perfTelemetryActive, perfRecordingStartedAt, perfReport, onStartPerfRecording, onClosePerfReport, onPerfTelemetryToggle }: Props) {
   const [, setNightLayerMenuRevision] = useState(0);
   const perfReportTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [perfCopyStatus, setPerfCopyStatus] = useState('');
+  const [perfCountdownSeconds, setPerfCountdownSeconds] = useState<number | null>(null);
+  useEffect(() => {
+    if (perfRecordingStartedAt === null) { setPerfCountdownSeconds(null); return; }
+    const updateCountdown = () => setPerfCountdownSeconds(Math.max(0, 60 - Math.floor((performance.now() - perfRecordingStartedAt) / 1000)));
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [perfRecordingStartedAt]);
   const copyPerfReport = async () => {
     if (!perfReport) return;
     try {
@@ -436,7 +444,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
         <p className="menu-hint">Exibe FPS, tempo dos frames e diagnóstico de slimes na próxima partida</p>
       </div>
       {perfTelemetryEnabled && <div className="menu-action-list">
-        <button type="button" disabled={perfRecordingSecondsRemaining !== null || !perfTelemetryActive} aria-disabled={perfRecordingSecondsRemaining !== null || !perfTelemetryActive} onPointerDown={event => runTouchAction(event, onStartPerfRecording)} onClick={event => runClickAction(event, onStartPerfRecording)}><span>{!perfTelemetryActive ? 'Disponível na próxima partida' : perfRecordingSecondsRemaining === null ? 'Gravar teste de 60 s' : `Gravando teste: ${perfRecordingSecondsRemaining}s`}</span><b>{!perfTelemetryActive ? 'AGUARDE' : perfRecordingSecondsRemaining === null ? 'INICIAR' : 'GRAVANDO'}</b></button>
+        <button type="button" disabled={perfRecordingStartedAt !== null || !perfTelemetryActive} aria-disabled={perfRecordingStartedAt !== null || !perfTelemetryActive} onPointerDown={event => runTouchAction(event, onStartPerfRecording)} onClick={event => runClickAction(event, onStartPerfRecording)}><span>{!perfTelemetryActive ? 'Disponível na próxima partida' : perfCountdownSeconds === null ? 'Gravar teste de 60 s' : `Gravando teste: ${perfCountdownSeconds}s`}</span><b>{!perfTelemetryActive ? 'AGUARDE' : perfRecordingStartedAt === null ? 'INICIAR' : 'GRAVANDO'}</b></button>
         <p className="menu-hint">Registra quadro, etapas de renderização, entidades, React e memória; o relatório fica somente neste aparelho</p>
       </div>}
       {perfTelemetryEnabled && <div className="menu-action-list">
