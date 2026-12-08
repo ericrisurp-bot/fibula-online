@@ -1342,8 +1342,8 @@ export class GameEngine {
     const superiorMaterialItemId = superiorRarity ? getRarityItemId(superiorMaterialBaseId, superiorRarity) : null;
     const processedBefore = material === 'cotton' ? building.cottonProcessed : building.hideProcessed;
     const completesSuperiorMilestone = Math.floor(
-      (processedBefore + 3) / CONFIG.tecelaria.superiorOutputEvery,
-    ) > Math.floor(processedBefore / CONFIG.tecelaria.superiorOutputEvery);
+      (processedBefore + 3) / CONFIG.tecelaria.superiorMaterialEvery,
+    ) > Math.floor(processedBefore / CONFIG.tecelaria.superiorMaterialEvery);
 
     const outputLimits = {
       maxSlots: CONFIG.tecelaria.outputCapacity,
