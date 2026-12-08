@@ -49,6 +49,8 @@ type Props = {
   landscapeMode: boolean;
   aimEnabled: boolean;
   onToggleLandscape: () => void;
+  perfTelemetryEnabled: boolean;
+  onPerfTelemetryToggle: (enabled: boolean) => void;
 };
 
 // O aro visual tem raio aproximado de 52px (47px na regra responsiva de 94px).
@@ -64,7 +66,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, onPerfTelemetryToggle }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
   const classSwipePointer = useRef<{ id: number; startX: number; startY: number; changed: boolean } | null>(null);
@@ -399,6 +401,11 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
             {([70, 100, 130] as const).map(scale => <button key={scale} type="button" className={interfaceScale === scale ? 'selected' : ''} aria-pressed={interfaceScale === scale} onPointerDown={event => runTouchAction(event, () => onInterfaceScaleChange(scale))} onClick={event => runClickAction(event, () => onInterfaceScaleChange(scale))}>{scale}%</button>)}
           </div>
         </div>
+      </div>
+      <div className="menu-section-label">DESEMPENHO</div>
+      <div className="menu-action-list">
+        <button type="button" className={perfTelemetryEnabled ? 'selected' : ''} aria-pressed={perfTelemetryEnabled} onPointerDown={event => runTouchAction(event, () => onPerfTelemetryToggle(!perfTelemetryEnabled))} onClick={event => runClickAction(event, () => onPerfTelemetryToggle(!perfTelemetryEnabled))}><span>Mostrar monitor de FPS</span><b>{perfTelemetryEnabled ? 'ATIVO' : 'OFF'}</b></button>
+        <p className="menu-hint">Exibe FPS, tempo dos frames e diagnóstico de slimes na próxima partida</p>
       </div>
       <div className="menu-weapon"><span>ARMA ATUAL</span><strong>{weaponLabel}</strong></div>
     </div>}
