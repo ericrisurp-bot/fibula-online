@@ -1336,7 +1336,10 @@ export class GameEngine {
     const outputBaseId = material === 'cotton' ? 'linen' : 'refined_leather';
     const outputItemId = getRarityItemId(outputBaseId, inputRarity);
     const superiorRarity = inputRarity ? nextRarity[inputRarity] : 'common';
-    const superiorOutputItemId = superiorRarity ? getRarityItemId(outputBaseId, superiorRarity) : null;
+    // Os bônus seguem a lógica da Refinaria: retornam a matéria-prima superior,
+    // nunca uma versão superior do produto processado.
+    const superiorMaterialBaseId = material === 'cotton' ? 'cotton' : 'wolf_hide';
+    const superiorMaterialItemId = superiorRarity ? getRarityItemId(superiorMaterialBaseId, superiorRarity) : null;
     const processedBefore = material === 'cotton' ? building.cottonProcessed : building.hideProcessed;
     const completesSuperiorMilestone = Math.floor(
       (processedBefore + 3) / CONFIG.tecelaria.superiorOutputEvery,
@@ -1350,8 +1353,8 @@ export class GameEngine {
     if (guaranteed.added !== 1) return;
 
     let guaranteedOutputInventory = guaranteed.inventory;
-    if (completesSuperiorMilestone && superiorOutputItemId) {
-      const guaranteedSuperior = addToInventory(guaranteedOutputInventory, superiorOutputItemId, 1, outputLimits);
+    if (completesSuperiorMilestone && superiorMaterialItemId) {
+      const guaranteedSuperior = addToInventory(guaranteedOutputInventory, superiorMaterialItemId, 1, outputLimits);
       if (guaranteedSuperior.added !== 1) return;
       guaranteedOutputInventory = guaranteedSuperior.inventory;
     }
@@ -1365,14 +1368,13 @@ export class GameEngine {
 
     eligible.quantity -= 3;
     const nextBuffer = buffer.filter(stack => stack.quantity > 0);
-    let produced = guaranteed.added + (completesSuperiorMilestone && superiorOutputItemId ? 1 : 0);
+    let produced = guaranteed.added;
     let outputInventory = guaranteedOutputInventory;
-    if (superiorOutputItemId) {
+    if (superiorMaterialItemId) {
       for (let index = 0; index < 3; index += 1) {
         if (this.random() >= CONFIG.tecelaria.bonusChance) continue;
-        const bonus = addToInventory(outputInventory, superiorOutputItemId, 1, outputLimits);
+        const bonus = addToInventory(outputInventory, superiorMaterialItemId, 1, outputLimits);
         outputInventory = bonus.inventory;
-        produced += bonus.added;
       }
     }
     if (material === 'cotton') {
