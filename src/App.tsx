@@ -5,6 +5,7 @@ import { playerFeet } from './game/ground';
 import { isWorldRectVisible } from './game/viewportCulling';
 import { computeRenderBudget } from './game/renderBudget';
 import { shouldDrawNightLayer } from './game/nightLayerDiagnostic';
+import { createPerfRecorder } from './game/perfRecorder';
 import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages, ITEM_SPRITE_FILES, itemSpriteImages, preloadEssentialAssets } from './game/preloadAssets';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
@@ -89,6 +90,7 @@ import BackToLobbyButton from './ui/BackToLobbyButton';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton } from './ui/AndroidRelease';
 import { useUpdateGate } from './ui/UpdateGate';
+import { useAndroidRelease } from './ui/AndroidRelease';
 import SwordOpening from './ui/SwordOpening';
 type RankingEntry = {
   user_id: string;
@@ -648,12 +650,25 @@ export default function App() {
 function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const userId = session.user.sub;
   const { isBlocked: updateGateBlocked, ensureAllowed } = useUpdateGate();
+  const { currentVersionName, currentVersionCode } = useAndroidRelease();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const duoPeerCanvasRef = useRef<HTMLCanvasElement>(null);
   const arsenalCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const lobbyGrassCanvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
+  const perfRecorderRef = useRef<ReturnType<typeof createPerfRecorder> | null>(null);
+  const perfRecorderLastFrameAtRef = useRef(0);
+  const perfRecorderStepMsRef = useRef(0);
+  const perfRecorderDrawablesMsRef = useRef(0);
+  const perfRecorderOverlayMsRef = useRef(0);
+  const perfRecorderReactRendersRef = useRef(0);
+  const perfRecorderLongTasksRef = useRef(0);
+  const perfRecorderHeapStartRef = useRef<number | null>(null);
+  const perfRecorderObserverRef = useRef<PerformanceObserver | null>(null);
+  const perfRecorderTimerRef = useRef<number | null>(null);
+  const perfRecorderStartedAtRef = useRef(0);
+  const perfRecorderHeaderRef = useRef('');
   const proficiencyBufferRef = useRef<ReturnType<typeof createProficiencyBuffer> | null>(null);
   const profileSwitchProficiencyFlushRef = useRef<(() => Promise<boolean>) | null>(null);
   const profileSwitchBlockedKeysRef = useRef<ReadonlySet<import('./game/engine').ProficiencyKey>>(new Set());
@@ -2150,7 +2165,105 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const nightLayerEnabledRef = useRef(true);
   const perfReactRenderCountRef = useRef(0);
   const perfTelemetryActiveRef = useRef(false);
+  const [perfRecordingSecondsRemaining, setPerfRecordingSecondsRemaining] = useState<number | null>(null);
+  const [perfReport, setPerfReport] = useState<string | null>(null);
   if (perfTelemetryActiveRef.current) perfReactRenderCountRef.current += 1;
+  if (perfRecorderRef.current) perfRecorderReactRendersRef.current += 1;
+  const readPerfHeapUsed = (): number | null => {
+    const memory = (performance as Performance & { memory?: { usedJSHeapSize?: number } }).memory;
+    return typeof memory?.usedJSHeapSize === 'number' ? memory.usedJSHeapSize : null;
+  };
+  const finishPerfRecording = () => {
+    const recorder = perfRecorderRef.current;
+    if (!recorder) return;
+    if (perfRecorderTimerRef.current !== null) window.clearInterval(perfRecorderTimerRef.current);
+    perfRecorderTimerRef.current = null;
+    perfRecorderObserverRef.current?.disconnect();
+    perfRecorderObserverRef.current = null;
+    perfRecorderRef.current = null;
+    const heapEnd = readPerfHeapUsed();
+    recorder.setRuntimeMetrics(
+      perfRecorderLongTasksRef.current,
+      perfRecorderHeapStartRef.current,
+      heapEnd,
+      perfRecorderReactRendersRef.current,
+    );
+    const summary = recorder.summarize();
+    const ms = (value: number) => value.toFixed(2);
+    const heap = (value: number | null) => value === null ? 'não disponível' : `${(value / 1024 / 1024).toFixed(2)} MB`;
+    const worst = summary.worstFrames.map(frame =>
+      `#${frame.index}: quadro ${ms(frame.frameMs)} ms | step ${ms(frame.stepMs)} | canvas ${ms(frame.canvasMs)} | drawables ${ms(frame.drawablesMs)} | overlay ${ms(frame.overlayMs)} | base ${ms(frame.baseMs)} | slimes ${frame.slimes} | árvores ${frame.trees} | pedras ${frame.rocks} | drops ${frame.drops} | XP ${frame.xpOrbs} | dano ${frame.damageTexts} | morrendo ${frame.dyingEnemies} | tiros ${frame.shots} | drawables ${frame.drawables}`,
+    );
+    const report = [
+      'FÍBULA ONLINE — TESTE DE DESEMPENHO DE 60 SEGUNDOS',
+      perfRecorderHeaderRef.current,
+      `Duração medida: ${((performance.now() - perfRecorderStartedAtRef.current) / 1000).toFixed(2)} s`,
+      `Amostras: ${summary.sampleCount}/${summary.capacity}`,
+      '',
+      'RESULTADOS',
+      `Frame ms — p50: ${summary.frameMs.p50 === null ? 'n/d' : ms(summary.frameMs.p50)} | p95: ${summary.frameMs.p95 === null ? 'n/d' : ms(summary.frameMs.p95)} | p99: ${summary.frameMs.p99 === null ? 'n/d' : ms(summary.frameMs.p99)}`,
+      `Quadros > 33 ms: ${summary.frameMs.over33Percent.toFixed(2)}% | > 50 ms: ${summary.frameMs.over50Percent.toFixed(2)}%`,
+      `Médias — Engine.step: ${ms(summary.averages.stepMs)} ms | Canvas: ${ms(summary.averages.canvasMs)} ms | Drawables: ${ms(summary.averages.drawablesMs)} ms | Overlay: ${ms(summary.averages.overlayMs)} ms | Base (chão/lago/restante): ${ms(summary.averages.baseMs)} ms`,
+      `Long tasks: ${summary.longTaskCount} | Heap inicial: ${heap(summary.heapUsedStart)} | Heap final: ${heap(summary.heapUsedEnd)} | Renders React: ${summary.reactRenders}`,
+      '',
+      '5 PIORES QUADROS',
+      ...(worst.length ? worst : ['Nenhum quadro registrado.']),
+    ].join('\\n');
+    setPerfRecordingSecondsRemaining(null);
+    setPerfReport(report);
+  };
+  const startPerfRecording = () => {
+    if (!perfTelemetryEnabled || perfRecorderRef.current || !engineRef.current || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const engine = engineRef.current;
+    const device = navigator as Navigator & { deviceMemory?: number };
+    const info = [
+      `Data/hora: ${new Date().toLocaleString()}`,
+      `Versão do app: versionName=${currentVersionName ?? 'não disponível'} | versionCode=${currentVersionCode ?? 'não disponível'}`,
+      `User-Agent: ${navigator.userAgent}`,
+      `hardwareConcurrency: ${navigator.hardwareConcurrency ?? 'não disponível'} | deviceMemory: ${device.deviceMemory ?? 'não disponível'} GB`,
+      `DPR: ${window.devicePixelRatio || 1} | Janela: ${window.innerWidth}×${window.innerHeight} CSS px`,
+      `Canvas: ${canvas.clientWidth}×${canvas.clientHeight} CSS px | ${canvas.width}×${canvas.height} buffer px`,
+      `Zoom atual: ${zoomRef.current}x | Noite atual: ${engine.state.nightNumber} | Camada de noite: ${nightLayerEnabledRef.current ? 'ligada' : 'desligada'}`,
+    ];
+    const recorder = createPerfRecorder(60 * 240);
+    perfRecorderHeaderRef.current = info.join('\\n');
+    perfRecorderRef.current = recorder;
+    perfRecorderStartedAtRef.current = performance.now();
+    perfRecorderLastFrameAtRef.current = perfRecorderStartedAtRef.current;
+    perfRecorderStepMsRef.current = 0;
+    perfRecorderDrawablesMsRef.current = 0;
+    perfRecorderOverlayMsRef.current = 0;
+    perfRecorderReactRendersRef.current = 0;
+    perfRecorderLongTasksRef.current = 0;
+    perfRecorderHeapStartRef.current = readPerfHeapUsed();
+    setPerfReport(null);
+    setPerfRecordingSecondsRemaining(60);
+    try {
+      if (typeof PerformanceObserver !== 'undefined'
+        && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
+        const observer = new PerformanceObserver(list => {
+          perfRecorderLongTasksRef.current += list.getEntries().length;
+        });
+        observer.observe({ entryTypes: ['longtask'] });
+        perfRecorderObserverRef.current = observer;
+      }
+    } catch {
+      perfRecorderObserverRef.current = null;
+    }
+    perfRecorderTimerRef.current = window.setInterval(() => {
+      const elapsed = performance.now() - perfRecorderStartedAtRef.current;
+      const remaining = Math.max(0, 60 - Math.floor(elapsed / 1000));
+      setPerfRecordingSecondsRemaining(remaining);
+      if (remaining === 0) finishPerfRecording();
+    }, 1000);
+  };
+  useEffect(() => () => {
+    if (perfRecorderTimerRef.current !== null) window.clearInterval(perfRecorderTimerRef.current);
+    perfRecorderObserverRef.current?.disconnect();
+    perfRecorderRef.current = null;
+  }, []);
+
   const [adventurerGuideEnabled, setAdventurerGuideEnabled] = useState(readAdventurerGuideEnabled);
   const [adventurerGuideFinishedHidden, setAdventurerGuideFinishedHidden] = useState(false);
 
@@ -3321,8 +3434,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           try { originalEngineStep!.call(engine, dt); }
           finally {
             if (perfMetrics) {
-              perfMetrics.stepTotal += performance.now() - startedAt;
+              const stepMs = performance.now() - startedAt;
+              perfMetrics.stepTotal += stepMs;
               perfMetrics.stepCount += 1;
+              if (perfRecorderRef.current) perfRecorderStepMsRef.current += stepMs;
             }
           }
         };
@@ -4107,8 +4222,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       worldDrawables.sort((a, b) => a.depth - b.depth);
       for (const drawable of worldDrawables) drawable.draw();
       if (perfMetrics) {
-        perfMetrics.drawablesTotal += performance.now() - drawablesStartedAt;
+        const drawablesMs = performance.now() - drawablesStartedAt;
+        perfMetrics.drawablesTotal += drawablesMs;
         perfMetrics.drawablesCount += 1;
+        if (perfRecorderRef.current) perfRecorderDrawablesMsRef.current = drawablesMs;
       }
       for (const damage of s.floatingDamage) {
         const progress = Math.min(1, damage.age / damage.duration);
@@ -4221,8 +4338,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ctx.drawImage(overlay, 0, 0, w, h);
       }
       if (perfMetrics) {
-        perfMetrics.overlayTotal += performance.now() - overlayStartedAt;
+        const overlayMs = performance.now() - overlayStartedAt;
+        perfMetrics.overlayTotal += overlayMs;
         perfMetrics.overlayCount += 1;
+        if (perfRecorderRef.current) perfRecorderOverlayMsRef.current = overlayMs;
       }
       // Indicadores discretos na borda para bandeiras fora da área visível.
       for (const flag of flagsRef.current) {
@@ -4252,6 +4371,27 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ctx.shadowColor = 'transparent';
         ctx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
         ctx.restore();
+      }
+      const activeRecorder = perfRecorderRef.current;
+      if (activeRecorder) {
+        const frameNow = performance.now();
+        let liveSlimes = 0;
+        for (const enemy of s.enemies) if (!enemy.animalKind) liveSlimes += 1;
+        const drops = s.jabuticabaDrops.length + s.vegetableDrops.length + s.cottonDrops.length
+          + s.linenDrops.length + s.refinedLeatherDrops.length + s.bronzeDrops.length
+          + s.wildlifeDrops.length + s.coreDrops.length + s.discardedDrops.length
+          + s.woodDrops.length + s.stoneDrops.length;
+        activeRecorder.record(
+          perfFrameStartedAt - perfRecorderLastFrameAtRef.current,
+          perfRecorderStepMsRef.current,
+          frameNow - perfFrameStartedAt,
+          perfRecorderDrawablesMsRef.current,
+          perfRecorderOverlayMsRef.current,
+          liveSlimes, s.trees.length, s.rocks.length, drops, s.xpOrbs.length,
+          s.floatingDamage.length, s.dyingEnemies.length, s.shots.length, worldDrawables.length,
+        );
+        perfRecorderLastFrameAtRef.current = perfFrameStartedAt;
+        perfRecorderStepMsRef.current = 0;
       }
       if (perfMetrics && fpsDisplay) {
         perfMetrics.renderTotal += performance.now() - perfFrameStartedAt;
@@ -7865,7 +8005,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} perfTelemetryEnabled={perfTelemetryEnabled} nightLayerEnabledRef={nightLayerEnabledRef} onPerfTelemetryToggle={(enabled: boolean) => { try { if (enabled) window.localStorage.setItem('fibula-perf', '1'); else window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência de telemetria indisponível. */ } setPerfTelemetryEnabled(enabled || new URLSearchParams(window.location.search).get('fps') === '1'); }} />}
+{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} perfTelemetryEnabled={perfTelemetryEnabled} nightLayerEnabledRef={nightLayerEnabledRef} perfRecordingSecondsRemaining={perfRecordingSecondsRemaining} perfReport={perfReport} onStartPerfRecording={startPerfRecording} onClosePerfReport={() => setPerfReport(null)} onPerfTelemetryToggle={(enabled: boolean) => { if (!enabled) finishPerfRecording(); try { if (enabled) window.localStorage.setItem('fibula-perf', '1'); else window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência de telemetria indisponível. */ } setPerfTelemetryEnabled(enabled || new URLSearchParams(window.location.search).get('fps') === '1'); }} />}
     </section>
 
   </main>}
