@@ -46,6 +46,7 @@ import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
+import { computeLobbyScale } from './ui/lobbyScale';
 import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
 import PlayerProfileModal from './ui/PlayerProfileModal';
@@ -2151,6 +2152,33 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [audioMuted, setAudioMuted] = useState(() => audioManager.isMuted());
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
   const [showStart, setShowStart] = useState(true);
+  const [lobbyScale, setLobbyScale] = useState(1);
+  useEffect(() => {
+    const pointerQuery = window.matchMedia('(pointer: coarse)');
+    const updateLobbyScale = () => {
+      const cssW = window.innerWidth;
+      const cssH = window.innerHeight;
+      const scale = computeLobbyScale({
+        cssW,
+        cssH,
+        dpr: window.devicePixelRatio,
+        pointerCoarse: pointerQuery.matches,
+      });
+      setLobbyScale(scale);
+    };
+    updateLobbyScale();
+    window.addEventListener('resize', updateLobbyScale);
+    window.addEventListener('orientationchange', updateLobbyScale);
+    pointerQuery.addEventListener('change', updateLobbyScale);
+    return () => {
+      window.removeEventListener('resize', updateLobbyScale);
+      window.removeEventListener('orientationchange', updateLobbyScale);
+      pointerQuery.removeEventListener('change', updateLobbyScale);
+    };
+  }, []);
+  const lobbyScaleStyle = {
+    '--lobby-scale': String(lobbyScale),
+  } as CSSProperties;
   useEffect(() => {
     const client = fibulaSupabase;
     if (!client || !duoPeer || duoPeer.status !== 'connected' || duoPeer.matchId !== null
@@ -7242,7 +7270,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </div>
         </div>
       </div>
-      {showStart && (activeGameRoute.page === 'lobby' || ['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'].includes(activeGameRoute.page) || Boolean(activeCraftingStation)) && <div className={`lobby-screen${activeGameRoute.page === 'lobby' ? '' : ' is-page-backdrop'}`} role="dialog" aria-label="Lobby do Fíbula Online">
+      {showStart && (activeGameRoute.page === 'lobby' || ['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'].includes(activeGameRoute.page) || Boolean(activeCraftingStation)) && <div className={`lobby-screen${activeGameRoute.page === 'lobby' ? '' : ' is-page-backdrop'}`} data-lobby-scaled={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? 'true' : undefined} style={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? lobbyScaleStyle : undefined} role="dialog" aria-label="Lobby do Fíbula Online">
         <div className="lobby-sky" aria-hidden="true">
           <i className="lobby-moon"/>
           <i className="lobby-star star-one"/><i className="lobby-star star-two"/><i className="lobby-star star-three"/>

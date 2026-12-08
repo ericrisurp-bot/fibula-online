@@ -20,6 +20,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Buscar main para comparação visual
+        run: git fetch origin main:refs/remotes/origin/main
+
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
@@ -28,11 +31,20 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Instalar Chromium para teste visual do lobby
+        run: npx playwright install --with-deps chromium
+
       - name: Verificação TypeScript
         run: npx tsc -b
 
       - name: Build
         run: npm run build
+
+      - name: Teste da escala automática do lobby
+        run: npm run test:lobby-scale
+
+      - name: Teste visual Playwright da escala do lobby
+        run: npm run test:lobby-scale-layout
 
       - name: Teste do orçamento de renderização
         run: npm run test:render-budget
@@ -42,3 +54,11 @@ jobs:
 
       - name: Teste de pré-carregamento de sprites essenciais
         run: npm run test:preload-assets
+
+      - name: Anexar capturas antes/depois da escala do lobby
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lobby-scale-screenshots
+          path: artifacts/lobby-scale/*.png
+          if-no-files-found: ignore

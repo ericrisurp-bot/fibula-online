@@ -50,7 +50,9 @@
     "test:profile-switch-guard": "node --experimental-strip-types tools/profile-switch-guard-smoke-test.mjs",
     "test:profile-storage": "node --experimental-strip-types tools/profile-storage-smoke-test.mjs",
     "test:profile-equipment-ownership": "node --experimental-strip-types tools/profile-equipment-ownership-smoke-test.mjs",
-    "test:preload-assets": "node --experimental-strip-types tools/preload-assets-smoke-test.mjs"
+    "test:preload-assets": "node --experimental-strip-types tools/preload-assets-smoke-test.mjs",
+    "test:lobby-scale": "node --experimental-strip-types tools/lobby-scale-smoke-test.mjs",
+    "test:lobby-scale-layout": "node --experimental-strip-types tools/lobby-scale-playwright.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
@@ -75,7 +77,8 @@
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "wrangler": "^4.151.3",
-    "fake-indexeddb": "^6.2.4"
+    "fake-indexeddb": "^6.2.4",
+    "playwright": "^1.56.1"
   },
   "overrides": {
     "rollup": "4.65.1",
