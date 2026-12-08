@@ -1080,6 +1080,8 @@ try {
   assert.equal(CONFIG.tecelaria.cottonSlots * CONFIG.tecelaria.cottonSlotCapacity, 36);
   assert.equal(CONFIG.tecelaria.hideSlots * CONFIG.tecelaria.hideSlotCapacity, 36);
   assert.equal(CONFIG.tecelaria.bonusChance, 0.03);
+  assert.equal(CONFIG.tecelaria.cottonProcessInterval, 3);
+  assert.equal(CONFIG.tecelaria.hideProcessInterval, 5);
 
   // Refinaria: lote de cinco pedras, estanho garantido e bônus determinístico.
   const refineryGuaranteed = makeRefineryEngine(0x3c000001);
