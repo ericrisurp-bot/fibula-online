@@ -224,7 +224,7 @@ A armadura é fabricada na **Alfaiataria**.
 
 ### 9.2 Produção implementada na Tecelaria
 
-**Correção de status:** a produção de couro refinado não é mais futura. Ela já está implementada no motor da partida, junto com a produção de linho. A Tecelaria mantém uma fila única: trabalha uma matéria-prima por vez, seguindo a ordem em que algodão e couro de lobo foram depositados. A próxima matéria só começa quando não houver mais lote completo da matéria que está na vez.
+**Correção de status:** a produção de couro refinado não é mais futura. Ela já está implementada no motor da partida, junto com a produção de linho. A Tecelaria mantém uma fila única de lotes prontos: trabalha um lote por vez e respeita a ordem em que cada lote ficou pronto após os depósitos. Depósitos intercalados de algodão e couro permanecem intercalados na fila.
 
 A Tecelaria aceita dois insumos:
 
@@ -237,7 +237,7 @@ A Tecelaria aceita dois insumos:
 - Cada uma das três unidades consumidas faz uma tentativa independente de produzir uma unidade adicional, com chance de 3%.
 - O bônus só é contabilizado se houver espaço no reservatório de saída; bônus que não couber é descartado. O produto garantido não é perdido.
 - A Tecelaria trabalha uma única matéria-prima por vez; não há produção simultânea de linho e couro refinado.
-- A ordem de produção segue a ordem do primeiro depósito de cada matéria-prima na fila. A matéria atual continua sendo processada até não haver lote completo dela; então a fila avança para a próxima.
+- Cada lote completo entra na fila no momento em que fica disponível após um depósito; depósitos intercalados preservam essa ordem, inclusive quando a mesma matéria-prima é depositada novamente depois da outra.
 - O algodão leva 3 segundos por lote e o couro de lobo leva 5 segundos por lote.
 - A matéria da vez só processa quando existe uma pilha com pelo menos três unidades.
 - Se não houver espaço para armazenar o produto garantido, a produção fica parada sem consumir materiais.
