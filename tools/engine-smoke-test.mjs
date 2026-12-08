@@ -1081,6 +1081,7 @@ try {
   assert.equal(CONFIG.tecelaria.cottonSlots * CONFIG.tecelaria.cottonSlotCapacity, 36);
   assert.equal(CONFIG.tecelaria.hideSlots * CONFIG.tecelaria.hideSlotCapacity, 36);
   assert.equal(CONFIG.tecelaria.bonusChance, 0.03);
+  assert.equal(CONFIG.tecelaria.superiorOutputEvery, 45);
   assert.equal(CONFIG.tecelaria.cottonProcessInterval, 3);
   assert.equal(CONFIG.tecelaria.hideProcessInterval, 5);
 
@@ -1300,8 +1301,11 @@ try {
     tecBonus.random = () => 0;
     tecBonus.state.tecelaria.cottonBuffer = [{ itemId: 'cotton:uncommon', quantity: 9 }];
     advanceTecelaria(tecBonus, CONFIG.tecelaria.cottonProcessInterval);
+    assert.deepEqual(tecBonus.state.tecelaria.outputInventory, [
+      { itemId: 'linen:uncommon', quantity: 1 },
+      { itemId: 'linen:rare', quantity: 3 },
+    ], 'Cada uma das três unidades tem 3% de chance de gerar linho de raridade superior.');
     assert.equal(tecBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
-    assert.ok(tecBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'linen:uncommon'));
     assert.equal(tecBonus.state.tecelaria.cottonProcessed, 3);
     assert.equal(tecBonus.state.tecelaria.linenProduced, 4);
     assert.deepEqual(tecBonus.state.tecelaria.cottonBuffer, [{ itemId: 'cotton:uncommon', quantity: 6 }]);
@@ -1361,6 +1365,60 @@ try {
     assert.equal(tecRarity.state.tecelaria.refinedLeatherProduced, 1);
   } finally {
     tecRarity.stop();
+  }
+
+  const tecSuperiorMilestones = makeTecelariaEngine(0x3c000018);
+  try {
+    tecSuperiorMilestones.random = () => 0.99;
+    for (let cycle = 0; cycle < 15; cycle += 1) {
+      tecSuperiorMilestones.state.tecelaria.cottonBuffer = [{ itemId: 'cotton:uncommon', quantity: 3 }];
+      advanceTecelaria(tecSuperiorMilestones, CONFIG.tecelaria.cottonProcessInterval);
+    }
+    assert.equal(tecSuperiorMilestones.state.tecelaria.cottonProcessed, 45);
+    assert.equal(tecSuperiorMilestones.state.tecelaria.hideProcessed, 0);
+    assert.deepEqual(tecSuperiorMilestones.state.tecelaria.outputInventory
+      .filter(item => item.itemId === 'linen:rare'), [{ itemId: 'linen:rare', quantity: 1 }],
+    '45 algodões garantem um linho superior; Uncommon sobe para Rare.');
+
+    for (let cycle = 0; cycle < 14; cycle += 1) {
+      tecSuperiorMilestones.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
+      advanceTecelaria(tecSuperiorMilestones, CONFIG.tecelaria.hideProcessInterval);
+    }
+    assert.equal(tecSuperiorMilestones.state.tecelaria.hideProcessed, 42);
+    assert.equal(tecSuperiorMilestones.state.tecelaria.cottonProcessed, 45,
+      'O algodão não avança o contador do couro.');
+    assert.equal(tecSuperiorMilestones.state.tecelaria.outputInventory
+      .filter(item => item.itemId === 'refined_leather:legendary').length, 0,
+    'Antes de 45 couros, não há garantia de couro refinado superior.');
+
+    tecSuperiorMilestones.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
+    advanceTecelaria(tecSuperiorMilestones, CONFIG.tecelaria.hideProcessInterval);
+    assert.equal(tecSuperiorMilestones.state.tecelaria.hideProcessed, 45);
+    assert.deepEqual(tecSuperiorMilestones.state.tecelaria.outputInventory
+      .filter(item => item.itemId === 'refined_leather:legendary'),
+    [{ itemId: 'refined_leather:legendary', quantity: 1 }],
+    '45 couros garantem um couro refinado de raridade superior; Rare sobe para Legendary.');
+  } finally {
+    tecSuperiorMilestones.stop();
+  }
+
+  const tecMilestoneOverflow = makeTecelariaEngine(0x3c000019);
+  try {
+    tecMilestoneOverflow.random = () => 0.99;
+    tecMilestoneOverflow.state.tecelaria.cottonProcessed = 42;
+    tecMilestoneOverflow.state.tecelaria.cottonBuffer = [{ itemId: 'cotton:uncommon', quantity: 3 }];
+    tecMilestoneOverflow.state.tecelaria.outputInventory = [
+      { itemId: 'linen:uncommon', quantity: 4 },
+      ...Array.from({ length: CONFIG.tecelaria.outputCapacity - 1 }, (_, index) => ({
+        itemId: 'occupied-tec-' + index, quantity: CONFIG.inventory.maxPerSlot,
+      })),
+    ];
+    advanceTecelaria(tecMilestoneOverflow, CONFIG.tecelaria.cottonProcessInterval * 2);
+    assert.equal(tecMilestoneOverflow.state.tecelaria.cottonProcessed, 42,
+      'O lote aguarda se a saída não comportar a recompensa superior garantida.');
+    assert.equal(tecMilestoneOverflow.state.tecelaria.cottonBuffer[0].quantity, 3);
+  } finally {
+    tecMilestoneOverflow.stop();
   }
 
   const tecFull = makeTecelariaEngine(0x3c000011);
