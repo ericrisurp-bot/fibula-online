@@ -97,7 +97,7 @@ type FloatingDamage = Vec & { id: number; amount: number; label?: string; color:
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
-type TecelariaState = Vec & { bronzeDelivered: number; woodDelivered: number; cottonDelivered: number; stoneDelivered: number; built: boolean; cottonBuffer: InventoryStack[]; hideBuffer: InventoryStack[]; outputInventory: InventoryStack[]; cottonProcessed: number; linenProduced: number; hideProcessed: number; refinedLeatherProduced: number };
+type TecelariaState = Vec & { bronzeDelivered: number; woodDelivered: number; cottonDelivered: number; stoneDelivered: number; built: boolean; cottonBuffer: InventoryStack[]; hideBuffer: InventoryStack[]; productionQueue: Array<{ material: 'cotton' | 'hide'; itemId: string }>; outputInventory: InventoryStack[]; cottonProcessed: number; linenProduced: number; hideProcessed: number; refinedLeatherProduced: number };
 export type GameSnapshot = {
   walkPhase: number;
   player: Vec & { hp: number; maxHp: number; level: number; xp: number; nextXp: number; moving: boolean; facingX: number; facingY: number };
@@ -771,7 +771,7 @@ export class GameEngine {
       house: { x: this.world / 4, y: this.world / 4, woodDelivered: 0, built: false, inventory: [] },
       campfire: null,
       refinery: { x: this.world * 0.7, y: this.world * 0.7, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 },
-      tecelaria: { x: this.world * 0.25, y: this.world * 0.75, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
+      tecelaria: { x: this.world * 0.25, y: this.world * 0.75, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
       lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
       cart: { x: this.world * 0.75, y: this.world * 0.25, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: CONFIG.cart.maxHealth, everBuilt: false, carried: false, inventory: [] },
       enemies: [], trees: [], jabuticabaTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], walkPhase: 0, wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: classWeapon[classId], classId, swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0,
@@ -1277,22 +1277,56 @@ export class GameEngine {
     return { inventory: next, added: moved - remaining };
   }
 
-  private processTecelariaMaterial(dt: number, material: 'cotton' | 'hide') {
+  private enqueueTecelariaProduction(material: 'cotton' | 'hide', itemId: string) {
     const building = this.state.tecelaria;
     const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
-    const timer = material === 'cotton' ? this.tecelariaProcessTimer : this.tecelariaHideProcessTimer;
-    const interval = CONFIG.tecelaria.processInterval;
-    const eligible = buffer.find(stack => stack.quantity >= 3);
-    const setTimer = (value: number) => {
-      if (material === 'cotton') this.tecelariaProcessTimer = value;
-      else this.tecelariaHideProcessTimer = value;
-    };
-    if (!building.built || !eligible) {
-      setTimer(0);
+    const total = buffer.reduce((sum, stack) => sum + (stack.itemId === itemId ? stack.quantity : 0), 0);
+    const queued = building.productionQueue.filter(job => job.material === material && job.itemId === itemId).length;
+    const readyBatches = Math.floor(total / 3);
+    for (let index = queued; index < readyBatches; index += 1) {
+      building.productionQueue.push({ material, itemId });
+    }
+  }
+
+  private processTecelaria(dt: number) {
+    const building = this.state.tecelaria;
+    if (!building.built) {
+      this.tecelariaProcessTimer = 0;
+      this.tecelariaHideProcessTimer = 0;
       return;
     }
 
-    const rarity = getItemRarity(eligible.itemId);
+    // Compatibilidade com estados antigos/testes sem fila explícita.
+    if (building.productionQueue.length === 0) {
+      for (const material of ['cotton', 'hide'] as const) {
+        const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+        for (const itemId of new Set(buffer.map(stack => stack.itemId))) {
+          this.enqueueTecelariaProduction(material, itemId);
+        }
+      }
+    }
+
+    const job = building.productionQueue[0];
+    if (!job) return;
+    const { material, itemId } = job;
+    const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+    const eligible = buffer.find(stack => stack.itemId === itemId && stack.quantity >= 3);
+    if (!eligible) {
+      // Um estado legado inconsistente não deve bloquear os demais lotes.
+      building.productionQueue.shift();
+      this.tecelariaProcessTimer = 0;
+      this.tecelariaHideProcessTimer = 0;
+      return;
+    }
+
+    const timer = material === 'cotton' ? this.tecelariaProcessTimer : this.tecelariaHideProcessTimer;
+    const interval = material === 'cotton'
+      ? CONFIG.tecelaria.cottonProcessInterval
+      : CONFIG.tecelaria.hideProcessInterval;
+    if (material === 'cotton') this.tecelariaHideProcessTimer = 0;
+    else this.tecelariaProcessTimer = 0;
+
+    const rarity = getItemRarity(itemId);
     const outputItemId = getRarityItemId(material === 'cotton' ? 'linen' : 'refined_leather', rarity);
     const guaranteed = addToInventory(building.outputInventory, outputItemId, 1, {
       maxSlots: CONFIG.tecelaria.outputCapacity,
@@ -1302,7 +1336,8 @@ export class GameEngine {
 
     const nextTimer = timer + dt;
     if (nextTimer < interval) {
-      setTimer(nextTimer);
+      if (material === 'cotton') this.tecelariaProcessTimer = nextTimer;
+      else this.tecelariaHideProcessTimer = nextTimer;
       return;
     }
 
@@ -1323,23 +1358,22 @@ export class GameEngine {
       building.cottonBuffer = nextBuffer;
       building.cottonProcessed += 3;
       building.linenProduced += produced;
+      this.tecelariaProcessTimer = nextTimer - interval;
     } else {
       building.hideBuffer = nextBuffer;
       building.hideProcessed += 3;
       building.refinedLeatherProduced += produced;
+      this.tecelariaHideProcessTimer = nextTimer - interval;
     }
     building.outputInventory = outputInventory;
-    setTimer(nextTimer - interval);
-    if (!nextBuffer.some(stack => stack.quantity >= 3)) setTimer(0);
+    building.productionQueue.shift();
+
+    const nextJob = building.productionQueue[0];
+    if (!nextJob || nextJob.material !== material) {
+      this.tecelariaProcessTimer = 0;
+      this.tecelariaHideProcessTimer = 0;
+    }
     // O garantido é preservado; bônus que não couber no reservatório é descartado.
-  }
-
-  private processRefinedLeather(dt: number) {
-    this.processTecelariaMaterial(dt, 'hide');
-  }
-
-  private processTecelaria(dt: number) {
-    this.processTecelariaMaterial(dt, 'cotton');
   }
 
   loadTecelariaCottonFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
@@ -1357,6 +1391,7 @@ export class GameEngine {
     const moved = added.added;
     const left = stack.quantity - moved;
     building.cottonBuffer = added.inventory;
+    this.enqueueTecelariaProduction('cotton', stack.itemId);
     this.state.inventory = this.state.inventory.flatMap((item, index) =>
       index !== bagIndex ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.emit();
@@ -1378,6 +1413,7 @@ export class GameEngine {
     const moved = added.added;
     const left = stack.quantity - moved;
     building.hideBuffer = added.inventory;
+    this.enqueueTecelariaProduction('hide', stack.itemId);
     this.state.inventory = this.state.inventory.flatMap((item, index) =>
       index !== bagIndex ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.emit();
@@ -2232,7 +2268,7 @@ export class GameEngine {
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
-  private emit() { this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
+  private emit() { this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
 
   // Só valores apresentados na interface participam da comparação; posições e animações ficam no Canvas.
   private visibleStateKey() {
@@ -2423,7 +2459,7 @@ export class GameEngine {
       // Só conta como nascimento agendado quando o inimigo realmente entra no mapa.
       if (this.hordeScheduled < targetScheduled && this.spawnHordeEnemy()) this.hordeScheduled += 1;
     }
-    this.updateDruidEffects(dt); this.updateTreeSpawner(dt); this.updateRockSpawner(dt); this.updateCottonSpawner(dt); this.updateVegetableSpawner(dt); this.updateWildlifeSpawner(dt); this.moveEnemies(dt); this.moveShots(dt); this.state.swordSwingTimer = Math.max(0, this.state.swordSwingTimer - dt); this.state.treeChopTimer = Math.max(0, this.state.treeChopTimer - dt); this.state.rockMineTimer = Math.max(0, this.state.rockMineTimer - dt); if (this.state.rockMineTimer <= 0 && this.pendingRockRemovalId !== null) { const pendingId = this.pendingRockRemovalId; this.pendingRockRemovalId = null; const previousRockCount = this.state.rocks.length; this.state.rocks = this.state.rocks.filter(rock => rock.id !== pendingId); if (this.state.rocks.length !== previousRockCount) this.invalidateCampSlotObstructions(); } this.state.cottonHarvestTimer = Math.max(0, this.state.cottonHarvestTimer - dt); this.state.knifeSwingTimer = Math.max(0, this.state.knifeSwingTimer - dt); this.local.knifeHitTimer = Math.max(0, this.local.knifeHitTimer - dt); this.autoAttack(); this.autoKnife(); this.updateFishing(dt); this.autoGather(); this.collectXp(dt, playerSpeed); this.attractMaterials(dt, playerSpeed); this.collectWood(); this.collectStone(); this.collectCotton(); this.collectVegetables(); this.collectLinen(); this.collectRefinedLeather(); this.collectBronze(); this.collectWildlifeDrops(); this.collectCores(); this.collectJabuticaba(); this.processRefinery(dt); this.processTecelaria(dt); this.processRefinedLeather(dt);
+    this.updateDruidEffects(dt); this.updateTreeSpawner(dt); this.updateRockSpawner(dt); this.updateCottonSpawner(dt); this.updateVegetableSpawner(dt); this.updateWildlifeSpawner(dt); this.moveEnemies(dt); this.moveShots(dt); this.state.swordSwingTimer = Math.max(0, this.state.swordSwingTimer - dt); this.state.treeChopTimer = Math.max(0, this.state.treeChopTimer - dt); this.state.rockMineTimer = Math.max(0, this.state.rockMineTimer - dt); if (this.state.rockMineTimer <= 0 && this.pendingRockRemovalId !== null) { const pendingId = this.pendingRockRemovalId; this.pendingRockRemovalId = null; const previousRockCount = this.state.rocks.length; this.state.rocks = this.state.rocks.filter(rock => rock.id !== pendingId); if (this.state.rocks.length !== previousRockCount) this.invalidateCampSlotObstructions(); } this.state.cottonHarvestTimer = Math.max(0, this.state.cottonHarvestTimer - dt); this.state.knifeSwingTimer = Math.max(0, this.state.knifeSwingTimer - dt); this.local.knifeHitTimer = Math.max(0, this.local.knifeHitTimer - dt); this.autoAttack(); this.autoKnife(); this.updateFishing(dt); this.autoGather(); this.collectXp(dt, playerSpeed); this.attractMaterials(dt, playerSpeed); this.collectWood(); this.collectStone(); this.collectCotton(); this.collectVegetables(); this.collectLinen(); this.collectRefinedLeather(); this.collectBronze(); this.collectWildlifeDrops(); this.collectCores(); this.collectJabuticaba(); this.processRefinery(dt); this.processTecelaria(dt);
     if (this.state.classId === 'druida') {
       this.local.druidOrbHealTimer -= dt;
       if (p.hp > 0 && p.hp / p.maxHp < 0.4 && this.state.healingOrbs.length > 0 && this.local.druidOrbHealTimer <= 0) {
@@ -2626,10 +2662,10 @@ export class GameEngine {
       if (Math.hypot(x - this.state.house.x, y - this.state.house.y) < CONFIG.house.treeClearRadius + CONFIG.tecelaria.clearRadius) continue;
       if (Math.hypot(x - this.state.refinery.x, y - this.state.refinery.y) < CONFIG.tecelaria.clearRadius + CONFIG.refinery.rockClearRadius) continue;
       if (Math.hypot(x - this.state.cart.x, y - this.state.cart.y) < CONFIG.tecelaria.clearRadius + 38) continue;
-      this.state.tecelaria = { x, y, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 };
+      this.state.tecelaria = { x, y, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 };
       return;
     }
-    this.state.tecelaria = { x: this.world * 0.25, y: this.world * 0.75, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 };
+    this.state.tecelaria = { x: this.world * 0.25, y: this.world * 0.75, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 };
   }
 
   private placeHouse() {

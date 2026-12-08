@@ -222,11 +222,74 @@ O material determina quais atributos do núcleo são aproveitados; ele não cria
 
 A armadura é fabricada na **Alfaiataria**.
 
-### 9.2 Produção futura de couro refinado
+### 9.2 Produção implementada na Tecelaria
 
-O couro refinado será produzido na **Tecelaria**, dentro da partida, a partir do couro que cai do lobo. A Tecelaria atualmente refina algodão em linho; a produção de couro refinado é um requisito futuro e não deve ser considerada implementada nesta etapa.
+**Correção de status:** a produção de couro refinado não é mais futura. Ela já está implementada no motor da partida, junto com a produção de linho. A Tecelaria mantém uma fila única de lotes prontos: trabalha um lote por vez e respeita a ordem em que cada lote ficou pronto após os depósitos. Depósitos intercalados de algodão e couro permanecem intercalados na fila.
 
-As chances de refino, o estoque e a capacidade da Tecelaria para esse processo ainda não foram definidos e permanecem em Pendências.
+A Tecelaria aceita dois insumos:
+
+| Insumo | Lote consumido | Produto garantido | Tempo por lote | Bônus |
+|---|---:|---:|---:|---|
+| Algodão | 3 | 1 Linho | 3 segundos | 3% por unidade consumida |
+| Couro de lobo | 3 | 1 Couro refinado | 5 segundos | 3% por unidade consumida |
+
+- A raridade do material de entrada é preservada no produto garantido.
+- Cada uma das três unidades consumidas faz uma tentativa independente de produzir uma unidade adicional, com chance de 3%.
+- O bônus só é contabilizado se houver espaço no reservatório de saída; bônus que não couber é descartado. O produto garantido não é perdido.
+- A Tecelaria trabalha uma única matéria-prima por vez; não há produção simultânea de linho e couro refinado.
+- Cada lote completo entra na fila no momento em que fica disponível após um depósito; depósitos intercalados preservam essa ordem, inclusive quando a mesma matéria-prima é depositada novamente depois da outra.
+- O algodão leva 3 segundos por lote e o couro de lobo leva 5 segundos por lote.
+- A matéria da vez só processa quando existe uma pilha com pelo menos três unidades.
+- Se não houver espaço para armazenar o produto garantido, a produção fica parada sem consumir materiais.
+- Algodão e couro de lobo são abastecidos a partir da mochila, estando o jogador dentro do raio de interação da Tecelaria.
+
+**Capacidades atuais:**
+
+| Reservatório | Slots | Limite por slot | Capacidade total |
+|---|---:|---:|---:|
+| Algodão | 4 | 9 | 36 |
+| Couro de lobo | 4 | 9 | 36 |
+| Saída compartilhada (linho + couro refinado) | 10 | 5 | 50 |
+
+A saída é compartilhada pelo linho e pelo couro refinado. A fila serializa a produção; uma saída cheia pausa a matéria que está na vez sem consumir seus materiais.
+
+### 9.3 Refinaria — produção implementada
+
+A Refinaria transforma pedra em estanho. A madeira é consumida como combustível do processo.
+
+| Insumo | Lote consumido | Produto garantido | Tempo por lote |
+|---|---:|---:|---:|
+| Pedra | 5 | 1 Estanho | 10 segundos |
+| Madeira | 2 | — | — |
+
+- A raridade da primeira pilha de pedra elegível é preservada no estanho garantido.
+- Cada uma das cinco pedras consumidas faz uma tentativa independente de gerar um estanho adicional, com chance de 3%.
+- O estanho garantido precisa caber no reservatório antes do lote avançar. Se não houver espaço, a produção para.
+- Bônus que não couber no reservatório é descartado; o estanho garantido nunca é perdido.
+- A produção exige uma pilha com pelo menos cinco pedras e estoque de pelo menos duas madeiras.
+
+**Capacidades atuais:**
+
+| Reservatório | Slots | Limite por slot | Capacidade total |
+|---|---:|---:|---:|
+| Pedra | 3 | 5 | 15 |
+| Madeira | — | — | 6 |
+| Saída de estanho | 10 | 5 | 50 |
+
+Pedra e madeira podem ser abastecidas pela mochila. A entrega de materiais pela carroça também é aceita conforme a proximidade da carroça e as regras de entrega do motor. A retirada do estanho transfere o que couber na mochila e mantém o excedente na Refinaria.
+
+### 9.4 Custos de construção atuais
+
+Os custos abaixo refletem a implementação atual e distinguem a construção durante a partida da construção das máquinas no acampamento permanente.
+
+| Estrutura | Contexto | Madeira | Pedra | Algodão |
+|---|---|---:|---:|---:|
+| Refinaria | Durante a partida | 20 | 15 | — |
+| Refinaria | Acampamento permanente | 5 | 15 | 5 |
+| Tecelaria | Durante a partida | 15 | 8 | 8 |
+| Tecelaria | Acampamento permanente | 10 | 5 | 10 |
+
+Esses custos são valores do código atual, não uma proposta de balanceamento. O raio de interação é de 100 unidades para a Refinaria e 104 para a Tecelaria.
 
 ## 10. Regras de fabricação e troca
 
@@ -257,7 +320,7 @@ Esta documentação não resolve por suposição os seguintes pontos:
 
 1. Valores numéricos de armadura do Tipo 1 (Couro) e do Tipo 2 (Bronze).
 2. Confirmação da quantidade exata de slots de forro e costura. A estrutura conceitual descrita nesta seção prevê um slot de forro e um slot de costura, além do slot de material-base; não ampliar nem reduzir essa quantidade sem aprovação.
-3. Números do couro refinado na Tecelaria: chance de refino, estoque e capacidade.
+3. Revisar futuramente o balanceamento das receitas e capacidades da Refinaria e da Tecelaria, se houver decisão de design; os valores atualmente implementados estão documentados na seção 9.
 4. Fórmula exata de aplicação dos atributos dos núcleos de armadura e de armas.
 5. Matriz individual de atributos/efeitos por espada, arco, cajado e bastão da Natureza.
 6. Se `areaAtaque` pode aparecer em núcleos de armas e/ou acessórios.
