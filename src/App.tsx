@@ -3324,6 +3324,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             }
           }
         };
+        engine.setPerfDiagnosticsEnabled(true);
         perfTelemetryActiveRef.current = true;
       } else if (!enabled && perfMetrics) {
         if (originalEngineStep) engine.step = originalEngineStep;
@@ -3331,6 +3332,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         perfMetrics = null;
         fpsDisplay?.remove();
         fpsDisplay = null;
+        engine.setPerfDiagnosticsEnabled(false);
         perfTelemetryActiveRef.current = false;
       }
     };
@@ -4259,12 +4261,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           for (const enemy of s.enemies) if (!enemy.animalKind) liveSlimes += 1;
           const emitsPerSecond = Math.round(perfMetrics.emits * 1000 / elapsed);
           const reactRendersPerSecond = perfReactRenderCountRef.current;
+          const enemyPerf = engine.getPerfDiagnostics();
+          const enemyMoveMs = Math.max(0, enemyPerf.moveEnemiesMs - enemyPerf.separateEnemiesMs);
+          const pairsPerSecond = Math.round(enemyPerf.candidatePairs * 1000 / elapsed);
+          const overlapsPerSecond = Math.round(enemyPerf.overlapPairs * 1000 / elapsed);
+          const pushesPerSecond = Math.round(enemyPerf.pushes * 1000 / elapsed);
+          const separationCallsPerSecond = Math.round(enemyPerf.separateCalls * 1000 / elapsed);
           fpsDisplay.textContent = [
             `FPS: ${Math.round(fpsFrameCount * 1000 / elapsed)}`,
             `Quadro: ${average(perfMetrics.frameTimeTotal, perfMetrics.frameTimeCount)} ms | pior ${perfMetrics.worstFrame.toFixed(2)} ms | >33 ms: ${perfMetrics.slowFrames}`,
             `Engine.step: ${average(perfMetrics.stepTotal, perfMetrics.stepCount)} ms | Canvas: ${average(perfMetrics.renderTotal, perfMetrics.renderCount)} ms`,
             `Drawables: ${average(perfMetrics.drawablesTotal, perfMetrics.drawablesCount)} ms | Overlay: ${average(perfMetrics.overlayTotal, perfMetrics.overlayCount)} ms`,
             `Slimes: ${liveSlimes} | Tiros: ${s.shots.length} | Dano: ${s.floatingDamage.length} | Drawables: ${worldDrawables.length}`,
+            `Horda: ${enemyPerf.hordeSpawned}/${enemyPerf.hordeTarget} | Vivos: ${enemyPerf.liveSlimes} slimes + ${enemyPerf.wildlife} fauna (${enemyPerf.totalEnemies}/${CONFIG.dayNight.maxAlive})`,
+            `Separação: ${average(enemyPerf.separateEnemiesMs, enemyPerf.separateCalls)} ms/chamada | Movimento: ${average(enemyMoveMs, enemyPerf.moveEnemiesCalls)} ms/chamada`,
+            `Pares/s: ${pairsPerSecond} | Sobreposições/s: ${overlapsPerSecond} | Afastamentos/s: ${pushesPerSecond}`,
+            `Separações/s: ${separationCallsPerSecond} | Iterações/s: ${Math.round(enemyPerf.iterations * 1000 / elapsed)} | Máx. mobs/célula: ${enemyPerf.maxCellOccupancy}`,
             `Emits/s: ${emitsPerSecond} | React/s: ${reactRendersPerSecond}`,
             `Noite: ${s.nightNumber} | Baú: ${s.house.built ? 'sim' : 'não'} | Canvas: ${canvas.width}×${canvas.height} px | DPR: ${(window.devicePixelRatio || 1).toFixed(2)}`,
           ].join('\n');
