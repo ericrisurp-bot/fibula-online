@@ -31,6 +31,9 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Teste do gravador de desempenho
+        run: npm run test:perf-recorder
+
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
@@ -57,9 +60,6 @@ jobs:
 
       - name: Teste do toggle diagnóstico da camada de noite
         run: npm run test:night-layer-diagnostic
-
-      - name: Teste do gravador de desempenho
-        run: npm run test:perf-recorder
 
       - name: Teste de desvio da carroça no lago
         run: npm run test:donkey-lake
