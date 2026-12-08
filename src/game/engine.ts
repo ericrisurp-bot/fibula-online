@@ -97,7 +97,7 @@ type FloatingDamage = Vec & { id: number; amount: number; label?: string; color:
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
-type TecelariaState = Vec & { bronzeDelivered: number; woodDelivered: number; cottonDelivered: number; stoneDelivered: number; built: boolean; cottonBuffer: InventoryStack[]; hideBuffer: InventoryStack[]; productionQueue: Array<'cotton' | 'hide'>; outputInventory: InventoryStack[]; cottonProcessed: number; linenProduced: number; hideProcessed: number; refinedLeatherProduced: number };
+type TecelariaState = Vec & { bronzeDelivered: number; woodDelivered: number; cottonDelivered: number; stoneDelivered: number; built: boolean; cottonBuffer: InventoryStack[]; hideBuffer: InventoryStack[]; productionQueue: Array<{ material: 'cotton' | 'hide'; itemId: string }>; outputInventory: InventoryStack[]; cottonProcessed: number; linenProduced: number; hideProcessed: number; refinedLeatherProduced: number };
 export type GameSnapshot = {
   walkPhase: number;
   player: Vec & { hp: number; maxHp: number; level: number; xp: number; nextXp: number; moving: boolean; facingX: number; facingY: number };
@@ -1277,6 +1277,17 @@ export class GameEngine {
     return { inventory: next, added: moved - remaining };
   }
 
+  private enqueueTecelariaProduction(material: 'cotton' | 'hide', itemId: string) {
+    const building = this.state.tecelaria;
+    const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+    const total = buffer.reduce((sum, stack) => sum + (stack.itemId === itemId ? stack.quantity : 0), 0);
+    const queued = building.productionQueue.filter(job => job.material === material && job.itemId === itemId).length;
+    const readyBatches = Math.floor(total / 3);
+    for (let index = queued; index < readyBatches; index += 1) {
+      building.productionQueue.push({ material, itemId });
+    }
+  }
+
   private processTecelaria(dt: number) {
     const building = this.state.tecelaria;
     if (!building.built) {
@@ -1287,35 +1298,35 @@ export class GameEngine {
 
     // Compatibilidade com estados antigos/testes sem fila explícita.
     if (building.productionQueue.length === 0) {
-      if (building.cottonBuffer.some(stack => stack.quantity >= 3)) building.productionQueue.push('cotton');
-      if (building.hideBuffer.some(stack => stack.quantity >= 3)) building.productionQueue.push('hide');
+      for (const material of ['cotton', 'hide'] as const) {
+        const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+        for (const itemId of new Set(buffer.map(stack => stack.itemId))) {
+          this.enqueueTecelariaProduction(material, itemId);
+        }
+      }
     }
 
-    // Só a matéria no início da fila pode trabalhar; ela mantém a vez até não
-    // haver mais lote completo no buffer correspondente.
-    while (building.productionQueue.length > 0) {
-      const current = building.productionQueue[0];
-      const currentBuffer = current === 'cotton' ? building.cottonBuffer : building.hideBuffer;
-      if (currentBuffer.some(stack => stack.quantity >= 3)) break;
+    const job = building.productionQueue[0];
+    if (!job) return;
+    const { material, itemId } = job;
+    const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+    const eligible = buffer.find(stack => stack.itemId === itemId && stack.quantity >= 3);
+    if (!eligible) {
+      // Um estado legado inconsistente não deve bloquear os demais lotes.
       building.productionQueue.shift();
       this.tecelariaProcessTimer = 0;
       this.tecelariaHideProcessTimer = 0;
+      return;
     }
-    const material = building.productionQueue[0];
-    if (!material) return;
 
-    const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
     const timer = material === 'cotton' ? this.tecelariaProcessTimer : this.tecelariaHideProcessTimer;
     const interval = material === 'cotton'
       ? CONFIG.tecelaria.cottonProcessInterval
       : CONFIG.tecelaria.hideProcessInterval;
-    const eligible = buffer.find(stack => stack.quantity >= 3);
-    if (!eligible) return;
-
     if (material === 'cotton') this.tecelariaHideProcessTimer = 0;
     else this.tecelariaProcessTimer = 0;
 
-    const rarity = getItemRarity(eligible.itemId);
+    const rarity = getItemRarity(itemId);
     const outputItemId = getRarityItemId(material === 'cotton' ? 'linen' : 'refined_leather', rarity);
     const guaranteed = addToInventory(building.outputInventory, outputItemId, 1, {
       maxSlots: CONFIG.tecelaria.outputCapacity,
@@ -1355,9 +1366,10 @@ export class GameEngine {
       this.tecelariaHideProcessTimer = nextTimer - interval;
     }
     building.outputInventory = outputInventory;
+    building.productionQueue.shift();
 
-    if (!nextBuffer.some(stack => stack.quantity >= 3)) {
-      building.productionQueue.shift();
+    const nextJob = building.productionQueue[0];
+    if (!nextJob || nextJob.material !== material) {
       this.tecelariaProcessTimer = 0;
       this.tecelariaHideProcessTimer = 0;
     }
@@ -1379,7 +1391,7 @@ export class GameEngine {
     const moved = added.added;
     const left = stack.quantity - moved;
     building.cottonBuffer = added.inventory;
-    if (!building.productionQueue.includes('cotton')) building.productionQueue.push('cotton');
+    this.enqueueTecelariaProduction('cotton', stack.itemId);
     this.state.inventory = this.state.inventory.flatMap((item, index) =>
       index !== bagIndex ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.emit();
@@ -1401,7 +1413,7 @@ export class GameEngine {
     const moved = added.added;
     const left = stack.quantity - moved;
     building.hideBuffer = added.inventory;
-    if (!building.productionQueue.includes('hide')) building.productionQueue.push('hide');
+    this.enqueueTecelariaProduction('hide', stack.itemId);
     this.state.inventory = this.state.inventory.flatMap((item, index) =>
       index !== bagIndex ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.emit();
