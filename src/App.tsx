@@ -4280,8 +4280,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             `Pares/s: ${pairsPerSecond} | Sobreposições/s: ${overlapsPerSecond} | Afastamentos/s: ${pushesPerSecond}`,
             `Separações/s: ${separationCallsPerSecond} | Iterações/s: ${Math.round(enemyPerf.iterations * 1000 / elapsed)} | Máx. mobs/célula: ${enemyPerf.maxCellOccupancy}`,
             `Emits/s: ${emitsPerSecond} | React/s: ${reactRendersPerSecond}`,
-            `Camada de noite: ${nightLayerEnabledRef.current ? 'ligada' : 'desligada'}`,
-            `Noite: ${s.nightNumber} | Baú: ${s.house.built ? 'sim' : 'não'} | Canvas: ${canvas.width}×${canvas.height} px | DPR: ${(window.devicePixelRatio || 1).toFixed(2)}`,
+            `Noite: ${nightLayerEnabledRef.current ? 'ligada' : 'desligada'} | Nº: ${s.nightNumber} | Baú: ${s.house.built ? 'sim' : 'não'} | Canvas: ${canvas.width}×${canvas.height} px | DPR: ${(window.devicePixelRatio || 1).toFixed(2)}`,
           ].join('\n');
           fpsFrameCount = 0;
           fpsWindowStart = performance.now();
