@@ -52,6 +52,15 @@ jobs:
       - name: Teste do orçamento de renderização
         run: npm run test:render-budget
 
+      - name: Teste determinístico e benchmark da separação de inimigos
+        run: npm run test:separate-enemies
+
+      - name: Teste de desvio da carroça no lago
+        run: npm run test:donkey-lake
+
+      - name: Teste da carroça e obstáculos próximos
+        run: npm run test:donkey-cart
+
       - name: Teste do bloqueio de atualização
         run: npm run test:update-gate
 
