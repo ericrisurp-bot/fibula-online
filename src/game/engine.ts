@@ -4422,7 +4422,7 @@ export class GameEngine {
       for (const enemy of hostiles) {
         const key = separationCellKey(Math.floor(enemy.x / cellSize), Math.floor(enemy.y / cellSize));
         let cell = grid.get(key);
-        const previousCellLength = cell?.length ?? 1;
+        const occupancyAfterInsert = cell ? cell.length + 1 : 1;
         if (cell) {
           cell.push(enemy);
         } else {
@@ -4436,7 +4436,7 @@ export class GameEngine {
           cell.push(enemy);
           grid.set(key, cell);
         }
-        if (profiling) this.perfDiagnostics.maxCellOccupancy = Math.max(this.perfDiagnostics.maxCellOccupancy, previousCellLength);
+        if (profiling) this.perfDiagnostics.maxCellOccupancy = Math.max(this.perfDiagnostics.maxCellOccupancy, occupancyAfterInsert);
       }
 
       const cellReach = Math.ceil(minDistance / cellSize);
