@@ -50,6 +50,7 @@ type Props = {
   aimEnabled: boolean;
   onToggleLandscape: () => void;
   perfTelemetryEnabled: boolean;
+  nightLayerEnabledRef: { current: boolean };
   onPerfTelemetryToggle: (enabled: boolean) => void;
 };
 
@@ -66,7 +67,8 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, onPerfTelemetryToggle }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, nightLayerEnabledRef, onPerfTelemetryToggle }: Props) {
+  const [, setNightLayerMenuRevision] = useState(0);
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
   const classSwipePointer = useRef<{ id: number; startX: number; startY: number; changed: boolean } | null>(null);
@@ -407,6 +409,10 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
         <button type="button" className={perfTelemetryEnabled ? 'selected' : ''} aria-pressed={perfTelemetryEnabled} onPointerDown={event => runTouchAction(event, () => onPerfTelemetryToggle(!perfTelemetryEnabled))} onClick={event => runClickAction(event, () => onPerfTelemetryToggle(!perfTelemetryEnabled))}><span>Mostrar monitor de FPS</span><b>{perfTelemetryEnabled ? 'ATIVO' : 'OFF'}</b></button>
         <p className="menu-hint">Exibe FPS, tempo dos frames e diagnóstico de slimes na próxima partida</p>
       </div>
+      {perfTelemetryEnabled && <div className="menu-action-list">
+        <button type="button" className={nightLayerEnabledRef.current ? 'selected' : ''} aria-pressed={nightLayerEnabledRef.current} onPointerDown={event => runTouchAction(event, () => { nightLayerEnabledRef.current = !nightLayerEnabledRef.current; setNightLayerMenuRevision(value => value + 1); })} onClick={event => runClickAction(event, () => { nightLayerEnabledRef.current = !nightLayerEnabledRef.current; setNightLayerMenuRevision(value => value + 1); })}><span>Camada de noite</span><b>{nightLayerEnabledRef.current ? 'LIGADA' : 'DESLIGADA'}</b></button>
+        <p className="menu-hint">Desliga somente a camada visual de noite durante o diagnóstico</p>
+      </div>}
       <div className="menu-weapon"><span>ARMA ATUAL</span><strong>{weaponLabel}</strong></div>
     </div>}
   </div>;
