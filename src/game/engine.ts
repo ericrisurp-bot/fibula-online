@@ -353,6 +353,12 @@ export class GameEngine {
   private phaseElapsed = 0;
   private duskSignaled = false;
   private nightNumber = 0;
+  private perfDiagnosticsEnabled = false;
+  private perfDiagnostics = {
+    moveEnemiesMs: 0, moveEnemiesCalls: 0, separateEnemiesMs: 0, separateCalls: 0,
+    hostileCountTotal: 0, hostileCountMax: 0, candidatePairs: 0, overlapPairs: 0,
+    pushes: 0, iterations: 0, maxCellOccupancy: 0,
+  };
   private treeSpawnCountdown = 0;
   private rockSpawnCountdown = 0;
   private cottonSpawnCountdown = 0;
@@ -2318,6 +2324,38 @@ export class GameEngine {
 
   clearAim(): void { this.aim = null; }
 
+  setPerfDiagnosticsEnabled(enabled: boolean) {
+    this.perfDiagnosticsEnabled = enabled;
+    this.perfDiagnostics = {
+      moveEnemiesMs: 0, moveEnemiesCalls: 0, separateEnemiesMs: 0, separateCalls: 0,
+      hostileCountTotal: 0, hostileCountMax: 0, candidatePairs: 0, overlapPairs: 0,
+      pushes: 0, iterations: 0, maxCellOccupancy: 0,
+    };
+  }
+
+  getPerfDiagnostics() {
+    let liveSlimes = 0;
+    let wildlife = 0;
+    for (const enemy of this.state.enemies) {
+      if (enemy.animalKind) wildlife += 1;
+      else liveSlimes += 1;
+    }
+    const snapshot = {
+      ...this.perfDiagnostics,
+      liveSlimes,
+      wildlife,
+      totalEnemies: this.state.enemies.length,
+      hordeTarget: this.hordeTarget,
+      hordeSpawned: this.hordeSpawned,
+    };
+    this.perfDiagnostics = {
+      moveEnemiesMs: 0, moveEnemiesCalls: 0, separateEnemiesMs: 0, separateCalls: 0,
+      hostileCountTotal: 0, hostileCountMax: 0, candidatePairs: 0, overlapPairs: 0,
+      pushes: 0, iterations: 0, maxCellOccupancy: 0,
+    };
+    return snapshot;
+  }
+
   getAimInput(): AimVector | null {
     if (!this.getDayNightState().isNight) { this.aim = null; return null; }
     if (!this.aim || !CONFIG.aimAssist.classes.includes(this.state.classId as typeof CONFIG.aimAssist.classes[number])) return null;
@@ -2522,7 +2560,7 @@ export class GameEngine {
       // Só conta como nascimento agendado quando o inimigo realmente entra no mapa.
       if (this.hordeScheduled < targetScheduled && this.spawnHordeEnemy()) this.hordeScheduled += 1;
     }
-    this.updateDruidEffects(dt); this.updateTreeSpawner(dt); this.updateRockSpawner(dt); this.updateCottonSpawner(dt); this.updateVegetableSpawner(dt); this.updateWildlifeSpawner(dt); this.moveEnemies(dt); this.moveShots(dt); this.state.swordSwingTimer = Math.max(0, this.state.swordSwingTimer - dt); this.state.treeChopTimer = Math.max(0, this.state.treeChopTimer - dt); this.state.rockMineTimer = Math.max(0, this.state.rockMineTimer - dt); if (this.state.rockMineTimer <= 0 && this.pendingRockRemovalId !== null) { const pendingId = this.pendingRockRemovalId; this.pendingRockRemovalId = null; const previousRockCount = this.state.rocks.length; this.state.rocks = this.state.rocks.filter(rock => rock.id !== pendingId); if (this.state.rocks.length !== previousRockCount) this.invalidateCampSlotObstructions(); } this.state.cottonHarvestTimer = Math.max(0, this.state.cottonHarvestTimer - dt); this.state.knifeSwingTimer = Math.max(0, this.state.knifeSwingTimer - dt); this.local.knifeHitTimer = Math.max(0, this.local.knifeHitTimer - dt); this.autoAttack(); this.autoKnife(); this.updateFishing(dt); this.autoGather(); this.collectXp(dt, playerSpeed); this.attractMaterials(dt, playerSpeed); this.collectWood(); this.collectStone(); this.collectCotton(); this.collectVegetables(); this.collectLinen(); this.collectRefinedLeather(); this.collectBronze(); this.collectWildlifeDrops(); this.collectCores(); this.collectJabuticaba(); this.processRefinery(dt); this.processTecelaria(dt);
+    this.updateDruidEffects(dt); this.updateTreeSpawner(dt); this.updateRockSpawner(dt); this.updateCottonSpawner(dt); this.updateVegetableSpawner(dt); this.updateWildlifeSpawner(dt); const moveEnemiesStartedAt = this.perfDiagnosticsEnabled ? performance.now() : 0; this.moveEnemies(dt); if (this.perfDiagnosticsEnabled) { this.perfDiagnostics.moveEnemiesMs += performance.now() - moveEnemiesStartedAt; this.perfDiagnostics.moveEnemiesCalls += 1; } this.moveShots(dt); this.state.swordSwingTimer = Math.max(0, this.state.swordSwingTimer - dt); this.state.treeChopTimer = Math.max(0, this.state.treeChopTimer - dt); this.state.rockMineTimer = Math.max(0, this.state.rockMineTimer - dt); if (this.state.rockMineTimer <= 0 && this.pendingRockRemovalId !== null) { const pendingId = this.pendingRockRemovalId; this.pendingRockRemovalId = null; const previousRockCount = this.state.rocks.length; this.state.rocks = this.state.rocks.filter(rock => rock.id !== pendingId); if (this.state.rocks.length !== previousRockCount) this.invalidateCampSlotObstructions(); } this.state.cottonHarvestTimer = Math.max(0, this.state.cottonHarvestTimer - dt); this.state.knifeSwingTimer = Math.max(0, this.state.knifeSwingTimer - dt); this.local.knifeHitTimer = Math.max(0, this.local.knifeHitTimer - dt); this.autoAttack(); this.autoKnife(); this.updateFishing(dt); this.autoGather(); this.collectXp(dt, playerSpeed); this.attractMaterials(dt, playerSpeed); this.collectWood(); this.collectStone(); this.collectCotton(); this.collectVegetables(); this.collectLinen(); this.collectRefinedLeather(); this.collectBronze(); this.collectWildlifeDrops(); this.collectCores(); this.collectJabuticaba(); this.processRefinery(dt); this.processTecelaria(dt);
     if (this.state.classId === 'druida') {
       this.local.druidOrbHealTimer -= dt;
       if (p.hp > 0 && p.hp / p.maxHp < 0.4 && this.state.healingOrbs.length > 0 && this.local.druidOrbHealTimer <= 0) {
@@ -4344,6 +4382,9 @@ export class GameEngine {
   }
 
   private separateEnemies() {
+    const profiling = this.perfDiagnosticsEnabled;
+    const startedAt = profiling ? performance.now() : 0;
+    if (profiling) this.perfDiagnostics.separateCalls += 1;
     const { minDistance, iterations } = CONFIG.enemy.separation;
     const cellSize = 64;
     const minX = CONFIG.map.wall + CONFIG.enemy.radius;
@@ -4353,6 +4394,13 @@ export class GameEngine {
 
     for (let iteration = 0; iteration < iterations; iteration++) {
       const hostiles = this.state.enemies.filter(enemy => !enemy.animalKind);
+      if (profiling) {
+        if (iteration === 0) {
+          this.perfDiagnostics.hostileCountTotal += hostiles.length;
+          this.perfDiagnostics.hostileCountMax = Math.max(this.perfDiagnostics.hostileCountMax, hostiles.length);
+        }
+        this.perfDiagnostics.iterations += 1;
+      }
       const grid = new Map<number, Enemy[]>();
       const cellKey = (cellX: number, cellY: number) => (cellX + 512) * 1024 + (cellY + 512);
       for (const enemy of hostiles) {
@@ -4360,6 +4408,7 @@ export class GameEngine {
         const cell = grid.get(key);
         if (cell) cell.push(enemy);
         else grid.set(key, [enemy]);
+        if (profiling) this.perfDiagnostics.maxCellOccupancy = Math.max(this.perfDiagnostics.maxCellOccupancy, cell?.length ?? 1);
       }
 
       const cellReach = Math.ceil(minDistance / cellSize);
@@ -4372,10 +4421,12 @@ export class GameEngine {
             if (!neighbors) continue;
             for (const other of neighbors) {
               if (other.id <= enemy.id) continue;
+              if (profiling) this.perfDiagnostics.candidatePairs += 1;
               let dx = other.x - enemy.x;
               let dy = other.y - enemy.y;
               let distance = Math.hypot(dx, dy);
               if (distance >= minDistance) continue;
+              if (profiling) this.perfDiagnostics.overlapPairs += 1;
               if (distance === 0) {
                 const angle = ((enemy.id * 31 + other.id * 17) % 360) * Math.PI / 180;
                 dx = Math.cos(angle);
@@ -4389,11 +4440,13 @@ export class GameEngine {
               enemy.y = this.clamp(enemy.y - pushY, minY, maxY);
               other.x = this.clamp(other.x + pushX, minX, maxX);
               other.y = this.clamp(other.y + pushY, minY, maxY);
+              if (profiling) this.perfDiagnostics.pushes += 1;
             }
           }
         }
       }
     }
+    if (profiling) this.perfDiagnostics.separateEnemiesMs += performance.now() - startedAt;
   }
 
   private autoAttack() {
