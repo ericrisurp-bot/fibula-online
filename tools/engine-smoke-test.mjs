@@ -1506,7 +1506,7 @@ try {
     restartKeepsProductionMilestones.restart();
     assert.deepEqual(restartKeepsProductionMilestones.getProductionMilestoneProgress(), {
       refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6,
-    }, 'Os quatro contadores persistidos devem sobreviver ao reinício da partida no mesmo motor.');
+    }, 'Os três contadores persistidos devem sobreviver ao reinício da partida no mesmo motor.');
   } finally {
     restartKeepsProductionMilestones.stop();
   }
