@@ -40,6 +40,8 @@ assert.equal(worst.summarize().frameMs.over50Percent, 3 * 100 / 7);
 const bounded = createPerfRecorder(3);
 for (let i = 0; i < 10; i += 1) bounded.record(i, 0, i, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 assert.equal(bounded.count, 3);
+assert.equal(bounded.record(999, 0, 999, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), false);
+assert.equal(bounded.arrays.frameMs[2], 2);
 assert.equal(bounded.summarize().sampleCount, 3);
 assert.equal(bounded.summarize().worstFrames[0].frameMs, 2);
 
