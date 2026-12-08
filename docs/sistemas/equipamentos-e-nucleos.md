@@ -268,7 +268,7 @@ A Refinaria transforma pedra em estanho. A madeira é consumida como combustíve
 - Cada uma das cinco pedras consumidas faz uma tentativa independente de 3% para produzir uma pedra de raridade imediatamente superior à pedra de entrada. Esse bônus não produz estanho adicional.
 - A progressão de raridade da pedra é Normal → Comum → Incomum → Raro → Lendário. A pedra Normal usa o ID-base `stone`; as demais usam seus IDs com raridade.
 - A Refinaria mantém um contador persistente de 0 a 44 pedras processadas, salvo entre partidas. A cada 45 pedras acumuladas, garante mais uma pedra de raridade imediatamente superior, além do estanho garantido daquele lote; após a recompensa, o contador volta a zero. Exemplo: 10 pedras em uma partida + 35 na seguinte completam o marco.
-- No 9º lote, portanto, o jogador recebe 1 estanho garantido e 1 pedra superior garantida; a garantia não substitui o estanho.
+- No lote que completa as 45 pedras, o jogador recebe 1 estanho garantido e 1 pedra superior garantida; a garantia não substitui o estanho.
 - O estanho garantido e a pedra superior do marco de 45 pedras precisam caber no reservatório antes do lote avançar. Se faltar espaço para qualquer uma dessas recompensas garantidas, a produção para sem consumir pedra ou madeira.
 - Pedras superiores geradas pela chance aleatória de 3% que não couberem no reservatório são descartadas; o estanho e a pedra superior garantida nunca são perdidos.
 - Ao refinar Lendário, não existe uma raridade superior; portanto, não é gerada pedra acima de Lendário.
