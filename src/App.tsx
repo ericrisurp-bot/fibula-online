@@ -660,6 +660,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const perfRecorderRef = useRef<ReturnType<typeof createPerfRecorder> | null>(null);
   const perfRecorderLastFrameAtRef = useRef(0);
   const perfRecorderStepMsRef = useRef(0);
+  const perfRecorderRestoreStepRef = useRef<(() => void) | null>(null);
   const perfRecorderDrawablesMsRef = useRef(0);
   const perfRecorderOverlayMsRef = useRef(0);
   const perfRecorderReactRendersRef = useRef(0);
@@ -2180,6 +2181,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     perfRecorderTimerRef.current = null;
     perfRecorderObserverRef.current?.disconnect();
     perfRecorderObserverRef.current = null;
+    perfRecorderRestoreStepRef.current?.();
+    perfRecorderRestoreStepRef.current = null;
     perfRecorderRef.current = null;
     const heapEnd = readPerfHeapUsed();
     recorder.setRuntimeMetrics(
@@ -2232,6 +2235,16 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     perfRecorderStartedAtRef.current = performance.now();
     perfRecorderLastFrameAtRef.current = perfRecorderStartedAtRef.current;
     perfRecorderStepMsRef.current = 0;
+    const originalStep = engine.step;
+    const recordedStep = (dt: number) => {
+      const stepStartedAt = performance.now();
+      try { originalStep.call(engine, dt); }
+      finally { perfRecorderStepMsRef.current += performance.now() - stepStartedAt; }
+    };
+    engine.step = recordedStep;
+    perfRecorderRestoreStepRef.current = () => {
+      if (engine.step === recordedStep) engine.step = originalStep;
+    };
     perfRecorderDrawablesMsRef.current = 0;
     perfRecorderOverlayMsRef.current = 0;
     perfRecorderReactRendersRef.current = 0;
@@ -2261,6 +2274,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   useEffect(() => () => {
     if (perfRecorderTimerRef.current !== null) window.clearInterval(perfRecorderTimerRef.current);
     perfRecorderObserverRef.current?.disconnect();
+    perfRecorderRestoreStepRef.current?.();
+    perfRecorderRestoreStepRef.current = null;
     perfRecorderRef.current = null;
   }, []);
 
@@ -3437,7 +3452,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               const stepMs = performance.now() - startedAt;
               perfMetrics.stepTotal += stepMs;
               perfMetrics.stepCount += 1;
-              if (perfRecorderRef.current) perfRecorderStepMsRef.current += stepMs;
             }
           }
         };
