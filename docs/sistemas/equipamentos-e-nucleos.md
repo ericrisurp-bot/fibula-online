@@ -263,9 +263,13 @@ A Refinaria transforma pedra em estanho. A madeira é consumida como combustíve
 | Madeira | 2 | — | — |
 
 - A raridade da primeira pilha de pedra elegível é preservada no estanho garantido.
-- Cada uma das cinco pedras consumidas faz uma tentativa independente de gerar um estanho adicional, com chance de 3%.
-- O estanho garantido precisa caber no reservatório antes do lote avançar. Se não houver espaço, a produção para.
-- Bônus que não couber no reservatório é descartado; o estanho garantido nunca é perdido.
+- Cada uma das cinco pedras consumidas faz uma tentativa independente de 3% para produzir uma pedra de raridade imediatamente superior à pedra de entrada. Esse bônus não produz estanho adicional.
+- A progressão de raridade da pedra é Normal → Comum → Incomum → Raro → Lendário. A pedra Normal usa o ID-base `stone`; as demais usam seus IDs com raridade.
+- A cada 9 lotes processados (45 pedras), a Refinaria garante mais uma pedra de raridade imediatamente superior, além do estanho garantido daquele lote.
+- No 9º lote, portanto, o jogador recebe 1 estanho garantido e 1 pedra superior garantida; a garantia não substitui o estanho.
+- O estanho garantido e a pedra superior do marco de 45 pedras precisam caber no reservatório antes do lote avançar. Se faltar espaço para qualquer uma dessas recompensas garantidas, a produção para sem consumir pedra ou madeira.
+- Pedras superiores geradas pela chance aleatória de 3% que não couberem no reservatório são descartadas; o estanho e a pedra superior garantida nunca são perdidos.
+- Ao refinar Lendário, não existe uma raridade superior; portanto, não é gerada pedra acima de Lendário.
 - A produção exige uma pilha com pelo menos cinco pedras e estoque de pelo menos duas madeiras.
 
 **Capacidades atuais:**
