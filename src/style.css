@@ -9886,10 +9886,10 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   display:flex;align-items:flex-start;gap:8px;width:100%;max-width:100%;min-width:0;flex-wrap:wrap;
 }
 .game-shell .hud-layout-row>.hud-left-stack{
-  position:relative;flex:0 1 auto;min-width:0;
+  position:relative;order:1;flex:0 1 auto;min-width:0;
 }
 .game-shell .hud-top .cooking-match-actions{
-  position:relative;top:auto;right:auto;bottom:auto;left:auto;z-index:24;
+  position:relative;order:2;top:auto;right:auto;bottom:auto;left:auto;z-index:24;
   display:flex;flex:0 1 auto;width:auto;min-width:0;max-width:100%;
   flex-direction:row;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:4px;pointer-events:auto;
 }
