@@ -278,7 +278,7 @@ A Refinaria transforma pedra em estanho. A madeira é consumida como combustíve
 |---|---:|---:|---:|
 | Pedra | 3 | 5 | 15 |
 | Madeira | — | — | 6 |
-| Saída de estanho | 10 | 5 | 50 |
+| Saída (estanho + pedras superiores) | 10 | 5 | 50 |
 
 Pedra e madeira podem ser abastecidas pela mochila. A entrega de materiais pela carroça também é aceita conforme a proximidade da carroça e as regras de entrega do motor. A retirada do estanho transfere o que couber na mochila e mantém o excedente na Refinaria.
 
