@@ -51,6 +51,7 @@ type Props = {
   onToggleLandscape: () => void;
   perfTelemetryEnabled: boolean;
   nightLayerEnabledRef: { current: boolean };
+  perfTelemetryActive: boolean;
   perfRecordingSecondsRemaining: number | null;
   perfReport: string | null;
   onStartPerfRecording: () => void;
@@ -71,7 +72,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, nightLayerEnabledRef, perfRecordingSecondsRemaining, perfReport, onStartPerfRecording, onClosePerfReport, onPerfTelemetryToggle }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, nightLayerEnabledRef, perfTelemetryActive, perfRecordingSecondsRemaining, perfReport, onStartPerfRecording, onClosePerfReport, onPerfTelemetryToggle }: Props) {
   const [, setNightLayerMenuRevision] = useState(0);
   const perfReportTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [perfCopyStatus, setPerfCopyStatus] = useState('');
@@ -435,7 +436,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
         <p className="menu-hint">Exibe FPS, tempo dos frames e diagnóstico de slimes na próxima partida</p>
       </div>
       {perfTelemetryEnabled && <div className="menu-action-list">
-        <button type="button" disabled={perfRecordingSecondsRemaining !== null} aria-disabled={perfRecordingSecondsRemaining !== null} onPointerDown={event => runTouchAction(event, onStartPerfRecording)} onClick={event => runClickAction(event, onStartPerfRecording)}><span>{perfRecordingSecondsRemaining === null ? 'Gravar teste de 60 s' : `Gravando teste: ${perfRecordingSecondsRemaining}s`}</span><b>{perfRecordingSecondsRemaining === null ? 'INICIAR' : 'GRAVANDO'}</b></button>
+        <button type="button" disabled={perfRecordingSecondsRemaining !== null || !perfTelemetryActive} aria-disabled={perfRecordingSecondsRemaining !== null || !perfTelemetryActive} onPointerDown={event => runTouchAction(event, onStartPerfRecording)} onClick={event => runClickAction(event, onStartPerfRecording)}><span>{!perfTelemetryActive ? 'Disponível na próxima partida' : perfRecordingSecondsRemaining === null ? 'Gravar teste de 60 s' : `Gravando teste: ${perfRecordingSecondsRemaining}s`}</span><b>{!perfTelemetryActive ? 'AGUARDE' : perfRecordingSecondsRemaining === null ? 'INICIAR' : 'GRAVANDO'}</b></button>
         <p className="menu-hint">Registra quadro, etapas de renderização, entidades, React e memória; o relatório fica somente neste aparelho</p>
       </div>}
       {perfTelemetryEnabled && <div className="menu-action-list">
