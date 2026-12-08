@@ -2153,7 +2153,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
   const [showStart, setShowStart] = useState(true);
   const [lobbyScale, setLobbyScale] = useState(1);
-  const [lobbySizeCompensation, setLobbySizeCompensation] = useState(1);
   useEffect(() => {
     const pointerQuery = window.matchMedia('(pointer: coarse)');
     const updateLobbyScale = () => {
@@ -2166,7 +2165,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         pointerCoarse: pointerQuery.matches,
       });
       setLobbyScale(scale);
-      setLobbySizeCompensation(scale > 1 ? Math.min(cssW, cssH) / 412 / scale : 1);
     };
     updateLobbyScale();
     window.addEventListener('resize', updateLobbyScale);
@@ -2180,7 +2178,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, []);
   const lobbyScaleStyle = {
     '--lobby-scale': String(lobbyScale),
-    '--lobby-size-compensation': String(lobbySizeCompensation),
   } as CSSProperties;
   useEffect(() => {
     const client = fibulaSupabase;
@@ -7273,7 +7270,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </div>
         </div>
       </div>
-      {showStart && (activeGameRoute.page === 'lobby' || ['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'].includes(activeGameRoute.page) || Boolean(activeCraftingStation)) && <div className={`lobby-screen${activeGameRoute.page === 'lobby' ? '' : ' is-page-backdrop'}`} style={activeGameRoute.page === 'lobby' ? lobbyScaleStyle : undefined} role="dialog" aria-label="Lobby do Fíbula Online">
+      {showStart && (activeGameRoute.page === 'lobby' || ['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'].includes(activeGameRoute.page) || Boolean(activeCraftingStation)) && <div className={`lobby-screen${activeGameRoute.page === 'lobby' ? '' : ' is-page-backdrop'}`} data-lobby-scaled={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? 'true' : undefined} style={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? lobbyScaleStyle : undefined} role="dialog" aria-label="Lobby do Fíbula Online">
         <div className="lobby-sky" aria-hidden="true">
           <i className="lobby-moon"/>
           <i className="lobby-star star-one"/><i className="lobby-star star-two"/><i className="lobby-star star-three"/>
