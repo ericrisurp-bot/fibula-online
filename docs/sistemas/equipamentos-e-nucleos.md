@@ -234,8 +234,10 @@ A Tecelaria aceita dois insumos:
 | Couro de lobo | 3 | 1 Couro refinado | 5 segundos | 3% por unidade consumida |
 
 - A raridade do material de entrada é preservada no produto garantido.
-- Cada uma das três unidades consumidas faz uma tentativa independente de produzir uma unidade adicional, com chance de 3%.
-- O bônus só é contabilizado se houver espaço no reservatório de saída; bônus que não couber é descartado. O produto garantido não é perdido.
+- Cada uma das três unidades consumidas faz uma tentativa independente de 3% para produzir uma unidade adicional do produto na raridade imediatamente superior. O bônus não duplica o produto na mesma raridade.
+- Algodão e couro têm contadores independentes: a cada 45 algodões processados (15 lotes), é garantido 1 linho de raridade imediatamente superior; a cada 45 couros de lobo processados (15 lotes), é garantido 1 couro refinado de raridade imediatamente superior. Um material nunca avança o contador do outro.
+- A raridade superior é calculada a partir da raridade do lote que completa o marco: Normal → Comum → Incomum → Raro → Lendário. Materiais Lendários não geram uma raridade acima de Lendário.
+- O produto base e a recompensa superior garantida do marco de 45 unidades precisam caber no reservatório antes do lote avançar; se não couberem, a produção aguarda sem consumir os insumos. Bônus aleatórios de 3% que não couberem são descartados.
 - A Tecelaria trabalha uma única matéria-prima por vez; não há produção simultânea de linho e couro refinado.
 - Cada lote completo entra na fila no momento em que fica disponível após um depósito; depósitos intercalados preservam essa ordem, inclusive quando a mesma matéria-prima é depositada novamente depois da outra.
 - O algodão leva 3 segundos por lote e o couro de lobo leva 5 segundos por lote.
