@@ -9908,6 +9908,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   min-width:40px;min-height:40px;border-color:rgba(255,241,201,.32);background:rgba(24,21,17,.72);color:#f6efe0;font-size:11px;
   backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
 }
+@media (max-width:420px){.game-shell{--controller-scale:var(--controller-scale-setting,1)}}
 
 
 /* Download do APK oficial e aviso de atualização obrigatória no Lobby. */
