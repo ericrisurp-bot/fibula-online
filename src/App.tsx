@@ -2166,7 +2166,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const nightLayerEnabledRef = useRef(true);
   const perfReactRenderCountRef = useRef(0);
   const perfTelemetryActiveRef = useRef(false);
-  const [perfRecordingSecondsRemaining, setPerfRecordingSecondsRemaining] = useState<number | null>(null);
+  const [perfRecordingStartedAt, setPerfRecordingStartedAt] = useState<number | null>(null);
   const [perfReport, setPerfReport] = useState<string | null>(null);
   if (perfTelemetryActiveRef.current) perfReactRenderCountRef.current += 1;
   if (perfRecorderRef.current) perfRecorderReactRendersRef.current += 1;
@@ -2212,7 +2212,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       '5 PIORES QUADROS',
       ...(worst.length ? worst : ['Nenhum quadro registrado.']),
     ].join(String.fromCharCode(10));
-    setPerfRecordingSecondsRemaining(null);
+    setPerfRecordingStartedAt(null);
     setPerfReport(report);
   };
   const startPerfRecording = () => {
@@ -2233,6 +2233,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     perfRecorderHeaderRef.current = info.join(String.fromCharCode(10));
     perfRecorderRef.current = recorder;
     perfRecorderStartedAtRef.current = performance.now();
+    setPerfRecordingStartedAt(perfRecorderStartedAtRef.current);
     perfRecorderLastFrameAtRef.current = perfRecorderStartedAtRef.current;
     perfRecorderStepMsRef.current = 0;
     const originalStep = engine.step;
@@ -2251,7 +2252,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     perfRecorderLongTasksRef.current = 0;
     perfRecorderHeapStartRef.current = readPerfHeapUsed();
     setPerfReport(null);
-    setPerfRecordingSecondsRemaining(60);
     try {
       if (typeof PerformanceObserver !== 'undefined'
         && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
@@ -2266,9 +2266,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     perfRecorderTimerRef.current = window.setInterval(() => {
       const elapsed = performance.now() - perfRecorderStartedAtRef.current;
-      const remaining = Math.max(0, 60 - Math.floor(elapsed / 1000));
-      setPerfRecordingSecondsRemaining(remaining);
-      if (remaining === 0) finishPerfRecording();
+      if (elapsed >= 60_000) finishPerfRecording();
     }, 1000);
   };
   useEffect(() => () => {
@@ -8019,7 +8017,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} perfTelemetryEnabled={perfTelemetryEnabled} nightLayerEnabledRef={nightLayerEnabledRef} perfTelemetryActive={perfTelemetryActiveRef.current} perfRecordingSecondsRemaining={perfRecordingSecondsRemaining} perfReport={perfReport} onStartPerfRecording={startPerfRecording} onClosePerfReport={() => setPerfReport(null)} onPerfTelemetryToggle={(enabled: boolean) => { if (!enabled) finishPerfRecording(); try { if (enabled) window.localStorage.setItem('fibula-perf', '1'); else window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência de telemetria indisponível. */ } setPerfTelemetryEnabled(enabled || new URLSearchParams(window.location.search).get('fps') === '1'); }} />}
+{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} perfTelemetryEnabled={perfTelemetryEnabled} nightLayerEnabledRef={nightLayerEnabledRef} perfTelemetryActive={perfTelemetryActiveRef.current} perfRecordingStartedAt={perfRecordingStartedAt} perfReport={perfReport} onStartPerfRecording={startPerfRecording} onClosePerfReport={() => setPerfReport(null)} onPerfTelemetryToggle={(enabled: boolean) => { if (!enabled) finishPerfRecording(); try { if (enabled) window.localStorage.setItem('fibula-perf', '1'); else window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência de telemetria indisponível. */ } setPerfTelemetryEnabled(enabled || new URLSearchParams(window.location.search).get('fps') === '1'); }} />}
     </section>
 
   </main>}
