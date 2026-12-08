@@ -34,6 +34,8 @@ assert.equal(knownSummary.frameMs.over50Percent, 0);
 const worst = createPerfRecorder(8);
 for (const frameMs of [12, 80, 25, 65, 10, 51, 40]) worst.record(frameMs, 1, 5, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9);
 assert.deepEqual(worst.summarize().worstFrames.map(frame => frame.frameMs), [80, 65, 51, 40, 25]);
+assert.equal(worst.summarize().frameMs.over33Percent, 5 * 100 / 7);
+assert.equal(worst.summarize().frameMs.over50Percent, 3 * 100 / 7);
 
 const bounded = createPerfRecorder(3);
 for (let i = 0; i < 10; i += 1) bounded.record(i, 0, i, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -47,7 +49,7 @@ for (let i = 0; i < 10_000; i += 1) {
   zeroAllocation.record(i % 60, 1, 5, 2, 1, 10, 20, 30, 40, 50, 60, 70, 80, 90);
 }
 assert.equal(zeroAllocation.count, 10_000);
-assert.deepEqual(Object.values(zeroAllocation.arrays), arrayReferences);
+assert.ok(Object.values(zeroAllocation.arrays).every((array, index) => array === arrayReferences[index]));
 assert.ok(Object.values(zeroAllocation.arrays).every(array => array instanceof Float32Array));
 zeroAllocation.setRuntimeMetrics(3, 1000, 1400, 12);
 const runtimeSummary = zeroAllocation.summarize();
