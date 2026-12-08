@@ -46,6 +46,9 @@ jobs:
       - name: Teste visual Playwright da escala do lobby
         run: npm run test:lobby-scale-layout
 
+      - name: Teste visual Playwright do HUD e refeições ativas
+        run: npm run test:hud-meal-layout
+
       - name: Teste do orçamento de renderização
         run: npm run test:render-budget
 

@@ -52,7 +52,8 @@
     "test:profile-equipment-ownership": "node --experimental-strip-types tools/profile-equipment-ownership-smoke-test.mjs",
     "test:preload-assets": "node --experimental-strip-types tools/preload-assets-smoke-test.mjs",
     "test:lobby-scale": "node --experimental-strip-types tools/lobby-scale-smoke-test.mjs",
-    "test:lobby-scale-layout": "node --experimental-strip-types tools/lobby-scale-playwright.mjs"
+    "test:lobby-scale-layout": "node --experimental-strip-types tools/lobby-scale-playwright.mjs",
+    "test:hud-meal-layout": "node tools/hud-meal-layout-playwright.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
