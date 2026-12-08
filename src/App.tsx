@@ -7243,6 +7243,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     <section className="game-stage">
       <canvas ref={canvasRef} className="game-canvas" aria-label="Campo de jogo 2D" onPointerDown={onFlagPointerDown} onPointerMove={onFlagPointerMove} onPointerUp={onFlagPointerUp} onPointerCancel={onFlagPointerUp} onContextMenu={onFlagContextMenu} />
       <div className="hud-top" aria-label="Status da partida">
+        <div className="hud-layout-row">
         {state.activeMeals.length > 0 && <div className="cooking-match-actions" aria-label="Refeições ativas">
           {state.activeMeals.map(meal => {
             const remainingSeconds = Math.ceil(meal.remainingSeconds);
@@ -7268,6 +7269,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <div className="hud-chip kills-chip"><span>☠ MORTOS</span><strong>{state.kills}</strong></div>
             </div>
           </div>
+        </div>
         </div>
       </div>
       {showStart && (activeGameRoute.page === 'lobby' || ['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'].includes(activeGameRoute.page) || Boolean(activeCraftingStation)) && <div className={`lobby-screen${activeGameRoute.page === 'lobby' ? '' : ' is-page-backdrop'}`} data-lobby-scaled={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? 'true' : undefined} style={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? lobbyScaleStyle : undefined} role="dialog" aria-label="Lobby do Fíbula Online">
