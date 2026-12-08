@@ -228,7 +228,7 @@ A armadura é fabricada na **Alfaiataria**.
 
 A Tecelaria aceita dois insumos:
 
-| Insumo | Lote consumido | Produto garantido | Tempo por lote | Bônus |
+| Insumo | Lote consumido | Produto garantido | Tempo por lote | Chance de produto superior |
 |---|---:|---:|---:|---|
 | Algodão | 3 | 1 Linho | 3 segundos | 3% por unidade consumida |
 | Couro de lobo | 3 | 1 Couro refinado | 5 segundos | 3% por unidade consumida |
