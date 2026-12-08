@@ -1140,14 +1140,35 @@ try {
     assert.deepEqual(refinerySuperiorMilestone.state.refinery.outputInventory
       .filter(item => item.itemId === 'stone:common'), [{ itemId: 'stone:common', quantity: 1 }],
     'No nono ciclo, a pedra superior é garantida junto com o estanho.');
+    assert.equal(refinerySuperiorMilestone.getProductionMilestoneProgress().refineryStones, 0,
+      'Ao completar 45 pedras, o contador persistente reinicia em zero.');
   } finally {
     refinerySuperiorMilestone.stop();
+  }
+
+  const refineryAcrossMatches = makeRefineryEngine(0x3c00001d);
+  try {
+    refineryAcrossMatches.random = () => 0.99;
+    refineryAcrossMatches.setProductionMilestoneProgress({ refineryStones: 10 });
+    for (let cycle = 0; cycle < 7; cycle += 1) {
+      refineryAcrossMatches.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 5 }];
+      refineryAcrossMatches.state.refinery.stoneStock = 5;
+      refineryAcrossMatches.state.refinery.woodStock = 2;
+      advanceRefinery(refineryAcrossMatches, CONFIG.refinery.batchInterval + 0.1);
+    }
+    const output = refineryAcrossMatches.state.refinery.outputInventory;
+    assert.equal(output.filter(item => item.itemId === 'tin').reduce((sum, item) => sum + item.quantity, 0), 7);
+    assert.deepEqual(output.filter(item => item.itemId === 'stone:common'), [{ itemId: 'stone:common', quantity: 1 }],
+      '10 pedras de uma partida + 35 da seguinte completam o marco da Refinaria.');
+    assert.equal(refineryAcrossMatches.getProductionMilestoneProgress().refineryStones, 0);
+  } finally {
+    refineryAcrossMatches.stop();
   }
 
   const refineryMilestoneOverflow = makeRefineryEngine(0x3c000017);
   try {
     refineryMilestoneOverflow.random = () => 0.99;
-    refineryMilestoneOverflow.state.refinery.stonesProcessed = 40;
+    refineryMilestoneOverflow.setProductionMilestoneProgress({ refineryStones: 40 });
     refineryMilestoneOverflow.state.refinery.tinProduced = 8;
     refineryMilestoneOverflow.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 5 }];
     refineryMilestoneOverflow.state.refinery.stoneStock = 5;
@@ -1157,8 +1178,10 @@ try {
       ...Array.from({ length: CONFIG.refinery.outputCapacity - 1 }, (_, index) => ({ itemId: 'occupied-milestone-' + index, quantity: CONFIG.inventory.maxPerSlot })),
     ];
     advanceRefinery(refineryMilestoneOverflow, CONFIG.refinery.batchInterval * 2);
-    assert.equal(refineryMilestoneOverflow.state.refinery.stonesProcessed, 40,
+    assert.equal(refineryMilestoneOverflow.state.refinery.stonesProcessed, 0,
       'O lote do marco deve aguardar se a pedra superior garantida não couber.');
+    assert.equal(refineryMilestoneOverflow.getProductionMilestoneProgress().refineryStones, 40,
+      'A falta de espaço não pode consumir o progresso persistente do marco.');
     assert.equal(refineryMilestoneOverflow.state.refinery.stoneStock, 5);
     assert.equal(refineryMilestoneOverflow.state.refinery.woodStock, 2);
     assert.equal(refineryMilestoneOverflow.state.refinery.outputInventory[0].quantity, 4,
@@ -1396,6 +1419,8 @@ try {
       .reduce((totals, item) => ({ ...totals, [item.itemId]: (totals[item.itemId] ?? 0) + item.quantity }), {});
     assert.deepEqual(cottonMilestoneOutput, { linen: 15, 'cotton:common': 1 },
       'No 15º ciclo, 15 linhos Normais e 1 algodão Comum são entregues.');
+    assert.equal(tecNormalCottonMilestone.getProductionMilestoneProgress().tecelariaCotton, 0,
+      'Ao completar 45 algodões, o contador volta a zero.');
   } finally {
     tecNormalCottonMilestone.stop();
   }
@@ -1412,6 +1437,8 @@ try {
       .reduce((totals, item) => ({ ...totals, [item.itemId]: (totals[item.itemId] ?? 0) + item.quantity }), {});
     assert.deepEqual(hideMilestoneOutput, { refined_leather: 15, 'wolf_hide:common': 1 },
       'No 15º ciclo, 15 couros refinados Normais e 1 couro de lobo Comum são entregues.');
+    assert.equal(tecNormalHideMilestone.getProductionMilestoneProgress().tecelariaHide, 0,
+      'Ao completar 45 couros, o contador volta a zero.');
   } finally {
     tecNormalHideMilestone.stop();
   }
@@ -1443,6 +1470,7 @@ try {
     tecSuperiorMilestones.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
     advanceTecelaria(tecSuperiorMilestones, CONFIG.tecelaria.hideProcessInterval);
     assert.equal(tecSuperiorMilestones.state.tecelaria.hideProcessed, 45);
+    assert.equal(tecSuperiorMilestones.getProductionMilestoneProgress().tecelariaHide, 0);
     assert.deepEqual(tecSuperiorMilestones.state.tecelaria.outputInventory
       .filter(item => item.itemId === 'wolf_hide:legendary'),
     [{ itemId: 'wolf_hide:legendary', quantity: 1 }],
@@ -1451,10 +1479,31 @@ try {
     tecSuperiorMilestones.stop();
   }
 
+  const tecAcrossMatches = makeTecelariaEngine(0x3c00001e);
+  try {
+    tecAcrossMatches.random = () => 0.99;
+    tecAcrossMatches.setProductionMilestoneProgress({ tecelariaCotton: 12, tecelariaHide: 6 });
+    for (let cycle = 0; cycle < 11; cycle += 1) {
+      tecAcrossMatches.state.tecelaria.cottonBuffer = [{ itemId: 'cotton', quantity: 3 }];
+      advanceTecelaria(tecAcrossMatches, CONFIG.tecelaria.cottonProcessInterval);
+    }
+    for (let cycle = 0; cycle < 13; cycle += 1) {
+      tecAcrossMatches.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide', quantity: 3 }];
+      advanceTecelaria(tecAcrossMatches, CONFIG.tecelaria.hideProcessInterval);
+    }
+    const progress = tecAcrossMatches.getProductionMilestoneProgress();
+    assert.equal(progress.tecelariaCotton, 0, '12 algodões anteriores + 33 atuais completam e zeram apenas o contador de algodão.');
+    assert.equal(progress.tecelariaHide, 0, '6 couros anteriores + 39 atuais completam e zeram apenas o contador de couro.');
+    assert.equal(tecAcrossMatches.state.tecelaria.outputInventory.filter(item => item.itemId === 'cotton:common').reduce((sum, item) => sum + item.quantity, 0), 1);
+    assert.equal(tecAcrossMatches.state.tecelaria.outputInventory.filter(item => item.itemId === 'wolf_hide:common').reduce((sum, item) => sum + item.quantity, 0), 1);
+  } finally {
+    tecAcrossMatches.stop();
+  }
+
   const tecMilestoneOverflow = makeTecelariaEngine(0x3c000019);
   try {
     tecMilestoneOverflow.random = () => 0.99;
-    tecMilestoneOverflow.state.tecelaria.cottonProcessed = 42;
+    tecMilestoneOverflow.setProductionMilestoneProgress({ tecelariaCotton: 42 });
     tecMilestoneOverflow.state.tecelaria.cottonBuffer = [{ itemId: 'cotton:uncommon', quantity: 3 }];
     tecMilestoneOverflow.state.tecelaria.outputInventory = [
       { itemId: 'linen:uncommon', quantity: 4 },
@@ -1463,8 +1512,10 @@ try {
       })),
     ];
     advanceTecelaria(tecMilestoneOverflow, CONFIG.tecelaria.cottonProcessInterval * 2);
-    assert.equal(tecMilestoneOverflow.state.tecelaria.cottonProcessed, 42,
+    assert.equal(tecMilestoneOverflow.state.tecelaria.cottonProcessed, 0,
       'O lote aguarda se a saída não comportar a recompensa superior garantida.');
+    assert.equal(tecMilestoneOverflow.getProductionMilestoneProgress().tecelariaCotton, 42,
+      'A falta de espaço não pode consumir o progresso persistente do algodão.');
     assert.equal(tecMilestoneOverflow.state.tecelaria.cottonBuffer[0].quantity, 3);
   } finally {
     tecMilestoneOverflow.stop();
