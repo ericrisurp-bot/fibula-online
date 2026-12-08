@@ -1500,6 +1500,17 @@ try {
     tecAcrossMatches.stop();
   }
 
+  const restartKeepsProductionMilestones = createEngine(0x3c00001f);
+  try {
+    restartKeepsProductionMilestones.setProductionMilestoneProgress({ refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6 });
+    restartKeepsProductionMilestones.restart();
+    assert.deepEqual(restartKeepsProductionMilestones.getProductionMilestoneProgress(), {
+      refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6,
+    }, 'Os quatro contadores persistidos devem sobreviver ao reinício da partida no mesmo motor.');
+  } finally {
+    restartKeepsProductionMilestones.stop();
+  }
+
   const tecMilestoneOverflow = makeTecelariaEngine(0x3c000019);
   try {
     tecMilestoneOverflow.random = () => 0.99;
