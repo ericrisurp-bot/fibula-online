@@ -1355,7 +1355,10 @@ try {
     assert.deepEqual(tecFifo.loadTecelariaCottonFromBag(0), { ok: true, moved: 3 });
     tecFifo.state.inventory = [{ itemId: 'wolf_hide:uncommon', quantity: 3 }];
     assert.deepEqual(tecFifo.loadTecelariaHideFromBag(0), { ok: true, moved: 3 });
-    assert.deepEqual(tecFifo.state.tecelaria.productionQueue, ['cotton', 'hide']);
+    assert.deepEqual(tecFifo.state.tecelaria.productionQueue, [
+      { material: 'cotton', itemId: 'cotton:rare' },
+      { material: 'hide', itemId: 'wolf_hide:uncommon' },
+    ]);
     advanceTecelaria(tecFifo, CONFIG.tecelaria.cottonProcessInterval);
     assert.equal(tecFifo.state.tecelaria.cottonProcessed, 3);
     assert.equal(tecFifo.state.tecelaria.hideProcessed, 0,
@@ -1370,6 +1373,34 @@ try {
     assert.deepEqual(tecFifo.state.tecelaria.productionQueue, []);
   } finally {
     tecFifo.stop();
+  }
+
+  const tecInterleavedFifo = makeTecelariaEngine(0x3c000017);
+  try {
+    tecInterleavedFifo.random = () => 0.99;
+    tecInterleavedFifo.state.inventory = [{ itemId: 'cotton', quantity: 3 }];
+    tecInterleavedFifo.loadTecelariaCottonFromBag(0);
+    tecInterleavedFifo.state.inventory = [{ itemId: 'wolf_hide', quantity: 3 }];
+    tecInterleavedFifo.loadTecelariaHideFromBag(0);
+    tecInterleavedFifo.state.inventory = [{ itemId: 'cotton', quantity: 3 }];
+    tecInterleavedFifo.loadTecelariaCottonFromBag(0);
+    assert.deepEqual(tecInterleavedFifo.state.tecelaria.productionQueue.map(job => job.material),
+      ['cotton', 'hide', 'cotton'],
+      'Depósitos intercalados devem manter a ordem exata dos lotes prontos.');
+    advanceTecelaria(tecInterleavedFifo, CONFIG.tecelaria.cottonProcessInterval);
+    assert.equal(tecInterleavedFifo.state.tecelaria.cottonProcessed, 3);
+    assert.equal(tecInterleavedFifo.state.tecelaria.hideProcessed, 0);
+    advanceTecelaria(tecInterleavedFifo, CONFIG.tecelaria.hideProcessInterval);
+    assert.equal(tecInterleavedFifo.state.tecelaria.hideProcessed, 3);
+    assert.equal(tecInterleavedFifo.state.tecelaria.cottonProcessed, 3);
+    advanceTecelaria(tecInterleavedFifo, CONFIG.tecelaria.cottonProcessInterval);
+    assert.equal(tecInterleavedFifo.state.tecelaria.cottonProcessed, 6);
+    assert.deepEqual(tecInterleavedFifo.state.tecelaria.outputInventory, [
+      { itemId: 'linen', quantity: 2 },
+      { itemId: 'refined_leather', quantity: 1 },
+    ]);
+  } finally {
+    tecInterleavedFifo.stop();
   }
 
   const tecHideBonus = makeTecelariaEngine(0x3c000012);
