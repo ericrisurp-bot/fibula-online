@@ -1326,13 +1326,35 @@ export class GameEngine {
     if (material === 'cotton') this.tecelariaHideProcessTimer = 0;
     else this.tecelariaProcessTimer = 0;
 
-    const rarity = getItemRarity(itemId);
-    const outputItemId = getRarityItemId(material === 'cotton' ? 'linen' : 'refined_leather', rarity);
-    const guaranteed = addToInventory(building.outputInventory, outputItemId, 1, {
+    const inputRarity = getItemRarity(itemId);
+    const nextRarity: Record<ResourceRarity, ResourceRarity | null> = {
+      common: 'uncommon',
+      uncommon: 'rare',
+      rare: 'legendary',
+      legendary: null,
+    };
+    const outputBaseId = material === 'cotton' ? 'linen' : 'refined_leather';
+    const outputItemId = getRarityItemId(outputBaseId, inputRarity);
+    const superiorRarity = inputRarity ? nextRarity[inputRarity] : 'common';
+    const superiorOutputItemId = superiorRarity ? getRarityItemId(outputBaseId, superiorRarity) : null;
+    const processedBefore = material === 'cotton' ? building.cottonProcessed : building.hideProcessed;
+    const completesSuperiorMilestone = Math.floor(
+      (processedBefore + 3) / CONFIG.tecelaria.superiorOutputEvery,
+    ) > Math.floor(processedBefore / CONFIG.tecelaria.superiorOutputEvery);
+
+    const outputLimits = {
       maxSlots: CONFIG.tecelaria.outputCapacity,
       maxPerSlot: CONFIG.inventory.maxPerSlot,
-    });
+    };
+    const guaranteed = addToInventory(building.outputInventory, outputItemId, 1, outputLimits);
     if (guaranteed.added !== 1) return;
+
+    let guaranteedOutputInventory = guaranteed.inventory;
+    if (completesSuperiorMilestone && superiorOutputItemId) {
+      const guaranteedSuperior = addToInventory(guaranteedOutputInventory, superiorOutputItemId, 1, outputLimits);
+      if (guaranteedSuperior.added !== 1) return;
+      guaranteedOutputInventory = guaranteedSuperior.inventory;
+    }
 
     const nextTimer = timer + dt;
     if (nextTimer < interval) {
@@ -1343,16 +1365,15 @@ export class GameEngine {
 
     eligible.quantity -= 3;
     const nextBuffer = buffer.filter(stack => stack.quantity > 0);
-    let produced = guaranteed.added;
-    let outputInventory = guaranteed.inventory;
-    for (let index = 0; index < 3; index += 1) {
-      if (this.random() >= CONFIG.tecelaria.bonusChance) continue;
-      const bonus = addToInventory(outputInventory, outputItemId, 1, {
-        maxSlots: CONFIG.tecelaria.outputCapacity,
-        maxPerSlot: CONFIG.inventory.maxPerSlot,
-      });
-      outputInventory = bonus.inventory;
-      produced += bonus.added;
+    let produced = guaranteed.added + (completesSuperiorMilestone && superiorOutputItemId ? 1 : 0);
+    let outputInventory = guaranteedOutputInventory;
+    if (superiorOutputItemId) {
+      for (let index = 0; index < 3; index += 1) {
+        if (this.random() >= CONFIG.tecelaria.bonusChance) continue;
+        const bonus = addToInventory(outputInventory, superiorOutputItemId, 1, outputLimits);
+        outputInventory = bonus.inventory;
+        produced += bonus.added;
+      }
     }
     if (material === 'cotton') {
       building.cottonBuffer = nextBuffer;
@@ -1373,7 +1394,7 @@ export class GameEngine {
       this.tecelariaProcessTimer = 0;
       this.tecelariaHideProcessTimer = 0;
     }
-    // O garantido é preservado; bônus que não couber no reservatório é descartado.
+    // Produto base e garantia de raridade são preservados; bônus de 3% que não couber é descartado.
   }
 
   loadTecelariaCottonFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
