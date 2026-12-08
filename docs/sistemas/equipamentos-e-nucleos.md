@@ -224,20 +224,23 @@ A armadura é fabricada na **Alfaiataria**.
 
 ### 9.2 Produção implementada na Tecelaria
 
-**Correção de status:** a produção de couro refinado não é mais futura. Ela já está implementada no motor da partida, junto com a produção de linho. As duas linhas funcionam de forma independente e podem processar materiais simultaneamente.
+**Correção de status:** a produção de couro refinado não é mais futura. Ela já está implementada no motor da partida, junto com a produção de linho. A Tecelaria mantém uma fila única: trabalha uma matéria-prima por vez, seguindo a ordem em que algodão e couro de lobo foram depositados. A próxima matéria só começa quando não houver mais lote completo da matéria que está na vez.
 
 A Tecelaria aceita dois insumos:
 
 | Insumo | Lote consumido | Produto garantido | Tempo por lote | Bônus |
 |---|---:|---:|---:|---|
-| Algodão | 3 | 1 Linho | 2 segundos | 3% por unidade consumida |
-| Couro de lobo | 3 | 1 Couro refinado | 2 segundos | 3% por unidade consumida |
+| Algodão | 3 | 1 Linho | 3 segundos | 3% por unidade consumida |
+| Couro de lobo | 3 | 1 Couro refinado | 5 segundos | 3% por unidade consumida |
 
 - A raridade do material de entrada é preservada no produto garantido.
 - Cada uma das três unidades consumidas faz uma tentativa independente de produzir uma unidade adicional, com chance de 3%.
 - O bônus só é contabilizado se houver espaço no reservatório de saída; bônus que não couber é descartado. O produto garantido não é perdido.
-- Cada linha só processa quando existe uma pilha com pelo menos três unidades do respectivo material.
-- Se não houver espaço para armazenar o produto garantido, a linha correspondente fica parada.
+- A Tecelaria trabalha uma única matéria-prima por vez; não há produção simultânea de linho e couro refinado.
+- A ordem de produção segue a ordem do primeiro depósito de cada matéria-prima na fila. A matéria atual continua sendo processada até não haver lote completo dela; então a fila avança para a próxima.
+- O algodão leva 3 segundos por lote e o couro de lobo leva 5 segundos por lote.
+- A matéria da vez só processa quando existe uma pilha com pelo menos três unidades.
+- Se não houver espaço para armazenar o produto garantido, a produção fica parada sem consumir materiais.
 - Algodão e couro de lobo são abastecidos a partir da mochila, estando o jogador dentro do raio de interação da Tecelaria.
 
 **Capacidades atuais:**
@@ -248,7 +251,7 @@ A Tecelaria aceita dois insumos:
 | Couro de lobo | 4 | 9 | 36 |
 | Saída compartilhada (linho + couro refinado) | 10 | 5 | 50 |
 
-A saída é compartilhada pelas duas linhas. Portanto, linho e couro refinado disputam os mesmos dez slots; uma saída cheia pode bloquear ambas as produções.
+A saída é compartilhada pelo linho e pelo couro refinado. A fila serializa a produção; uma saída cheia pausa a matéria que está na vez sem consumir seus materiais.
 
 ### 9.3 Refinaria — produção implementada
 
