@@ -1618,12 +1618,37 @@ export class GameEngine {
       return;
     }
 
-    const tinItemId = getRarityItemId('tin', getItemRarity(stone.itemId));
-    const guaranteed = addToInventory(refinery.outputInventory, tinItemId, 1, {
+    const nextStoneRarity: Record<ResourceRarity, ResourceRarity | null> = {
+      common: 'uncommon',
+      uncommon: 'rare',
+      rare: 'legendary',
+      legendary: null,
+    };
+    const inputRarity = getItemRarity(stone.itemId);
+    const superiorRarity = inputRarity ? nextStoneRarity[inputRarity] : 'common';
+    const superiorStoneItemId = superiorRarity ? getRarityItemId('stone', superiorRarity) : null;
+    const completesSuperiorMilestone = Math.floor(
+      (refinery.stonesProcessed + CONFIG.refinery.stonesPerBatch) / CONFIG.refinery.stonesPerSuperiorGuarantee,
+    ) > Math.floor(refinery.stonesProcessed / CONFIG.refinery.stonesPerSuperiorGuarantee);
+
+    const outputLimits = {
       maxSlots: CONFIG.refinery.outputCapacity,
       maxPerSlot: CONFIG.inventory.maxPerSlot,
-    });
-    if (guaranteed.added !== 1) return;
+    };
+    const guaranteedTin = addToInventory(
+      refinery.outputInventory,
+      getRarityItemId('tin', inputRarity),
+      1,
+      outputLimits,
+    );
+    if (guaranteedTin.added !== 1) return;
+
+    let guaranteedOutputInventory = guaranteedTin.inventory;
+    if (completesSuperiorMilestone && superiorStoneItemId) {
+      const guaranteedSuperiorStone = addToInventory(guaranteedOutputInventory, superiorStoneItemId, 1, outputLimits);
+      if (guaranteedSuperiorStone.added !== 1) return;
+      guaranteedOutputInventory = guaranteedSuperiorStone.inventory;
+    }
 
     this.refineryProcessTimer += dt;
     if (this.refineryProcessTimer < CONFIG.refinery.batchInterval) return;
@@ -1635,21 +1660,19 @@ export class GameEngine {
     refinery.stoneStock = refinery.stoneBuffer.reduce((total, stack) => total + stack.quantity, 0);
     refinery.woodStock -= CONFIG.refinery.woodPerBatch;
 
-    let produced = guaranteed.added;
-    let outputInventory = guaranteed.inventory;
-    for (let index = 0; index < CONFIG.refinery.stonesPerBatch; index += 1) {
-      if (this.random() >= CONFIG.refinery.tinBonusChance) continue;
-      const bonus = addToInventory(outputInventory, tinItemId, 1, {
-        maxSlots: CONFIG.refinery.outputCapacity,
-        maxPerSlot: CONFIG.inventory.maxPerSlot,
-      });
-      outputInventory = bonus.inventory;
-      produced += bonus.added;
+    let outputInventory = guaranteedOutputInventory;
+    if (superiorStoneItemId) {
+      for (let index = 0; index < CONFIG.refinery.stonesPerBatch; index += 1) {
+        if (this.random() >= CONFIG.refinery.superiorStoneChance) continue;
+        const bonus = addToInventory(outputInventory, superiorStoneItemId, 1, outputLimits);
+        outputInventory = bonus.inventory;
+      }
     }
-    // O estanho garantido nunca é perdido; bônus que não couber no reservatório é descartado.
+    // O estanho garantido e a pedra superior do marco de 45 pedras nunca são descartados.
+    // Bônus aleatórios de pedra superior que não couberem no reservatório são descartados.
     refinery.outputInventory = outputInventory;
     refinery.stonesProcessed += CONFIG.refinery.stonesPerBatch;
-    refinery.tinProduced += produced;
+    refinery.tinProduced += guaranteedTin.added;
     if (!refinery.stoneBuffer.some(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch)) this.refineryProcessTimer = 0;
   }
 
