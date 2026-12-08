@@ -3,7 +3,7 @@ const GAME_ZOOM_KEY = 'fibula-game-zoom';
 
 export function getGameZoomLevels(): readonly [number, number, number] {
   const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-  return isTouch ? [1.75, 1.6, 1.45] : [1.45, 1.3, 1.15];
+  return isTouch ? [1.75, 1.45, 1] : [1.45, 1.3, 1.15];
 }
 
 function getDefaultGameZoom(): number {
