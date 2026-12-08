@@ -1081,7 +1081,7 @@ try {
   assert.equal(CONFIG.tecelaria.cottonSlots * CONFIG.tecelaria.cottonSlotCapacity, 36);
   assert.equal(CONFIG.tecelaria.hideSlots * CONFIG.tecelaria.hideSlotCapacity, 36);
   assert.equal(CONFIG.tecelaria.bonusChance, 0.03);
-  assert.equal(CONFIG.tecelaria.superiorOutputEvery, 45);
+  assert.equal(CONFIG.tecelaria.superiorMaterialEvery, 45);
   assert.equal(CONFIG.tecelaria.cottonProcessInterval, 3);
   assert.equal(CONFIG.tecelaria.hideProcessInterval, 5);
 
@@ -1303,11 +1303,11 @@ try {
     advanceTecelaria(tecBonus, CONFIG.tecelaria.cottonProcessInterval);
     assert.deepEqual(tecBonus.state.tecelaria.outputInventory, [
       { itemId: 'linen:uncommon', quantity: 1 },
-      { itemId: 'linen:rare', quantity: 3 },
-    ], 'Cada uma das três unidades tem 3% de chance de gerar linho de raridade superior.');
+      { itemId: 'cotton:rare', quantity: 3 },
+    ], 'Cada uma das três unidades tem 3% de chance de gerar algodão de raridade superior.');
     assert.equal(tecBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
     assert.equal(tecBonus.state.tecelaria.cottonProcessed, 3);
-    assert.equal(tecBonus.state.tecelaria.linenProduced, 4);
+    assert.equal(tecBonus.state.tecelaria.linenProduced, 1);
     assert.deepEqual(tecBonus.state.tecelaria.cottonBuffer, [{ itemId: 'cotton:uncommon', quantity: 6 }]);
   } finally {
     tecBonus.stop();
@@ -1320,10 +1320,10 @@ try {
     advanceTecelaria(tecHideBonus, CONFIG.tecelaria.hideProcessInterval);
     assert.deepEqual(tecHideBonus.state.tecelaria.outputInventory, [
       { itemId: 'refined_leather', quantity: 1 },
-      { itemId: 'refined_leather:common', quantity: 3 },
-    ], 'O bônus de 3% do couro gera couro refinado de raridade superior.');
+      { itemId: 'wolf_hide:common', quantity: 3 },
+    ], 'O bônus de 3% do couro gera couro de lobo de raridade superior.');
     assert.equal(tecHideBonus.state.tecelaria.hideProcessed, 3);
-    assert.equal(tecHideBonus.state.tecelaria.refinedLeatherProduced, 4);
+    assert.equal(tecHideBonus.state.tecelaria.refinedLeatherProduced, 1);
   } finally {
     tecHideBonus.stop();
   }
@@ -1392,8 +1392,8 @@ try {
     assert.equal(tecSuperiorMilestones.state.tecelaria.cottonProcessed, 45);
     assert.equal(tecSuperiorMilestones.state.tecelaria.hideProcessed, 0);
     assert.deepEqual(tecSuperiorMilestones.state.tecelaria.outputInventory
-      .filter(item => item.itemId === 'linen:rare'), [{ itemId: 'linen:rare', quantity: 1 }],
-    '45 algodões garantem um linho superior; Uncommon sobe para Rare.');
+      .filter(item => item.itemId === 'cotton:rare'), [{ itemId: 'cotton:rare', quantity: 1 }],
+    '45 algodões garantem um algodão superior; Uncommon sobe para Rare.');
 
     for (let cycle = 0; cycle < 14; cycle += 1) {
       tecSuperiorMilestones.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
@@ -1403,16 +1403,16 @@ try {
     assert.equal(tecSuperiorMilestones.state.tecelaria.cottonProcessed, 45,
       'O algodão não avança o contador do couro.');
     assert.equal(tecSuperiorMilestones.state.tecelaria.outputInventory
-      .filter(item => item.itemId === 'refined_leather:legendary').length, 0,
-    'Antes de 45 couros, não há garantia de couro refinado superior.');
+      .filter(item => item.itemId === 'wolf_hide:legendary').length, 0,
+    'Antes de 45 couros, não há garantia de couro superior.');
 
     tecSuperiorMilestones.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
     advanceTecelaria(tecSuperiorMilestones, CONFIG.tecelaria.hideProcessInterval);
     assert.equal(tecSuperiorMilestones.state.tecelaria.hideProcessed, 45);
     assert.deepEqual(tecSuperiorMilestones.state.tecelaria.outputInventory
-      .filter(item => item.itemId === 'refined_leather:legendary'),
-    [{ itemId: 'refined_leather:legendary', quantity: 1 }],
-    '45 couros garantem um couro refinado de raridade superior; Rare sobe para Legendary.');
+      .filter(item => item.itemId === 'wolf_hide:legendary'),
+    [{ itemId: 'wolf_hide:legendary', quantity: 1 }],
+    '45 couros garantem um couro de lobo de raridade superior; Rare sobe para Legendary.');
   } finally {
     tecSuperiorMilestones.stop();
   }
