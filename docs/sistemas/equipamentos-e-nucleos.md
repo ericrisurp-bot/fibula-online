@@ -242,7 +242,7 @@ A Tecelaria aceita dois insumos:
 - Cada lote completo entra na fila no momento em que fica disponível após um depósito; depósitos intercalados preservam essa ordem, inclusive quando a mesma matéria-prima é depositada novamente depois da outra.
 - O algodão leva 3 segundos por lote e o couro de lobo leva 5 segundos por lote.
 - A matéria da vez só processa quando existe uma pilha com pelo menos três unidades.
-- Se não houver espaço para armazenar o produto garantido, a produção fica parada sem consumir materiais.
+- Se não houver espaço para armazenar o produto base e a recompensa superior garantida do marco, a produção fica parada sem consumir materiais.
 - Algodão e couro de lobo são abastecidos a partir da mochila, estando o jogador dentro do raio de interação da Tecelaria.
 
 **Capacidades atuais:**
