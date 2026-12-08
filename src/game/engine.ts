@@ -36,7 +36,7 @@ export type ProficiencyEvent = {
   key: ProficiencyKey;
   amount: number;
 };
-const XP_ATTRACTION_RADIUS = 250;
+const XP_AUTO_ATTRACTION_DELAY = 1;
 const MATERIAL_ATTRACTION_RADIUS = 80;
 const MATERIAL_ATTRACTION_DELAY = 0.5;
 const MATERIAL_DROP_LIFETIME = 15;
@@ -89,7 +89,7 @@ type JabuticabaTree = Vec & { id: number; hits: number };
 type JabuticabaDrop = Vec & { id: number; age: number };
 type DiscardedDrop = Vec & { id: number; itemId: string; quantity: number; age: number };
 type MaterialDrop = WoodDrop | StoneDrop | CottonDrop | VegetableDrop | LinenDrop | RefinedLeatherDrop | BronzeDrop | WildlifeDrop | JabuticabaDrop | CoreDrop;
-type Orb = Vec & { id: number; value: number };
+type Orb = Vec & { id: number; value: number; age: number };
 type HealingOrb = { id: number; value: number };
 type Shot = Vec & { id: number; vx: number; vy: number; damage: number; kind: 'orb' | 'arrow'; life: number; targetId: number; weapon: WeaponId; explosive?: boolean; hitEnemyIds?: number[] };
 type ExplosionEffect = Vec & { id: number; age: number; duration: number; radius?: number; color?: string; angle?: number; arc?: number };
@@ -4874,7 +4874,7 @@ export class GameEngine {
       return;
     }
     this.state.dyingEnemies.push({ ...e, deathAge: 0 });
-    this.state.xpOrbs.push({ id: this.nextId++, x: e.x, y: e.y, value: CONFIG.xp.perSlime });
+    this.state.xpOrbs.push({ id: this.nextId++, x: e.x, y: e.y, value: CONFIG.xp.perSlime, age: 0 });
     if (this.random() < CORE_DROP_CHANCE && this.random() < CORE_DROP_APPEARANCE_CHANCE) {
       const core = createClosedCore(() => this.random());
       this.state.coreDrops.push({ id: this.nextId++, x: e.x, y: e.y, age: 0, core });
@@ -4902,21 +4902,42 @@ export class GameEngine {
     const p = this.state.player;
     const armorBonuses = CONFIG.rulesV2.enabled ? this.getArmorBonuses() : null;
     const xpMultiplier = armorBonuses ? 1 + armorBonuses.xpPartida : 1;
-    for (const orb of [...this.state.xpOrbs]) {
-      const dx = p.x - orb.x, dy = p.y - orb.y;
-      const distance = Math.hypot(dx, dy) || 1;
+    const remainingOrbs: Orb[] = [];
+
+    for (const orb of this.state.xpOrbs) {
+      orb.age += dt;
+      const dx = p.x - orb.x;
+      const dy = p.y - orb.y;
+      const distance = Math.hypot(dx, dy);
+
+      // A bolinha aparece brevemente no local da morte antes de voar até o jogador.
+      // Depois da pausa, a atração é global: nenhuma distância deixa XP abandonado no mapa.
       if (distance <= CONFIG.player.pickupRadius) {
-        this.state.xpOrbs = this.state.xpOrbs.filter(o => o.id !== orb.id); p.xp += armorBonuses ? orb.value * xpMultiplier : orb.value;
-      } else if (distance <= XP_ATTRACTION_RADIUS) {
-        const step = Math.min(distance - CONFIG.player.pickupRadius, (CONFIG.xp.attractionSpeed + playerSpeed) * dt);
-        orb.x += dx / distance * step;
-        orb.y += dy / distance * step;
+        p.xp += orb.value * xpMultiplier;
+        continue;
+      }
+
+      if (orb.age >= XP_AUTO_ATTRACTION_DELAY) {
+        const safeDistance = distance || 1;
+        const step = Math.min(
+          Math.max(0, distance - CONFIG.player.pickupRadius),
+          (CONFIG.xp.attractionSpeed + playerSpeed) * dt,
+        );
+        orb.x += dx / safeDistance * step;
+        orb.y += dy / safeDistance * step;
+
         if (Math.hypot(p.x - orb.x, p.y - orb.y) <= CONFIG.player.pickupRadius + 0.001) {
-          this.state.xpOrbs = this.state.xpOrbs.filter(o => o.id !== orb.id);
-          p.xp += armorBonuses ? orb.value * xpMultiplier : orb.value;
+          p.xp += orb.value * xpMultiplier;
+          continue;
         }
       }
+
+      remainingOrbs.push(orb);
     }
+
+    // Compacta a lista uma única vez, sem filtrar o array repetidamente para cada coleta.
+    this.state.xpOrbs = remainingOrbs;
+
     while (p.xp >= p.nextXp) {
       p.xp -= p.nextXp; p.level += 1; p.nextXp = CONFIG.xp.levelBase + p.level * CONFIG.xp.levelGrowth;
       const healthGain = getAttributeEffectPerLevel(this.state.classId, p.level, 'vida', this.pointsPerLevel());
