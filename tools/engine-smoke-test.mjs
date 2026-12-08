@@ -1236,7 +1236,7 @@ try {
     assert.deepEqual(tecGuaranteed.state.tecelaria.cottonBuffer, [{ itemId: 'cotton:rare', quantity: 5 }]);
     assert.equal(tecGuaranteed.state.tecelaria.cottonBuffer[0].quantity <= CONFIG.tecelaria.cottonSlotCapacity, true);
     const totalBefore = tecGuaranteed.state.tecelaria.cottonBuffer.reduce((sum, item) => sum + item.quantity, 0);
-    advanceTecelaria(tecGuaranteed, CONFIG.tecelaria.processInterval);
+    advanceTecelaria(tecGuaranteed, CONFIG.tecelaria.cottonProcessInterval);
     assert.deepEqual(tecGuaranteed.state.tecelaria.outputInventory, [{ itemId: 'linen:rare', quantity: 1 }]);
     assert.equal(tecGuaranteed.state.tecelaria.cottonProcessed, 3);
     assert.equal(tecGuaranteed.state.tecelaria.linenProduced, 1);
@@ -1251,7 +1251,7 @@ try {
   try {
     tecBonus.random = () => 0;
     tecBonus.state.tecelaria.cottonBuffer = [{ itemId: 'cotton:uncommon', quantity: 9 }];
-    advanceTecelaria(tecBonus, CONFIG.tecelaria.processInterval);
+    advanceTecelaria(tecBonus, CONFIG.tecelaria.cottonProcessInterval);
     assert.equal(tecBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
     assert.ok(tecBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'linen:uncommon'));
     assert.equal(tecBonus.state.tecelaria.cottonProcessed, 3);
@@ -1300,13 +1300,16 @@ try {
       { itemId: 'cotton:rare', quantity: 3 },
     ];
     tecRarity.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:uncommon', quantity: 3 }];
-    advanceTecelaria(tecRarity, CONFIG.tecelaria.processInterval);
+    advanceTecelaria(tecRarity, CONFIG.tecelaria.cottonProcessInterval);
     assert.deepEqual(tecRarity.state.tecelaria.cottonBuffer, [{ itemId: 'cotton', quantity: 2 }], 'Stack legado com menos de três espera; não mistura raridades.');
     assert.ok(tecRarity.state.tecelaria.outputInventory.some(item => item.itemId === 'linen:rare' && item.quantity === 1));
-    assert.ok(tecRarity.state.tecelaria.outputInventory.some(item => item.itemId === 'refined_leather:uncommon' && item.quantity === 1));
+    assert.equal(tecRarity.state.tecelaria.hideProcessed, 0, 'Couro aguarda o fim da linha de algodão.');
     assert.equal(tecRarity.state.tecelaria.cottonProcessed, 3);
-    assert.equal(tecRarity.state.tecelaria.hideProcessed, 3);
     assert.equal(tecRarity.state.tecelaria.linenProduced, 1);
+    assert.equal(tecRarity.state.tecelaria.refinedLeatherProduced, 0);
+    advanceTecelaria(tecRarity, CONFIG.tecelaria.hideProcessInterval);
+    assert.ok(tecRarity.state.tecelaria.outputInventory.some(item => item.itemId === 'refined_leather:uncommon' && item.quantity === 1));
+    assert.equal(tecRarity.state.tecelaria.hideProcessed, 3, 'Couro só começa depois do algodão.');
     assert.equal(tecRarity.state.tecelaria.refinedLeatherProduced, 1);
   } finally {
     tecRarity.stop();
@@ -1320,7 +1323,7 @@ try {
     tecFull.state.tecelaria.outputInventory = Array.from({ length: CONFIG.tecelaria.outputCapacity }, (_, index) => ({
       itemId: 'occupied-' + index, quantity: 1,
     }));
-    advanceTecelaria(tecFull, CONFIG.tecelaria.processInterval * 2);
+    advanceTecelaria(tecFull, CONFIG.tecelaria.cottonProcessInterval * 2);
     assert.equal(tecFull.state.tecelaria.cottonBuffer[0].quantity, 3);
     assert.equal(tecFull.state.tecelaria.hideBuffer[0].quantity, 3);
     assert.equal(tecFull.state.tecelaria.cottonProcessed, 0);
@@ -1337,7 +1340,7 @@ try {
       { itemId: 'linen:rare', quantity: 4 },
       ...Array.from({ length: CONFIG.tecelaria.outputCapacity - 1 }, (_, index) => ({ itemId: 'occupied-' + index, quantity: CONFIG.inventory.maxPerSlot })),
     ];
-    advanceTecelaria(tecBonusOverflow, CONFIG.tecelaria.processInterval);
+    advanceTecelaria(tecBonusOverflow, CONFIG.tecelaria.cottonProcessInterval);
     assert.equal(tecBonusOverflow.state.tecelaria.linenProduced, 1, 'O linho garantido cabe; os três bônus são descartados sem espaço.');
     assert.equal(tecBonusOverflow.state.tecelaria.outputInventory[0].quantity, 5);
     assert.equal(tecBonusOverflow.state.tecelaria.cottonProcessed, 3);
@@ -1345,11 +1348,35 @@ try {
     tecBonusOverflow.stop();
   }
 
+  const tecFifo = makeTecelariaEngine(0x3c000016);
+  try {
+    tecFifo.random = () => 0.99;
+    tecFifo.state.inventory = [{ itemId: 'cotton:rare', quantity: 3 }];
+    assert.deepEqual(tecFifo.loadTecelariaCottonFromBag(0), { ok: true, moved: 3 });
+    tecFifo.state.inventory = [{ itemId: 'wolf_hide:uncommon', quantity: 3 }];
+    assert.deepEqual(tecFifo.loadTecelariaHideFromBag(0), { ok: true, moved: 3 });
+    assert.deepEqual(tecFifo.state.tecelaria.productionQueue, ['cotton', 'hide']);
+    advanceTecelaria(tecFifo, CONFIG.tecelaria.cottonProcessInterval);
+    assert.equal(tecFifo.state.tecelaria.cottonProcessed, 3);
+    assert.equal(tecFifo.state.tecelaria.hideProcessed, 0,
+      'A Tecelaria não trabalha algodão e couro ao mesmo tempo.');
+    assert.deepEqual(tecFifo.state.tecelaria.outputInventory, [{ itemId: 'linen:rare', quantity: 1 }]);
+    advanceTecelaria(tecFifo, CONFIG.tecelaria.hideProcessInterval);
+    assert.equal(tecFifo.state.tecelaria.hideProcessed, 3);
+    assert.deepEqual(tecFifo.state.tecelaria.outputInventory, [
+      { itemId: 'linen:rare', quantity: 1 },
+      { itemId: 'refined_leather:uncommon', quantity: 1 },
+    ]);
+    assert.deepEqual(tecFifo.state.tecelaria.productionQueue, []);
+  } finally {
+    tecFifo.stop();
+  }
+
   const tecHideBonus = makeTecelariaEngine(0x3c000012);
   try {
     tecHideBonus.random = () => 0;
     tecHideBonus.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
-    advanceTecelaria(tecHideBonus, CONFIG.tecelaria.processInterval);
+    advanceTecelaria(tecHideBonus, CONFIG.tecelaria.hideProcessInterval);
     assert.equal(tecHideBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
     assert.ok(tecHideBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'refined_leather:rare'));
     assert.equal(tecHideBonus.state.tecelaria.hideProcessed, 3);
