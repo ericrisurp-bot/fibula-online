@@ -19,9 +19,9 @@ const SCENARIOS = ['spread', 'clustered'];
 function legacySeparateEnemies(engine) {
   const state = engine.state;
   const world = engine.world;
-  const { minDistance, iterations } = engine.constructorConfig?.enemy?.separation ?? { minDistance: 18, iterations: 2 };
-  const radius = 9;
-  const wall = 24;
+  const { minDistance, iterations } = CONFIG.enemy.separation;
+  const radius = CONFIG.enemy.radius;
+  const wall = CONFIG.map.wall;
   const minX = wall + radius;
   const maxX = world - wall - radius;
   const minY = minX;
