@@ -5,7 +5,11 @@ import { shouldDrawNightLayer } from '../src/game/nightLayerDiagnostic.ts';
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 assert.match(appSource, /const nightLayerEnabledRef = useRef\(true\)/,
   'O ref da camada de noite deve iniciar ligado por padrão.');
-assert.match(appSource, /nightLayerCanvasModeRef = useRef\(new URLSearchParams\(window\.location\.search\)\.get\('night'\) === 'canvas'\)/,\n  'A URL ?night=canvas deve selecionar o caminho legado do canvas.');\nassert.match(appSource, /nightLayerCanvasModeRef\.current && octx && shouldDrawNightLayer\(nightLayerEnabledRef\.current, darkness, !!octx\)/,\n  'O overlay antigo só deve ser desenhado no modo canvas.');\nassert.match(appSource, /shouldDrawNightLayer\(nightLayerEnabledRef\.current, darkness, !!octx\)/,
+assert.match(appSource, /nightLayerCanvasModeRef = useRef\(new URLSearchParams\(window\.location\.search\)\.get\('night'\) === 'canvas'\)/,
+  'A URL ?night=canvas deve selecionar o caminho legado do canvas.');
+assert.match(appSource, /nightLayerCanvasModeRef\.current && octx && shouldDrawNightLayer\(nightLayerEnabledRef\.current, darkness, !!octx\)/,
+  'O overlay antigo só deve ser desenhado no modo canvas.');
+assert.match(appSource, /shouldDrawNightLayer\(nightLayerEnabledRef\.current, darkness, !!octx\)/,
   'O estado do ref deve controlar a entrada no bloco completo da camada de noite.');
 assert.match(appSource, /Noite: \$\{nightLayerEnabledRef\.current \? 'ligada' : 'desligada'\}/,
   'O medidor deve identificar claramente o estado da camada de noite.');
