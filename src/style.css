@@ -17033,3 +17033,111 @@ body:has(.tailor-page) {
 .night-layer__fog,.night-layer__vignette{position:absolute;left:50%;top:50%;will-change:transform,opacity;pointer-events:none}
 
 .game-canvas-top{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
+
+/* Relógio dia/noite em meia-lua: dimensionado pela escala já aplicada ao HUD. */
+.hud-center-stack{
+  box-sizing:border-box;
+  width:58px;
+  min-width:58px;
+  max-width:58px;
+  height:58px;
+  min-height:58px;
+  gap:0;
+  align-items:center;
+  white-space:normal;
+}
+.day-night-dial{
+  position:relative;
+  display:block;
+  flex:0 0 58px;
+  width:58px;
+  height:58px;
+  overflow:hidden;
+  border:1px solid rgba(235,235,235,.42);
+  border-radius:50%;
+  background:#222322;
+  box-shadow:0 3px 12px rgba(0,0,0,.28);
+  isolation:isolate;
+}
+.day-night-dial__sky{
+  position:absolute;
+  inset:0 0 50%;
+  overflow:hidden;
+  background:linear-gradient(180deg,#78b9e9 0%,#b5def4 100%);
+  transition:background .25s ease;
+}
+.day-night-dial__sky[data-mode="night"]{
+  background:linear-gradient(180deg,#07142d 0%,#142b50 100%);
+}
+.day-night-dial__sky[data-mode="dawn"]{
+  background:linear-gradient(180deg,#a94e39 0%,#f0a15e 100%);
+}
+.day-night-dial__star{
+  position:absolute;
+  display:block;
+  width:2px;
+  height:2px;
+  border-radius:50%;
+  background:#eaf0ff;
+  box-shadow:0 0 3px rgba(225,235,255,.8);
+  opacity:0;
+}
+.day-night-dial__sky[data-mode="night"] .day-night-dial__star{opacity:.9}
+.day-night-dial__star--one{top:7px;left:15px}
+.day-night-dial__star--two{top:12px;right:13px;width:1.5px;height:1.5px}
+.day-night-dial__star--three{top:19px;left:37px;width:1.5px;height:1.5px}
+.day-night-dial__astro{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  width:58px;
+  height:58px;
+  overflow:visible;
+  pointer-events:none;
+}
+.day-night-dial__halo{
+  fill:rgba(255,222,133,.22);
+  opacity:0;
+}
+.day-night-dial.is-holding .day-night-dial__halo{
+  opacity:1;
+  animation:day-night-dial-halo-pulse 1.6s ease-in-out infinite;
+}
+@keyframes day-night-dial-halo-pulse{
+  0%,100%{opacity:.28}
+  50%{opacity:.82}
+}
+.day-night-dial__horizon{
+  position:absolute;
+  z-index:3;
+  top:calc(50% - .5px);
+  left:0;
+  right:0;
+  height:1px;
+  background:rgba(225,235,244,.52);
+  pointer-events:none;
+}
+.day-night-dial__lower{
+  position:absolute;
+  z-index:4;
+  inset:50% 0 0;
+  display:grid;
+  place-items:center;
+  border-top:1px solid rgba(235,235,235,.18);
+  background:rgba(34,35,34,.96);
+  color:#f4f4f1;
+  pointer-events:none;
+}
+.day-night-dial__lower span{
+  display:block;
+  font-size:16px;
+  line-height:1;
+  font-weight:950;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.03em;
+  text-shadow:0 1px 2px rgba(0,0,0,.55);
+}
+@media(prefers-reduced-motion:reduce){
+  .day-night-dial__sky{transition:none}
+  .day-night-dial.is-holding .day-night-dial__halo{animation:none;opacity:.48}
+}
