@@ -136,6 +136,9 @@ try {
     await page.setViewportSize({ width: 412, height: 915 });
     await waitTwoFrames(page);
     await page.screenshot({ path: join(outputDir, testCase.id + '.png'), fullPage: true });
+    await page.setViewportSize({ width: 915, height: 412 });
+    await waitTwoFrames(page);
+    await page.screenshot({ path: join(outputDir, testCase.id + '-landscape.png'), fullPage: true });
     await page.close();
   }
 
