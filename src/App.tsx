@@ -6,6 +6,7 @@ import { isWorldRectVisible } from './game/viewportCulling';
 import { computeRenderBudget } from './game/renderBudget';
 import { shouldDrawNightLayer } from './game/nightLayerDiagnostic';
 import { getNightFogProfile, resolveNightFogPreset } from './game/nightFog';
+import { computeDayNightDial } from './game/dayNightDial';
 import { createPerfRecorder } from './game/perfRecorder';
 import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages, ITEM_SPRITE_FILES, itemSpriteImages, preloadEssentialAssets } from './game/preloadAssets';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
@@ -50,6 +51,7 @@ import { drawCart } from './game/cart';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
 import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
+import DayNightDial, { type DayNightDialHandle } from './ui/DayNightDial';
 import { computeLobbyScale } from './ui/lobbyScale';
 import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
@@ -656,6 +658,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const topCanvasRef = useRef<HTMLCanvasElement>(null);
   const nightLayerRef = useRef<NightLayerHandle>(null);
+  const dayNightDialRef = useRef<DayNightDialHandle>(null);
   const nightLayerCanvasModeRef = useRef(new URLSearchParams(window.location.search).get('night') === 'canvas');
   const nightFogPresetIdRef = useRef(resolveNightFogPreset(window.location.search));
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -3714,6 +3717,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         scale,
         fogPresetId: nightFogPresetIdRef.current,
         darkness: nightLayerCanvasModeRef.current || !nightLayerEnabledRef.current ? 0 : darkness,
+      });
+      const dialInput = engine.getDayNightDialInput();
+      const dialState = computeDayNightDial(dialInput, {
+        dayDuration: CONFIG.dayNight.dayDuration,
+        nightSpawnDuration: CONFIG.dayNight.nightSpawnDuration,
+        transitionDuration: CONFIG.dayNight.transitionDuration,
+        holdProgress: 0.5,
+      });
+      dayNightDialRef.current?.update({
+        ...dialState,
+        dayNumber: Math.max(0, s.nightNumber - (dialInput.phase === 'night' ? 1 : 0)),
       });
       // Mantém 25% do brilho durante o dia e sobe suavemente até 100% com a escuridão.
       const fireGlowFactor = 0.25 + 0.75 * darkness;
@@ -7493,11 +7507,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <div className="hud-meter xp-meter"><span>XP</span><div className="bar xp-bar"><i style={{ width: state.player.xp / state.player.nextXp * 100 + '%' }} /></div><b>{Math.floor(state.player.xp)}/{Math.floor(state.player.nextXp)}</b></div>
           </div>
           <div className="hud-center-stack">
-            <div className="hud-chip timer"><span>DIA / NOITE</span><strong>{state.dayNight === 'night' ? 'NOITE' : state.dayNight === 'dawn' ? 'AMANHECENDO' : 'DIA'}</strong></div>
-            <div className="hud-substats">
-              <div className="hud-chip compact"><span>DIA</span><strong>{survivalDay}</strong></div>
-              <div className="hud-chip kills-chip"><span>☠ MORTOS</span><strong>{state.kills}</strong></div>
-            </div>
+            <DayNightDial ref={dayNightDialRef} />
           </div>
         </div>
         </div>
