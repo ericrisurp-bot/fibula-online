@@ -689,6 +689,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const lobbyGrassCanvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const perfTelemetryRef = useRef<ActivePerfTelemetry | null>(null);
+  const perfTelemetryCheckStartedRef = useRef(false);
   const proficiencyBufferRef = useRef<ReturnType<typeof createProficiencyBuffer> | null>(null);
   const profileSwitchProficiencyFlushRef = useRef<(() => Promise<boolean>) | null>(null);
   const profileSwitchBlockedKeysRef = useRef<ReadonlySet<import('./game/engine').ProficiencyKey>>(new Set());
@@ -5550,7 +5551,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
   const finishPerfTelemetry = (engine: GameEngine) => {
     const runtime = perfTelemetryRef.current;
-    if (!runtime) return;
+    if (!runtime) {
+      perfTelemetryCheckStartedRef.current = false;
+      return;
+    }
     try {
       if (runtime.enabled && !runtime.stopped) {
         processPerfTelemetryEvents(runtime, runtime.scheduler.finish(engine.state.elapsed));
@@ -5559,6 +5563,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       // A telemetria é opcional e não pode afetar a finalização da partida.
     } finally {
       stopPerfTelemetry(runtime);
+      perfTelemetryCheckStartedRef.current = false;
     }
   };
 
@@ -5566,7 +5571,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     try {
       const engine = engineRef.current;
       const client = fibulaSupabase;
-      if (!engine || !client || perfTelemetryRef.current) return;
+      if (!engine || !client || perfTelemetryCheckStartedRef.current) return;
+      perfTelemetryCheckStartedRef.current = true;
       const runtime: ActivePerfTelemetry = {
         mode,
         scheduler: createPerfWindowScheduler(engine.state.dayNight === 'day' && !engine.state.startedAtNight),
