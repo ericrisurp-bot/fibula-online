@@ -52,6 +52,9 @@ jobs:
       - name: Teste visual Playwright do HUD e refeições ativas
         run: npm run test:hud-meal-layout
 
+      - name: Teste visual Playwright do relógio dia/noite
+        run: npm run test:day-night-dial-playwright
+
       - name: Teste do perfil e alcance da neblina noturna
         run: npm run test:night-fog
 
