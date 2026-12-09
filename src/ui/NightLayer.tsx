@@ -34,8 +34,11 @@ const NightLayer = forwardRef<NightLayerHandle>(function NightLayer(_props, forw
       if (root.style.display !== nextDisplay) root.style.display = nextDisplay;
       if (!visible) return;
 
-      const geometry = getNightLayerGeometry(input);
-      if (geometryKeyRef.current !== geometry.key) {
+      const geometryKey = [
+        input.width, input.height, input.scale, input.visibilityRange, input.nightOverlayStrength,
+      ].join(':');
+      if (geometryKeyRef.current !== geometryKey) {
+        const geometry = getNightLayerGeometry(input);
         const fogSize = `${geometry.fog.size}px`;
         if (fog.style.width !== fogSize) fog.style.width = fogSize;
         if (fog.style.height !== fogSize) fog.style.height = fogSize;
@@ -47,7 +50,7 @@ const NightLayer = forwardRef<NightLayerHandle>(function NightLayer(_props, forw
         if (vignette.style.height !== vignetteSize) vignette.style.height = vignetteSize;
         if (vignette.style.background !== geometry.vignette.background) vignette.style.background = geometry.vignette.background;
         if (vignette.style.boxShadow !== geometry.vignette.boxShadow) vignette.style.boxShadow = geometry.vignette.boxShadow;
-        geometryKeyRef.current = geometry.key;
+        geometryKeyRef.current = geometryKey;
       }
 
       const transforms = getNightLayerTransforms(input.playerScreenX, input.playerScreenY, input.width, input.height);
