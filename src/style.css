@@ -16990,8 +16990,9 @@ body:has(.tailor-page) {
     inset-inline-end: 6px;
   }
   .game-shell .hud-layout-row {
+    position: relative;
     flex-direction: row;
-    align-items: stretch;
+    align-items: flex-start;
     gap: 8px;
   }
   /* Preserve the main portrait footprint: 260px at 412x915. */
@@ -17003,13 +17004,16 @@ body:has(.tailor-page) {
     margin: 0;
   }
   .game-shell .hud-center-group {
-    position: relative;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 268px;
+    inset-inline-end: 0;
     display: block;
-    flex: 1 1 auto;
-    align-self: stretch;
-    min-width: 0;
     width: auto;
     max-width: none;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
     margin: 0;
     transform: none;
   }
@@ -17022,8 +17026,9 @@ body:has(.tailor-page) {
     transform: none;
   }
   .game-shell .hud-top .cooking-match-actions {
-    position: relative;
-    inset: auto;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     width: calc(100% - 52px);
     max-width: calc(100% - 52px);
     max-height: none;
