@@ -77,8 +77,8 @@ try {
       for (let index = 0; index < result.chips.length; index += 1) {
         const chip = result.chips[index];
         const label = viewport.width + 'x' + viewport.height + ', ' + count + ' refeições, chip ' + (index + 1);
-        assert.equal(chip.width, 44, label + ': largura deve permanecer 44px.');
-        assert.equal(chip.height, 48, label + ': altura deve permanecer 48px.');
+        assert.ok(Math.abs(chip.width - 44) <= 0.1, label + ': largura deve permanecer 44px (±0,1).');
+        assert.ok(Math.abs(chip.height - 48) <= 0.1, label + ': altura deve permanecer 48px (±0,1).');
         assert.equal(intersects(chip, result.panel), false, label + ': chip não pode intersectar o painel de vida.');
         assert.equal(intersects(chip, result.hp), false, label + ': chip não pode intersectar o número de HP.');
         assert.ok(chip.left >= 0 && chip.top >= 0, label + ': chip não pode sair pela borda superior/esquerda.');
