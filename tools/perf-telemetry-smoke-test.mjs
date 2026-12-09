@@ -86,6 +86,7 @@ for (let i = 0; i < 8; i += 1) recorder.record(16 + i, 2, 5, 1, 0.5, i, 0, 0, 0,
 const payload = buildPerfTelemetryPayload(
   recorder,
   { phase: 'night', nightNumber: 2, seconds: 8, },
+  'duo',
   { longTasks: 1, heapStartMb: 32.5, heapEndMb: 35.1, reactRenders: 4 },
   {
     platform: 'android', app_version: '0.1.0', version_code: 101, user_agent: 'A'.repeat(300),
@@ -94,7 +95,6 @@ const payload = buildPerfTelemetryPayload(
     zoom: 1.45, night_layer: 'canvas',
   },
 );
-payload.mode = 'duo';
 assert.equal(payload.schema, 1);
 assert.equal(payload.window.samples, 8);
 assert.equal(payload.worst_frames.length <= 5, true);
