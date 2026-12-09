@@ -200,15 +200,30 @@ try {
     + 'const ctx = main.getContext("2d"), topCtx = top.getContext("2d");'
     + 'if (canvasMode) { ctx.fillStyle="rgba(5,8,18,.78)";ctx.fillRect(0,0,412,915); }'
     + 'const indicatorCtx = canvasMode ? ctx : topCtx;'
-    + 'indicatorCtx.fillStyle="#ff5b5b";indicatorCtx.fillRect(380,450,12,12);'
-    + 'window.flagPixel = Array.from(indicatorCtx.getImageData(386,456,1,1).data);'
+    + 'const offscreenFlagWorldX=900;const edgeX=offscreenFlagWorldX>412?392:20;'
+    + 'indicatorCtx.fillStyle="#ff5b5b";indicatorCtx.fillRect(edgeX-6,450,12,12);'
     + '</script></body></html>';
 
   const flagPage = await context.newPage();
   const flagResults = [];
   for (const mode of ['off', 'css', 'canvas']) {
     await flagPage.setContent(flagFixture(mode));
-    const pixel = await flagPage.evaluate(() => window.flagPixel);
+    const flagShot = await flagPage.screenshot();
+    const pixel = await flagPage.evaluate(async (encoded) => {
+      const binary = atob(encoded);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const sample = document.createElement('canvas');
+      sample.width = bitmap.width;
+      sample.height = bitmap.height;
+      const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+      if (!sampleCtx) throw new Error('Canvas de amostragem indisponível.');
+      sampleCtx.drawImage(bitmap, 0, 0);
+      const result = Array.from(sampleCtx.getImageData(386, 456, 1, 1).data);
+      bitmap.close();
+      return result;
+    }, flagShot.toString('base64'));
     if (mode === 'off') {
       assert.deepEqual(pixel, flagColor, 'Referência sem camada noturna deve manter a cor original da bandeira.');
     } else {
