@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 import { readFileSync } from 'node:fs';
 const appSource = readFileSync(join(root, 'src/App.tsx'), 'utf8');
 const componentSource = readFileSync(join(root, 'src/ui/NightLayer.tsx'), 'utf8');
+const styleSource = readFileSync(join(root, 'src/style.css'), 'utf8');
 const appCanvasIndex = appSource.indexOf('className="game-canvas"');
 const appLayerIndex = appSource.indexOf('{!showStart && <NightLayer ref={nightLayerRef} />}');
 const appHudIndex = appSource.indexOf('className="hud-top"');
