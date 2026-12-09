@@ -31,7 +31,7 @@ export function createPerfWindowScheduler(startedAtDay: boolean) {
       activePhase = null;
     }
 
-    if (activePhase !== null && elapsed - captureStartElapsed >= 60) {
+    if (activePhase !== null && elapsed >= (activePhase === 'day' ? 60 : captureStartElapsed + 60)) {
       events |= PERF_WINDOW_CLOSE;
       activePhase = null;
     }
