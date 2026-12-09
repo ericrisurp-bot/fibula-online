@@ -7,7 +7,6 @@ import { computeRenderBudget } from './game/renderBudget';
 import { shouldDrawNightLayer } from './game/nightLayerDiagnostic';
 import { getNightFogProfile, resolveNightFogPreset } from './game/nightFog';
 import { computeDayNightDial } from './game/dayNightDial';
-import { createPerfRecorder } from './game/perfRecorder';
 import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages, ITEM_SPRITE_FILES, itemSpriteImages, preloadEssentialAssets } from './game/preloadAssets';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
@@ -95,7 +94,6 @@ import BackToLobbyButton from './ui/BackToLobbyButton';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton } from './ui/AndroidRelease';
 import { useUpdateGate } from './ui/UpdateGate';
-import { useAndroidRelease } from './ui/AndroidRelease';
 import SwordOpening from './ui/SwordOpening';
 type RankingEntry = {
   user_id: string;
@@ -214,6 +212,10 @@ type ForgeProductionPreviewState =
   | { kind: 'weapon'; weapon: CraftedWeapon; materials: string[] }
   | { kind: 'armor'; armor: CraftedArmor }
   | { kind: 'accessory'; accessory: CraftedAccessory };
+
+if (typeof window !== 'undefined') {
+  try { window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência antiga indisponível. */ }
+}
 
 registerCombatSounds();
 registerGatherSounds();
@@ -667,19 +669,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const arsenalCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const lobbyGrassCanvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
-  const perfRecorderRef = useRef<ReturnType<typeof createPerfRecorder> | null>(null);
-  const perfRecorderLastFrameAtRef = useRef(0);
-  const perfRecorderStepMsRef = useRef(0);
-  const perfRecorderRestoreStepRef = useRef<(() => void) | null>(null);
-  const perfRecorderDrawablesMsRef = useRef(0);
-  const perfRecorderOverlayMsRef = useRef(0);
-  const perfRecorderReactRendersRef = useRef(0);
-  const perfRecorderLongTasksRef = useRef(0);
-  const perfRecorderHeapStartRef = useRef<number | null>(null);
-  const perfRecorderObserverRef = useRef<PerformanceObserver | null>(null);
-  const perfRecorderTimerRef = useRef<number | null>(null);
-  const perfRecorderStartedAtRef = useRef(0);
-  const perfRecorderHeaderRef = useRef('');
   const proficiencyBufferRef = useRef<ReturnType<typeof createProficiencyBuffer> | null>(null);
   const profileSwitchProficiencyFlushRef = useRef<(() => Promise<boolean>) | null>(null);
   const profileSwitchBlockedKeysRef = useRef<ReadonlySet<import('./game/engine').ProficiencyKey>>(new Set());
@@ -2168,125 +2157,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [orientationLockFailed, setOrientationLockFailed] = useState(false);
   const [orientationDeviceLandscape, setOrientationDeviceLandscape] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [perfTelemetryEnabled, setPerfTelemetryEnabled] = useState(() => {
-    const urlEnabled = new URLSearchParams(window.location.search).get('fps') === '1';
-    try { return urlEnabled || window.localStorage.getItem('fibula-perf') === '1'; }
-    catch { return urlEnabled; }
-  });
   const nightLayerEnabledRef = useRef(true);
-  const perfReactRenderCountRef = useRef(0);
-  const perfTelemetryActiveRef = useRef(false);
-  const [perfRecordingStartedAt, setPerfRecordingStartedAt] = useState<number | null>(null);
-  const [perfReport, setPerfReport] = useState<string | null>(null);
-  if (perfTelemetryActiveRef.current) perfReactRenderCountRef.current += 1;
-  if (perfRecorderRef.current) perfRecorderReactRendersRef.current += 1;
-  const readPerfHeapUsed = (): number | null => {
-    const memory = (performance as Performance & { memory?: { usedJSHeapSize?: number } }).memory;
-    return typeof memory?.usedJSHeapSize === 'number' ? memory.usedJSHeapSize : null;
-  };
-  const finishPerfRecording = () => {
-    const recorder = perfRecorderRef.current;
-    if (!recorder) return;
-    if (perfRecorderTimerRef.current !== null) window.clearInterval(perfRecorderTimerRef.current);
-    perfRecorderTimerRef.current = null;
-    perfRecorderObserverRef.current?.disconnect();
-    perfRecorderObserverRef.current = null;
-    perfRecorderRestoreStepRef.current?.();
-    perfRecorderRestoreStepRef.current = null;
-    perfRecorderRef.current = null;
-    const heapEnd = readPerfHeapUsed();
-    recorder.setRuntimeMetrics(
-      perfRecorderLongTasksRef.current,
-      perfRecorderHeapStartRef.current,
-      heapEnd,
-      perfRecorderReactRendersRef.current,
-    );
-    const summary = recorder.summarize();
-    const ms = (value: number) => value.toFixed(2);
-    const heap = (value: number | null) => value === null ? 'não disponível' : `${(value / 1024 / 1024).toFixed(2)} MB`;
-    const worst = summary.worstFrames.map(frame =>
-      `#${frame.index}: quadro ${ms(frame.frameMs)} ms | step ${ms(frame.stepMs)} | canvas ${ms(frame.canvasMs)} | drawables ${ms(frame.drawablesMs)} | overlay ${ms(frame.overlayMs)} | base ${ms(frame.baseMs)} | slimes ${frame.slimes} | árvores ${frame.trees} | pedras ${frame.rocks} | drops ${frame.drops} | XP ${frame.xpOrbs} | dano ${frame.damageTexts} | morrendo ${frame.dyingEnemies} | tiros ${frame.shots} | drawables ${frame.drawables}`,
-    );
-    const report = [
-      perfRecorderHeaderRef.current,
-      'FÍBULA ONLINE — TESTE DE DESEMPENHO DE 60 SEGUNDOS',
-      `Duração medida: ${((performance.now() - perfRecorderStartedAtRef.current) / 1000).toFixed(2)} s`,
-      `Amostras: ${summary.sampleCount}/${summary.capacity}`,
-      '',
-      'RESULTADOS',
-      `Frame ms — p50: ${summary.frameMs.p50 === null ? 'n/d' : ms(summary.frameMs.p50)} | p95: ${summary.frameMs.p95 === null ? 'n/d' : ms(summary.frameMs.p95)} | p99: ${summary.frameMs.p99 === null ? 'n/d' : ms(summary.frameMs.p99)}`,
-      `Quadros > 33 ms: ${summary.frameMs.over33Percent.toFixed(2)}% | > 50 ms: ${summary.frameMs.over50Percent.toFixed(2)}%`,
-      `Médias — Engine.step: ${ms(summary.averages.stepMs)} ms | Canvas: ${ms(summary.averages.canvasMs)} ms | Drawables: ${ms(summary.averages.drawablesMs)} ms | Overlay: ${ms(summary.averages.overlayMs)} ms | Base (chão/lago/restante): ${ms(summary.averages.baseMs)} ms`,
-      `Long tasks: ${summary.longTaskCount} | Heap inicial: ${heap(summary.heapUsedStart)} | Heap final: ${heap(summary.heapUsedEnd)} | Renders React: ${summary.reactRenders}`,
-      '',
-      '5 PIORES QUADROS',
-      ...(worst.length ? worst : ['Nenhum quadro registrado.']),
-    ].join(String.fromCharCode(10));
-    setPerfRecordingStartedAt(null);
-    setPerfReport(report);
-  };
-  const startPerfRecording = () => {
-    if (!perfTelemetryEnabled || !perfTelemetryActiveRef.current || perfRecorderRef.current || !engineRef.current || !canvasRef.current) return;
-    const canvas = canvasRef.current;
-    const engine = engineRef.current;
-    const device = navigator as Navigator & { deviceMemory?: number };
-    const info = [
-      `Data/hora: ${new Date().toLocaleString()}`,
-      `Versão do app: versionName=${currentVersionName ?? 'não disponível'} | versionCode=${currentVersionCode ?? 'não disponível'}`,
-      `User-Agent: ${navigator.userAgent}`,
-      `hardwareConcurrency: ${navigator.hardwareConcurrency ?? 'não disponível'} | deviceMemory: ${device.deviceMemory ?? 'não disponível'} GB`,
-      `DPR: ${window.devicePixelRatio || 1} | Janela: ${window.innerWidth}×${window.innerHeight} CSS px`,
-      `Canvas: ${canvas.clientWidth}×${canvas.clientHeight} CSS px | ${canvas.width}×${canvas.height} buffer px`,
-      `Zoom atual: ${zoomRef.current}x | Noite atual: ${engine.state.nightNumber} | Camada de noite: ${nightLayerEnabledRef.current ? 'ligada' : 'desligada'}`,
-    ];
-    const recorder = createPerfRecorder(60 * 240);
-    perfRecorderHeaderRef.current = info.join(String.fromCharCode(10));
-    perfRecorderRef.current = recorder;
-    perfRecorderStartedAtRef.current = performance.now();
-    setPerfRecordingStartedAt(perfRecorderStartedAtRef.current);
-    perfRecorderLastFrameAtRef.current = perfRecorderStartedAtRef.current;
-    perfRecorderStepMsRef.current = 0;
-    const originalStep = engine.step;
-    const recordedStep = (dt: number) => {
-      const stepStartedAt = performance.now();
-      try { originalStep.call(engine, dt); }
-      finally { perfRecorderStepMsRef.current += performance.now() - stepStartedAt; }
-    };
-    engine.step = recordedStep;
-    perfRecorderRestoreStepRef.current = () => {
-      if (engine.step === recordedStep) engine.step = originalStep;
-    };
-    perfRecorderDrawablesMsRef.current = 0;
-    perfRecorderOverlayMsRef.current = 0;
-    perfRecorderReactRendersRef.current = 0;
-    perfRecorderLongTasksRef.current = 0;
-    perfRecorderHeapStartRef.current = readPerfHeapUsed();
-    setPerfReport(null);
-    try {
-      if (typeof PerformanceObserver !== 'undefined'
-        && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
-        const observer = new PerformanceObserver(list => {
-          perfRecorderLongTasksRef.current += list.getEntries().length;
-        });
-        observer.observe({ entryTypes: ['longtask'] });
-        perfRecorderObserverRef.current = observer;
-      }
-    } catch {
-      perfRecorderObserverRef.current = null;
-    }
-    perfRecorderTimerRef.current = window.setInterval(() => {
-      const elapsed = performance.now() - perfRecorderStartedAtRef.current;
-      if (elapsed >= 60_000) finishPerfRecording();
-    }, 1000);
-  };
-  useEffect(() => () => {
-    if (perfRecorderTimerRef.current !== null) window.clearInterval(perfRecorderTimerRef.current);
-    perfRecorderObserverRef.current?.disconnect();
-    perfRecorderRestoreStepRef.current?.();
-    perfRecorderRestoreStepRef.current = null;
-    perfRecorderRef.current = null;
-  }, []);
-
   const [adventurerGuideEnabled, setAdventurerGuideEnabled] = useState(readAdventurerGuideEnabled);
   const [adventurerGuideFinishedHidden, setAdventurerGuideFinishedHidden] = useState(false);
 
@@ -3280,18 +3151,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       mission7Stone: Math.max(0, 8 - guideCurrent.mission7StoneRemaining),
     };
     let engineActive = true;
-    let perfMetrics: {
-      frameTimeTotal: number; frameTimeCount: number; worstFrame: number; slowFrames: number; lastFrameAt: number;
-      stepTotal: number; stepCount: number; renderTotal: number; renderCount: number;
-      drawablesTotal: number; drawablesCount: number; overlayTotal: number; overlayCount: number; emits: number;
-    } | null = null;
-    let fpsDisplay: HTMLDivElement | null = null;
-    let fpsFrameCount = 0;
-    let fpsWindowStart = 0;
     // Inicia o download e a decodificação em paralelo à preparação do mundo.
     void preloadEssentialAssets();
     const engine = new GameEngine((next) => {
-      if (perfMetrics) perfMetrics.emits += 1;
       setState(next);
       const playerFeetPosition = playerFeet(next.player);
       const matchRestarted = !!previousGuideSnapshot && next.elapsed < previousGuideSnapshot.elapsed;
@@ -3430,58 +3292,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       previousGuideSnapshot = next;
     }, { accountLevel });
-    let originalEngineStep: GameEngine['step'] | null = null;
-    const originalEngineStart = engine.start;
-    const syncPerfTelemetryForNextMatch = () => {
-      const enabled = new URLSearchParams(window.location.search).get('fps') === '1' || (() => {
-        try { return window.localStorage.getItem('fibula-perf') === '1'; }
-        catch { return false; }
-      })();
-      if (enabled && !perfMetrics) {
-        perfMetrics = {
-          frameTimeTotal: 0, frameTimeCount: 0, worstFrame: 0, slowFrames: 0, lastFrameAt: 0,
-          stepTotal: 0, stepCount: 0, renderTotal: 0, renderCount: 0,
-          drawablesTotal: 0, drawablesCount: 0, overlayTotal: 0, overlayCount: 0, emits: 0,
-        };
-        fpsFrameCount = 0;
-        fpsWindowStart = performance.now();
-        fpsDisplay = document.createElement('div');
-        Object.assign(fpsDisplay.style, {
-          position: 'fixed', top: '8px', right: '8px', pointerEvents: 'none',
-          zIndex: '2147483647', padding: '3px 6px', color: '#fff',
-          background: 'rgba(0, 0, 0, 0.65)', font: '11px monospace', whiteSpace: 'pre-wrap',
-          maxWidth: 'calc(100vw - 16px)', overflowWrap: 'anywhere',
-        });
-        fpsDisplay.textContent = 'FPS: --';
-        document.body.appendChild(fpsDisplay);
-        originalEngineStep = engine.step;
-        engine.step = (dt: number) => {
-          const startedAt = performance.now();
-          try { originalEngineStep!.call(engine, dt); }
-          finally {
-            if (perfMetrics) {
-              const stepMs = performance.now() - startedAt;
-              perfMetrics.stepTotal += stepMs;
-              perfMetrics.stepCount += 1;
-            }
-          }
-        };
-        engine.setPerfDiagnosticsEnabled(true);
-        perfTelemetryActiveRef.current = true;
-      } else if (!enabled && perfMetrics) {
-        if (originalEngineStep) engine.step = originalEngineStep;
-        originalEngineStep = null;
-        perfMetrics = null;
-        fpsDisplay?.remove();
-        fpsDisplay = null;
-        engine.setPerfDiagnosticsEnabled(false);
-        perfTelemetryActiveRef.current = false;
-      }
-    };
-    engine.start = () => {
-      syncPerfTelemetryForNextMatch();
-      originalEngineStart.call(engine);
-    };
     engine.setPermanentCamp({
       bau: campProgressRef.current.objectives.permanentChestBuilt === true || campProgressRef.current.completedMissions.includes(4),
       refinery: campProgressRef.current.objectives.permanentRefineryBuilt === true || campProgressRef.current.completedMissions.includes(6),
@@ -3603,18 +3413,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     let vignetteTextureKey = '';
     const overlayScale = 0.0625;
     const render = () => {
-      const perfFrameStartedAt = perfMetrics ? performance.now() : 0;
-      if (perfMetrics) {
-        fpsFrameCount++;
-        if (perfMetrics.lastFrameAt > 0) {
-          const frameMs = perfFrameStartedAt - perfMetrics.lastFrameAt;
-          perfMetrics.frameTimeTotal += frameMs;
-          perfMetrics.frameTimeCount += 1;
-          perfMetrics.worstFrame = Math.max(perfMetrics.worstFrame, frameMs);
-          if (frameMs > 33) perfMetrics.slowFrames += 1;
-        }
-        perfMetrics.lastFrameAt = perfFrameStartedAt;
-      }
       const w = canvas.clientWidth, h = canvas.clientHeight;
       // Limita o buffer interno sem alterar o tamanho visual nem a câmera.
       const { bufferDpr: dpr } = computeRenderBudget({ cssW: w, cssH: h, dpr: window.devicePixelRatio || 1 });
@@ -3732,7 +3530,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       });
       // Mantém 25% do brilho durante o dia e sobe suavemente até 100% com a escuridão.
       const fireGlowFactor = 0.25 + 0.75 * darkness;
-      const drawablesStartedAt = perfMetrics ? performance.now() : 0;
       const worldDrawables: Array<{ depth: number; draw: () => void }> = [];
       if (s.classId === 'druida') {
         s.healingOrbs.forEach((_, index) => {
@@ -4273,12 +4070,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       worldDrawables.sort((a, b) => a.depth - b.depth);
       for (const drawable of worldDrawables) drawable.draw();
-      if (perfMetrics) {
-        const drawablesMs = performance.now() - drawablesStartedAt;
-        perfMetrics.drawablesTotal += drawablesMs;
-        perfMetrics.drawablesCount += 1;
-        if (perfRecorderRef.current) perfRecorderDrawablesMsRef.current = drawablesMs;
-      }
       for (const damage of s.floatingDamage) {
         const progress = Math.min(1, damage.age / damage.duration);
         const pop = progress < 0.18
@@ -4301,7 +4092,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       ctx.restore();
       // Neblina e vinheta são renderizadas em um overlay reutilizado a 6,25% da resolução para reduzir o custo de renderização.
-      const overlayStartedAt = perfMetrics ? performance.now() : 0;
       if (nightLayerCanvasModeRef.current && octx && shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
         const overlayWidth = Math.ceil(w * overlayScale);
         const overlayHeight = Math.ceil(h * overlayScale);
@@ -4389,12 +4179,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         // ctx já voltou ao transform de DPR, como no desenho original da vinheta.
         ctx.drawImage(overlay, 0, 0, w, h);
       }
-      if (perfMetrics) {
-        const overlayMs = performance.now() - overlayStartedAt;
-        perfMetrics.overlayTotal += overlayMs;
-        perfMetrics.overlayCount += 1;
-        if (perfRecorderRef.current) perfRecorderOverlayMsRef.current = overlayMs;
-      }
       // Indicadores discretos na borda para bandeiras fora da área visível.
       const canvasNightMode = nightLayerCanvasModeRef.current;
       const indicatorCtx = canvasNightMode ? ctx : topCtx;
@@ -4438,74 +4222,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.restore();
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
-      const activeRecorder = perfRecorderRef.current;
-      if (activeRecorder) {
-        const frameNow = performance.now();
-        let liveSlimes = 0;
-        for (const enemy of s.enemies) if (!enemy.animalKind) liveSlimes += 1;
-        const drops = s.jabuticabaDrops.length + s.vegetableDrops.length + s.cottonDrops.length
-          + s.linenDrops.length + s.refinedLeatherDrops.length + s.bronzeDrops.length
-          + s.wildlifeDrops.length + s.coreDrops.length + s.discardedDrops.length
-          + s.woodDrops.length + s.stoneDrops.length;
-        activeRecorder.record(
-          perfFrameStartedAt - perfRecorderLastFrameAtRef.current,
-          perfRecorderStepMsRef.current,
-          frameNow - perfFrameStartedAt,
-          perfRecorderDrawablesMsRef.current,
-          perfRecorderOverlayMsRef.current,
-          liveSlimes, s.trees.length, s.rocks.length, drops, s.xpOrbs.length,
-          s.floatingDamage.length, s.dyingEnemies.length, s.shots.length, worldDrawables.length,
-        );
-        perfRecorderLastFrameAtRef.current = perfFrameStartedAt;
-        perfRecorderStepMsRef.current = 0;
-      }
-      if (perfMetrics && fpsDisplay) {
-        perfMetrics.renderTotal += performance.now() - perfFrameStartedAt;
-        perfMetrics.renderCount += 1;
-        const elapsed = performance.now() - fpsWindowStart;
-        if (elapsed >= 1000) {
-          const average = (total: number, count: number) => count > 0 ? (total / count).toFixed(2) : '0.00';
-          let liveSlimes = 0;
-          for (const enemy of s.enemies) if (!enemy.animalKind) liveSlimes += 1;
-          const emitsPerSecond = Math.round(perfMetrics.emits * 1000 / elapsed);
-          const reactRendersPerSecond = perfReactRenderCountRef.current;
-          const enemyPerf = engine.getPerfDiagnostics();
-          const enemyMoveMs = Math.max(0, enemyPerf.moveEnemiesMs - enemyPerf.separateEnemiesMs);
-          const pairsPerSecond = Math.round(enemyPerf.candidatePairs * 1000 / elapsed);
-          const overlapsPerSecond = Math.round(enemyPerf.overlapPairs * 1000 / elapsed);
-          const pushesPerSecond = Math.round(enemyPerf.pushes * 1000 / elapsed);
-          const separationCallsPerSecond = Math.round(enemyPerf.separateCalls * 1000 / elapsed);
-          fpsDisplay.textContent = [
-            `FPS: ${Math.round(fpsFrameCount * 1000 / elapsed)}`,
-            `Quadro: ${average(perfMetrics.frameTimeTotal, perfMetrics.frameTimeCount)} ms | pior ${perfMetrics.worstFrame.toFixed(2)} ms | >33 ms: ${perfMetrics.slowFrames}`,
-            `Engine.step: ${average(perfMetrics.stepTotal, perfMetrics.stepCount)} ms | Canvas: ${average(perfMetrics.renderTotal, perfMetrics.renderCount)} ms`,
-            `Drawables: ${average(perfMetrics.drawablesTotal, perfMetrics.drawablesCount)} ms | Overlay: ${average(perfMetrics.overlayTotal, perfMetrics.overlayCount)} ms`,
-            `Slimes: ${liveSlimes} | Tiros: ${s.shots.length} | Dano: ${s.floatingDamage.length} | Drawables: ${worldDrawables.length}`,
-            `Horda: ${enemyPerf.hordeSpawned}/${enemyPerf.hordeTarget} | Vivos: ${enemyPerf.liveSlimes} slimes + ${enemyPerf.wildlife} fauna (${enemyPerf.totalEnemies}/${CONFIG.dayNight.maxAlive})`,
-            `Separação: ${average(enemyPerf.separateEnemiesMs, enemyPerf.separateCalls)} ms/chamada | Movimento: ${average(enemyMoveMs, enemyPerf.moveEnemiesCalls)} ms/chamada`,
-            `Pares/s: ${pairsPerSecond} | Sobreposições/s: ${overlapsPerSecond} | Afastamentos/s: ${pushesPerSecond}`,
-            `Separações/s: ${separationCallsPerSecond} | Iterações/s: ${Math.round(enemyPerf.iterations * 1000 / elapsed)} | Máx. mobs/célula: ${enemyPerf.maxCellOccupancy}`,
-            `Emits/s: ${emitsPerSecond} | React/s: ${reactRendersPerSecond}`,
-            `Noite: ${nightLayerEnabledRef.current ? 'ligada' : 'desligada'} | Nº: ${s.nightNumber} | Baú: ${s.house.built ? 'sim' : 'não'} | Canvas: ${canvas.width}×${canvas.height} px | DPR: ${(window.devicePixelRatio || 1).toFixed(2)}`,
-          ].join('\n');
-          fpsFrameCount = 0;
-          fpsWindowStart = performance.now();
-          perfReactRenderCountRef.current = 0;
-          perfMetrics.frameTimeTotal = 0; perfMetrics.frameTimeCount = 0;
-          perfMetrics.worstFrame = 0; perfMetrics.slowFrames = 0;
-          perfMetrics.stepTotal = 0; perfMetrics.stepCount = 0;
-          perfMetrics.renderTotal = 0; perfMetrics.renderCount = 0;
-          perfMetrics.drawablesTotal = 0; perfMetrics.drawablesCount = 0;
-          perfMetrics.overlayTotal = 0; perfMetrics.overlayCount = 0;
-          perfMetrics.emits = 0;
-        }
-      }
       frame = requestAnimationFrame(render);
     };
     frame = requestAnimationFrame(render);
     const resize = () => { canvas.style.width = '100%'; };
     window.addEventListener('resize', resize);
-    return () => { engineActive = false; cancelAnimationFrame(frame); fpsDisplay?.remove(); if (originalEngineStep) engine.step = originalEngineStep; engine.start = originalEngineStart; perfTelemetryActiveRef.current = false; engine.stop(); void proficiencyBuffer.dispose(); if (proficiencyBufferRef.current === proficiencyBuffer) proficiencyBufferRef.current = null; window.removeEventListener('resize', resize); engineRef.current = null; };
+    return () => { engineActive = false; cancelAnimationFrame(frame); engine.stop(); void proficiencyBuffer.dispose(); if (proficiencyBufferRef.current === proficiencyBuffer) proficiencyBufferRef.current = null; window.removeEventListener('resize', resize); engineRef.current = null; };
   }, [activeGameRoute.page, session.user.sub, classChoice, campProgressReady, campProgressLoadedUserId]);
 
   useEffect(() => {
@@ -8069,7 +7791,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} perfTelemetryEnabled={perfTelemetryEnabled} nightLayerEnabledRef={nightLayerEnabledRef} perfTelemetryActive={perfTelemetryActiveRef.current} perfRecordingStartedAt={perfRecordingStartedAt} perfReport={perfReport} onStartPerfRecording={startPerfRecording} onClosePerfReport={() => setPerfReport(null)} onPerfTelemetryToggle={(enabled: boolean) => { if (!enabled) finishPerfRecording(); try { if (enabled) window.localStorage.setItem('fibula-perf', '1'); else window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência de telemetria indisponível. */ } setPerfTelemetryEnabled(enabled || new URLSearchParams(window.location.search).get('fps') === '1'); }} />}
+{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (landscapeMode && state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
     </section>
 
   </main>}
