@@ -2,13 +2,6 @@ import type { createPerfRecorder } from './perfRecorder';
 
 export type PerfTelemetryPhase = 'day' | 'night' | 'dawn';
 
-export type PerfWindowSnapshot = {
-  matchElapsedSeconds: number;
-  phase: PerfTelemetryPhase;
-  nightNumber: number;
-  phaseElapsedSeconds: number;
-};
-
 export const PERF_WINDOW_OPEN = 1;
 export const PERF_WINDOW_CLOSE = 2;
 export const PERF_WINDOW_DISCARD = 4;
@@ -25,14 +18,14 @@ export function createPerfWindowScheduler(startedAtDay: boolean) {
   let lastElapsed = 0;
   let windowCount = 0;
 
-  const update = (snapshot: PerfWindowSnapshot): number => {
-    const elapsed = Number.isFinite(snapshot.matchElapsedSeconds) ? Math.max(0, snapshot.matchElapsedSeconds) : lastElapsed;
+  const update = (matchElapsedSeconds: number, phase: PerfTelemetryPhase, nightNumber: number, phaseElapsedSeconds: number): number => {
+    const elapsed = Number.isFinite(matchElapsedSeconds) ? Math.max(0, matchElapsedSeconds) : lastElapsed;
     lastElapsed = elapsed;
     let events = 0;
 
     if (activePhase !== null
-      && (snapshot.phase !== activePhase
-        || (activePhase === 'night' && snapshot.nightNumber !== activeNightNumber))) {
+      && (phase !== activePhase
+        || (activePhase === 'night' && nightNumber !== activeNightNumber))) {
       const phaseDuration = Math.max(0, elapsed - phaseStartElapsed);
       events |= phaseDuration < 20 ? PERF_WINDOW_DISCARD : PERF_WINDOW_CLOSE;
       activePhase = null;
@@ -44,22 +37,22 @@ export function createPerfWindowScheduler(startedAtDay: boolean) {
     }
 
     if (activePhase === null && windowCount < 9) {
-      if (snapshot.phase === 'day' && !dayUsed && elapsed < 60) {
+      if (phase === 'day' && !dayUsed && elapsed < 60) {
         activePhase = 'day';
         activeNightNumber = 0;
         captureStartElapsed = elapsed;
-        phaseStartElapsed = elapsed - Math.max(0, snapshot.phaseElapsedSeconds || 0);
+        phaseStartElapsed = elapsed - Math.max(0, phaseElapsedSeconds || 0);
         dayUsed = true;
         windowCount += 1;
         events |= PERF_WINDOW_OPEN;
-      } else if (snapshot.phase === 'night'
-        && snapshot.nightNumber >= 1 && snapshot.nightNumber <= 8
-        && (nightMask & (1 << snapshot.nightNumber)) === 0) {
+      } else if (phase === 'night'
+        && nightNumber >= 1 && nightNumber <= 8
+        && (nightMask & (1 << nightNumber)) === 0) {
         activePhase = 'night';
-        activeNightNumber = snapshot.nightNumber;
+        activeNightNumber = nightNumber;
         captureStartElapsed = elapsed;
-        phaseStartElapsed = elapsed - Math.max(0, snapshot.phaseElapsedSeconds || 0);
-        nightMask |= 1 << snapshot.nightNumber;
+        phaseStartElapsed = elapsed - Math.max(0, phaseElapsedSeconds || 0);
+        nightMask |= 1 << nightNumber;
         windowCount += 1;
         events |= PERF_WINDOW_OPEN;
       }
