@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react';
-import { getNightLayerGeometry } from './nightLayerStyles';
+import { getNightLayerGeometry, getNightLayerTransforms } from './nightLayerStyles';
 
 export type NightLayerUpdate = {
   playerScreenX: number;
@@ -50,8 +50,9 @@ const NightLayer = forwardRef<NightLayerHandle>(function NightLayer(_props, forw
         geometryKeyRef.current = geometry.key;
       }
 
-      const fogTransform = `translate3d(calc(-50% + ${input.playerScreenX - input.width / 2}px), calc(-50% + ${input.playerScreenY - input.height / 2}px), 0)`;
-      const vignetteTransform = fogTransform;
+      const transforms = getNightLayerTransforms(input.playerScreenX, input.playerScreenY, input.width, input.height);
+      const fogTransform = transforms.fog;
+      const vignetteTransform = transforms.vignette;
       const opacity = String(input.darkness);
       if (fog.style.transform !== fogTransform) fog.style.transform = fogTransform;
       if (vignette.style.transform !== vignetteTransform) vignette.style.transform = vignetteTransform;
