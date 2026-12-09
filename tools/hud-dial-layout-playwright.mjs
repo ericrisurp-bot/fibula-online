@@ -25,7 +25,7 @@ const baselineMarkup = count => {
     +'<div class="hud-meter health-meter"><span>HP</span><div class="bar"><i style="width:75%"></i></div><b>75/100</b></div>'
     +'<div class="hud-meter xp-meter"><span>XP</span><div class="bar"><i style="width:40%"></i></div><b>40/100</b></div></div>'
     +'<div class="hud-center-stack"><div class="day-night-dial"><div class="day-night-dial__lower"><span>4</span></div></div></div></div>'
-    +'<div class="cooking-match-actions" aria-label="Refeições ativas">'+meals+'</div>'
+    +'<div class="cooking-match-actions" style="width:calc(100vw - 326px);max-width:calc(100vw - 326px)" aria-label="Refeições ativas">'+meals+'</div>'
     +'</div></div><div class="mobile-controls"><button class="mobile-menu-trigger" aria-label="Menu">☰</button>'
     +'<div class="mobile-quick-buttons"><button>B</button></div></div></section></main></body></html>';
 };
