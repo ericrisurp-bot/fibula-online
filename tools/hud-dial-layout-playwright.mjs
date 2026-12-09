@@ -105,7 +105,8 @@ try {
       } else {
         assert.ok(layout.dial.top>=layout.vitals.bottom-1,label+' relógio abaixo de vida/XP');
         if(layout.buffs.length) {
-          assert.ok(Math.min(...layout.buffs.map(b=>b.top))>=layout.dial.bottom-1,label+' buffs abaixo do relógio');
+          assert.ok(Math.min(...layout.buffs.map(b=>b.left))>=layout.vitals.right+7,label+' buffs à direita da vida/XP');
+          assert.ok(Math.min(...layout.buffs.map(b=>b.top))>=layout.vitals.top-1,label+' buffs alinhados ao topo da vida/XP');
         }
         assert.equal(layout.overflow,0,label+' sem limite de linhas em retrato');
       }
