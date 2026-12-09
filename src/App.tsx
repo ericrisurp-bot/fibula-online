@@ -48,6 +48,7 @@ import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
+import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
 import { computeLobbyScale } from './ui/lobbyScale';
 import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
@@ -652,6 +653,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const { isBlocked: updateGateBlocked, ensureAllowed } = useUpdateGate();
   const { currentVersionName, currentVersionCode } = useAndroidRelease();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const nightLayerRef = useRef<NightLayerHandle>(null);
+  const nightLayerCanvasModeRef = useRef(new URLSearchParams(window.location.search).get('night') === 'canvas');
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const duoPeerCanvasRef = useRef<HTMLCanvasElement>(null);
   const arsenalCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -3690,6 +3693,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const darkness = s.dayNight === 'night'
         ? 1
         : Math.max(0, Math.min(1, (s.phaseElapsed - (CONFIG.dayNight.dayDuration - transition)) / transition));
+      const playerScreenX = (s.player.x - left) * scale;
+      const playerScreenY = (s.player.y - top) * scale;
+      nightLayerRef.current?.update({
+        playerScreenX,
+        playerScreenY,
+        width: w,
+        height: h,
+        scale,
+        visibilityRange: CONFIG.dayNight.visibilityRange,
+        nightOverlayStrength: CONFIG.dayNight.nightOverlayStrength,
+        darkness: nightLayerCanvasModeRef.current || !nightLayerEnabledRef.current ? 0 : darkness,
+      });
       // Mantém 25% do brilho durante o dia e sobe suavemente até 100% com a escuridão.
       const fireGlowFactor = 0.25 + 0.75 * darkness;
       const drawablesStartedAt = perfMetrics ? performance.now() : 0;
@@ -4262,7 +4277,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       ctx.restore();
       // Neblina e vinheta são renderizadas em um overlay reutilizado a 6,25% da resolução para reduzir o custo de renderização.
       const overlayStartedAt = perfMetrics ? performance.now() : 0;
-      if (octx && shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
+      if (nightLayerCanvasModeRef.current && octx && shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
         const overlayWidth = Math.ceil(w * overlayScale);
         const overlayHeight = Math.ceil(h * overlayScale);
         if (overlay.width !== overlayWidth || overlay.height !== overlayHeight) {
@@ -7431,6 +7446,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </header>
     <section className="game-stage">
       <canvas ref={canvasRef} className="game-canvas" aria-label="Campo de jogo 2D" onPointerDown={onFlagPointerDown} onPointerMove={onFlagPointerMove} onPointerUp={onFlagPointerUp} onPointerCancel={onFlagPointerUp} onContextMenu={onFlagContextMenu} />
+      {!showStart && <NightLayer ref={nightLayerRef} />}
       <div className="hud-top" aria-label="Status da partida">
         <div className="hud-layout-row">
         {state.activeMeals.length > 0 && <div className="cooking-match-actions" aria-label="Refeições ativas">
