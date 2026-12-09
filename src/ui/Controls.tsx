@@ -50,6 +50,12 @@ type Props = {
   aimEnabled: boolean;
   onToggleLandscape: () => void;
   perfTelemetryEnabled: boolean;
+  nightLayerEnabledRef: { current: boolean };
+  perfTelemetryActive: boolean;
+  perfRecordingStartedAt: number | null;
+  perfReport: string | null;
+  onStartPerfRecording: () => void;
+  onClosePerfReport: () => void;
   onPerfTelemetryToggle: (enabled: boolean) => void;
 };
 
@@ -66,7 +72,37 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, onPerfTelemetryToggle }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, perfTelemetryEnabled, nightLayerEnabledRef, perfTelemetryActive, perfRecordingStartedAt, perfReport, onStartPerfRecording, onClosePerfReport, onPerfTelemetryToggle }: Props) {
+  const [, setNightLayerMenuRevision] = useState(0);
+  const perfReportTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const [perfCopyStatus, setPerfCopyStatus] = useState('');
+  const [perfCountdownSeconds, setPerfCountdownSeconds] = useState<number | null>(null);
+  useEffect(() => {
+    if (perfRecordingStartedAt === null) { setPerfCountdownSeconds(null); return; }
+    const updateCountdown = () => setPerfCountdownSeconds(Math.max(0, 60 - Math.floor((performance.now() - perfRecordingStartedAt) / 1000)));
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [perfRecordingStartedAt]);
+  const copyPerfReport = async () => {
+    if (!perfReport) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(perfReport);
+        setPerfCopyStatus('Relatório copiado.');
+        return;
+      }
+    } catch {
+      // Em contextos sem permissão de clipboard, seleciona o texto para cópia manual.
+    }
+    const textarea = perfReportTextareaRef.current;
+    if (textarea) {
+      textarea.focus();
+      textarea.select();
+      const copied = document.execCommand('copy');
+      setPerfCopyStatus(copied ? 'Relatório copiado.' : 'Texto selecionado. Use Copiar no aparelho.');
+    }
+  };
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
   const classSwipePointer = useRef<{ id: number; startX: number; startY: number; changed: boolean } | null>(null);
@@ -407,7 +443,26 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
         <button type="button" className={perfTelemetryEnabled ? 'selected' : ''} aria-pressed={perfTelemetryEnabled} onPointerDown={event => runTouchAction(event, () => onPerfTelemetryToggle(!perfTelemetryEnabled))} onClick={event => runClickAction(event, () => onPerfTelemetryToggle(!perfTelemetryEnabled))}><span>Mostrar monitor de FPS</span><b>{perfTelemetryEnabled ? 'ATIVO' : 'OFF'}</b></button>
         <p className="menu-hint">Exibe FPS, tempo dos frames e diagnóstico de slimes na próxima partida</p>
       </div>
+      {perfTelemetryEnabled && <div className="menu-action-list">
+        <button type="button" disabled={perfRecordingStartedAt !== null || !perfTelemetryActive} aria-disabled={perfRecordingStartedAt !== null || !perfTelemetryActive} onPointerDown={event => runTouchAction(event, onStartPerfRecording)} onClick={event => runClickAction(event, onStartPerfRecording)}><span>{!perfTelemetryActive ? 'Disponível na próxima partida' : perfCountdownSeconds === null ? 'Gravar teste de 60 s' : `Gravando teste: ${perfCountdownSeconds}s`}</span><b>{!perfTelemetryActive ? 'AGUARDE' : perfRecordingStartedAt === null ? 'INICIAR' : 'GRAVANDO'}</b></button>
+        <p className="menu-hint">Registra quadro, etapas de renderização, entidades, React e memória; o relatório fica somente neste aparelho</p>
+      </div>}
+      {perfTelemetryEnabled && <div className="menu-action-list">
+        <button type="button" className={nightLayerEnabledRef.current ? 'selected' : ''} aria-pressed={nightLayerEnabledRef.current} onPointerDown={event => runTouchAction(event, () => { nightLayerEnabledRef.current = !nightLayerEnabledRef.current; setNightLayerMenuRevision(value => value + 1); })} onClick={event => runClickAction(event, () => { nightLayerEnabledRef.current = !nightLayerEnabledRef.current; setNightLayerMenuRevision(value => value + 1); })}><span>Camada de noite</span><b>{nightLayerEnabledRef.current ? 'LIGADA' : 'DESLIGADA'}</b></button>
+        <p className="menu-hint">Desliga somente a camada visual de noite durante o diagnóstico</p>
+      </div>}
       <div className="menu-weapon"><span>ARMA ATUAL</span><strong>{weaponLabel}</strong></div>
+    </div>}
+    {perfReport && <div role="dialog" aria-modal="true" aria-labelledby="perf-report-title" style={{ position: 'fixed', inset: 0, zIndex: 2147483647, display: 'grid', placeItems: 'center', padding: 12, background: 'rgba(0,0,0,.78)' }}>
+      <section style={{ width: 'min(720px, 100%)', maxHeight: '90dvh', display: 'flex', flexDirection: 'column', gap: 10, padding: 14, borderRadius: 12, background: '#eef5ff', color: '#14305f', boxShadow: '0 12px 40px rgba(0,0,0,.45)' }}>
+        <h2 id="perf-report-title" style={{ margin: 0, fontSize: 17 }}>Relatório do teste de 60 s</h2>
+        <textarea ref={perfReportTextareaRef} readOnly value={perfReport} rows={14} style={{ width: '100%', minHeight: 220, maxHeight: '62dvh', resize: 'vertical', boxSizing: 'border-box', padding: 10, border: '1px solid #1f3a6e', borderRadius: 8, background: '#fff', color: '#172b4d', font: '11px/1.45 monospace' }} />
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => void copyPerfReport()}>Copiar</button>
+          <button type="button" onClick={() => { setPerfCopyStatus(''); onClosePerfReport(); }}>Fechar</button>
+        </div>
+        {perfCopyStatus && <p role="status" style={{ margin: 0, fontSize: 12 }}>{perfCopyStatus}</p>}
+      </section>
     </div>}
   </div>;
 }
