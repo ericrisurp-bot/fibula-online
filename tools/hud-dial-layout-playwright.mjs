@@ -63,8 +63,9 @@ try {
       });
       const label=viewport.width+'x'+viewport.height+', '+count+' buffs';
       for(const key of ['vitals','dial']) {
-        closeTo(current[key].left,baseline[key].left,1,label+' '+key+' left');
-        closeTo(current[key].top,baseline[key].top,1,label+' '+key+' top');
+        for(const dimension of ['left','top','width','height']) {
+          closeTo(current[key][dimension],baseline[key][dimension],1,label+' '+key+' '+dimension);
+        }
       }
       assert.equal(current.buffs.length,baseline.buffs.length,label+' quantidade de buffs na paridade portrait');
       for(let index=0;index<baseline.buffs.length;index++) {
