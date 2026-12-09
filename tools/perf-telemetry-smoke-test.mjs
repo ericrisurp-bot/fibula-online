@@ -42,6 +42,12 @@ const cases = [
     expected: [['abre'], ['fecha']],
   },
   {
+    name: 'dia aberto após o check fecha no segundo 60 da partida',
+    startDay: true,
+    updates: [[5, 'day', 0, 5], [60, 'day', 0, 60]],
+    expected: [['abre'], ['fecha']],
+  },
+  {
     name: 'dia fecha em 60 s mesmo sem troca de fase',
     startDay: true,
     updates: [[0, 'day', 0, 0], [60, 'day', 0, 60]],
