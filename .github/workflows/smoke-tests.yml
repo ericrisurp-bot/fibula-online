@@ -3,7 +3,7 @@ name: Smoke tests essenciais
 on:
   push:
     branches:
-      - '**'
+      - main
   pull_request:
     branches:
       - main
