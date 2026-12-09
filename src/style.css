@@ -17145,3 +17145,7 @@ body:has(.tailor-page) {
 @media (pointer:coarse) and (max-width:950px),(pointer:coarse) and (max-height:600px){
   .hud-center-stack{top:0}
 }
+
+@media(min-width:1025px){
+  .hud-center-stack{transform:translateX(-50%)}
+}
