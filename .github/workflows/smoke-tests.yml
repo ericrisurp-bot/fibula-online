@@ -40,7 +40,7 @@ jobs:
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
-      - name: Teste Playwright: FPS legado desativado
+      - name: "Teste Playwright: FPS legado desativado"
         run: npm run test:fps-disabled-playwright
 
       - name: Verificação TypeScript
