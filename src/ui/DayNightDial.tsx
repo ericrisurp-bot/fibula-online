@@ -126,8 +126,7 @@ const DayNightDial = forwardRef<DayNightDialHandle>(function DayNightDial(_props
           <g ref={astroRef} transform="translate(7 29)" opacity="0">
             <circle ref={haloRef} className="day-night-dial__halo" cx="0" cy="0" r="10" />
             <g ref={sunRef} display="none">
-              <circle cx="0" cy="0" r="6.5" fill="#ff8a2a" />
-              <circle ref={sunFillRef} cx="0" cy="0" r="5.6" fill="#ff8a2a" />
+              <circle ref={sunFillRef} cx="0" cy="0" r="6.2" fill="#ff8a2a" stroke="#ffe0a1" strokeWidth="0.7" />
             </g>
             <g ref={moonRef} display="none">
               <path d="M0 -7.5 A7.5 7.5 0 1 0 0 7.5 A5.7 7.5 0 0 1 0 -7.5Z" fill="#e8ecff" />
