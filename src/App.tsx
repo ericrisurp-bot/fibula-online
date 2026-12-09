@@ -3454,17 +3454,21 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       let telemetryDrawablesMs = 0;
       let telemetryOverlayMs = 0;
       if (gameStartedRef.current && telemetry?.enabled && !telemetry.stopped) {
-        const events = telemetry.scheduler.update(s.elapsed, s.dayNight, s.nightNumber, s.phaseElapsed);
-        processPerfTelemetryEvents(telemetry, events);
-        if (telemetry.recorder && performance.now() - telemetry.windowStartedAt >= 60_000) {
-          processPerfTelemetryEvents(telemetry, telemetry.scheduler.close());
-        }
-        if (s.dead) finishPerfTelemetry(engine);
-        if (telemetry.recorder && !telemetry.stopped) {
-          telemetryRecorder = telemetry.recorder;
-          telemetryFrameStart = performance.now();
-          telemetryFrameMs = telemetry.lastRafTimestamp > 0 ? Math.max(0, rafNow - telemetry.lastRafTimestamp) : 0;
-          telemetry.lastRafTimestamp = rafNow;
+        try {
+          const events = telemetry.scheduler.update(s.elapsed, s.dayNight, s.nightNumber, s.phaseElapsed);
+          processPerfTelemetryEvents(telemetry, events);
+          if (telemetry.recorder && performance.now() - telemetry.windowStartedAt >= 60_000) {
+            processPerfTelemetryEvents(telemetry, telemetry.scheduler.close());
+          }
+          if (s.dead) finishPerfTelemetry(engine);
+          if (telemetry.recorder && !telemetry.stopped) {
+            telemetryRecorder = telemetry.recorder;
+            telemetryFrameStart = performance.now();
+            telemetryFrameMs = telemetry.lastRafTimestamp > 0 ? Math.max(0, rafNow - telemetry.lastRafTimestamp) : 0;
+            telemetry.lastRafTimestamp = rafNow;
+          }
+        } catch {
+          stopPerfTelemetry(telemetry);
         }
       }
       const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -4280,14 +4284,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
-        let liveSlimes = 0;
-        for (let i = 0; i < s.enemies.length; i += 1) if (!s.enemies[i].animalKind) liveSlimes += 1;
-        telemetryRecorder.record(
-          telemetryFrameMs, telemetryStepMs, performance.now() - telemetryFrameStart,
-          telemetryDrawablesMs, telemetryOverlayMs, liveSlimes, 0, 0, 0,
-          s.xpOrbs.length, s.floatingDamage.length, s.dyingEnemies.length, s.shots.length,
-          worldDrawables.length,
-        );
+        try {
+          let liveSlimes = 0;
+          for (let i = 0; i < s.enemies.length; i += 1) if (!s.enemies[i].animalKind) liveSlimes += 1;
+          telemetryRecorder.record(
+            telemetryFrameMs, telemetryStepMs, performance.now() - telemetryFrameStart,
+            telemetryDrawablesMs, telemetryOverlayMs, liveSlimes, 0, 0, 0,
+            s.xpOrbs.length, s.floatingDamage.length, s.dyingEnemies.length, s.shots.length,
+            worldDrawables.length,
+          );
+        } catch {
+          stopPerfTelemetry(telemetry);
+        }
       }
       frame = requestAnimationFrame(render);
     };
