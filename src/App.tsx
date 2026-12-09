@@ -5468,6 +5468,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     try { runtime.observer?.disconnect(); } catch { /* Ignora indisponibilidade do observador. */ }
     runtime.observer = null;
     const canvas = canvasRef.current;
+    const client = fibulaSupabase;
     const reportWindow = {
       phase,
       nightNumber: runtime.windowNightNumber,
@@ -5504,8 +5505,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       try {
         const payload = buildPerfTelemetryPayload(recorder, reportWindow, mode, runtimeMetrics, device);
         void callPerfTelemetrySafely(async () => {
-          if (!fibulaSupabase) return null;
-          const { data, error } = await fibulaSupabase.rpc('fibula_record_perf_report', { p_report: payload });
+          if (!client) return null;
+          const { data, error } = await client.rpc('fibula_record_perf_report', { p_report: payload });
           return error ? null : data;
         }).then(status => {
           if (status === 'disabled' || status === 'rate_limited') stopPerfTelemetry(runtime);
@@ -5564,7 +5565,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const startPerfTelemetry = (mode: 'solo' | 'duo') => {
     try {
       const engine = engineRef.current;
-      if (!engine || !fibulaSupabase) return;
+      const client = fibulaSupabase;
+      if (!engine || !client) return;
       if (perfTelemetryRef.current) stopPerfTelemetry(perfTelemetryRef.current);
       const runtime: ActivePerfTelemetry = {
         mode,
@@ -5585,7 +5587,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       void (async () => {
         let timeout: ReturnType<typeof setTimeout> | undefined;
         const result = await Promise.race([
-          callPerfTelemetrySafely(() => fibulaSupabase.rpc('fibula_perf_should_record')),
+          callPerfTelemetrySafely(() => client.rpc('fibula_perf_should_record')),
           new Promise<null>(resolve => { timeout = setTimeout(() => resolve(null), 3000); }),
         ]);
         if (timeout !== undefined) clearTimeout(timeout);
