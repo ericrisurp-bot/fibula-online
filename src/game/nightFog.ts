@@ -1,4 +1,4 @@
-import { CONFIG } from './config';
+import { CONFIG } from './config.ts';
 
 export type NightFogPresetId = keyof typeof CONFIG.dayNight.nightSight.presets;
 export type NightFogPoint = readonly [distanceRatio: number, alpha: number];
