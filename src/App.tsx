@@ -3453,12 +3453,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       let telemetryDrawablesMs = 0;
       let telemetryOverlayMs = 0;
       if (gameStartedRef.current && telemetry?.enabled && !telemetry.stopped) {
-        const events = telemetry.scheduler.update({
-          matchElapsedSeconds: s.elapsed,
-          phase: s.dayNight,
-          nightNumber: s.nightNumber,
-          phaseElapsedSeconds: s.phaseElapsed,
-        });
+        const events = telemetry.scheduler.update(s.elapsed, s.dayNight, s.nightNumber, s.phaseElapsed);
         processPerfTelemetryEvents(telemetry, events);
         if (telemetry.recorder && performance.now() - telemetry.windowStartedAt >= 60_000) {
           processPerfTelemetryEvents(telemetry, telemetry.scheduler.finish(s.elapsed));
@@ -4285,7 +4280,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
         let liveSlimes = 0;
-        for (const enemy of s.enemies) if (!enemy.animalKind) liveSlimes += 1;
+        for (let i = 0; i < s.enemies.length; i += 1) if (!s.enemies[i].animalKind) liveSlimes += 1;
         telemetryRecorder.record(
           telemetryFrameMs, telemetryStepMs, performance.now() - telemetryFrameStart,
           telemetryDrawablesMs, telemetryOverlayMs, liveSlimes, 0, 0, 0,
