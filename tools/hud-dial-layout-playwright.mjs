@@ -21,7 +21,7 @@ const baselineMarkup = count => {
   return '<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'
     +'<main class="game-shell" style="--interface-scale:1"><section class="game-stage">'
     +'<div class="hud-top" aria-label="Status da partida"><div class="hud-layout-row">'
-    +'<div class="hud-left-stack"><div class="hud-vitals-panel"><div class="hud-level">NÍVEL <strong>12</strong></div>'
+    +'<div class="hud-left-stack" style="width:260px;max-width:260px;zoom:1"><div class="hud-vitals-panel"><div class="hud-level">NÍVEL <strong>12</strong></div>'
     +'<div class="hud-meter health-meter"><span>HP</span><div class="bar"><i style="width:75%"></i></div><b>75/100</b></div>'
     +'<div class="hud-meter xp-meter"><span>XP</span><div class="bar"><i style="width:40%"></i></div><b>40/100</b></div></div>'
     +'<div class="hud-center-stack"><div class="day-night-dial"><div class="day-night-dial__lower"><span>4</span></div></div></div></div>'
