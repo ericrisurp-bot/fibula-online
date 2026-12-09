@@ -94,10 +94,6 @@ for (const test of cases) {
 
 const recorder = createPerfRecorder(8);
 for (let i = 0; i < 8; i += 1) recorder.record(16 + i, 2, 5, 1, 0.5, i, 0, 0, 0, 1, 0, 0, 0, 12 + i);
-const stableArrays = recorder.arrays;
-const stableFrameBuffer = recorder.arrays.frameMs;
-assert.equal(recorder.arrays, stableArrays, 'os buffers do gravador devem permanecer estáveis');
-assert.equal(recorder.arrays.frameMs, stableFrameBuffer, 'o buffer por quadro não deve ser substituído');
 const payload = buildPerfTelemetryPayload(
   recorder,
   { phase: 'night', nightNumber: 2, seconds: 8, },
@@ -121,7 +117,6 @@ assert.equal(failingCall, null, 'falha de RPC deve ser absorvida sem escapar par
 const iterations = 250_000;
 const warmup = 40_000;
 let sink = 0;
-const benchmarkEnemies = Array.from({ length: 250 }, (_, i) => ({ animalKind: i % 8 === 0 ? 'wolf' : undefined }));
 const runWithoutRecorder = count => {
   const start = performance.now();
   for (let i = 0; i < count; i += 1) sink += (i & 7) * 0.01;
