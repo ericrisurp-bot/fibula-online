@@ -653,6 +653,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const { isBlocked: updateGateBlocked, ensureAllowed } = useUpdateGate();
   const { currentVersionName, currentVersionCode } = useAndroidRelease();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const topCanvasRef = useRef<HTMLCanvasElement>(null);
   const nightLayerRef = useRef<NightLayerHandle>(null);
   const nightLayerCanvasModeRef = useRef(new URLSearchParams(window.location.search).get('night') === 'canvas');
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -3243,6 +3244,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (classChoice !== 'chosen' || activeGameRoute.page !== 'lobby' || !campProgressReady || campProgressLoadedUserId !== session.user.sub) return;
     const canvas = canvasRef.current; if (!canvas) return;
     const ctx = canvas.getContext('2d'); if (!ctx) return;
+    const topCanvas = topCanvasRef.current;
+    const topCtx = topCanvas?.getContext('2d') ?? null;
+    let hadFlagIndicators = false;
     const userId = session.user.sub;
     const proficiencyBuffer = createProficiencyBuffer((error: unknown) => {
       if (proficiencyStorageWarningShown) return;
@@ -3611,6 +3615,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       }
+      if (topCanvas && (topCanvas.width !== canvas.width || topCanvas.height !== canvas.height)) {
+        topCanvas.width = canvas.width;
+        topCanvas.height = canvas.height;
+      }
+      topCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = '#121b21'; ctx.fillRect(0, 0, w, h);
@@ -4371,7 +4380,20 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (perfRecorderRef.current) perfRecorderOverlayMsRef.current = overlayMs;
       }
       // Indicadores discretos na borda para bandeiras fora da área visível.
-      for (const flag of flagsRef.current) {
+      const canvasNightMode = nightLayerCanvasModeRef.current;
+      const indicatorCtx = canvasNightMode ? ctx : topCtx;
+      const hasOffscreenFlags = flagsRef.current.some(flag => {
+        const flagX = flag.attachedToCart ? s.cart.x : flag.x;
+        const flagY = flag.attachedToCart ? s.cart.y - 34 : flag.y;
+        const targetX = (flagX - left) * scale;
+        const targetY = (flagY - top) * scale;
+        return targetX < 0 || targetX > w || targetY < 0 || targetY > h;
+      });
+      if (!canvasNightMode && topCtx && (hadFlagIndicators || hasOffscreenFlags)) {
+        topCtx.clearRect(0, 0, w, h);
+      }
+      hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
+      if (indicatorCtx) for (const flag of flagsRef.current) {
         const flagX = flag.attachedToCart ? s.cart.x : flag.x;
         const flagY = flag.attachedToCart ? s.cart.y - 34 : flag.y;
         const targetX = (flagX - left) * scale;
@@ -4389,15 +4411,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const flagIndicatorDpr = window.devicePixelRatio || 1;
         const flagIndicatorSprite = getFlagEdgeIndicatorSprite(flag.color, flagIndicatorDpr);
         if (!flagIndicatorSprite) continue;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
+        indicatorCtx.save();
+        indicatorCtx.translate(x, y);
+        indicatorCtx.rotate(angle);
         // Alpha e sombra já estão incorporadas no sprite; evita aplicar efeitos duas vezes.
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 0;
-        ctx.shadowColor = 'transparent';
-        ctx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
-        ctx.restore();
+        indicatorCtx.globalAlpha = 1;
+        indicatorCtx.shadowBlur = 0;
+        indicatorCtx.shadowColor = 'transparent';
+        indicatorCtx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
+        indicatorCtx.restore();
       }
       const activeRecorder = perfRecorderRef.current;
       if (activeRecorder) {
@@ -7447,6 +7469,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     <section className="game-stage">
       <canvas ref={canvasRef} className="game-canvas" aria-label="Campo de jogo 2D" onPointerDown={onFlagPointerDown} onPointerMove={onFlagPointerMove} onPointerUp={onFlagPointerUp} onPointerCancel={onFlagPointerUp} onContextMenu={onFlagContextMenu} />
       {!showStart && <NightLayer ref={nightLayerRef} />}
+      <canvas ref={topCanvasRef} className="game-canvas-top" aria-hidden="true" />
       <div className="hud-top" aria-label="Status da partida">
         <div className="hud-layout-row">
         {state.activeMeals.length > 0 && <div className="cooking-match-actions" aria-label="Refeições ativas">
