@@ -18,15 +18,20 @@ try {
   });
   await page.goto(baseUrl + '/?fps=1', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.localStorage.getItem('fibula-perf') === null);
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#root');
+    return root instanceof HTMLElement && root.childElementCount > 0;
+  });
   await page.waitForTimeout(1200);
   const result = await page.evaluate(() => ({
     storedPreference: window.localStorage.getItem('fibula-perf'),
-    bodyText: document.body.innerText,
+    appMounted: (document.querySelector('#root')?.childElementCount ?? 0) > 0,
     reportDialog: [...document.querySelectorAll('[role="dialog"]')]
       .some(dialog => /relatório do teste de 60 s/i.test(dialog.textContent ?? '')),
     fpsCounter: /FPS:\s*\d+/i.test(document.body.innerText),
     fpsMenuOption: /Mostrar monitor de FPS|Gravar teste de 60 s/i.test(document.body.innerText),
   }));
+  assert.equal(result.appMounted, true, 'O app deve montar normalmente.');
   assert.equal(result.storedPreference, null, 'A preferência legada deve ser apagada.');
   assert.equal(result.reportDialog, false, 'O modal de relatório não pode aparecer.');
   assert.equal(result.fpsCounter, false, 'O contador FPS não pode aparecer.');
