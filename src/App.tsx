@@ -3460,6 +3460,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           phaseElapsedSeconds: s.phaseElapsed,
         });
         processPerfTelemetryEvents(telemetry, events);
+        if (telemetry.recorder && performance.now() - telemetry.windowStartedAt >= 60_000) {
+          processPerfTelemetryEvents(telemetry, telemetry.scheduler.finish(s.elapsed));
+        }
         if (s.dead) finishPerfTelemetry(engine);
         if (telemetry.recorder && !telemetry.stopped) {
           telemetryRecorder = telemetry.recorder;
@@ -5615,8 +5618,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       houseMatchClosedRef.current = false;
       engine.activateStartingMeals(startingMeals);
       await preloadEssentialAssets();
-      startPerfTelemetry('solo');
       engine.start();
+      startPerfTelemetry('solo');
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
       setFlags(flagsRef.current);
@@ -5762,8 +5765,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
         await preloadEssentialAssets();
-        startPerfTelemetry('duo');
         engine.restart(startingMeals);
+        startPerfTelemetry('duo');
         const initialCartFlag = createInitialCartFlag();
         flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
         setFlags(flagsRef.current);
@@ -6421,8 +6424,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const startingMeals = await loadPendingCookingMeals();
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
-      startPerfTelemetry('solo');
       engine.restart(startingMeals);
+      startPerfTelemetry('solo');
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
       setFlags(flagsRef.current);
