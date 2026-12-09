@@ -17141,3 +17141,7 @@ body:has(.tailor-page) {
   .day-night-dial__sky{transition:none}
   .day-night-dial.is-holding .day-night-dial__halo{animation:none;opacity:.48}
 }
+
+@media (pointer:coarse) and (max-width:950px),(pointer:coarse) and (max-height:600px){
+  .hud-center-stack{top:0}
+}
