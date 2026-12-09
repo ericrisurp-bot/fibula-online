@@ -47,3 +47,27 @@ export function getNightLayerGeometry(input: NightLayerGeometryInput): NightLaye
     },
   };
 }
+
+export type NightLayerTransforms = {
+  fog: string;
+  vignette: string;
+};
+
+export function getNightLayerTransforms(
+  playerScreenX: number,
+  playerScreenY: number,
+  width: number,
+  height: number,
+): NightLayerTransforms {
+  const overlayScale = 0.0625;
+  const overlayWidth = Math.ceil(width * overlayScale);
+  const overlayHeight = Math.ceil(height * overlayScale);
+  const vignetteX = playerScreenX + overlayWidth / (2 * overlayScale) - width / 2;
+  const vignetteY = playerScreenY + overlayHeight / (2 * overlayScale) - height / 2;
+  const transform = (x: number, y: number) =>
+    `translate3d(calc(-50% + ${x - width / 2}px), calc(-50% + ${y - height / 2}px), 0)`;
+  return {
+    fog: transform(playerScreenX, playerScreenY),
+    vignette: transform(vignetteX, vignetteY),
+  };
+}
