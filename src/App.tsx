@@ -5434,20 +5434,24 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const stopPerfTelemetry = (runtime: ActivePerfTelemetry) => {
     runtime.stopped = true;
     runtime.enabled = false;
-    runtime.observer?.disconnect();
+    try { runtime.observer?.disconnect(); } catch { /* Telemetria nunca interfere na partida. */ }
     runtime.observer = null;
     runtime.recorder = null;
     if (perfTelemetryRef.current === runtime) perfTelemetryRef.current = null;
   };
 
   const readPerfHeapMb = (): number => {
-    const memory = (performance as Performance & { memory?: { usedJSHeapSize?: number } }).memory;
-    return memory && typeof memory.usedJSHeapSize === 'number' && Number.isFinite(memory.usedJSHeapSize)
-      ? memory.usedJSHeapSize / (1024 * 1024) : 0;
+    try {
+      const memory = (performance as Performance & { memory?: { usedJSHeapSize?: number } }).memory;
+      return memory && typeof memory.usedJSHeapSize === 'number' && Number.isFinite(memory.usedJSHeapSize)
+        ? memory.usedJSHeapSize / (1024 * 1024) : 0;
+    } catch {
+      return 0;
+    }
   };
 
   const discardPerfWindow = (runtime: ActivePerfTelemetry) => {
-    runtime.observer?.disconnect();
+    try { runtime.observer?.disconnect(); } catch { /* Ignora indisponibilidade do observador. */ }
     runtime.observer = null;
     runtime.recorder = null;
     runtime.windowPhase = null;
@@ -5457,55 +5461,59 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const closePerfWindow = (runtime: ActivePerfTelemetry) => {
     const recorder = runtime.recorder;
     const phase = runtime.windowPhase;
-    if (!recorder || !phase) {
+    if (!recorder || !phase || recorder.count === 0) {
       discardPerfWindow(runtime);
       return;
     }
-    runtime.observer?.disconnect();
+    try { runtime.observer?.disconnect(); } catch { /* Ignora indisponibilidade do observador. */ }
     runtime.observer = null;
     const canvas = canvasRef.current;
-    const payload = buildPerfTelemetryPayload(
-      recorder,
-      {
-        phase,
-        nightNumber: runtime.windowNightNumber,
-        seconds: Math.min(60, Math.max(0, (performance.now() - runtime.windowStartedAt) / 1000)),
-      },
-      runtime.mode,
-      {
-        longTasks: runtime.longTasks,
-        heapStartMb: runtime.heapStartMb,
-        heapEndMb: readPerfHeapMb(),
-        reactRenders: Math.max(0, reactRenderCountRef.current - runtime.renderStart),
-      },
-      {
-        platform: Capacitor.getPlatform(),
-        app_version: import.meta.env.VITE_APP_VERSION || '0.1.0',
-        version_code: Number(import.meta.env.VITE_ANDROID_VERSION_CODE || 0) || 0,
-        user_agent: navigator.userAgent.slice(0, 200),
-        hardware_concurrency: navigator.hardwareConcurrency || 0,
-        device_memory_gb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0,
-        dpr: window.devicePixelRatio || 1,
-        window_w: window.innerWidth,
-        window_h: window.innerHeight,
-        canvas_css_w: canvas?.clientWidth || 0,
-        canvas_css_h: canvas?.clientHeight || 0,
-        buffer_w: canvas?.width || 0,
-        buffer_h: canvas?.height || 0,
-        zoom: zoomRef.current,
-        night_layer: nightLayerCanvasModeRef.current ? 'canvas' : 'css',
-      },
-    );
+    const reportWindow = {
+      phase,
+      nightNumber: runtime.windowNightNumber,
+      seconds: Math.min(60, Math.max(0, (performance.now() - runtime.windowStartedAt) / 1000)),
+    };
+    const runtimeMetrics = {
+      longTasks: runtime.longTasks,
+      heapStartMb: runtime.heapStartMb,
+      heapEndMb: readPerfHeapMb(),
+      reactRenders: Math.max(0, reactRenderCountRef.current - runtime.renderStart),
+    };
+    const device = {
+      platform: Capacitor.getPlatform(),
+      app_version: import.meta.env.VITE_APP_VERSION || '0.1.0',
+      version_code: Number(import.meta.env.VITE_ANDROID_VERSION_CODE || 0) || 0,
+      user_agent: navigator.userAgent.slice(0, 200),
+      hardware_concurrency: navigator.hardwareConcurrency || 0,
+      device_memory_gb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0,
+      dpr: window.devicePixelRatio || 1,
+      window_w: window.innerWidth,
+      window_h: window.innerHeight,
+      canvas_css_w: canvas?.clientWidth || 0,
+      canvas_css_h: canvas?.clientHeight || 0,
+      buffer_w: canvas?.width || 0,
+      buffer_h: canvas?.height || 0,
+      zoom: zoomRef.current,
+      night_layer: nightLayerCanvasModeRef.current ? 'canvas' as const : 'css' as const,
+    };
+    const mode = runtime.mode;
     runtime.recorder = null;
     runtime.windowPhase = null;
     runtime.windowNightNumber = 0;
-    void callPerfTelemetrySafely(async () => {
-      if (!fibulaSupabase) return null;
-      const { data, error } = await fibulaSupabase.rpc('fibula_record_perf_report', { p_report: payload });
-      return error ? null : data;
-    }).then(status => {
-      if (status === 'disabled' || status === 'rate_limited') stopPerfTelemetry(runtime);
-    });
+    window.setTimeout(() => {
+      try {
+        const payload = buildPerfTelemetryPayload(recorder, reportWindow, mode, runtimeMetrics, device);
+        void callPerfTelemetrySafely(async () => {
+          if (!fibulaSupabase) return null;
+          const { data, error } = await fibulaSupabase.rpc('fibula_record_perf_report', { p_report: payload });
+          return error ? null : data;
+        }).then(status => {
+          if (status === 'disabled' || status === 'rate_limited') stopPerfTelemetry(runtime);
+        });
+      } catch {
+        stopPerfTelemetry(runtime);
+      }
+    }, 0);
   };
 
   const openPerfWindow = (runtime: ActivePerfTelemetry) => {
@@ -5530,54 +5538,68 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const processPerfTelemetryEvents = (runtime: ActivePerfTelemetry, events: number) => {
-    if (events & PERF_WINDOW_CLOSE) closePerfWindow(runtime);
-    else if (events & PERF_WINDOW_DISCARD) discardPerfWindow(runtime);
-    if ((events & PERF_WINDOW_OPEN) && !runtime.stopped) openPerfWindow(runtime);
+    try {
+      if (events & PERF_WINDOW_CLOSE) closePerfWindow(runtime);
+      else if (events & PERF_WINDOW_DISCARD) discardPerfWindow(runtime);
+      if ((events & PERF_WINDOW_OPEN) && !runtime.stopped) openPerfWindow(runtime);
+    } catch {
+      stopPerfTelemetry(runtime);
+    }
   };
 
   const finishPerfTelemetry = (engine: GameEngine) => {
     const runtime = perfTelemetryRef.current;
     if (!runtime) return;
-    if (runtime.enabled && !runtime.stopped) {
-      processPerfTelemetryEvents(runtime, runtime.scheduler.finish(engine.state.elapsed));
+    try {
+      if (runtime.enabled && !runtime.stopped) {
+        processPerfTelemetryEvents(runtime, runtime.scheduler.finish(engine.state.elapsed));
+      }
+    } catch {
+      // A telemetria é opcional e não pode afetar a finalização da partida.
+    } finally {
+      stopPerfTelemetry(runtime);
     }
-    stopPerfTelemetry(runtime);
   };
 
   const startPerfTelemetry = (mode: 'solo' | 'duo') => {
-    const engine = engineRef.current;
-    if (!engine || !fibulaSupabase) return;
-    if (perfTelemetryRef.current) stopPerfTelemetry(perfTelemetryRef.current);
-    const runtime: ActivePerfTelemetry = {
-      mode,
-      scheduler: createPerfWindowScheduler(engine.state.dayNight === 'day' && !engine.state.startedAtNight),
-      enabled: false,
-      stopped: false,
-      recorder: null,
-      windowPhase: null,
-      windowNightNumber: 0,
-      windowStartedAt: 0,
-      lastRafTimestamp: 0,
-      longTasks: 0,
-      heapStartMb: 0,
-      renderStart: reactRenderCountRef.current,
-      observer: null,
-    };
-    perfTelemetryRef.current = runtime;
-    void (async () => {
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      const result = await Promise.race([
-        callPerfTelemetrySafely(() => fibulaSupabase.rpc('fibula_perf_should_record')),
-        new Promise<null>(resolve => { timeout = setTimeout(() => resolve(null), 3000); }),
-      ]);
-      if (timeout !== undefined) clearTimeout(timeout);
-      if (perfTelemetryRef.current !== runtime) return;
-      if (!result || result.error || result.data !== true) {
-        stopPerfTelemetry(runtime);
-        return;
-      }
-      runtime.enabled = true;
-    })();
+    try {
+      const engine = engineRef.current;
+      if (!engine || !fibulaSupabase) return;
+      if (perfTelemetryRef.current) stopPerfTelemetry(perfTelemetryRef.current);
+      const runtime: ActivePerfTelemetry = {
+        mode,
+        scheduler: createPerfWindowScheduler(engine.state.dayNight === 'day' && !engine.state.startedAtNight),
+        enabled: false,
+        stopped: false,
+        recorder: null,
+        windowPhase: null,
+        windowNightNumber: 0,
+        windowStartedAt: 0,
+        lastRafTimestamp: 0,
+        longTasks: 0,
+        heapStartMb: 0,
+        renderStart: reactRenderCountRef.current,
+        observer: null,
+      };
+      perfTelemetryRef.current = runtime;
+      void (async () => {
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        const result = await Promise.race([
+          callPerfTelemetrySafely(() => fibulaSupabase.rpc('fibula_perf_should_record')),
+          new Promise<null>(resolve => { timeout = setTimeout(() => resolve(null), 3000); }),
+        ]);
+        if (timeout !== undefined) clearTimeout(timeout);
+        if (perfTelemetryRef.current !== runtime) return;
+        if (!result || result.error || result.data !== true) {
+          stopPerfTelemetry(runtime);
+          return;
+        }
+        runtime.enabled = true;
+      })();
+    } catch {
+      const runtime = perfTelemetryRef.current;
+      if (runtime) stopPerfTelemetry(runtime);
+    }
   };
 
   const startGame = async () => {
