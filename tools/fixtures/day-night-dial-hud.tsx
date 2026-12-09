@@ -21,7 +21,7 @@ function Fixture() {
     dialRef.current?.update(value);
   }, [value]);
   return (
-    <main className="game-shell" data-test-case={caseName}>
+    <main className="game-shell" data-test-case={caseName} style={{ '--interface-scale': 1 } as React.CSSProperties}>
       <section className="game-stage">
         <div className="hud-top" aria-label="Status da partida">
           <div className="hud-layout-row">
