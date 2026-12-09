@@ -13,6 +13,14 @@ const styleSource = readFileSync(join(root, 'src/style.css'), 'utf8');
 const appCanvasIndex = appSource.indexOf('className="game-canvas"');
 const appLayerIndex = appSource.indexOf('{!showStart && <NightLayer ref={nightLayerRef} />}');
 const appHudIndex = appSource.indexOf('className="hud-top"');
+assert.match(appSource, /className="game-canvas-top"/,
+  'O canvas superior deve existir acima da camada de noite.');
+assert.match(appSource, /canvasNightMode \? ctx : topCtx/,
+  'O modo canvas deve desenhar os indicadores no canvas principal após a noite.');
+assert.match(styleSource, /\.game-canvas-top\{[^}]*pointer-events:none/,
+  'O canvas superior precisa ignorar eventos de ponteiro.');
+assert.doesNotMatch(styleSource, /\.night-layer__fog,\.night-layer__vignette\{[^}]*border-radius/,
+  'Neblina e vinheta não podem ter bordas arredondadas.');
 assert.ok(appCanvasIndex >= 0 && appCanvasIndex < appLayerIndex && appLayerIndex < appHudIndex,
   'A camada CSS deve ficar depois do canvas e antes do HUD.');
 assert.match(componentSource, /input\.darkness > 0\.01[\s\S]*?nextDisplay = visible \? 'block' : 'none'/,
@@ -41,7 +49,7 @@ const htmlBase = '<!doctype html><html><head><meta name="viewport" content="widt
   + '.stage{position:relative;width:412px;height:915px;overflow:hidden;isolation:isolate;'
   + 'background:conic-gradient(#d0d0d0 25%,#fff 0 50%,#d0d0d0 0 75%,#fff 0);background-size:32px 32px}'
   + '.night-layer{position:absolute;inset:0;z-index:0;display:block;pointer-events:none;overflow:visible}'
-  + '.night-layer__fog,.night-layer__vignette{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none}'
+  + '.night-layer__fog,.night-layer__vignette{position:absolute;left:50%;top:50%;pointer-events:none}'
   + '.hud-test{position:absolute;z-index:5;left:24px;top:24px;width:40px;height:24px;background:#ff00aa}'
   + '</style></head><body><main class="stage">';
 
@@ -174,7 +182,46 @@ try {
     await cssPage.close();
     await canvasPage.close();
   }
+
+  // Indicador de bandeira fora da tela: a cor deve permanecer intacta nos dois modos.
+  const flagColor = [255, 91, 91, 255];
+  const flagFixture = (mode) => '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'
+    + '*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}'
+    + '.stage{position:relative;width:412px;height:915px;background:#496b42;isolation:isolate}'
+    + '.night-layer{position:absolute;inset:0;z-index:0;pointer-events:none;background:rgba(5,8,18,.78)}'
+    + 'canvas{position:absolute;inset:0;width:412px;height:915px;pointer-events:none}'
+    + '#top{z-index:1}#main{z-index:0}'
+    + '</style></head><body><main class="stage">'
+    + (mode === 'css' ? '<div class="night-layer"></div>' : '')
+    + '<canvas id="main" width="412" height="915"></canvas><canvas id="top" width="412" height="915"></canvas></main><script>'
+    + 'const query = new URLSearchParams("?night=' + mode + '");'
+    + 'const canvasMode = query.get("night") === "canvas";'
+    + 'const main = document.getElementById("main"), top = document.getElementById("top");'
+    + 'const ctx = main.getContext("2d"), topCtx = top.getContext("2d");'
+    + 'if (canvasMode) { ctx.fillStyle="rgba(5,8,18,.78)";ctx.fillRect(0,0,412,915); }'
+    + 'const indicatorCtx = canvasMode ? ctx : topCtx;'
+    + 'indicatorCtx.fillStyle="#ff5b5b";indicatorCtx.fillRect(380,450,12,12);'
+    + 'window.flagPixel = Array.from(indicatorCtx.getImageData(386,456,1,1).data);'
+    + '</script></body></html>';
+
+  const flagPage = await context.newPage();
+  const flagResults = [];
+  for (const mode of ['off', 'css', 'canvas']) {
+    await flagPage.setContent(flagFixture(mode));
+    const pixel = await flagPage.evaluate(() => window.flagPixel);
+    if (mode === 'off') {
+      assert.deepEqual(pixel, flagColor, 'Referência sem camada noturna deve manter a cor original da bandeira.');
+    } else {
+      const delta = Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index])));
+      assert.ok(delta <= 12, mode + ': indicador de bandeira escurecido; diferença máxima ' + delta + '/255.');
+    }
+    flagResults.push({ mode, pixel, maxDifference: Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index]))) });
+  }
+  await flagPage.close();
+
   console.log('night-layer-parity-playwright: PASS — 412x915, centro/borda, darkness 1/0.5.');
+  console.log('Flag indicator layering: PASS — CSS and ?night=canvas.');
+  console.log(JSON.stringify(flagResults, null, 2));
   console.log(JSON.stringify(results, null, 2));
   await context.close();
 } finally {
