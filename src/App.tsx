@@ -48,6 +48,7 @@ import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
+import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
 import { computeLobbyScale } from './ui/lobbyScale';
 import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
@@ -652,6 +653,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const { isBlocked: updateGateBlocked, ensureAllowed } = useUpdateGate();
   const { currentVersionName, currentVersionCode } = useAndroidRelease();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const topCanvasRef = useRef<HTMLCanvasElement>(null);
+  const nightLayerRef = useRef<NightLayerHandle>(null);
+  const nightLayerCanvasModeRef = useRef(new URLSearchParams(window.location.search).get('night') === 'canvas');
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const duoPeerCanvasRef = useRef<HTMLCanvasElement>(null);
   const arsenalCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -3240,6 +3244,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (classChoice !== 'chosen' || activeGameRoute.page !== 'lobby' || !campProgressReady || campProgressLoadedUserId !== session.user.sub) return;
     const canvas = canvasRef.current; if (!canvas) return;
     const ctx = canvas.getContext('2d'); if (!ctx) return;
+    const topCanvas = topCanvasRef.current;
+    const topCtx = topCanvas?.getContext('2d') ?? null;
+    let hadFlagIndicators = false;
     const userId = session.user.sub;
     const proficiencyBuffer = createProficiencyBuffer((error: unknown) => {
       if (proficiencyStorageWarningShown) return;
@@ -3608,6 +3615,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       }
+      if (topCanvas && (topCanvas.width !== canvas.width || topCanvas.height !== canvas.height)) {
+        topCanvas.width = canvas.width;
+        topCanvas.height = canvas.height;
+      }
+      topCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = '#121b21'; ctx.fillRect(0, 0, w, h);
@@ -3690,6 +3702,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const darkness = s.dayNight === 'night'
         ? 1
         : Math.max(0, Math.min(1, (s.phaseElapsed - (CONFIG.dayNight.dayDuration - transition)) / transition));
+      const playerScreenX = (s.player.x - left) * scale;
+      const playerScreenY = (s.player.y - top) * scale;
+      nightLayerRef.current?.update({
+        playerScreenX,
+        playerScreenY,
+        width: w,
+        height: h,
+        scale,
+        visibilityRange: CONFIG.dayNight.visibilityRange,
+        nightOverlayStrength: CONFIG.dayNight.nightOverlayStrength,
+        darkness: nightLayerCanvasModeRef.current || !nightLayerEnabledRef.current ? 0 : darkness,
+      });
       // Mantém 25% do brilho durante o dia e sobe suavemente até 100% com a escuridão.
       const fireGlowFactor = 0.25 + 0.75 * darkness;
       const drawablesStartedAt = perfMetrics ? performance.now() : 0;
@@ -4262,7 +4286,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       ctx.restore();
       // Neblina e vinheta são renderizadas em um overlay reutilizado a 6,25% da resolução para reduzir o custo de renderização.
       const overlayStartedAt = perfMetrics ? performance.now() : 0;
-      if (octx && shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
+      if (nightLayerCanvasModeRef.current && octx && shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
         const overlayWidth = Math.ceil(w * overlayScale);
         const overlayHeight = Math.ceil(h * overlayScale);
         if (overlay.width !== overlayWidth || overlay.height !== overlayHeight) {
@@ -4356,12 +4380,25 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (perfRecorderRef.current) perfRecorderOverlayMsRef.current = overlayMs;
       }
       // Indicadores discretos na borda para bandeiras fora da área visível.
-      for (const flag of flagsRef.current) {
+      const canvasNightMode = nightLayerCanvasModeRef.current;
+      const indicatorCtx = canvasNightMode ? ctx : topCtx;
+      let hasOffscreenFlags = false;
+      let topCanvasCleared = false;
+      if (!canvasNightMode && topCtx && hadFlagIndicators) {
+        topCtx.clearRect(0, 0, w, h);
+        topCanvasCleared = true;
+      }
+      if (indicatorCtx) for (const flag of flagsRef.current) {
         const flagX = flag.attachedToCart ? s.cart.x : flag.x;
         const flagY = flag.attachedToCart ? s.cart.y - 34 : flag.y;
         const targetX = (flagX - left) * scale;
         const targetY = (flagY - top) * scale;
         if (targetX >= 0 && targetX <= w && targetY >= 0 && targetY <= h) continue;
+        hasOffscreenFlags = true;
+        if (!canvasNightMode && topCtx && !topCanvasCleared) {
+          topCtx.clearRect(0, 0, w, h);
+          topCanvasCleared = true;
+        }
         const dx = targetX - w / 2;
         const dy = targetY - h / 2;
         const inset = 20;
@@ -4374,16 +4411,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const flagIndicatorDpr = window.devicePixelRatio || 1;
         const flagIndicatorSprite = getFlagEdgeIndicatorSprite(flag.color, flagIndicatorDpr);
         if (!flagIndicatorSprite) continue;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
+        indicatorCtx.save();
+        indicatorCtx.translate(x, y);
+        indicatorCtx.rotate(angle);
         // Alpha e sombra já estão incorporadas no sprite; evita aplicar efeitos duas vezes.
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 0;
-        ctx.shadowColor = 'transparent';
-        ctx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
-        ctx.restore();
+        indicatorCtx.globalAlpha = 1;
+        indicatorCtx.shadowBlur = 0;
+        indicatorCtx.shadowColor = 'transparent';
+        indicatorCtx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
+        indicatorCtx.restore();
       }
+      hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       const activeRecorder = perfRecorderRef.current;
       if (activeRecorder) {
         const frameNow = performance.now();
@@ -7431,6 +7469,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </header>
     <section className="game-stage">
       <canvas ref={canvasRef} className="game-canvas" aria-label="Campo de jogo 2D" onPointerDown={onFlagPointerDown} onPointerMove={onFlagPointerMove} onPointerUp={onFlagPointerUp} onPointerCancel={onFlagPointerUp} onContextMenu={onFlagContextMenu} />
+      {!showStart && <NightLayer ref={nightLayerRef} />}
+      <canvas ref={topCanvasRef} className="game-canvas-top" aria-hidden="true" />
       <div className="hud-top" aria-label="Status da partida">
         <div className="hud-layout-row">
         {state.activeMeals.length > 0 && <div className="cooking-match-actions" aria-label="Refeições ativas">

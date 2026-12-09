@@ -52,6 +52,9 @@ jobs:
       - name: Teste visual Playwright do HUD e refeições ativas
         run: npm run test:hud-meal-layout
 
+      - name: Teste de paridade da camada CSS e canvas da noite
+        run: npm run test:night-layer-parity
+
       - name: Teste do orçamento de renderização
         run: npm run test:render-budget
 
@@ -72,6 +75,14 @@ jobs:
 
       - name: Teste de pré-carregamento de sprites essenciais
         run: npm run test:preload-assets
+
+      - name: Anexar capturas da paridade CSS/canvas da noite
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: night-layer-parity-screenshots
+          path: artifacts/night-layer-parity/*.png
+          if-no-files-found: ignore
 
       - name: Anexar capturas antes/depois da escala do lobby
         if: always()
