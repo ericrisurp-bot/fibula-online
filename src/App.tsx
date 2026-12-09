@@ -4382,23 +4382,23 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       // Indicadores discretos na borda para bandeiras fora da área visível.
       const canvasNightMode = nightLayerCanvasModeRef.current;
       const indicatorCtx = canvasNightMode ? ctx : topCtx;
-      const hasOffscreenFlags = flagsRef.current.some(flag => {
-        const flagX = flag.attachedToCart ? s.cart.x : flag.x;
-        const flagY = flag.attachedToCart ? s.cart.y - 34 : flag.y;
-        const targetX = (flagX - left) * scale;
-        const targetY = (flagY - top) * scale;
-        return targetX < 0 || targetX > w || targetY < 0 || targetY > h;
-      });
-      if (!canvasNightMode && topCtx && (hadFlagIndicators || hasOffscreenFlags)) {
+      let hasOffscreenFlags = false;
+      let topCanvasCleared = false;
+      if (!canvasNightMode && topCtx && hadFlagIndicators) {
         topCtx.clearRect(0, 0, w, h);
+        topCanvasCleared = true;
       }
-      hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (indicatorCtx) for (const flag of flagsRef.current) {
         const flagX = flag.attachedToCart ? s.cart.x : flag.x;
         const flagY = flag.attachedToCart ? s.cart.y - 34 : flag.y;
         const targetX = (flagX - left) * scale;
         const targetY = (flagY - top) * scale;
         if (targetX >= 0 && targetX <= w && targetY >= 0 && targetY <= h) continue;
+        hasOffscreenFlags = true;
+        if (!canvasNightMode && topCtx && !topCanvasCleared) {
+          topCtx.clearRect(0, 0, w, h);
+          topCanvasCleared = true;
+        }
         const dx = targetX - w / 2;
         const dy = targetY - h / 2;
         const inset = 20;
@@ -4421,6 +4421,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
         indicatorCtx.restore();
       }
+      hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       const activeRecorder = perfRecorderRef.current;
       if (activeRecorder) {
         const frameNow = performance.now();
