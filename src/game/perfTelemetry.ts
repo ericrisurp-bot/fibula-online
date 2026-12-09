@@ -124,6 +124,7 @@ const rounded = (value: number | null | undefined, digits = 2): number => {
 export function buildPerfTelemetryPayload(
   recorder: PerfRecorder,
   window: { phase: 'day' | 'night'; nightNumber: number; seconds: number },
+  mode: 'solo' | 'duo',
   runtime: PerfTelemetryRuntimeMetrics,
   device: PerfTelemetryDevice,
 ) {
@@ -151,7 +152,7 @@ export function buildPerfTelemetryPayload(
 
   return {
     schema: 1,
-    mode: 'solo' as 'solo' | 'duo',
+    mode,
     window: {
       phase: window.phase,
       night_number: window.phase === 'night' ? window.nightNumber : 0,
