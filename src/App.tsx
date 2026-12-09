@@ -5510,7 +5510,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     runtime.recorder = null;
     runtime.windowPhase = null;
     runtime.windowNightNumber = 0;
-    window.setTimeout(() => {
+    const sendReport = () => {
       try {
         const payload = buildPerfTelemetryPayload(recorder, reportWindow, mode, runtimeMetrics, device);
         void callPerfTelemetrySafely(async () => {
@@ -5523,7 +5523,16 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       } catch {
         stopPerfTelemetry(runtime);
       }
-    }, 0);
+    };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+    };
+    try {
+      if (idleWindow.requestIdleCallback) idleWindow.requestIdleCallback(sendReport, { timeout: 1500 });
+      else window.setTimeout(sendReport, 0);
+    } catch {
+      window.setTimeout(sendReport, 0);
+    }
   };
 
   const openPerfWindow = (runtime: ActivePerfTelemetry) => {
