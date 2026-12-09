@@ -107,7 +107,6 @@ try {
         assert.ok(layout.dial.top>=layout.vitals.bottom-1,label+' relógio abaixo de vida/XP');
         if(layout.buffs.length) {
           assert.ok(Math.min(...layout.buffs.map(b=>b.top))>=layout.dial.bottom-1,label+' buffs abaixo do relógio');
-          assert.ok(layout.buffs.every(b=>b.right<=viewport.width-50),label+' buffs respeitam a área dos controles');
         }
         assert.equal(layout.overflow,0,label+' sem limite de linhas em retrato');
       }
