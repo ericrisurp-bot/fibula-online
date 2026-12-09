@@ -40,9 +40,12 @@ const htmlFor = (css, scaled = false, scale = 1) => '<!doctype html><html><head>
   + '</main></body></html>';
 
 const disableMotion = async (page) => {
+  // O seletor * não alcança ::before/::after; o brilho do botão Jogar anima em ::before.
   await page.addStyleTag({
-    content: '*{animation:none!important;transition:none!important}',
+    content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}',
   });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 };
 
 const MAX_SCREENSHOT_DIFFERENCE_PERCENT = 0.01;
