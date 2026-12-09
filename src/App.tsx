@@ -18,6 +18,8 @@ import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CO
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
+import { createPerfRecorder } from './game/perfRecorder';
+import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
 import { createInitialCartFlag as createInitialCartFlagData } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
@@ -95,6 +97,22 @@ import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton } from './ui/AndroidRelease';
 import { useUpdateGate } from './ui/UpdateGate';
 import SwordOpening from './ui/SwordOpening';
+type ActivePerfTelemetry = {
+  mode: 'solo' | 'duo';
+  scheduler: ReturnType<typeof createPerfWindowScheduler>;
+  enabled: boolean;
+  stopped: boolean;
+  recorder: ReturnType<typeof createPerfRecorder> | null;
+  windowPhase: 'day' | 'night' | null;
+  windowNightNumber: number;
+  windowStartedAt: number;
+  lastRafTimestamp: number;
+  longTasks: number;
+  heapStartMb: number;
+  renderStart: number;
+  observer: PerformanceObserver | null;
+};
+
 type RankingEntry = {
   user_id: string;
   display_name: string | null;
@@ -656,6 +674,8 @@ export default function App() {
 
 function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const userId = session.user.sub;
+  const reactRenderCountRef = useRef(0);
+  reactRenderCountRef.current += 1;
   const { isBlocked: updateGateBlocked, ensureAllowed } = useUpdateGate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const topCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -668,6 +688,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const arsenalCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const lobbyGrassCanvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
+  const perfTelemetryRef = useRef<ActivePerfTelemetry | null>(null);
   const proficiencyBufferRef = useRef<ReturnType<typeof createProficiencyBuffer> | null>(null);
   const profileSwitchProficiencyFlushRef = useRef<(() => Promise<boolean>) | null>(null);
   const profileSwitchBlockedKeysRef = useRef<ReadonlySet<import('./game/engine').ProficiencyKey>>(new Set());
@@ -3150,6 +3171,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       mission7Stone: Math.max(0, 8 - guideCurrent.mission7StoneRemaining),
     };
     let engineActive = true;
+    let telemetryStepMs = 0;
     // Inicia o download e a decodificação em paralelo à preparação do mundo.
     void preloadEssentialAssets();
     const engine = new GameEngine((next) => {
@@ -3296,6 +3318,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       refinery: campProgressRef.current.objectives.permanentRefineryBuilt === true || campProgressRef.current.completedMissions.includes(6),
       tecelaria: campProgressRef.current.objectives.permanentTecelariaBuilt === true || campProgressRef.current.completedMissions.includes(8),
     });
+    const originalEngineStep = engine.step.bind(engine);
+    engine.step = (dt: number) => {
+      const telemetry = perfTelemetryRef.current;
+      if (!telemetry?.recorder || telemetry.stopped) {
+        originalEngineStep(dt);
+        return;
+      }
+      const stepStartedAt = performance.now();
+      originalEngineStep(dt);
+      telemetryStepMs = performance.now() - stepStartedAt;
+    };
     engine.onSound = (event) => audioManager.play(event);
     engine.onProficiencyEvent = (event) => {
       try {
@@ -3411,7 +3444,30 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const vignetteTextureCtx = vignetteTexture.getContext('2d');
     let vignetteTextureKey = '';
     const overlayScale = 0.0625;
-    const render = () => {
+    const render = (rafNow: number) => {
+      const s = engine.state;
+      const telemetry = perfTelemetryRef.current;
+      let telemetryRecorder: ReturnType<typeof createPerfRecorder> | null = null;
+      let telemetryFrameStart = 0;
+      let telemetryFrameMs = 0;
+      let telemetryDrawablesMs = 0;
+      let telemetryOverlayMs = 0;
+      if (gameStartedRef.current && telemetry?.enabled && !telemetry.stopped) {
+        const events = telemetry.scheduler.update({
+          matchElapsedSeconds: s.elapsed,
+          phase: s.dayNight,
+          nightNumber: s.nightNumber,
+          phaseElapsedSeconds: s.phaseElapsed,
+        });
+        processPerfTelemetryEvents(telemetry, events);
+        if (s.dead) finishPerfTelemetry(engine);
+        if (telemetry.recorder && !telemetry.stopped) {
+          telemetryRecorder = telemetry.recorder;
+          telemetryFrameStart = performance.now();
+          telemetryFrameMs = telemetry.lastRafTimestamp > 0 ? Math.max(0, rafNow - telemetry.lastRafTimestamp) : 0;
+          telemetry.lastRafTimestamp = rafNow;
+        }
+      }
       const w = canvas.clientWidth, h = canvas.clientHeight;
       // Limita o buffer interno sem alterar o tamanho visual nem a câmera.
       const { bufferDpr: dpr } = computeRenderBudget({ cssW: w, cssH: h, dpr: window.devicePixelRatio || 1 });
@@ -3427,7 +3483,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = '#121b21'; ctx.fillRect(0, 0, w, h);
       // O Canvas lê o estado mutável do motor a cada frame, sem render React por quadro.
-      const s = engine.state;
       const scale = (s.cameraFull ? Math.min(w, h) / (engine.world + 80) : Math.min(w / 950, h / 680, 1.45)) * zoomRef.current;
       const viewW = w / scale, viewH = h / scale;
       const left = s.cameraFull
@@ -4067,6 +4122,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ctx.restore();
         } });
       }
+      const drawablesStartedAt = telemetryRecorder ? performance.now() : 0;
       worldDrawables.sort((a, b) => a.depth - b.depth);
       for (const drawable of worldDrawables) drawable.draw();
       for (const damage of s.floatingDamage) {
@@ -4090,6 +4146,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ctx.restore();
       }
       ctx.restore();
+      if (telemetryRecorder) telemetryDrawablesMs = performance.now() - drawablesStartedAt;
+      const overlayStartedAt = telemetryRecorder ? performance.now() : 0;
       // Neblina e vinheta são renderizadas em um overlay reutilizado a 6,25% da resolução para reduzir o custo de renderização.
       if (nightLayerCanvasModeRef.current && octx && shouldDrawNightLayer(nightLayerEnabledRef.current, darkness, !!octx)) {
         const overlayWidth = Math.ceil(w * overlayScale);
@@ -4178,6 +4236,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         // ctx já voltou ao transform de DPR, como no desenho original da vinheta.
         ctx.drawImage(overlay, 0, 0, w, h);
       }
+      if (telemetryRecorder) telemetryOverlayMs = performance.now() - overlayStartedAt;
       // Indicadores discretos na borda para bandeiras fora da área visível.
       const canvasNightMode = nightLayerCanvasModeRef.current;
       const indicatorCtx = canvasNightMode ? ctx : topCtx;
@@ -4221,12 +4280,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.restore();
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
+      if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
+        let liveSlimes = 0;
+        for (const enemy of s.enemies) if (!enemy.animalKind) liveSlimes += 1;
+        telemetryRecorder.record(
+          telemetryFrameMs, telemetryStepMs, performance.now() - telemetryFrameStart,
+          telemetryDrawablesMs, telemetryOverlayMs, liveSlimes, 0, 0, 0,
+          s.xpOrbs.length, s.floatingDamage.length, s.dyingEnemies.length, s.shots.length,
+          worldDrawables.length,
+        );
+      }
       frame = requestAnimationFrame(render);
     };
     frame = requestAnimationFrame(render);
     const resize = () => { canvas.style.width = '100%'; };
     window.addEventListener('resize', resize);
-    return () => { engineActive = false; cancelAnimationFrame(frame); engine.stop(); void proficiencyBuffer.dispose(); if (proficiencyBufferRef.current === proficiencyBuffer) proficiencyBufferRef.current = null; window.removeEventListener('resize', resize); engineRef.current = null; };
+    return () => { engineActive = false; finishPerfTelemetry(engine); cancelAnimationFrame(frame); engine.stop(); void proficiencyBuffer.dispose(); if (proficiencyBufferRef.current === proficiencyBuffer) proficiencyBufferRef.current = null; window.removeEventListener('resize', resize); engineRef.current = null; };
   }, [activeGameRoute.page, session.user.sub, classChoice, campProgressReady, campProgressLoadedUserId]);
 
   useEffect(() => {
@@ -5364,6 +5433,155 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
   }, [duoPeer?.roomId, duoPeer?.status, duoPeer?.matchId]);
 
+  const stopPerfTelemetry = (runtime: ActivePerfTelemetry) => {
+    runtime.stopped = true;
+    runtime.enabled = false;
+    runtime.observer?.disconnect();
+    runtime.observer = null;
+    runtime.recorder = null;
+    if (perfTelemetryRef.current === runtime) perfTelemetryRef.current = null;
+  };
+
+  const readPerfHeapMb = (): number => {
+    const memory = (performance as Performance & { memory?: { usedJSHeapSize?: number } }).memory;
+    return memory && typeof memory.usedJSHeapSize === 'number' && Number.isFinite(memory.usedJSHeapSize)
+      ? memory.usedJSHeapSize / (1024 * 1024) : 0;
+  };
+
+  const discardPerfWindow = (runtime: ActivePerfTelemetry) => {
+    runtime.observer?.disconnect();
+    runtime.observer = null;
+    runtime.recorder = null;
+    runtime.windowPhase = null;
+    runtime.windowNightNumber = 0;
+  };
+
+  const closePerfWindow = (runtime: ActivePerfTelemetry) => {
+    const recorder = runtime.recorder;
+    const phase = runtime.windowPhase;
+    if (!recorder || !phase) {
+      discardPerfWindow(runtime);
+      return;
+    }
+    runtime.observer?.disconnect();
+    runtime.observer = null;
+    const canvas = canvasRef.current;
+    const payload = buildPerfTelemetryPayload(
+      recorder,
+      {
+        phase,
+        nightNumber: runtime.windowNightNumber,
+        seconds: Math.min(60, Math.max(0, (performance.now() - runtime.windowStartedAt) / 1000)),
+      },
+      runtime.mode,
+      {
+        longTasks: runtime.longTasks,
+        heapStartMb: runtime.heapStartMb,
+        heapEndMb: readPerfHeapMb(),
+        reactRenders: Math.max(0, reactRenderCountRef.current - runtime.renderStart),
+      },
+      {
+        platform: Capacitor.getPlatform(),
+        app_version: import.meta.env.VITE_APP_VERSION || '0.1.0',
+        version_code: Number(import.meta.env.VITE_ANDROID_VERSION_CODE || 0) || 0,
+        user_agent: navigator.userAgent.slice(0, 200),
+        hardware_concurrency: navigator.hardwareConcurrency || 0,
+        device_memory_gb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0,
+        dpr: window.devicePixelRatio || 1,
+        window_w: window.innerWidth,
+        window_h: window.innerHeight,
+        canvas_css_w: canvas?.clientWidth || 0,
+        canvas_css_h: canvas?.clientHeight || 0,
+        buffer_w: canvas?.width || 0,
+        buffer_h: canvas?.height || 0,
+        zoom: zoomRef.current,
+        night_layer: nightLayerCanvasModeRef.current ? 'canvas' : 'css',
+      },
+    );
+    runtime.recorder = null;
+    runtime.windowPhase = null;
+    runtime.windowNightNumber = 0;
+    void callPerfTelemetrySafely(async () => {
+      if (!fibulaSupabase) return null;
+      const { data, error } = await fibulaSupabase.rpc('fibula_record_perf_report', { p_report: payload });
+      return error ? null : data;
+    }).then(status => {
+      if (status === 'disabled' || status === 'rate_limited') stopPerfTelemetry(runtime);
+    });
+  };
+
+  const openPerfWindow = (runtime: ActivePerfTelemetry) => {
+    runtime.recorder = createPerfRecorder(12000);
+    runtime.windowPhase = runtime.scheduler.activePhase;
+    runtime.windowNightNumber = runtime.scheduler.nightNumber;
+    runtime.windowStartedAt = performance.now();
+    runtime.lastRafTimestamp = 0;
+    runtime.longTasks = 0;
+    runtime.heapStartMb = readPerfHeapMb();
+    runtime.renderStart = reactRenderCountRef.current;
+    if (typeof PerformanceObserver !== 'undefined') {
+      try {
+        runtime.observer = new PerformanceObserver(list => {
+          runtime.longTasks += list.getEntries().length;
+        });
+        runtime.observer.observe({ entryTypes: ['longtask'] });
+      } catch {
+        runtime.observer = null;
+      }
+    }
+  };
+
+  const processPerfTelemetryEvents = (runtime: ActivePerfTelemetry, events: number) => {
+    if (events & PERF_WINDOW_CLOSE) closePerfWindow(runtime);
+    else if (events & PERF_WINDOW_DISCARD) discardPerfWindow(runtime);
+    if ((events & PERF_WINDOW_OPEN) && !runtime.stopped) openPerfWindow(runtime);
+  };
+
+  const finishPerfTelemetry = (engine: GameEngine) => {
+    const runtime = perfTelemetryRef.current;
+    if (!runtime) return;
+    if (runtime.enabled && !runtime.stopped) {
+      processPerfTelemetryEvents(runtime, runtime.scheduler.finish(engine.state.elapsed));
+    }
+    stopPerfTelemetry(runtime);
+  };
+
+  const startPerfTelemetry = (mode: 'solo' | 'duo') => {
+    const engine = engineRef.current;
+    if (!engine || !fibulaSupabase) return;
+    if (perfTelemetryRef.current) stopPerfTelemetry(perfTelemetryRef.current);
+    const runtime: ActivePerfTelemetry = {
+      mode,
+      scheduler: createPerfWindowScheduler(engine.state.dayNight === 'day' && !engine.state.startedAtNight),
+      enabled: false,
+      stopped: false,
+      recorder: null,
+      windowPhase: null,
+      windowNightNumber: 0,
+      windowStartedAt: 0,
+      lastRafTimestamp: 0,
+      longTasks: 0,
+      heapStartMb: 0,
+      renderStart: reactRenderCountRef.current,
+      observer: null,
+    };
+    perfTelemetryRef.current = runtime;
+    void (async () => {
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const result = await Promise.race([
+        callPerfTelemetrySafely(() => fibulaSupabase.rpc('fibula_perf_should_record')),
+        new Promise<null>(resolve => { timeout = setTimeout(() => resolve(null), 3000); }),
+      ]);
+      if (timeout !== undefined) clearTimeout(timeout);
+      if (perfTelemetryRef.current !== runtime) return;
+      if (!result || result.error || result.data !== true) {
+        stopPerfTelemetry(runtime);
+        return;
+      }
+      runtime.enabled = true;
+    })();
+  };
+
   const startGame = async () => {
     const engine = engineRef.current;
     if (!engine || gameStartedRef.current || gameStartPendingRef.current) return;
@@ -5397,6 +5615,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       houseMatchClosedRef.current = false;
       engine.activateStartingMeals(startingMeals);
       await preloadEssentialAssets();
+      startPerfTelemetry('solo');
       engine.start();
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
@@ -5543,6 +5762,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         houseMatchActiveRef.current = true;
         houseMatchClosedRef.current = false;
         await preloadEssentialAssets();
+        startPerfTelemetry('duo');
         engine.restart(startingMeals);
         const initialCartFlag = createInitialCartFlag();
         flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
@@ -6071,6 +6291,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const queued = await submitSoloMatchResult(engine.state);
       if (!queued) return;
     }
+    finishPerfTelemetry(engine);
     gameStartedRef.current = false;
     houseMatchActiveRef.current = false;
     // Persiste os eventos pendentes antes que o perfil do lobby leia os contadores.
@@ -6200,6 +6421,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const startingMeals = await loadPendingCookingMeals();
       houseMatchActiveRef.current = true;
       houseMatchClosedRef.current = false;
+      startPerfTelemetry('solo');
       engine.restart(startingMeals);
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
