@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { getNightLayerGeometry, getNightLayerTransforms } from './nightLayerStyles';
+import type { NightFogPresetId } from '../game/nightFog';
 
 export type NightLayerUpdate = {
   playerScreenX: number;
@@ -7,8 +8,7 @@ export type NightLayerUpdate = {
   width: number;
   height: number;
   scale: number;
-  visibilityRange: number;
-  nightOverlayStrength: number;
+  fogPresetId: NightFogPresetId;
   darkness: number;
 };
 
@@ -35,7 +35,7 @@ const NightLayer = forwardRef<NightLayerHandle>(function NightLayer(_props, forw
       if (!visible) return;
 
       const geometryKey = [
-        input.width, input.height, input.scale, input.visibilityRange, input.nightOverlayStrength,
+        input.width, input.height, input.scale, input.fogPresetId,
       ].join(':');
       if (geometryKeyRef.current !== geometryKey) {
         const geometry = getNightLayerGeometry(input);
