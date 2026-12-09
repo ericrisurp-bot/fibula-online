@@ -5566,8 +5566,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     try {
       const engine = engineRef.current;
       const client = fibulaSupabase;
-      if (!engine || !client) return;
-      if (perfTelemetryRef.current) stopPerfTelemetry(perfTelemetryRef.current);
+      if (!engine || !client || perfTelemetryRef.current) return;
       const runtime: ActivePerfTelemetry = {
         mode,
         scheduler: createPerfWindowScheduler(engine.state.dayNight === 'day' && !engine.state.startedAtNight),
@@ -5585,6 +5584,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       };
       perfTelemetryRef.current = runtime;
       void (async () => {
+        const checkStartedAt = performance.now();
         let timeout: ReturnType<typeof setTimeout> | undefined;
         const result = await Promise.race([
           callPerfTelemetrySafely(() => client.rpc('fibula_perf_should_record')),
@@ -5592,7 +5592,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ]);
         if (timeout !== undefined) clearTimeout(timeout);
         if (perfTelemetryRef.current !== runtime) return;
-        if (!result || result.error || result.data !== true) {
+        if (!result || result.error || result.data !== true || performance.now() - checkStartedAt > 3000) {
           stopPerfTelemetry(runtime);
           return;
         }
