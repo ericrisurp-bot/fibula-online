@@ -3950,6 +3950,17 @@ export class GameEngine {
     if (startsAtNight) this.beginNight();
   }
 
+  getDayNightDialInput() {
+    const nightHolding = this.phase === 'night'
+      && this.hordeSpawned >= this.hordeTarget
+      && (this.state.enemies.some(enemy => !enemy.animalKind) || this.waitingForCooperativeNightRelease);
+    return {
+      phase: this.phase,
+      phaseElapsedRaw: this.phaseElapsed,
+      nightHolding,
+    };
+  }
+
   getDayNightState() {
     const isNight = this.phase === 'night';
     const phaseElapsed = this.phase === 'night'

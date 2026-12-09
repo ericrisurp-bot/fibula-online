@@ -58,7 +58,8 @@
     "test:lobby-scale-layout": "node --experimental-strip-types tools/lobby-scale-playwright.mjs",
     "test:hud-meal-layout": "node tools/hud-meal-layout-playwright.mjs",
     "test:night-layer-parity": "node --experimental-strip-types tools/night-layer-parity-playwright.mjs",
-    "test:night-fog": "node --experimental-strip-types tools/night-fog-smoke-test.mjs"
+    "test:night-fog": "node --experimental-strip-types tools/night-fog-smoke-test.mjs",
+    "test:day-night-dial": "node tools/day-night-dial-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
