@@ -16869,8 +16869,8 @@ body:has(.tailor-page) {
   --hud-layout-scale: var(--interface-scale, 1.3);
   --hud-dial-size: calc(58px * var(--hud-layout-scale));
   --hud-dial-half: calc(29px * var(--hud-layout-scale));
-  --hud-corner-button-size: 52px;
-  --hud-corner-button-inset: 12px;
+  --hud-corner-button-size: 64px;
+  --hud-corner-button-inset: 24px;
   --hud-corner-gap: 8px;
   --hud-corner-clearance: calc(var(--hud-corner-button-size) + var(--hud-corner-button-inset) + var(--hud-corner-gap) + env(safe-area-inset-right));
   --hud-meal-max-rows: 0;
@@ -16979,6 +16979,8 @@ body:has(.tailor-page) {
     --hud-layout-scale: 1;
     --hud-dial-size: 58px;
     --hud-dial-half: 29px;
+    --hud-corner-button-size: 52px;
+    --hud-corner-button-inset: 12px;
   }
 }
 
