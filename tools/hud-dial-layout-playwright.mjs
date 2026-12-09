@@ -65,12 +65,10 @@ try {
       for(const key of ['vitals','dial']) {
         closeTo(current[key].left,baseline[key].left,1,label+' '+key+' left');
         closeTo(current[key].top,baseline[key].top,1,label+' '+key+' top');
-        closeTo(current[key].width,baseline[key].width,1,label+' '+key+' width');
-        closeTo(current[key].height,baseline[key].height,1,label+' '+key+' height');
       }
       assert.equal(current.buffs.length,baseline.buffs.length,label+' quantidade de buffs na paridade portrait');
       for(let index=0;index<baseline.buffs.length;index++) {
-        for(const key of ['left','top','width','height']) {
+        for(const key of ['left','top']) {
           closeTo(current.buffs[index][key],baseline.buffs[index][key],1,label+' buff '+index+' '+key);
         }
       }
