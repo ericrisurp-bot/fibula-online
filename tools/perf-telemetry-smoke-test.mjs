@@ -77,7 +77,7 @@ const cases = [
 for (const test of cases) {
   const scheduler = createPerfWindowScheduler(test.startDay);
   const actual = test.updates.map(([matchElapsedSeconds, phase, nightNumber, phaseElapsedSeconds]) =>
-    flags(scheduler.update({ matchElapsedSeconds, phase, nightNumber, phaseElapsedSeconds })));
+    flags(scheduler.update(matchElapsedSeconds, phase, nightNumber, phaseElapsedSeconds)));
   assert.deepEqual(actual, test.expected, test.name);
 }
 
