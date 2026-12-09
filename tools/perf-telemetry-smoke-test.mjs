@@ -11,9 +11,9 @@ import {
 } from '../src/game/perfTelemetry.ts';
 
 const flags = value => [
-  ...(value & PERF_WINDOW_OPEN ? ['abre'] : []),
   ...(value & PERF_WINDOW_CLOSE ? ['fecha'] : []),
   ...(value & PERF_WINDOW_DISCARD ? ['descarta'] : []),
+  ...(value & PERF_WINDOW_OPEN ? ['abre'] : []),
 ];
 
 const cases = [
