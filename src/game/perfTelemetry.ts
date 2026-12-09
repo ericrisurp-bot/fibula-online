@@ -115,6 +115,8 @@ export type PerfTelemetryRuntimeMetrics = {
 
 type PerfRecorder = ReturnType<typeof createPerfRecorder>;
 
+const nonNegativeInt = (value: number): number => Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+
 const rounded = (value: number | null | undefined, digits = 2): number => {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
   const factor = 10 ** digits;
@@ -178,25 +180,25 @@ export function buildPerfTelemetryPayload(
       slimes_max: slimesMax,
       drawables_avg: rounded(drawablesTotal / divisor, 1),
     },
-    long_tasks: Math.max(0, Math.round(runtime.longTasks)),
+    long_tasks: nonNegativeInt(runtime.longTasks),
     heap_start_mb: rounded(runtime.heapStartMb, 1),
     heap_end_mb: rounded(runtime.heapEndMb, 1),
-    react_renders: Math.max(0, Math.round(runtime.reactRenders)),
+    react_renders: nonNegativeInt(runtime.reactRenders),
     worst_frames: worstFrames,
     device: {
       platform: String(device.platform).slice(0, 24),
       app_version: String(device.app_version).slice(0, 24),
-      version_code: Math.max(0, Math.round(device.version_code)),
+      version_code: nonNegativeInt(device.version_code),
       user_agent: String(device.user_agent).slice(0, 200),
-      hardware_concurrency: Math.max(0, Math.round(device.hardware_concurrency)),
+      hardware_concurrency: nonNegativeInt(device.hardware_concurrency),
       device_memory_gb: rounded(device.device_memory_gb, 1),
       dpr: rounded(device.dpr, 2),
-      window_w: Math.max(0, Math.round(device.window_w)),
-      window_h: Math.max(0, Math.round(device.window_h)),
-      canvas_css_w: Math.max(0, Math.round(device.canvas_css_w)),
-      canvas_css_h: Math.max(0, Math.round(device.canvas_css_h)),
-      buffer_w: Math.max(0, Math.round(device.buffer_w)),
-      buffer_h: Math.max(0, Math.round(device.buffer_h)),
+      window_w: nonNegativeInt(device.window_w),
+      window_h: nonNegativeInt(device.window_h),
+      canvas_css_w: nonNegativeInt(device.canvas_css_w),
+      canvas_css_h: nonNegativeInt(device.canvas_css_h),
+      buffer_w: nonNegativeInt(device.buffer_w),
+      buffer_h: nonNegativeInt(device.buffer_h),
       zoom: rounded(device.zoom, 2),
       night_layer: device.night_layer,
     },
