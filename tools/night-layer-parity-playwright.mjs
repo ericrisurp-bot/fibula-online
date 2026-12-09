@@ -202,6 +202,7 @@ try {
     + 'const indicatorCtx = canvasMode ? ctx : topCtx;'
     + 'const offscreenFlagWorldX=900;const edgeX=offscreenFlagWorldX>412?392:20;'
     + 'indicatorCtx.fillStyle="#ff5b5b";indicatorCtx.fillRect(edgeX-6,450,12,12);'
+    + 'window.flagBufferPixel=Array.from(indicatorCtx.getImageData(392,456,1,1).data);'
     + '</script></body></html>';
 
   const flagPage = await context.newPage();
@@ -209,6 +210,8 @@ try {
   for (const mode of ['off', 'css', 'canvas']) {
     await flagPage.setViewportSize({ width, height });
     await flagPage.setContent(flagFixture(mode));
+    const bufferPixel = await flagPage.evaluate(() => window.flagBufferPixel);
+    assert.deepEqual(bufferPixel, flagColor, mode + ': o buffer do indicador precisa preservar a cor da bandeira.');
     const flagShot = await flagPage.screenshot({ path: join(outputDir, 'flag-indicator-' + mode + '.png') });
     const pixel = await flagPage.evaluate(async (encoded) => {
       const binary = atob(encoded);
@@ -231,7 +234,7 @@ try {
       const delta = Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index])));
       assert.ok(delta <= 12, mode + ': indicador de bandeira escurecido; diferença máxima ' + delta + '/255.');
     }
-    flagResults.push({ mode, pixel, maxDifference: Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index]))) });
+    flagResults.push({ mode, bufferPixel, pixel, maxDifference: Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index]))) });
   }
   await flagPage.close();
 
