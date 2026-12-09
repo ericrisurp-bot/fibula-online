@@ -56,6 +56,7 @@ jobs:
         run: npm run test:night-fog
 
       - name: Teste do relógio dia/noite e leitura pura do motor
+        if: always()
         run: npm run test:day-night-dial
 
       - name: Teste de paridade da camada CSS e canvas da noite
