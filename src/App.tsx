@@ -3456,7 +3456,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const events = telemetry.scheduler.update(s.elapsed, s.dayNight, s.nightNumber, s.phaseElapsed);
         processPerfTelemetryEvents(telemetry, events);
         if (telemetry.recorder && performance.now() - telemetry.windowStartedAt >= 60_000) {
-          processPerfTelemetryEvents(telemetry, telemetry.scheduler.finish(s.elapsed));
+          processPerfTelemetryEvents(telemetry, telemetry.scheduler.close());
         }
         if (s.dead) finishPerfTelemetry(engine);
         if (telemetry.recorder && !telemetry.stopped) {
