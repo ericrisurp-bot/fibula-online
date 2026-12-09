@@ -657,7 +657,6 @@ export default function App() {
 function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const userId = session.user.sub;
   const { isBlocked: updateGateBlocked, ensureAllowed } = useUpdateGate();
-  const { currentVersionName, currentVersionCode } = useAndroidRelease();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const topCanvasRef = useRef<HTMLCanvasElement>(null);
   const nightLayerRef = useRef<NightLayerHandle>(null);
