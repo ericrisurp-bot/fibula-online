@@ -1,5 +1,5 @@
-import { CONFIG } from '../game/config';
-import { getNightFogProfile, type NightFogPresetId } from '../game/nightFog';
+import { CONFIG } from '../game/config.ts';
+import { getNightFogProfile, type NightFogPresetId } from '../game/nightFog.ts';
 
 export type NightLayerGeometry = {
   key: string;
