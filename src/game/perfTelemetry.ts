@@ -205,7 +205,7 @@ export function buildPerfTelemetryPayload(
   };
 }
 
-export async function callPerfTelemetrySafely<T>(operation: () => Promise<T>): Promise<T | null> {
+export async function callPerfTelemetrySafely<T>(operation: () => PromiseLike<T>): Promise<T | null> {
   try {
     return await operation();
   } catch {
