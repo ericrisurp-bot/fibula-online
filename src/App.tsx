@@ -5519,7 +5519,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const openPerfWindow = (runtime: ActivePerfTelemetry) => {
-    runtime.recorder = createPerfRecorder(12000);
+    runtime.recorder = createPerfRecorder(18000);
     runtime.windowPhase = runtime.scheduler.activePhase;
     runtime.windowNightNumber = runtime.scheduler.nightNumber;
     runtime.windowStartedAt = performance.now();
