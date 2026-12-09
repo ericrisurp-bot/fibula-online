@@ -46,6 +46,10 @@ jobs:
       - name: Teste da escala automática do lobby
         run: npm run test:lobby-scale
 
+      - name: Teste visual Playwright do relógio dia/noite
+        if: always()
+        run: npm run test:day-night-dial-playwright
+
       - name: Teste visual Playwright da escala do lobby
         run: npm run test:lobby-scale-layout
 
@@ -82,6 +86,14 @@ jobs:
 
       - name: Teste de pré-carregamento de sprites essenciais
         run: npm run test:preload-assets
+
+      - name: Anexar capturas dos estados do relógio dia/noite
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: day-night-dial-states
+          path: artifacts/day-night-dial/*.png
+          if-no-files-found: ignore
 
       - name: Anexar capturas dos presets da neblina noturna
         if: always()
