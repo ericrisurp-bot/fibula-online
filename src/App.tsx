@@ -5,6 +5,7 @@ import { playerFeet } from './game/ground';
 import { isWorldRectVisible } from './game/viewportCulling';
 import { computeRenderBudget } from './game/renderBudget';
 import { shouldDrawNightLayer } from './game/nightLayerDiagnostic';
+import { getNightFogProfile, resolveNightFogPreset } from './game/nightFog';
 import { createPerfRecorder } from './game/perfRecorder';
 import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages, ITEM_SPRITE_FILES, itemSpriteImages, preloadEssentialAssets } from './game/preloadAssets';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
@@ -656,6 +657,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const topCanvasRef = useRef<HTMLCanvasElement>(null);
   const nightLayerRef = useRef<NightLayerHandle>(null);
   const nightLayerCanvasModeRef = useRef(new URLSearchParams(window.location.search).get('night') === 'canvas');
+  const nightFogPresetIdRef = useRef(resolveNightFogPreset(window.location.search));
   const lobbyCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
   const duoPeerCanvasRef = useRef<HTMLCanvasElement>(null);
   const arsenalCharacterCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -3710,8 +3712,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         width: w,
         height: h,
         scale,
-        visibilityRange: CONFIG.dayNight.visibilityRange,
-        nightOverlayStrength: CONFIG.dayNight.nightOverlayStrength,
+        fogPresetId: nightFogPresetIdRef.current,
         darkness: nightLayerCanvasModeRef.current || !nightLayerEnabledRef.current ? 0 : darkness,
       });
       // Mantém 25% do brilho durante o dia e sobe suavemente até 100% com a escuridão.
@@ -4296,10 +4297,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         octx.setTransform(1, 0, 0, 1, 0, 0);
 
         // Reutiliza a textura da neblina; só a recria se tamanho, escala ou configuração mudarem.
-        const fogRadius = CONFIG.dayNight.visibilityRange * 1.5;
+        const fogRadius = CONFIG.dayNight.nightSight.radius * 1.5;
+        const fogProfile = getNightFogProfile(nightFogPresetIdRef.current);
         const fogTextureWidth = overlay.width * 2;
         const fogTextureHeight = overlay.height * 2;
-        const nextFogTextureKey = `${fogTextureWidth}x${fogTextureHeight}:${scale}:${fogRadius}:${Math.min(0.78, CONFIG.dayNight.nightOverlayStrength)}`;
+        const nextFogTextureKey = `${fogTextureWidth}x${fogTextureHeight}:${scale}:${fogRadius}:${nightFogPresetIdRef.current}`;
         if (fogTextureCtx && fogTextureKey !== nextFogTextureKey) {
           fogTexture.width = fogTextureWidth;
           fogTexture.height = fogTextureHeight;
@@ -4309,10 +4311,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             fogCenterX, fogCenterY, 0,
             fogCenterX, fogCenterY, fogRadius * scale * overlayScale,
           );
-          fog.addColorStop(0, 'rgba(5, 8, 18, 0.14)');
-          fog.addColorStop(0.45, 'rgba(5, 8, 18, 0.32)');
-          fog.addColorStop(0.78, 'rgba(5, 8, 18, 0.58)');
-          fog.addColorStop(1, `rgba(5, 8, 18, ${Math.min(0.78, CONFIG.dayNight.nightOverlayStrength)})`);
+          for (const [distanceRatio, alpha] of fogProfile) {
+            fog.addColorStop(distanceRatio / 1.5, `rgba(5, 8, 18, ${alpha})`);
+          }
           fogTextureCtx.fillStyle = fog;
           fogTextureCtx.fillRect(0, 0, fogTextureWidth, fogTextureHeight);
           fogTextureKey = nextFogTextureKey;

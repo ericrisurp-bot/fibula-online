@@ -1,43 +1,37 @@
+import { CONFIG } from '../game/config.ts';
+import { getNightFogProfile, type NightFogPresetId } from '../game/nightFog.ts';
+
 export type NightLayerGeometry = {
   key: string;
-  fog: {
-    size: number;
-    background: string;
-    boxShadow: string;
-  };
-  vignette: {
-    size: number;
-    background: string;
-    boxShadow: string;
-  };
+  fog: { size: number; background: string; boxShadow: string };
+  vignette: { size: number; background: string; boxShadow: string };
 };
 
 export type NightLayerGeometryInput = {
   width: number;
   height: number;
   scale: number;
-  visibilityRange: number;
-  nightOverlayStrength: number;
+  fogPresetId: NightFogPresetId;
 };
 
 export function getNightLayerGeometry(input: NightLayerGeometryInput): NightLayerGeometry {
-  const { width, height, scale, visibilityRange, nightOverlayStrength } = input;
-  const fogRadius = visibilityRange * 1.5 * scale;
-  const fogAlpha = Math.min(0.78, nightOverlayStrength);
+  const { width, height, scale, fogPresetId } = input;
+  const fogRadius = CONFIG.dayNight.nightSight.radius * 1.5 * scale;
+  const fogProfile = getNightFogProfile(fogPresetId);
+  const fogStops = fogProfile.map(([distanceRatio, alpha]) =>
+    `rgba(5, 8, 18, ${alpha}) ${(distanceRatio / 1.5) * 100}%`,
+  ).join(', ');
   const vignetteInnerRadius = Math.min(width, height) * 0.08;
   const vignetteOuterRadius = Math.hypot(width / 2, height / 2);
   const vignetteStop = (position: number) =>
     vignetteInnerRadius + (vignetteOuterRadius - vignetteInnerRadius) * position;
-  const key = [
-    width, height, scale, visibilityRange, nightOverlayStrength,
-    fogRadius, vignetteInnerRadius, vignetteOuterRadius,
-  ].join(':');
+  const key = [width, height, scale, fogPresetId, fogRadius, vignetteInnerRadius, vignetteOuterRadius].join(':');
 
   return {
     key,
     fog: {
       size: fogRadius * 2 + Math.hypot(width, height) * 2,
-      background: `radial-gradient(circle ${fogRadius}px at center, rgba(5, 8, 18, 0.14) 0%, rgba(5, 8, 18, 0.32) 45%, rgba(5, 8, 18, 0.58) 78%, rgba(5, 8, 18, ${fogAlpha}) 100%)`,
+      background: `radial-gradient(circle ${fogRadius}px at center, ${fogStops})`,
       boxShadow: 'none',
     },
     vignette: {
@@ -48,10 +42,7 @@ export function getNightLayerGeometry(input: NightLayerGeometryInput): NightLaye
   };
 }
 
-export type NightLayerTransforms = {
-  fog: string;
-  vignette: string;
-};
+export type NightLayerTransforms = { fog: string; vignette: string };
 
 export function getNightLayerTransforms(
   playerScreenX: number,

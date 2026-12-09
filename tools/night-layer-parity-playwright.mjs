@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { getNightLayerGeometry, getNightLayerTransforms } from '../src/ui/nightLayerStyles.ts';
+import { CONFIG } from '../src/game/config.ts';
+import { getNightFogProfile } from '../src/game/nightFog.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 import { readFileSync } from 'node:fs';
@@ -35,7 +37,9 @@ mkdirSync(outputDir, { recursive: true });
 const width = 412;
 const height = 915;
 const scale = 1;
-const visibilityRange = 240;
+const visibilityRange = CONFIG.dayNight.nightSight.radius;
+const fogPresetId = 'a';
+const fogProfile = getNightFogProfile(fogPresetId);
 const nightOverlayStrength = 0.72;
 const cases = [
   { name: 'center-darkness-1', playerScreenX: width / 2, playerScreenY: height / 2, darkness: 1 },
@@ -55,7 +59,7 @@ const htmlBase = '<!doctype html><html><head><meta name="viewport" content="widt
 
 const cssPageHtml = (item) => {
   const geometry = getNightLayerGeometry({
-    width, height, scale, visibilityRange, nightOverlayStrength,
+    width, height, scale, fogPresetId,
   });
   const transforms = getNightLayerTransforms(item.playerScreenX, item.playerScreenY, width, height);
   const fog = geometry.fog;
@@ -80,8 +84,7 @@ const canvasPageHtml = (item) => htmlBase
   + 'const fogCtx=fogTexture.getContext("2d");'
   + 'const fogRadius=' + (visibilityRange * 1.5 * scale) + ';'
   + 'const fog=fogCtx.createRadialGradient(fogTexture.width/2,fogTexture.height/2,0,fogTexture.width/2,fogTexture.height/2,fogRadius*overlayScale);'
-  + 'fog.addColorStop(0,"rgba(5,8,18,0.14)");fog.addColorStop(0.45,"rgba(5,8,18,0.32)");'
-  + 'fog.addColorStop(0.78,"rgba(5,8,18,0.58)");fog.addColorStop(1,"rgba(5,8,18,' + Math.min(0.78, nightOverlayStrength) + ')");'
+  + fogProfile.map(([distanceRatio, alpha]) => 'fog.addColorStop(' + (distanceRatio / 1.5) + ',"rgba(5,8,18,' + alpha + ')");').join('')
   + 'fogCtx.fillStyle=fog;fogCtx.fillRect(0,0,fogTexture.width,fogTexture.height);'
   + 'octx.globalCompositeOperation="copy";octx.globalAlpha=darkness;'
   + 'octx.drawImage(fogTexture,fogTexture.width/2-playerX*overlayScale,fogTexture.height/2-playerY*overlayScale,overlayWidth,overlayHeight,0,0,overlayWidth,overlayHeight);'
