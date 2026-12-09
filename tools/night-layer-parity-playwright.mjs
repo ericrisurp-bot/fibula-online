@@ -6,6 +6,20 @@ import { chromium } from 'playwright';
 import { getNightLayerGeometry, getNightLayerTransforms } from '../src/ui/nightLayerStyles.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+import { readFileSync } from 'node:fs';
+const appSource = readFileSync(join(root, 'src/App.tsx'), 'utf8');
+const componentSource = readFileSync(join(root, 'src/ui/NightLayer.tsx'), 'utf8');
+const appCanvasIndex = appSource.indexOf('className="game-canvas"');
+const appLayerIndex = appSource.indexOf('{!showStart && <NightLayer ref={nightLayerRef} />}');
+const appHudIndex = appSource.indexOf('className="hud-top"');
+assert.ok(appCanvasIndex >= 0 && appCanvasIndex < appLayerIndex && appLayerIndex < appHudIndex,
+  'A camada CSS deve ficar depois do canvas e antes do HUD.');
+assert.match(componentSource, /input\.darkness > 0\.01[\s\S]*?nextDisplay = visible \? 'block' : 'none'/,
+  'A camada precisa usar display:none quando darkness <= 0.01.');
+assert.match(componentSource, /fog\.style\.transform !== fogTransform[\s\S]*?vignette\.style\.opacity !== opacity/,
+  'A atualização por quadro deve escrever transform e opacity diretamente nos elementos.');
+assert.doesNotMatch(componentSource, /useState|setState/,
+  'A atualização da camada não pode provocar renders React.');
 const outputDir = join(root, 'artifacts/night-layer-parity');
 mkdirSync(outputDir, { recursive: true });
 
@@ -25,7 +39,7 @@ const htmlBase = '<!doctype html><html><head><meta name="viewport" content="widt
   + '*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}'
   + '.stage{position:relative;width:412px;height:915px;overflow:hidden;isolation:isolate;'
   + 'background:conic-gradient(#d0d0d0 25%,#fff 0 50%,#d0d0d0 0 75%,#fff 0);background-size:32px 32px}'
-  + '.night-layer{position:absolute;inset:0;z-index:1;display:block;pointer-events:none;overflow:visible}'
+  + '.night-layer{position:absolute;inset:0;z-index:0;display:block;pointer-events:none;overflow:visible}'
   + '.night-layer__fog,.night-layer__vignette{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none}'
   + '.hud-test{position:absolute;z-index:5;left:24px;top:24px;width:40px;height:24px;background:#ff00aa}'
   + '</style></head><body><main class="stage">';
