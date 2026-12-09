@@ -205,38 +205,44 @@ try {
     + 'window.flagBufferPixel=Array.from(indicatorCtx.getImageData(392,456,1,1).data);'
     + '</script></body></html>';
 
-  const flagPage = await context.newPage();
   const flagResults = [];
   for (const mode of ['off', 'css', 'canvas']) {
-    await flagPage.setViewportSize({ width, height });
-    await flagPage.setContent(flagFixture(mode));
-    const bufferPixel = await flagPage.evaluate(() => window.flagBufferPixel);
-    assert.deepEqual(bufferPixel, flagColor, mode + ': o buffer do indicador precisa preservar a cor da bandeira.');
-    const flagShot = await flagPage.screenshot({ path: join(outputDir, 'flag-indicator-' + mode + '.png') });
-    const pixel = await flagPage.evaluate(async (encoded) => {
-      const binary = atob(encoded);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-      const sample = document.createElement('canvas');
-      sample.width = bitmap.width;
-      sample.height = bitmap.height;
-      const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
-      if (!sampleCtx) throw new Error('Canvas de amostragem indisponível.');
-      sampleCtx.drawImage(bitmap, 0, 0);
-      const result = Array.from(sampleCtx.getImageData(392, 456, 1, 1).data);
-      bitmap.close();
-      return result;
-    }, flagShot.toString('base64'));
-    if (mode === 'off') {
-      assert.deepEqual(pixel, flagColor, 'Referência sem camada noturna deve manter a cor original da bandeira.');
-    } else {
-      const delta = Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index])));
-      assert.ok(delta <= 12, mode + ': indicador de bandeira escurecido; diferença máxima ' + delta + '/255.');
+    const flagPage = await context.newPage();
+    try {
+      await flagPage.setViewportSize({ width, height });
+      await flagPage.setContent(flagFixture(mode));
+      const bufferPixel = await flagPage.evaluate(() => window.flagBufferPixel);
+      assert.deepEqual(bufferPixel, flagColor, mode + ': o buffer do indicador precisa preservar a cor da bandeira.');
+      await flagPage.evaluate(() => new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }));
+      const flagShot = await flagPage.screenshot({ path: join(outputDir, 'flag-indicator-' + mode + '.png') });
+      const pixel = await flagPage.evaluate(async (encoded) => {
+        const binary = atob(encoded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const sample = document.createElement('canvas');
+        sample.width = bitmap.width;
+        sample.height = bitmap.height;
+        const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+        if (!sampleCtx) throw new Error('Canvas de amostragem indisponível.');
+        sampleCtx.drawImage(bitmap, 0, 0);
+        const result = Array.from(sampleCtx.getImageData(392, 456, 1, 1).data);
+        bitmap.close();
+        return result;
+      }, flagShot.toString('base64'));
+      if (mode === 'off') {
+        assert.deepEqual(pixel, flagColor, 'Referência sem camada noturna deve manter a cor original da bandeira.');
+      } else {
+        const delta = Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index])));
+        assert.ok(delta <= 12, mode + ': indicador de bandeira escurecido; diferença máxima ' + delta + '/255.');
+      }
+      flagResults.push({ mode, bufferPixel, pixel, maxDifference: Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index]))) });
+    } finally {
+      await flagPage.close();
     }
-    flagResults.push({ mode, bufferPixel, pixel, maxDifference: Math.max(...pixel.map((channel, index) => Math.abs(channel - flagColor[index]))) });
   }
-  await flagPage.close();
 
   console.log('night-layer-parity-playwright: PASS — 412x915, centro/borda, darkness 1/0.5.');
   console.log('Flag indicator layering: PASS — CSS and ?night=canvas.');
