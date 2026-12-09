@@ -36,9 +36,9 @@ export function getNightLayerGeometry(input: NightLayerGeometryInput): NightLaye
   return {
     key,
     fog: {
-      size: fogRadius * 2,
+      size: fogRadius * 2 + Math.hypot(width, height) * 2,
       background: `radial-gradient(circle ${fogRadius}px at center, rgba(5, 8, 18, 0.14) 0%, rgba(5, 8, 18, 0.32) 45%, rgba(5, 8, 18, 0.58) 78%, rgba(5, 8, 18, ${fogAlpha}) 100%)`,
-      boxShadow: `0 0 0 200vmax rgba(5, 8, 18, ${fogAlpha})`,
+      boxShadow: 'none',
     },
     vignette: {
       size: vignetteOuterRadius * 2,
