@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { getNightLayerGeometry } from '../src/ui/nightLayerStyles.ts';
+import { getNightLayerGeometry, getNightLayerTransforms } from '../src/ui/nightLayerStyles.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outputDir = join(root, 'artifacts/night-layer-parity');
@@ -34,15 +34,14 @@ const cssPageHtml = (item) => {
   const geometry = getNightLayerGeometry({
     width, height, scale, visibilityRange, nightOverlayStrength,
   });
-  const transform = 'translate3d(calc(-50% + ' + (item.playerScreenX - width / 2) + 'px), calc(-50% + '
-    + (item.playerScreenY - height / 2) + 'px), 0)';
+  const transforms = getNightLayerTransforms(item.playerScreenX, item.playerScreenY, width, height);
   const fog = geometry.fog;
   const vignette = geometry.vignette;
   return htmlBase
     + '<div class="night-layer"><div class="night-layer__fog" style="width:' + fog.size + 'px;height:' + fog.size
-    + 'px;background:' + fog.background + ';box-shadow:' + fog.boxShadow + ';transform:' + transform + ';opacity:' + item.darkness
+    + 'px;background:' + fog.background + ';box-shadow:' + fog.boxShadow + ';transform:' + transforms.fog + ';opacity:' + item.darkness
     + '"></div><div class="night-layer__vignette" style="width:' + vignette.size + 'px;height:' + vignette.size
-    + 'px;background:' + vignette.background + ';box-shadow:' + vignette.boxShadow + ';transform:' + transform + ';opacity:' + item.darkness
+    + 'px;background:' + vignette.background + ';box-shadow:' + vignette.boxShadow + ';transform:' + transforms.vignette + ';opacity:' + item.darkness
     + '"></div></div><div class="hud-test"></div></main></body></html>';
 };
 
@@ -62,22 +61,6 @@ const canvasPageHtml = (item) => htmlBase
   + 'vignette.addColorStop(0.6,"rgba(3,5,13,0.18)");vignette.addColorStop(0.82,"rgba(3,5,13,0.38)");'
   + 'vignette.addColorStop(1,"rgba(3,5,13,0.55)");ctx.fillStyle=vignette;ctx.fillRect(0,0,412,915);'
   + '</script></body></html>';
-
-const decodePng = async (page, base64) => page.evaluate(async (encoded) => {
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-  const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) throw new Error('Não foi possível criar contexto para comparar screenshots.');
-  context.drawImage(bitmap, 0, 0);
-  const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
-  bitmap.close();
-  return { width: canvas.width, height: canvas.height, pixels: Array.from(pixels) };
-}, base64);
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -119,7 +102,7 @@ try {
       if (!diffCtx) throw new Error('Canvas diff indisponível.');
       const diff = diffCtx.createImageData(css.width, css.height);
       let total = 0;
-        let maximum = 0;
+      let maximum = 0;
       let hudPixel = null;
       for (let i = 0; i < css.data.length; i += 4) {
         let pixelMax = 0;
