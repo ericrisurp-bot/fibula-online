@@ -50,6 +50,9 @@ jobs:
         if: always()
         run: npm run test:day-night-dial-playwright
 
+      - name: Teste visual Playwright do layout do relógio e buffs
+        run: npm run test:hud-dial-layout
+
       - name: Teste visual Playwright da escala do lobby
         run: npm run test:lobby-scale-layout
 

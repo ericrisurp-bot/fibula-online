@@ -60,7 +60,8 @@
     "test:night-layer-parity": "node --experimental-strip-types tools/night-layer-parity-playwright.mjs",
     "test:night-fog": "node --experimental-strip-types tools/night-fog-smoke-test.mjs",
     "test:day-night-dial": "node tools/day-night-dial-smoke-test.mjs",
-    "test:day-night-dial-playwright": "node tools/day-night-dial-playwright.mjs"
+    "test:day-night-dial-playwright": "node tools/day-night-dial-playwright.mjs",
+    "test:hud-dial-layout": "node tools/hud-dial-layout-playwright.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",

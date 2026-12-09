@@ -52,6 +52,7 @@ import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
 import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
 import DayNightDial, { type DayNightDialHandle } from './ui/DayNightDial';
+import HudMealBuffs from './ui/HudMealBuffs';
 import { computeLobbyScale } from './ui/lobbyScale';
 import LobbyTutorialModal from './ui/LobbyTutorialModal';
 import { initialLobbyTutorialState, transitionLobbyTutorial } from './game/lobbyTutorialState.js';
@@ -7488,28 +7489,28 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       <canvas ref={topCanvasRef} className="game-canvas-top" aria-hidden="true" />
       <div className="hud-top" aria-label="Status da partida">
         <div className="hud-layout-row">
-        {state.activeMeals.length > 0 && <div className="cooking-match-actions" aria-label="Refeições ativas">
-          {state.activeMeals.map(meal => {
-            const remainingSeconds = Math.ceil(meal.remainingSeconds);
-            const minutes = Math.floor(remainingSeconds / 60);
-            const seconds = remainingSeconds % 60;
-            const remainingLabel = `${minutes} minutos e ${seconds} segundos restantes`;
-            return <div className="cooking-active-meal" key={meal.id} title={`${meal.name}, ${remainingLabel}`} aria-label={`${meal.name}, ${remainingLabel}`}>
-              <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Ervas potencializam os efeitos, o teto diário de cura e a duração">✦</i>}</span>
-              <small>{minutes}:{String(seconds).padStart(2, '0')}</small>
-            </div>;
-          })}
-        </div>}
-        <div className="hud-left-stack">
-          <div className="hud-vitals-panel">
-            <div className="hud-level">NÍVEL <strong>{state.player.level}</strong></div>
-            <div className="hud-meter health-meter"><span>HP</span><div className="bar"><i style={{ width: Math.max(0, state.player.hp / state.player.maxHp * 100) + '%' }} /></div><b>{Math.floor(state.player.hp)}/{Math.floor(state.player.maxHp)}</b></div>
-            <div className="hud-meter xp-meter"><span>XP</span><div className="bar xp-bar"><i style={{ width: state.player.xp / state.player.nextXp * 100 + '%' }} /></div><b>{Math.floor(state.player.xp)}/{Math.floor(state.player.nextXp)}</b></div>
+          <div className="hud-left-stack">
+            <div className="hud-vitals-panel">
+              <div className="hud-level">NÍVEL <strong>{state.player.level}</strong></div>
+              <div className="hud-meter health-meter"><span>HP</span><div className="bar"><i style={{ width: Math.max(0, state.player.hp / state.player.maxHp * 100) + '%' }} /></div><b>{Math.floor(state.player.hp)}/{Math.floor(state.player.maxHp)}</b></div>
+              <div className="hud-meter xp-meter"><span>XP</span><div className="bar xp-bar"><i style={{ width: state.player.xp / state.player.nextXp * 100 + '%' }} /></div><b>{Math.floor(state.player.xp)}/{Math.floor(state.player.nextXp)}</b></div>
+            </div>
           </div>
-          <div className="hud-center-stack">
-            <DayNightDial ref={dayNightDialRef} />
+          <div className="hud-center-group">
+            <div className="hud-center-stack">
+              <DayNightDial ref={dayNightDialRef} />
+            </div>
+            <HudMealBuffs items={state.activeMeals.map(meal => {
+              const remainingSeconds = Math.ceil(meal.remainingSeconds);
+              const minutes = Math.floor(remainingSeconds / 60);
+              const seconds = remainingSeconds % 60;
+              const remainingLabel = `${minutes} minutos e ${seconds} segundos restantes`;
+              return <div className="cooking-active-meal" key={meal.id} title={`${meal.name}, ${remainingLabel}`} aria-label={`${meal.name}, ${remainingLabel}`}>
+                <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Ervas potencializam os efeitos, o teto diário de cura e a duração">✦</i>}</span>
+                <small>{minutes}:{String(seconds).padStart(2, '0')}</small>
+              </div>;
+            })} />
           </div>
-        </div>
         </div>
       </div>
       {showStart && (activeGameRoute.page === 'lobby' || ['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'].includes(activeGameRoute.page) || Boolean(activeCraftingStation)) && <div className={`lobby-screen${activeGameRoute.page === 'lobby' ? '' : ' is-page-backdrop'}`} data-lobby-scaled={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? 'true' : undefined} style={activeGameRoute.page === 'lobby' && lobbyScale > 1 ? lobbyScaleStyle : undefined} role="dialog" aria-label="Lobby do Fíbula Online">

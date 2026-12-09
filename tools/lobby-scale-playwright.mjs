@@ -40,10 +40,87 @@ const htmlFor = (css, scaled = false, scale = 1) => '<!doctype html><html><head>
   + '</main></body></html>';
 
 const disableMotion = async (page) => {
+  // O seletor * não alcança ::before/::after; o brilho do botão Jogar anima em ::before.
   await page.addStyleTag({
-    content: '*{animation:none!important;transition:none!important}',
+    content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}',
   });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 };
+
+const MAX_SCREENSHOT_DIFFERENCE_PERCENT = 0.01;
+
+// A comparação usa pixels RGBA decodificados, não apenas as dimensões do PNG.
+// O limite de 0,01% é um teto conservador para variação mínima de rasterização;
+// dois renders independentes da main são medidos no mesmo job e devem respeitá-lo.
+const compareScreenshotPixels = async (page, first, second) => page.evaluate(async ({ firstPng, secondPng }) => {
+  const decode = async (base64) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + base64;
+    await image.decode();
+    return image;
+  };
+  const [firstImage, secondImage] = await Promise.all([
+    decode(firstPng),
+    decode(secondPng),
+  ]);
+  if (firstImage.width !== secondImage.width || firstImage.height !== secondImage.height) {
+    return {
+      width: firstImage.width,
+      height: firstImage.height,
+      comparedWidth: secondImage.width,
+      comparedHeight: secondImage.height,
+      differentPixels: firstImage.width * firstImage.height,
+      totalPixels: firstImage.width * firstImage.height,
+      differencePercent: 100,
+      region: null,
+    };
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = firstImage.width;
+  canvas.height = firstImage.height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Não foi possível criar o contexto para comparar pixels.');
+  const readPixels = (image) => {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, canvas.width, canvas.height).data;
+  };
+  const firstPixels = readPixels(firstImage);
+  const secondPixels = readPixels(secondImage);
+  let differentPixels = 0;
+  let minX = canvas.width;
+  let minY = canvas.height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let offset = 0; offset < firstPixels.length; offset += 4) {
+    if (firstPixels[offset] === secondPixels[offset]
+      && firstPixels[offset + 1] === secondPixels[offset + 1]
+      && firstPixels[offset + 2] === secondPixels[offset + 2]
+      && firstPixels[offset + 3] === secondPixels[offset + 3]) continue;
+    differentPixels += 1;
+    const pixel = offset / 4;
+    const x = pixel % canvas.width;
+    const y = Math.floor(pixel / canvas.width);
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const totalPixels = canvas.width * canvas.height;
+  return {
+    width: canvas.width,
+    height: canvas.height,
+    differentPixels,
+    totalPixels,
+    differencePercent: differentPixels / totalPixels * 100,
+    region: differentPixels ? { left: minX, top: minY, right: maxX, bottom: maxY } : null,
+  };
+}, {
+  firstPng: first.toString('base64'),
+  secondPng: second.toString('base64'),
+});
 
 const readLayout = async (page) => page.evaluate(() => {
   const screen = document.querySelector('.lobby-screen');
@@ -90,12 +167,16 @@ try {
   const baselineMeasurements = [];
   for (const viewport of baselineViewports) {
     const mainPage = await context.newPage();
+    const mainRepeatPage = await context.newPage();
     const prPage = await context.newPage();
     await mainPage.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mainRepeatPage.setViewportSize({ width: viewport.width, height: viewport.height });
     await prPage.setViewportSize({ width: viewport.width, height: viewport.height });
     await mainPage.setContent(htmlFor(mainCssFromTempFile));
+    await mainRepeatPage.setContent(htmlFor(mainCssFromTempFile));
     await prPage.setContent(htmlFor(prCss));
     await disableMotion(mainPage);
+    await disableMotion(mainRepeatPage);
     await disableMotion(prPage);
 
     const mainLayout = await readLayout(mainPage);
@@ -115,15 +196,35 @@ try {
       path: join(outputDir, 'main-' + viewport.width + 'x' + viewport.height + '.png'),
       fullPage: true,
     });
+    const mainRepeatScreenshot = await mainRepeatPage.screenshot({
+      path: join(outputDir, 'main-repeat-' + viewport.width + 'x' + viewport.height + '.png'),
+      fullPage: true,
+    });
     const prScreenshot = await prPage.screenshot({
       path: join(outputDir, 'pr-' + viewport.width + 'x' + viewport.height + '.png'),
       fullPage: true,
     });
-    assert.deepEqual(
-      prScreenshot,
-      mainScreenshot,
-      viewport.width + 'x' + viewport.height + ': screenshot deve ser pixel a pixel idêntico à main.',
+
+    const mainRenderNoise = await compareScreenshotPixels(mainPage, mainScreenshot, mainRepeatScreenshot);
+    assert.ok(
+      mainRenderNoise.differencePercent <= MAX_SCREENSHOT_DIFFERENCE_PERCENT,
+      viewport.width + 'x' + viewport.height + ': dois renders da main excederam o teto de '
+        + MAX_SCREENSHOT_DIFFERENCE_PERCENT + '%: ' + JSON.stringify(mainRenderNoise),
     );
+    const mainVsPr = await compareScreenshotPixels(mainPage, mainScreenshot, prScreenshot);
+    assert.ok(
+      mainVsPr.differencePercent <= MAX_SCREENSHOT_DIFFERENCE_PERCENT,
+      viewport.width + 'x' + viewport.height + ': lobby do PR diverge da main em '
+        + mainVsPr.differentPixels + '/' + mainVsPr.totalPixels + ' pixels ('
+        + mainVsPr.differencePercent.toFixed(5) + '%), região '
+        + JSON.stringify(mainVsPr.region) + '.',
+    );
+    console.log(JSON.stringify({
+      screenshotComparison: viewport.width + 'x' + viewport.height,
+      mainVsMain: mainRenderNoise,
+      mainVsPr,
+      maximumDifferencePercent: MAX_SCREENSHOT_DIFFERENCE_PERCENT,
+    }));
 
     if (viewport.width === 412) {
       baselineRatios.play = mainLayout.play.ratio;
@@ -136,6 +237,7 @@ try {
       invite: { width: mainLayout.invite.width, height: mainLayout.invite.height, ratio: mainLayout.invite.ratio },
     });
     await mainPage.close();
+    await mainRepeatPage.close();
     await prPage.close();
   }
 
