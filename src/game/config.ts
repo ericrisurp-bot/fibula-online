@@ -11,6 +11,13 @@ export function clampGuideWoodRemaining(value: unknown, total: number): number {
 }
 const AURA_RADIUS = 40;
 const SWORD_REACH_BEYOND_AURA = 50;
+const WEAPONS = {
+  espada: { label: 'Espada', range: AURA_RADIUS + SWORD_REACH_BEYOND_AURA, damage: 20, attackSpeed: 1.0, knockback: 12, kind: 'melee' as const, projectileSpeed: 0 },
+  cajado: { label: 'Cajado', range: 290, damage: 20, attackSpeed: 0.92, kind: 'orb' as const, projectileSpeed: 390 },
+  arco: { label: 'Arco', range: 420, damage: 13, attackSpeed: 1.15, kind: 'arrow' as const, projectileSpeed: 560 },
+  bastao: { label: 'Cajado da Natureza', range: 290, damage: 19, attackSpeed: 0.92, kind: 'orb' as const, projectileSpeed: 390 },
+} as const;
+const NIGHT_SIGHT_RADIUS = Math.max(...Object.values(WEAPONS).map((weapon) => weapon.range));
 
 export type ResourceRarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
@@ -102,7 +109,7 @@ export const CONFIG = {
     obstacleAvoidanceBuffer: 12,
   },
   waves: { firstCount: 5, addedPerWave: 3, addedIncrease: 2, increaseEveryWaves: 5, cycle: 60, hordaDuration: 12, maxAlive: 150 },
-  dayNight: { cycle: 90, dayDuration: 60, nightSpawnDuration: 30, duskAudioSeconds: 8, transitionDuration: 5, dayDamageVulnerability: 1, spawnMinDistance: 800, spawnMaxDistance: 1000, visibilityRange: 420, nightOverlayStrength: 0.9, maxAlive: 250, firstNightSpawnCount: 5, addedPerNight: 5, spawnWaveDistribution: [0.3, 0.2, 0.25, 0.15, 0.1] },
+  dayNight: { nightSight: { radius: NIGHT_SIGHT_RADIUS, readableMaxAlpha: 0.70, presets: { a: [[0, 0.10], [0.35, 0.28], [0.70, 0.45], [1.00, 0.58], [1.25, 0.82], [1.50, 0.93]], b: [[0, 0.14], [0.35, 0.36], [0.70, 0.55], [1.00, 0.68], [1.25, 0.90], [1.50, 0.97]] }, defaultPreset: 'a' }, cycle: 90, dayDuration: 60, nightSpawnDuration: 30, duskAudioSeconds: 8, transitionDuration: 5, dayDamageVulnerability: 1, spawnMinDistance: 800, spawnMaxDistance: 1000, visibilityRange: 420, nightOverlayStrength: 0.9, maxAlive: 250, firstNightSpawnCount: 5, addedPerNight: 5, spawnWaveDistribution: [0.3, 0.2, 0.25, 0.15, 0.1] },
   trees: { max: 50, startCount: 15, spawnInterval: 15, spawnBatch: 2, spawnBase: 25, spawnReductionPerTree: 1.2, spawnMin: 15, noSpawnRadius: 600, attractionRadius: 300, attractionMaxNearby: 20, attractionMaxChance: 0.8, rareHouseSpawnChance: 0.009, rareHouseRadius: 220, cutRange: 50, hitsToCut: { small: 5, medium: 8, large: 12 }, sizeWeights: { small: 0.6, medium: 0.3, large: 0.1 } },
   rocks: { max: 40, startCount: 10, spawnBase: 20, spawnReductionPerRock: 0, spawnMin: 20, noSpawnRadius: 600, mineRange: 45, dropAmounts: { small: [1, 1], medium: [1, 2], large: [2, 3] }, attractionRadius: 300, attractionMaxNearby: 15, attractionMaxChance: 0.8, northEastSpawnChance: 0.7, northEastMinX: 0.55, northEastMaxY: 0.45, hitsToBreak: { small: 7, medium: 12, large: 22 }, sizeWeights: { small: 0.5, medium: 0.32, large: 0.18 } },
   cotton: { max: 25, startCount: 7, spawnInterval: 20, minSpacing: 600, dropChance: 0.07, guaranteedDropAmounts: { small: 1, medium: 1, large: 2 }, hitsToBreak: { small: 5, medium: 8, large: 14 }, plantPlayerClearRadius: 220, plantSizeWeights: { small: 0.5, medium: 0.32, large: 0.18 } },
@@ -158,12 +165,7 @@ export const CONFIG = {
   druidHeal: { basicHitsPerHeal: 4, basicHitAmount: 2, killsPerOrb: 4, maxOrbs: 5 },
   druidBlessing: { healPerOrb: 0.04, duration: 6, speedPerOrb: { guerreiro: 0.016, mago: 0.008, arqueiro: 0.004 }, damageReductionPerOrb: 0.03 },
   aimAssist: { classes: ['guerreiro', 'mago', 'arqueiro', 'druida'] as const, preferredConeDeg: 90, deadzone: 0.25 },
-  weapons: {
-    espada: { label: 'Espada', range: AURA_RADIUS + SWORD_REACH_BEYOND_AURA, damage: 20, attackSpeed: 1.0, knockback: 12, kind: 'melee' as const, projectileSpeed: 0 },
-    cajado: { label: 'Cajado', range: 290, damage: 20, attackSpeed: 0.92, kind: 'orb' as const, projectileSpeed: 390 },
-    arco: { label: 'Arco', range: 420, damage: 13, attackSpeed: 1.15, kind: 'arrow' as const, projectileSpeed: 560 },
-    bastao: { label: 'Cajado da Natureza', range: 290, damage: 19, attackSpeed: 0.92, kind: 'orb' as const, projectileSpeed: 390 },
-  },
+  weapons: WEAPONS,
 } as const;
 
 export type WeaponId = keyof typeof CONFIG.weapons;
