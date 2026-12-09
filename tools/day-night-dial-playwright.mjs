@@ -91,8 +91,7 @@ try {
           sky: dial.querySelector('.day-night-dial__sky')?.getAttribute('data-mode'),
           holding: dial.classList.contains('is-holding'),
           astroTransform: astro.getAttribute('transform'),
-          sunFill: dial.querySelector('.day-night-dial__astro g[transform] g[display="inline"] circle[fill^="rgb"]')?.getAttribute('fill')
-            ?? dial.querySelector('.day-night-dial__astro g[transform] g[display="inline"] circle:nth-of-type(2)')?.getAttribute('fill'),
+          sunFill: dial.querySelector('.day-night-dial__astro g[transform] g[display="inline"] circle')?.getAttribute('fill'),
           haloAnimation: getComputedStyle(dial.querySelector('.day-night-dial__halo')).animationName,
           viewport: { width: innerWidth, height: innerHeight },
         };
@@ -101,6 +100,10 @@ try {
       assert.equal(layout.visibleText, testCase.day, label + ': o número do dia deve ser a única string visível.');
       assert.equal(layout.dayText, testCase.day, label + ': número de dia incorreto.');
       assert.equal(layout.body, testCase.body, label + ': astro incorreto.');
+      if (testCase.body === 'sun') {
+        const expectedSun = testCase.warmth === 0 ? 'rgb(255 138 42)' : 'rgb(255 210 63)';
+        assert.equal(layout.sunFill, expectedSun, label + ': cor do sol deve acompanhar warmth.');
+      }
       assert.equal(layout.holding, testCase.holding, label + ': estado de hold incorreto.');
       assert.equal(intersects(layout.dial, layout.vitals), false, label + ': relógio não pode sobrepor o painel de vida.');
       for (let index = 0; index < layout.meals.length; index += 1) {
