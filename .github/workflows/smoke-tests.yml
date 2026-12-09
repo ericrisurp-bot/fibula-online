@@ -53,6 +53,7 @@ jobs:
         run: npm run test:hud-meal-layout
 
       - name: Teste visual Playwright do relógio dia/noite
+        if: always()
         run: npm run test:day-night-dial-playwright
 
       - name: Teste do perfil e alcance da neblina noturna
