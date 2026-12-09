@@ -17027,3 +17027,7 @@ body:has(.tailor-page) {
   right: auto;
   bottom: auto;
 }
+
+/* A noite fica em uma camada DOM entre o canvas e a interface interativa. */
+.night-layer{position:absolute;inset:0;z-index:1;display:none;pointer-events:none;overflow:visible}
+.night-layer__fog,.night-layer__vignette{position:absolute;left:50%;top:50%;border-radius:50%;will-change:transform,opacity;pointer-events:none}
