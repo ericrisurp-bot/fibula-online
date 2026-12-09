@@ -207,8 +207,9 @@ try {
   const flagPage = await context.newPage();
   const flagResults = [];
   for (const mode of ['off', 'css', 'canvas']) {
+    await flagPage.setViewportSize({ width, height });
     await flagPage.setContent(flagFixture(mode));
-    const flagShot = await flagPage.screenshot();
+    const flagShot = await flagPage.screenshot({ path: join(outputDir, 'flag-indicator-' + mode + '.png') });
     const pixel = await flagPage.evaluate(async (encoded) => {
       const binary = atob(encoded);
       const bytes = new Uint8Array(binary.length);
@@ -220,7 +221,7 @@ try {
       const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
       if (!sampleCtx) throw new Error('Canvas de amostragem indisponível.');
       sampleCtx.drawImage(bitmap, 0, 0);
-      const result = Array.from(sampleCtx.getImageData(386, 456, 1, 1).data);
+      const result = Array.from(sampleCtx.getImageData(392, 456, 1, 1).data);
       bitmap.close();
       return result;
     }, flagShot.toString('base64'));
