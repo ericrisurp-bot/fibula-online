@@ -61,6 +61,12 @@ export function createPerfWindowScheduler(startedAtDay: boolean) {
     return events;
   };
 
+  const close = (): number => {
+    if (activePhase === null) return 0;
+    activePhase = null;
+    return PERF_WINDOW_CLOSE;
+  };
+
   const finish = (matchElapsedSeconds: number): number => {
     if (activePhase === null) return 0;
     const elapsed = Number.isFinite(matchElapsedSeconds) ? Math.max(lastElapsed, matchElapsedSeconds) : lastElapsed;
@@ -74,6 +80,7 @@ export function createPerfWindowScheduler(startedAtDay: boolean) {
   return {
     update,
     finish,
+    close,
     get activePhase() { return activePhase; },
     get nightNumber() { return activeNightNumber; },
     get captureSeconds() { return Math.min(60, Math.max(0, lastElapsed - captureStartElapsed)); },
