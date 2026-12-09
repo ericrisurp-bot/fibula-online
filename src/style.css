@@ -17024,8 +17024,8 @@ body:has(.tailor-page) {
   .game-shell .hud-top .cooking-match-actions {
     position: relative;
     inset: auto;
-    width: 100%;
-    max-width: 100%;
+    width: calc(100% - 52px);
+    max-width: calc(100% - 52px);
     max-height: none;
     overflow: visible;
     flex-wrap: wrap;
