@@ -3,8 +3,7 @@ name: Smoke tests essenciais
 on:
   push:
     branches:
-      - main
-      - feat/automatic-perf-telemetry
+      - '**'
   pull_request:
     branches:
       - main
