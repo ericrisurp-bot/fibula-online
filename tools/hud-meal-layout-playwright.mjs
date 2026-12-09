@@ -14,8 +14,8 @@ assert.match(app, /className="hud-meter health-meter"[\s\S]*?<b>\{Math\.floor\(s
   'O JSX real deve conter o número de HP usado na medição.');
 assert.doesNotMatch(css, /\.game-shell \.hud-top \.cooking-match-actions\s*\{[^}]*\b(?:left|top):\s*(?:calc\(|\d)/,
   'Os chips não podem voltar a usar offsets fixos.');
-assert.doesNotMatch(css, /\.game-shell \.hud-top \.cooking-match-actions\s*\{[^}]*position:\s*absolute/,
-  'Os chips devem participar do fluxo flexível.');
+assert.doesNotMatch(css, /\.game-shell \.cooking-match-actions \.cooking-active-meal[^}]*position:\s*absolute/,
+  'Os chips individuais devem permanecer no fluxo flexível do container.');
 
 const viewports = [
   { width: 412, height: 915 },
