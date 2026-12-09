@@ -49,7 +49,7 @@ try {
       await waitTwoFrames(baselinePage);
       const baseline=await baselinePage.evaluate(()=>{
         const get=selector=>{const e=document.querySelector(selector);if(!(e instanceof HTMLElement))throw new Error('Baseline ausente '+selector);const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
-        return {vitals:get('.hud-vitals-panel'),dial:get('.day-night-dial'),buff:document.querySelector('.cooking-active-meal')?get('.cooking-active-meal'):null};
+        return {vitals:get('.hud-vitals-panel'),dial:get('.day-night-dial'),buffs:[...document.querySelectorAll('.cooking-active-meal')].map(e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})};
       });
       await baselinePage.close();
 
@@ -59,7 +59,7 @@ try {
       await waitTwoFrames(page);
       const current=await page.evaluate(()=>{
         const get=selector=>{const e=document.querySelector(selector);if(!(e instanceof HTMLElement))throw new Error('Atual ausente '+selector);const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
-        return {vitals:get('.hud-vitals-panel'),dial:get('.day-night-dial'),buff:document.querySelector('.cooking-active-meal')?get('.cooking-active-meal'):null};
+        return {vitals:get('.hud-vitals-panel'),dial:get('.day-night-dial'),buffs:[...document.querySelectorAll('.cooking-active-meal')].map(e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})};
       });
       const label=viewport.width+'x'+viewport.height+', '+count+' buffs';
       for(const key of ['vitals','dial']) {
@@ -68,10 +68,12 @@ try {
         closeTo(current[key].width,baseline[key].width,1,label+' '+key+' width');
         closeTo(current[key].height,baseline[key].height,1,label+' '+key+' height');
       }
-      if(baseline.buff&&current.buff) {
-        closeTo(current.buff.left,baseline.buff.left,1,label+' buff left');
-        closeTo(current.buff.top,baseline.buff.top,1,label+' buff top');
-      } else assert.equal(Boolean(current.buff),Boolean(baseline.buff),label+' presença do buff');
+      assert.equal(current.buffs.length,baseline.buffs.length,label+' quantidade de buffs na paridade portrait');
+      for(let index=0;index<baseline.buffs.length;index++) {
+        for(const key of ['left','top','width','height']) {
+          closeTo(current.buffs[index][key],baseline.buffs[index][key],1,label+' buff '+index+' '+key);
+        }
+      }
       await page.close();
     }
   }
@@ -112,6 +114,8 @@ try {
       assert.equal(intersects(layout.dial,layout.vitals),false,label+' dial/vida sem interseção');
       assert.equal(intersects(layout.dial,layout.menu),false,label+' dial/menu sem interseção');
       assert.equal(intersects(layout.dial,layout.quick),false,label+' dial/botões sem interseção');
+      assert.equal(intersects(layout.vitals,layout.menu),false,label+' vida/menu sem interseção');
+      assert.equal(intersects(layout.vitals,layout.quick),false,label+' vida/botões sem interseção');
       for(let i=0;i<layout.buffs.length;i++) {
         const buff=layout.buffs[i];
         assert.equal(intersects(buff,layout.vitals),false,label+' buff/vida sem interseção');
