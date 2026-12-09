@@ -74,6 +74,11 @@ const cases = [
   },
 ];
 
+const forcedClose = createPerfWindowScheduler(true);
+assert.equal(forcedClose.update(0, 'day', 0, 0), PERF_WINDOW_OPEN, 'abre janela diurna');
+assert.equal(forcedClose.close(), PERF_WINDOW_CLOSE, 'limite real de 60 s pode fechar a janela');
+assert.equal(forcedClose.update(60, 'day', 0, 60), 0, 'janela diurna não pode reabrir');
+
 for (const test of cases) {
   const scheduler = createPerfWindowScheduler(test.startDay);
   const actual = test.updates.map(([matchElapsedSeconds, phase, nightNumber, phaseElapsedSeconds]) =>
@@ -113,10 +118,23 @@ const runWithoutRecorder = count => {
 };
 const runWithRecorder = count => {
   const benchmarkRecorder = createPerfRecorder(count);
+  const scheduler = createPerfWindowScheduler(false);
   const start = performance.now();
+  let previousFrame = start;
   for (let i = 0; i < count; i += 1) {
     const value = (i & 7) * 0.01;
-    benchmarkRecorder.record(value, value, value, value, value, i & 15, 0, 0, 0, 0, 0, 0, 0, i & 31);
+    const elapsed = i * 0.0001;
+    scheduler.update(elapsed, 'night', 1, elapsed);
+    const stepStart = performance.now();
+    const stepMs = performance.now() - stepStart;
+    const drawablesStart = performance.now();
+    const drawablesMs = performance.now() - drawablesStart;
+    const overlayStart = performance.now();
+    const overlayMs = performance.now() - overlayStart;
+    const frameStart = performance.now();
+    const frameMs = frameStart - previousFrame;
+    previousFrame = frameStart;
+    benchmarkRecorder.record(frameMs, stepMs, value, drawablesMs, overlayMs, i & 15, 0, 0, 0, 0, 0, 0, 0, i & 31);
     sink += value;
   }
   return performance.now() - start;
