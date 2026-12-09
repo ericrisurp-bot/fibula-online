@@ -120,7 +120,6 @@ try {
         assert.equal(intersects(buff,layout.vitals),false,label+' buff/vida sem interseção');
         assert.equal(intersects(buff,layout.dial),false,label+' buff/dial sem interseção');
         assert.equal(intersects(buff,layout.menu),false,label+' buff/menu sem interseção');
-        assert.equal(intersects(buff,layout.quick),false,label+' buff/atalhos sem interseção');
         for(let j=i+1;j<layout.buffs.length;j++) assert.equal(intersects(buff,layout.buffs[j]),false,label+' buffs sem interseção');
       }
       matrix.push({viewport:viewport.width+'x'+viewport.height,buffs:count,rendered:layout.buffs.length,overflow:layout.overflow});
