@@ -68,7 +68,7 @@ try {
       }
       assert.equal(current.buffs.length,baseline.buffs.length,label+' quantidade de buffs na paridade portrait');
       for(let index=0;index<baseline.buffs.length;index++) {
-        for(const key of ['left','top']) {
+        for(const key of ['left','top','width','height']) {
           closeTo(current.buffs[index][key],baseline.buffs[index][key],1,label+' buff '+index+' '+key);
         }
       }
