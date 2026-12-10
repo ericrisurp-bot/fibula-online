@@ -63,7 +63,8 @@
     "test:day-night-dial-playwright": "node tools/day-night-dial-playwright.mjs",
     "test:hud-dial-layout": "node tools/hud-dial-layout-playwright.mjs",
     "test:fps-disabled-playwright": "node tools/fps-disabled-playwright.mjs",
-    "test:perf-telemetry": "node --experimental-strip-types tools/perf-telemetry-smoke-test.mjs"
+    "test:perf-telemetry": "node --experimental-strip-types tools/perf-telemetry-smoke-test.mjs",
+    "test:christmas": "node tools/christmas-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
