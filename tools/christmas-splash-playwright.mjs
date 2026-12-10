@@ -65,6 +65,12 @@ try {
       assert.equal(state.backdrop, null, 'fora do evento não cria backdrop natalino');
       if (screen === 'gate') assert.equal(state.gateText, 'Verificando atualização…', 'texto original fora do evento');
       else assert.equal(await page.locator('button').count(), 1, 'PUSH original fora do evento');
+      const currentDom = await page.locator('#root').innerHTML();
+      const baselinePage = await context.newPage();
+      await baselinePage.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=' + screen + '&baseline=true', { waitUntil: 'networkidle' });
+      const mainDom = await baselinePage.locator('#root').innerHTML();
+      assert.equal(currentDom, mainDom, 'DOM fora do evento deve ser idêntico ao baseline da main (' + screen + ')');
+      await baselinePage.close();
     }
     await page.screenshot({ path: join(output, date.id + '-' + screen + '-' + viewport.width + 'x' + viewport.height + '.png'), fullPage: true });
     await page.close();
