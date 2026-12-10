@@ -13,7 +13,7 @@ import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSp
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
 import { createChristmasHitQueue, type ChristmasTreeHitResult } from './game/christmasTree';
-import { drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
+import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
 import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
@@ -3920,7 +3920,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const scale = tree.size === 'small' ? 1.75 : tree.size === 'medium' ? 2.45 : 3.25;
         worldDrawables.push({ depth: tree.y + 30 * scale, draw: () => { drawResourceRarityAura(ctx, tree.x, tree.y + 29 * scale, tree.size === 'large' ? 64 : tree.size === 'medium' ? 50 : 38, tree.rarity); drawTree(ctx, tree.x, tree.y, tree.size); } });
       }
-      if (s.christmasTree && isWorldRectVisible(s.christmasTree.x, s.christmasTree.y - 45, 360, left, top, viewW, viewH)) {
+      if (s.christmasTree && isWorldRectVisible(s.christmasTree.x, s.christmasTree.y + CHRISTMAS_TREE_GEOMETRY.cullingCenterYOffset, CHRISTMAS_TREE_GEOMETRY.cullingMargin, left, top, viewW, viewH)) {
         const tree = s.christmasTree;
         worldDrawables.push({ depth: tree.y + 120, draw: () => drawChristmasTree(ctx, tree.x, tree.y, performance.now() / 1000, tree.swing) });
       }
