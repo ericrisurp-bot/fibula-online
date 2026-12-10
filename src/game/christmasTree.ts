@@ -54,7 +54,8 @@ export function createChristmasHitQueue(
   receive: (result: ChristmasTreeHitResult) => void,
 ): ChristmasHitQueue {
   let active = false;
-  let pending: number | null = null;
+  const pending: number[] = [];
+  const maxOutstanding = 20;
   const run = async (nightNumber: number): Promise<void> => {
     active = true;
     let result: ChristmasTreeHitResult;
@@ -62,23 +63,20 @@ export function createChristmasHitQueue(
     catch { result = { status: 'error' }; }
     try { receive(result); } catch { /* A integração visual nunca interrompe o jogo. */ }
     active = false;
-    if (result.status !== 'ok') pending = null;
-    if (pending !== null) {
-      const next = pending;
-      pending = null;
-      void run(next);
-    }
+    if (result.status !== 'ok') pending.length = 0;
+    const next = pending.shift();
+    if (next !== undefined) void run(next);
   };
   return {
     enqueue(nightNumber) {
       if (!Number.isSafeInteger(nightNumber) || nightNumber < 6) return false;
+      if (pending.length + (active ? 1 : 0) >= maxOutstanding) return false;
       if (!active) { void run(nightNumber); return true; }
-      if (pending !== null) return false;
-      pending = nightNumber;
+      pending.push(nightNumber);
       return true;
     },
     get inFlight() { return active; },
-    get hasPending() { return pending !== null; },
+    get hasPending() { return pending.length > 0; },
   };
 }
 

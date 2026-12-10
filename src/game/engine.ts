@@ -352,7 +352,7 @@ export class GameEngine {
   private classUsage: MatchClassUsage = createEmptyClassUsage();
   private accountLevel = 0;
   private jabuticabaSunsetChecked = false;
-  private christmasTreeHitHandler?: (nightNumber: number) => void;
+  private christmasTreeHitHandler?: (nightNumber: number) => boolean;
   private nextId = 1;
   private hordeTarget = 0;
   private hordeSpawned = 0;
@@ -3202,22 +3202,25 @@ export class GameEngine {
     return true;
   }
 
-  setChristmasTreeHitHandler(handler?: (nightNumber: number) => void): void {
+  setChristmasTreeHitHandler(handler?: (nightNumber: number) => boolean): void {
     this.christmasTreeHitHandler = handler;
   }
 
-  resolveChristmasTreeHit(result: { status: 'ok' | 'closed' | 'night_locked' | 'limit' | 'error'; gift?: boolean }): void {
+  resolveChristmasTreeHit(result: { status: 'ok' | 'closed' | 'night_locked' | 'limit' | 'error'; gift?: boolean; hits_left?: number }): void {
     const tree = this.state.christmasTree;
     if (!tree || tree.inactive) return;
     if (result.status === 'ok') {
+      tree.hits += 1;
       if (result.gift) {
         this.state.discardedDrops.push({
           id: this.nextId++, x: tree.x + (this.random() < 0.5 ? -1 : 1) * (112 + this.random() * 12),
           y: tree.y + 112, itemId: 'presente_natal', quantity: 1, age: 0,
         });
       }
-    } else {
+      if (result.hits_left === 0) this.state.christmasTree = null;
+    } else if (result.status === 'limit' || result.status === 'closed') {
       tree.inactive = true;
+      this.state.christmasTree = null;
       if (result.status === 'limit') {
         this.state.floatingDamage.push({
           id: this.nextId++, x: tree.x, y: tree.y - 90, amount: 0,
@@ -3226,6 +3229,7 @@ export class GameEngine {
         });
       }
     }
+    // Erros temporários e noites bloqueadas não desativam a árvore para o restante da partida.
     this.emit();
   }
 
@@ -4757,12 +4761,14 @@ export class GameEngine {
     if (!treeTarget && !jabuticabaTarget && !christmasTarget && !rockTarget && !cottonTarget && !vegetableTarget) return;
 
     this.local.gatheringTimer = 0;
-    if (christmasTarget && (!jabuticabaTarget || christmasTarget.d <= jabuticabaTarget.d) && (!treeTarget || christmasTarget.d <= treeTarget.d) && (!rockTarget || christmasTarget.d <= rockTarget.d) && (!cottonTarget || christmasTarget.d <= cottonTarget.d) && (!vegetableTarget || christmasTarget.d <= vegetableTarget.d)) {
+    if (christmasTarget) {
       const tree = christmasTarget.tree;
+      let queued = false;
+      try { queued = this.christmasTreeHitHandler?.(this.nightNumber) === true; } catch { /* RPC nunca interrompe o motor. */ }
+      if (!queued) return;
       tree.swing = performance.now() / 1000;
       this.state.treeChopAngle = this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 126);
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
-      try { this.christmasTreeHitHandler?.(this.nightNumber); } catch { /* RPC nunca interrompe o motor. */ }
       this.onSound?.({ type: 'gather', kind: 'wood', done: false });
     } else if (jabuticabaTarget && (!treeTarget || jabuticabaTarget.d <= treeTarget.d) && (!rockTarget || jabuticabaTarget.d <= rockTarget.d) && (!cottonTarget || jabuticabaTarget.d <= cottonTarget.d) && (!vegetableTarget || jabuticabaTarget.d <= vegetableTarget.d)) {
       this.state.treeChopAngle = this.anchorGatherTool(jabuticabaTarget.tree.x, jabuticabaTarget.tree.y + 35, jabuticabaTarget.tree.y + 99);

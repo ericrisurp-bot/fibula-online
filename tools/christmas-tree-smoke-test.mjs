@@ -102,14 +102,19 @@ try {
   assert.equal(queue.inFlight, true);
   assert.equal(queue.enqueue(7), true);
   assert.equal(queue.hasPending, true);
-  assert.equal(queue.enqueue(10), false);
-  resolvers[0]({ status: 'ok', gift: true });
+  assert.equal(queue.enqueue(8), true);
+  assert.equal(queue.enqueue(10), true);
+  resolvers[0]({ status: 'ok', gift: true, hits_left: 19 });
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(sent, [6, 7]);
-  resolvers[1]({ status: 'limit', hits_left: 0 });
+  assert.deepEqual(sent, [6, 7], 'golpes aguardando devem ser enviados em ordem');
+  resolvers[1]({ status: 'ok', gift: false, hits_left: 18 });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, [6, 7, 8]);
+  resolvers[2]({ status: 'limit', hits_left: 0 });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(queue.inFlight, false);
-  assert.deepEqual(received.map(value => value.status), ['ok', 'limit']);
+  assert.equal(queue.hasPending, false, 'limite do servidor deve descartar a fila ainda não enviada');
+  assert.deepEqual(received.map(value => value.status), ['ok', 'ok', 'limit']);
 
   // Falha de RPC vira estado de erro e não escapa da fila.
   let failureResult;
@@ -120,7 +125,8 @@ try {
 
   const giftEngine = new GameEngine(() => {}, { seed: 99, headless: true });
   assert.equal(giftEngine.enableChristmasTree(), true);
-  giftEngine.resolveChristmasTreeHit({ status: 'ok', gift: true });
+  giftEngine.resolveChristmasTreeHit({ status: 'ok', gift: true, hits_left: 19 });
+  assert.equal(giftEngine.state.christmasTree.hits, 1, 'golpe aceito deve contar no progresso da árvore');
   assert.equal(giftEngine.state.discardedDrops.some(drop => drop.itemId === 'presente_natal'), true);
   const giftDrop = giftEngine.state.discardedDrops.find(drop => drop.itemId === 'presente_natal');
   assert.ok(Math.hypot(giftDrop.x - giftEngine.state.christmasTree.x, giftDrop.y - (giftEngine.state.christmasTree.y + geometry.collisionBaseOffset)) >= 112,
@@ -135,21 +141,35 @@ try {
     'presente deve ser atraído e coletado automaticamente quando há espaço na mochila');
   giftEngine.stop();
 
-  for (const status of ['limit', 'closed', 'error']) {
+  for (const status of ['limit', 'closed']) {
     const engine = new GameEngine(() => {}, { seed: status.length + 100, headless: true });
     engine.enableChristmasTree();
     engine.resolveChristmasTreeHit({ status });
-    assert.equal(engine.state.christmasTree.inactive, true, `${status}: árvore deve ficar inerte`);
+    assert.equal(engine.state.christmasTree, null, status + ': árvore deve sair do mapa');
     if (status === 'limit') {
       assert.equal(engine.state.floatingDamage.filter(item => item.label === 'A árvore já deu o que tinha hoje').length, 1);
-      engine.resolveChristmasTreeHit({ status });
-      assert.equal(engine.state.floatingDamage.filter(item => item.label === 'A árvore já deu o que tinha hoje').length, 1,
-        'A mensagem do limite deve aparecer uma única vez.');
     } else {
       assert.equal(engine.state.floatingDamage.some(item => item.label === 'A árvore já deu o que tinha hoje'), false);
     }
     engine.stop();
   }
+
+  for (const status of ['error', 'night_locked']) {
+    const engine = new GameEngine(() => {}, { seed: status.length + 200, headless: true });
+    engine.enableChristmasTree();
+    engine.resolveChristmasTreeHit({ status });
+    assert.ok(engine.state.christmasTree, status + ': falha temporária não deve remover a árvore');
+    assert.equal(engine.state.christmasTree.inactive, false);
+    engine.stop();
+  }
+
+  const brokenEngine = new GameEngine(() => {}, { seed: 300, headless: true });
+  brokenEngine.enableChristmasTree();
+  for (let hit = 19; hit >= 0; hit -= 1) {
+    brokenEngine.resolveChristmasTreeHit({ status: 'ok', gift: false, hits_left: hit });
+  }
+  assert.equal(brokenEngine.state.christmasTree, null, 'árvore deve desaparecer quando o servidor confirmar zero tentativas restantes');
+  brokenEngine.stop();
 
   console.log('OK: árvore em 200 seeds, colisões, portão noturno, fila limitada, falhas isoladas e coleta do presente.');
 } finally {
