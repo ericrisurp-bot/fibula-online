@@ -3,10 +3,11 @@
   inset:0;
   z-index:0;
   overflow:hidden;
-  background:#3b3b73;
+  background:#222322;
   pointer-events:none;
   isolation:isolate;
 }
+.christmas-backdrop.is-image-ready{background:#3b3b73}
 .christmas-backdrop-blur{
   position:absolute;
   inset:-24px;
