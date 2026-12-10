@@ -64,7 +64,9 @@
     "test:hud-dial-layout": "node tools/hud-dial-layout-playwright.mjs",
     "test:fps-disabled-playwright": "node tools/fps-disabled-playwright.mjs",
     "test:perf-telemetry": "node --experimental-strip-types tools/perf-telemetry-smoke-test.mjs",
-    "test:christmas": "node tools/christmas-smoke-test.mjs"
+    "test:christmas": "node tools/christmas-smoke-test.mjs",
+    "test:christmas-tree": "node tools/christmas-tree-smoke-test.mjs",
+    "test:christmas-tree-playwright": "node tools/christmas-tree-playwright.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",

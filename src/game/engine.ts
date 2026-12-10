@@ -23,6 +23,7 @@ import { accessoryEffectiveValue, type AccessoryType, type CraftedAccessory } fr
 import { ACCESSORY_SLOT_ORDER } from './accessoryEquipment';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from './proficiencyLevels';
 import { isWithinAimCone, normalizeAimVector, type AimVector } from './aimAssist';
+import { findChristmasTreePosition, canHitChristmasTree } from './christmasTree';
 
 type Vec = { x: number; y: number };
 
@@ -90,6 +91,7 @@ type BronzeDrop = Vec & { id: number; age: number };
 type WildlifeDropKind = 'wolf_meat' | 'wolf_hide' | 'chicken_meat' | 'feather' | 'tilapia' | 'tambaqui' | 'pintado_surubim' | 'lambari' | 'tucunare';
 type WildlifeDrop = Vec & { id: number; kind: WildlifeDropKind; amount: number; age: number; lifetime?: number; rarity?: ResourceRarity };
 type JabuticabaTree = Vec & { id: number; hits: number };
+type ChristmasTree = Vec & { id: number; hits: number; inactive: boolean; swing: number };
 type JabuticabaDrop = Vec & { id: number; age: number };
 type DiscardedDrop = Vec & { id: number; itemId: string; quantity: number; age: number };
 type MaterialDrop = WoodDrop | StoneDrop | CottonDrop | VegetableDrop | LinenDrop | RefinedLeatherDrop | BronzeDrop | WildlifeDrop | JabuticabaDrop | CoreDrop;
@@ -113,7 +115,7 @@ export type GameSnapshot = {
   fishing: boolean;
   fishingProgress: number;
   cart: CartState;
-  enemies: Enemy[]; trees: Tree[]; jabuticabaTree: JabuticabaTree | null; jabuticabaDrops: JabuticabaDrop[]; rocks: Rock[]; cottonPlants: CottonPlant[]; vegetablePlants: VegetablePlant[]; woodDrops: WoodDrop[]; stoneDrops: StoneDrop[]; cottonDrops: CottonDrop[]; vegetableDrops: VegetableDrop[]; linenDrops: LinenDrop[]; refinedLeatherDrops: RefinedLeatherDrop[]; bronzeDrops: BronzeDrop[]; wildlifeDrops: WildlifeDrop[]; coreDrops: CoreDrop[]; discardedDrops: DiscardedDrop[]; inventory: InventoryStack[]; xpOrbs: Orb[]; healingOrbs: HealingOrb[]; shots: Shot[]; explosions: ExplosionEffect[]; floatingDamage: FloatingDamage[]; dyingEnemies: DyingEnemy[]; wave: number; elapsed: number; dayNight: 'day' | 'night' | 'dawn'; phaseElapsed: number; nightNumber: number; startedAtNight: boolean;
+  enemies: Enemy[]; trees: Tree[]; jabuticabaTree: JabuticabaTree | null; christmasTree: ChristmasTree | null; jabuticabaDrops: JabuticabaDrop[]; rocks: Rock[]; cottonPlants: CottonPlant[]; vegetablePlants: VegetablePlant[]; woodDrops: WoodDrop[]; stoneDrops: StoneDrop[]; cottonDrops: CottonDrop[]; vegetableDrops: VegetableDrop[]; linenDrops: LinenDrop[]; refinedLeatherDrops: RefinedLeatherDrop[]; bronzeDrops: BronzeDrop[]; wildlifeDrops: WildlifeDrop[]; coreDrops: CoreDrop[]; discardedDrops: DiscardedDrop[]; inventory: InventoryStack[]; xpOrbs: Orb[]; healingOrbs: HealingOrb[]; shots: Shot[]; explosions: ExplosionEffect[]; floatingDamage: FloatingDamage[]; dyingEnemies: DyingEnemy[]; wave: number; elapsed: number; dayNight: 'day' | 'night' | 'dawn'; phaseElapsed: number; nightNumber: number; startedAtNight: boolean;
   activeMeals: ActiveCookingMeal[];
   weapon: WeaponId; classId: ClassId; swordSwingAngle: number; swordSwingTimer: number; treeChopAngle: number; treeChopTimer: number; rockMineAngle: number; rockMineTimer: number; cottonHarvestAngle: number; cottonHarvestTimer: number; knifeSwingAngle: number; knifeSwingTimer: number; gatherX: number; gatherY: number; gatherDepth: number; showRange: boolean; cameraFull: boolean; dead: boolean; kills: number; wolvesKilled?: number; chickensKilled?: number;
 };
@@ -349,6 +351,7 @@ export class GameEngine {
   private classUsage: MatchClassUsage = createEmptyClassUsage();
   private accountLevel = 0;
   private jabuticabaSunsetChecked = false;
+  private christmasTreeHitHandler?: (nightNumber: number) => void;
   private nextId = 1;
   private hordeTarget = 0;
   private hordeSpawned = 0;
@@ -802,7 +805,7 @@ export class GameEngine {
       tecelaria: { x: this.world * 0.25, y: this.world * 0.75, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
       lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
       cart: { x: this.world * 0.75, y: this.world * 0.25, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: CONFIG.cart.maxHealth, everBuilt: false, carried: false, inventory: [] },
-      enemies: [], trees: [], jabuticabaTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], walkPhase: 0, wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: classWeapon[classId], classId, swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0,
+      enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], walkPhase: 0, wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: classWeapon[classId], classId, swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0,
       showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
     };
   }
@@ -2376,7 +2379,7 @@ export class GameEngine {
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
-  private emit() { this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
+  private emit() { this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, christmasTree: this.state.christmasTree ? { ...this.state.christmasTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
 
   // Só valores apresentados na interface participam da comparação; posições e animações ficam no Canvas.
   private visibleStateKey() {
@@ -2390,7 +2393,7 @@ export class GameEngine {
     const tecelariaBuildStatus = this.getTecelariaCampStatus();
     return [
       s.player.hp, s.player.maxHp, s.player.level, s.activeMeals.map(meal => `${meal.id}:${Math.ceil(meal.remainingSeconds)}`).join(','),
-      s.player.xp, s.player.nextXp, this.growthRevision, s.wave, s.dayNight, s.dayNight === 'dawn' || (s.dayNight === 'day' && s.phaseElapsed >= CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration) ? Math.floor(s.phaseElapsed * 10) / 10 : '', s.nightNumber, s.inventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.enemies.length, s.wildlifeDrops.length, s.coreDrops.map(drop => drop.id).join(','), s.discardedDrops.map(drop => drop.id).join(','), s.trees.length, s.jabuticabaTree?.hits ?? 0, s.jabuticabaDrops.length, s.rocks.length, s.cottonPlants.length, s.vegetablePlants.length, s.woodDrops.length, s.stoneDrops.length, s.cottonDrops.length, s.vegetableDrops.length, s.linenDrops.length, ...(s.refinedLeatherDrops.length || s.tecelaria.hideBuffer.length || s.tecelaria.hideProcessed || s.tecelaria.refinedLeatherProduced ? [s.refinedLeatherDrops.length, s.tecelaria.hideBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.hideProcessed, s.tecelaria.refinedLeatherProduced] : []), s.bronzeDrops.length, s.weapon, s.classId, s.healingOrbs.length, s.fishing, s.fishingProgress, s.showRange, campfireNear, chestBuildStatus.ok ? 'ready' : chestBuildStatus.reason, refineryBuildStatus.ok ? 'ready' : refineryBuildStatus.reason, tecelariaBuildStatus.ok ? 'ready' : tecelariaBuildStatus.reason,
+      s.player.xp, s.player.nextXp, this.growthRevision, s.wave, s.dayNight, s.dayNight === 'dawn' || (s.dayNight === 'day' && s.phaseElapsed >= CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration) ? Math.floor(s.phaseElapsed * 10) / 10 : '', s.nightNumber, s.inventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.enemies.length, s.wildlifeDrops.length, s.coreDrops.map(drop => drop.id).join(','), s.discardedDrops.map(drop => drop.id).join(','), s.trees.length, s.jabuticabaTree?.hits ?? 0, s.christmasTree?.inactive ?? false, s.christmasTree?.swing ?? 0, s.jabuticabaDrops.length, s.rocks.length, s.cottonPlants.length, s.vegetablePlants.length, s.woodDrops.length, s.stoneDrops.length, s.cottonDrops.length, s.vegetableDrops.length, s.linenDrops.length, ...(s.refinedLeatherDrops.length || s.tecelaria.hideBuffer.length || s.tecelaria.hideProcessed || s.tecelaria.refinedLeatherProduced ? [s.refinedLeatherDrops.length, s.tecelaria.hideBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.hideProcessed, s.tecelaria.refinedLeatherProduced] : []), s.bronzeDrops.length, s.weapon, s.classId, s.healingOrbs.length, s.fishing, s.fishingProgress, s.showRange, campfireNear, chestBuildStatus.ok ? 'ready' : chestBuildStatus.reason, refineryBuildStatus.ok ? 'ready' : refineryBuildStatus.reason, tecelariaBuildStatus.ok ? 'ready' : tecelariaBuildStatus.reason,
       Math.hypot(playerFeet(s.player).x - s.house.x, playerFeet(s.player).y - s.house.y) <= CONFIG.house.interactRadius, Math.hypot(playerFeet(s.player).x - s.refinery.x, playerFeet(s.player).y - s.refinery.y) <= CONFIG.refinery.interactRadius, Math.hypot(playerFeet(s.player).x - s.tecelaria.x, playerFeet(s.player).y - s.tecelaria.y) <= CONFIG.tecelaria.interactRadius, Math.hypot(playerFeet(s.player).x - s.cart.x, playerFeet(s.player).y - s.cart.y) <= CONFIG.cart.interactRadius, s.house.woodDelivered, s.house.built, s.refinery.woodDelivered, s.refinery.stoneDelivered, s.refinery.built, s.refinery.stoneStock, s.refinery.stoneBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.refinery.woodStock, s.refinery.outputInventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.refinery.stonesProcessed, s.refinery.tinProduced, s.tecelaria.bronzeDelivered, s.tecelaria.woodDelivered, s.tecelaria.cottonDelivered, s.tecelaria.stoneDelivered, s.tecelaria.built, s.tecelaria.cottonBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.hideBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.outputInventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.cottonProcessed, s.tecelaria.linenProduced, s.tecelaria.hideProcessed, s.tecelaria.refinedLeatherProduced, s.bronzeDrops.length, s.cart.x, s.cart.y, s.cart.angle, s.cart.wheelPhase, s.cart.following, s.cart.moving, Math.hypot(playerFeet(s.player).x - (s.cart.x + Math.cos(s.cart.angle) * CONFIG.donkey.cartDistance), playerFeet(s.player).y - (s.cart.y + Math.sin(s.cart.angle) * CONFIG.donkey.cartDistance)) <= CONFIG.cart.interactRadius, s.cart.stage, s.cart.health, s.cart.maxHealth, s.cart.everBuilt, s.cart.carried, s.cart.inventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.cameraFull, s.dead, s.kills, s.wolvesKilled ?? 0, s.chickensKilled ?? 0,
     ].join('|');
   }
@@ -2905,6 +2908,7 @@ export class GameEngine {
     if (Math.hypot(x - this.state.cart.x, y - this.state.cart.y) < 62) return false;
     const radius = size === 'small' ? 12 : size === 'medium' ? 18 : 24;
     if (isInsideLake(this.state.lake, x, y, radius + 6)) return false;
+    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 38) return false;
     if (this.state.trees.some(tree => Math.hypot(x - this.treeBase(tree).x, y - this.treeBase(tree).y) < radius + this.treeFootprintRadius(tree))) return false;
     if (this.state.rocks.some(rock => Math.hypot(x - rock.x, y - rock.y) < radius + this.rockFootprintRadius(rock))) return false;
     if (this.state.jabuticabaTree && Math.hypot(x - this.state.jabuticabaTree.x, y - (this.state.jabuticabaTree.y + 94.25)) < radius + 29) return false;
@@ -3069,6 +3073,7 @@ export class GameEngine {
     if (this.state.cottonPlants.some(plant => Math.hypot(candidateBase.x - plant.x, candidateBase.y - plant.y) < candidateFootprint + this.cottonFootprintRadius(plant))) return false;
     if (checkVegetables && this.state.vegetablePlants.some(plant => Math.hypot(candidateBase.x - plant.x, candidateBase.y - plant.y) < candidateFootprint + this.vegetableFootprintRadius(plant))) return false;
     if (this.state.jabuticabaTree && Math.hypot(candidateBase.x - this.state.jabuticabaTree.x, candidateBase.y - (this.state.jabuticabaTree.y + 94.25)) < candidateFootprint + 29) return false;
+    if (this.state.christmasTree && Math.hypot(candidateBase.x - this.state.christmasTree.x, candidateBase.y - (this.state.christmasTree.y + 112)) < candidateFootprint + 38) return false;
     return this.state.trees.every(tree => {
       if (tree.id === ignoreTreeId) return true;
       const base = this.treeBase(tree);
@@ -3167,6 +3172,51 @@ export class GameEngine {
     return false;
   }
 
+  /** Ativa a árvore somente depois de status.open=true no servidor. Cada motor Duo possui sua própria instância. */
+  enableChristmasTree(): boolean {
+    if (this.state.christmasTree) return true;
+    const point = findChristmasTreePosition(this.world, CONFIG.map.wall, (this.randomState ^ Math.floor(Date.now())) >>> 0, candidate => {
+      if (!this.validTreePosition(candidate.x, candidate.y, 0, 'large', false, true)) return false;
+      const baseY = candidate.y + 112;
+      if (isInsideLake(this.state.lake, candidate.x, baseY, 44)) return false;
+      if (this.state.rocks.some(rock => Math.hypot(candidate.x - rock.x, baseY - rock.y) < 38 + this.rockFootprintRadius(rock))) return false;
+      if (Math.hypot(candidate.x - this.state.house.x, baseY - this.state.house.y) < 190) return false;
+      if (this.state.campfire && Math.hypot(candidate.x - this.state.campfire.x, baseY - this.state.campfire.y) < 180) return false;
+      return true;
+    });
+    if (!point) return false;
+    this.state.christmasTree = { id: this.nextId++, x: point.x, y: point.y, hits: 0, inactive: false, swing: 0 };
+    this.emit();
+    return true;
+  }
+
+  setChristmasTreeHitHandler(handler?: (nightNumber: number) => void): void {
+    this.christmasTreeHitHandler = handler;
+  }
+
+  resolveChristmasTreeHit(result: { status: 'ok' | 'closed' | 'night_locked' | 'limit' | 'error'; gift?: boolean }): void {
+    const tree = this.state.christmasTree;
+    if (!tree || tree.inactive) return;
+    if (result.status === 'ok') {
+      if (result.gift) {
+        this.state.discardedDrops.push({
+          id: this.nextId++, x: tree.x + (this.random() - 0.5) * 34,
+          y: tree.y + 112, itemId: 'presente_natal', quantity: 1, age: 0,
+        });
+      }
+    } else {
+      tree.inactive = true;
+      if (result.status === 'limit') {
+        this.state.floatingDamage.push({
+          id: this.nextId++, x: tree.x, y: tree.y - 90, amount: 0,
+          label: 'A árvore já deu o que tinha hoje', color: '#f5b82e',
+          scale: 0.62, age: 0, duration: 3,
+        });
+      }
+    }
+    this.emit();
+  }
+
   private rockSpawnDuration() {
     return Math.max(CONFIG.rocks.spawnMin, CONFIG.rocks.spawnBase - CONFIG.rocks.spawnReductionPerRock * this.state.rocks.length);
   }
@@ -3197,6 +3247,7 @@ export class GameEngine {
     if (Math.hypot(x - this.state.player.x, y - this.state.player.y) < CONFIG.rocks.noSpawnRadius) return false;
     const radius = size === 'small' ? 16 : size === 'medium' ? 23 : 31;
     if (isInsideLake(this.state.lake, x, y, radius + 6)) return false;
+    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 38) return false;
     if (Math.hypot(x - this.state.house.x, y - this.state.house.y) < CONFIG.house.treeClearRadius + radius) return false;
     const refineryDistance = Math.hypot(x - this.state.refinery.x, y - this.state.refinery.y);
     if (!allowNearRefinery && refineryDistance < CONFIG.refinery.rockClearRadius + radius) return false;
@@ -4268,6 +4319,7 @@ export class GameEngine {
     circles.push(...this.state.cottonPlants.map(plant => ({ x: plant.x, y: plant.y, radius: this.cottonFootprintRadius(plant) })));
     circles.push(...this.state.vegetablePlants.map(plant => ({ x: plant.x, y: plant.y, radius: this.vegetableFootprintRadius(plant) })));
     if (this.state.jabuticabaTree) circles.push({ x: this.state.jabuticabaTree.x, y: this.state.jabuticabaTree.y + 94.25, radius: 29 });
+    if (this.state.christmasTree) circles.push({ x: this.state.christmasTree.x, y: this.state.christmasTree.y + 112, radius: 38 });
     if (this.state.campfire) circles.push({ x: this.state.campfire.x, y: this.state.campfire.y + 1, radius: 27 });
     if (this.state.house.built) circles.push({ x: this.state.house.x, y: this.state.house.y + 1, radius: 32 });
     if (this.state.refinery.built || includeUnbuiltMachines) circles.push({ x: this.state.refinery.x, y: this.state.refinery.y + 1, radius: 47 });
@@ -4651,6 +4703,9 @@ export class GameEngine {
     if (this.state.enemies.some(enemy => !enemy.animalKind && Math.hypot(enemy.x - p.x, enemy.y - p.y) <= weapon.range)) return;
     if (this.local.gatheringTimer < this.getCookingGatheringInterval()) return;
 
+    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange
+      ? { tree: this.state.christmasTree, d: this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) }
+      : undefined;
     const jabuticabaTarget = this.state.jabuticabaTree && this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) <= CONFIG.trees.cutRange
       ? { tree: this.state.jabuticabaTree, d: this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) }
       : undefined;
@@ -4667,10 +4722,17 @@ export class GameEngine {
       .filter(plant => this.isPlayerAtCottonPlant(plant))
       .map(plant => ({ plant, d: this.gatherDist(plant.x, plant.y) }))
       .sort((a, b) => a.d - b.d)[0];
-    if (!treeTarget && !jabuticabaTarget && !rockTarget && !cottonTarget && !vegetableTarget) return;
+    if (!treeTarget && !jabuticabaTarget && !christmasTarget && !rockTarget && !cottonTarget && !vegetableTarget) return;
 
     this.local.gatheringTimer = 0;
-    if (jabuticabaTarget && (!treeTarget || jabuticabaTarget.d <= treeTarget.d) && (!rockTarget || jabuticabaTarget.d <= rockTarget.d) && (!cottonTarget || jabuticabaTarget.d <= cottonTarget.d) && (!vegetableTarget || jabuticabaTarget.d <= vegetableTarget.d)) {
+    if (christmasTarget && (!jabuticabaTarget || christmasTarget.d <= jabuticabaTarget.d) && (!treeTarget || christmasTarget.d <= treeTarget.d) && (!rockTarget || christmasTarget.d <= rockTarget.d) && (!cottonTarget || christmasTarget.d <= cottonTarget.d) && (!vegetableTarget || christmasTarget.d <= vegetableTarget.d)) {
+      const tree = christmasTarget.tree;
+      tree.swing = performance.now() / 1000;
+      this.state.treeChopAngle = this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 114);
+      this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
+      try { this.christmasTreeHitHandler?.(this.nightNumber); } catch { /* RPC nunca interrompe o motor. */ }
+      this.onSound?.({ type: 'gather', kind: 'wood', done: false });
+    } else if (jabuticabaTarget && (!treeTarget || jabuticabaTarget.d <= treeTarget.d) && (!rockTarget || jabuticabaTarget.d <= rockTarget.d) && (!cottonTarget || jabuticabaTarget.d <= cottonTarget.d) && (!vegetableTarget || jabuticabaTarget.d <= vegetableTarget.d)) {
       this.state.treeChopAngle = this.anchorGatherTool(jabuticabaTarget.tree.x, jabuticabaTarget.tree.y + 35, jabuticabaTarget.tree.y + 99);
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
       this.recordProficiency('machado_madeira');

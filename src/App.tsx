@@ -12,6 +12,8 @@ import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawR
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
+import { createChristmasHitQueue, type ChristmasTreeHitResult } from './game/christmasTree';
+import { drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
 import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
@@ -158,6 +160,40 @@ function getFlagEdgeIndicatorSprite(color: string, dpr: number): HTMLCanvasEleme
   return sprite;
 }
 
+
+async function startChristmasTreeForMatch(engine: GameEngine) {
+  if (!fibulaSupabase) return;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const statusRequest = fibulaSupabase.rpc('fibula_christmas_status');
+    const timeout = new Promise<null>(resolve => { timeoutId = setTimeout(() => resolve(null), 3000); });
+    const response = await Promise.race([statusRequest, timeout]);
+    if (timeoutId) clearTimeout(timeoutId);
+    if (!response || response.error || !response.data || typeof response.data !== 'object'
+      || Array.isArray(response.data) || (response.data as Record<string, unknown>).open !== true) return;
+    if (!engine.enableChristmasTree()) return;
+    const queue = createChristmasHitQueue(
+      async nightNumber => {
+        const { data, error } = await fibulaSupabase!.rpc('fibula_christmas_tree_hit', { p_night: nightNumber });
+        if (error || !data || typeof data !== 'object' || Array.isArray(data)) throw error ?? new Error('Resposta inválida');
+        const payload = data as Record<string, unknown>;
+        if (!['ok', 'closed', 'night_locked', 'limit'].includes(String(payload.status))) throw new Error('Status inválido');
+        return {
+          status: payload.status as ChristmasTreeHitResult['status'],
+          gift: payload.gift === true,
+          hits_left: typeof payload.hits_left === 'number' ? payload.hits_left : undefined,
+        } as ChristmasTreeHitResult;
+      },
+      result => { engine.resolveChristmasTreeHit(result); },
+    );
+    engine.setChristmasTreeHitHandler(nightNumber => { queue.enqueue(nightNumber); });
+  } catch {
+    // Status indisponível ou RPC com falha: a partida segue sem árvore.
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 type AdventurerGuideObjectives = {
   cartFound: boolean; woodCollected: boolean; woodRemaining: number; cartRepaired: boolean;
   mission2WoodCollected: boolean; mission2WoodRemaining: number; mission2StoneCollected: boolean; mission2StoneRemaining: number; mission2CottonCollected: boolean; mission2CottonRemaining: number;
@@ -250,7 +286,7 @@ const initial: GameSnapshot = {
   tecelaria: { x: 1000, y: 3240, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
   lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
   cart: { x: 1800, y: 600, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: 0, everBuilt: false, carried: false, inventory: [] },
-  enemies: [], trees: [], jabuticabaTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: 'espada', classId: 'guerreiro', swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0, showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
+  enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: 'espada', classId: 'guerreiro', swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0, showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
 };
 const JEWELRY_POLISH_COTTON_COST = 5;
 const JEWELRY_RARITY_LABELS: Record<string, string> = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' };
@@ -354,6 +390,7 @@ function drawCoreSprite(ctx: CanvasRenderingContext2D, file: string, x: number, 
   if (!sprite.complete || sprite.naturalWidth === 0) return false;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size); ctx.restore(); return true;
 }
+
 
 function drawItemSprite(ctx: CanvasRenderingContext2D, itemId: string, x: number, y: number, size: number): boolean {
  const file=ITEM_SPRITE_FILES[itemId]; if(!file||typeof Image==='undefined')return false;
@@ -3883,6 +3920,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const scale = tree.size === 'small' ? 1.75 : tree.size === 'medium' ? 2.45 : 3.25;
         worldDrawables.push({ depth: tree.y + 30 * scale, draw: () => { drawResourceRarityAura(ctx, tree.x, tree.y + 29 * scale, tree.size === 'large' ? 64 : tree.size === 'medium' ? 50 : 38, tree.rarity); drawTree(ctx, tree.x, tree.y, tree.size); } });
       }
+      if (s.christmasTree && isWorldRectVisible(s.christmasTree.x, s.christmasTree.y - 110, 320, left, top, viewW, viewH)) {
+        const tree = s.christmasTree;
+        worldDrawables.push({ depth: tree.y + 120, draw: () => drawChristmasTree(ctx, tree.x, tree.y, performance.now() / 1000, tree.swing) });
+      }
       if (s.jabuticabaTree && isWorldRectVisible(s.jabuticabaTree.x, s.jabuticabaTree.y, 300, left, top, viewW, viewH)) {
         const tree = s.jabuticabaTree;
         worldDrawables.push({ depth: tree.y + 98, draw: () => {
@@ -4039,7 +4080,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           const rarity = getItemRarity(drop.itemId);
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 19, rarity);
           ctx.save(); ctx.translate(drop.x, drop.y);
-          if (!drawItemSprite(ctx, baseItemId, 0, 0, 24)) {
+          if (baseItemId === 'presente_natal') {
+            drawChristmasGift(ctx, 0, 0, 24);
+          } else if (!drawItemSprite(ctx, baseItemId, 0, 0, 24)) {
             ctx.font = '21px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(itemIcon(drop.itemId), 0, 0);
           }
@@ -5662,6 +5705,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       engine.activateStartingMeals(startingMeals);
       await preloadEssentialAssets();
       engine.start();
+      void startChristmasTreeForMatch(engine);
       startPerfTelemetry('solo');
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
@@ -5809,6 +5853,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         houseMatchClosedRef.current = false;
         await preloadEssentialAssets();
         engine.restart(startingMeals);
+        void startChristmasTreeForMatch(engine);
         startPerfTelemetry('duo');
         const initialCartFlag = createInitialCartFlag();
         flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
