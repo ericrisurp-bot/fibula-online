@@ -32,6 +32,10 @@ try {
   assert.equal(png.readUInt32BE(20), 714, 'sprite deve ter 714 px de altura');
   assert.equal(png[25], 6, 'sprite deve ter canal alfa RGBA');
 
+  const engineSource = readFileSync(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
+  assert.ok(engineSource.includes('this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 126)'),
+    'machado da árvore natalina deve ser desenhado à frente do sprite');
+
   const canvasSource = readFileSync(new URL('../src/game/christmasTreeCanvas.ts', import.meta.url), 'utf8');
   assert.equal(canvasSource.includes('shadowBlur'), false, 'árvore de Natal não usa shadowBlur');
   assert.equal(canvasSource.includes('globalAlpha'), false, 'sprite não usa alpha animado');
