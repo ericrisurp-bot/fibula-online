@@ -37,7 +37,7 @@ jobs:
       - name: Teste das datas e fuso da abertura de Natal
         run: npm run test:christmas-splash
 
-      - name: Teste da árvore de Natal, colisões e fila de golpes
+      - name: Teste da árvore de Natal: geometria, ausência de brilho, colisões em 200 seeds e fila de golpes
         run: npm run test:christmas-tree
 
       - name: Teste do gravador de desempenho
@@ -49,7 +49,7 @@ jobs:
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
-      - name: Teste visual Playwright da árvore de Natal em dois tamanhos
+      - name: Teste Playwright de paridade pixel a pixel e captura da árvore natalina ao lado da large em dois tamanhos
         run: npm run test:christmas-tree-playwright
 
       - name: "Teste Playwright: FPS legado desativado"
