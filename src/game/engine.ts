@@ -2908,6 +2908,7 @@ export class GameEngine {
     if (Math.hypot(x - this.state.cart.x, y - this.state.cart.y) < 62) return false;
     const radius = size === 'small' ? 12 : size === 'medium' ? 18 : 24;
     if (isInsideLake(this.state.lake, x, y, radius + 6)) return false;
+    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 38) return false;
     if (this.state.trees.some(tree => Math.hypot(x - this.treeBase(tree).x, y - this.treeBase(tree).y) < radius + this.treeFootprintRadius(tree))) return false;
     if (this.state.rocks.some(rock => Math.hypot(x - rock.x, y - rock.y) < radius + this.rockFootprintRadius(rock))) return false;
     if (this.state.jabuticabaTree && Math.hypot(x - this.state.jabuticabaTree.x, y - (this.state.jabuticabaTree.y + 94.25)) < radius + 29) return false;
@@ -3072,6 +3073,7 @@ export class GameEngine {
     if (this.state.cottonPlants.some(plant => Math.hypot(candidateBase.x - plant.x, candidateBase.y - plant.y) < candidateFootprint + this.cottonFootprintRadius(plant))) return false;
     if (checkVegetables && this.state.vegetablePlants.some(plant => Math.hypot(candidateBase.x - plant.x, candidateBase.y - plant.y) < candidateFootprint + this.vegetableFootprintRadius(plant))) return false;
     if (this.state.jabuticabaTree && Math.hypot(candidateBase.x - this.state.jabuticabaTree.x, candidateBase.y - (this.state.jabuticabaTree.y + 94.25)) < candidateFootprint + 29) return false;
+    if (this.state.christmasTree && Math.hypot(candidateBase.x - this.state.christmasTree.x, candidateBase.y - (this.state.christmasTree.y + 112)) < candidateFootprint + 38) return false;
     return this.state.trees.every(tree => {
       if (tree.id === ignoreTreeId) return true;
       const base = this.treeBase(tree);
@@ -4715,7 +4717,7 @@ export class GameEngine {
     this.local.gatheringTimer = 0;
     if (christmasTarget && (!jabuticabaTarget || christmasTarget.d <= jabuticabaTarget.d) && (!treeTarget || christmasTarget.d <= treeTarget.d) && (!rockTarget || christmasTarget.d <= rockTarget.d) && (!cottonTarget || christmasTarget.d <= cottonTarget.d) && (!vegetableTarget || christmasTarget.d <= vegetableTarget.d)) {
       const tree = christmasTarget.tree;
-      tree.swing = 0.24;
+      tree.swing = 1;
       this.state.treeChopAngle = this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 114);
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
       this.recordProficiency('machado_madeira');
