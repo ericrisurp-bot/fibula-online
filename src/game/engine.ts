@@ -3212,7 +3212,7 @@ export class GameEngine {
     if (result.status === 'ok') {
       if (result.gift) {
         this.state.discardedDrops.push({
-          id: this.nextId++, x: tree.x + (this.random() < 0.5 ? -1 : 1) * (82 + this.random() * 12),
+          id: this.nextId++, x: tree.x + (this.random() < 0.5 ? -1 : 1) * (112 + this.random() * 12),
           y: tree.y + 112, itemId: 'presente_natal', quantity: 1, age: 0,
         });
       }
