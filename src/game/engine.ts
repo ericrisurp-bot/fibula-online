@@ -3173,7 +3173,7 @@ export class GameEngine {
   /** Ativa a árvore somente depois de status.open=true no servidor. Cada motor Duo possui sua própria instância. */
   enableChristmasTree(): boolean {
     if (this.state.christmasTree) return true;
-    const point = findChristmasTreePosition(this.world, CONFIG.map.wall, this.randomState, candidate => {
+    const point = findChristmasTreePosition(this.world, CONFIG.map.wall, (this.randomState ^ Math.floor(Date.now())) >>> 0, candidate => {
       if (!this.validTreePosition(candidate.x, candidate.y, 0, 'large', false, true)) return false;
       const baseY = candidate.y + 112;
       if (Math.hypot(candidate.x - this.state.house.x, baseY - this.state.house.y) < 190) return false;
