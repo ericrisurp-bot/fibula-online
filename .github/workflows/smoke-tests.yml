@@ -52,6 +52,9 @@ jobs:
       - name: Teste Playwright do sprite PNG, decode, âncora e captura ao lado da large em dois tamanhos
         run: npm run test:christmas-tree-playwright
 
+      - name: Teste de pré-carregamento de sprites essenciais
+        run: npm run test:preload-assets
+
       - name: "Teste Playwright: FPS legado desativado"
         run: npm run test:fps-disabled-playwright
 
@@ -107,9 +110,6 @@ jobs:
 
       - name: Teste do bloqueio de atualização
         run: npm run test:update-gate
-
-      - name: Teste de pré-carregamento de sprites essenciais
-        run: npm run test:preload-assets
 
       - name: Anexar capturas das telas de abertura de Natal
         if: always()
