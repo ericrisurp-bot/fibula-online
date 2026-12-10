@@ -34,13 +34,21 @@ export const inventoryItemIcon = (itemId: string) => {
     wolf_meat: { fill: '#bd6b5d', shade: '#80433e', line: '#542d2b' },
     wolf_hide: { fill: '#a98768', shade: '#69503d', line: '#47372c' },
     refined_leather: { fill: '#986b49', shade: '#65442f', line: '#3f2b20' },
+    presente_natal: { fill: '#c83232', shade: '#852323', line: '#4b171b' },
     chicken_meat: { fill: '#d89a62', shade: '#9b5c3b', line: '#663b2c' },
     feather: { fill: '#e8e2d1', shade: '#a9a18f', line: '#696354' },
     jabuticaba: { fill: '#75508f', shade: '#422c62', line: '#30213f' },
   };
   const colors = palette[base] ?? { fill: '#9da49b', shade: '#626a62', line: '#3b403b' };
   return <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
-    {base === 'wood' ? <>
+    {base === 'presente_natal' ? <>
+      <path d="m4 10 12-6 12 6-12 6Z" fill="#e34b45" stroke="#5b2020" strokeWidth="1.3" strokeLinejoin="round"/>
+      <path d="m4 10 12 6v12L4 22Z" fill="#bd292d" stroke="#5b2020" strokeWidth="1.3" strokeLinejoin="round"/>
+      <path d="m16 16 12-6v12l-12 6Z" fill="#982126" stroke="#5b2020" strokeWidth="1.3" strokeLinejoin="round"/>
+      <path d="M13 7 9 5 7 8l5 4m7-5 4-2 2 3-5 4" fill="none" stroke="#f5c542" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M16 8c-5-7-10-2-4 4m4-4c5-7 10-2 4 4" fill="none" stroke="#f5c542" strokeWidth="2.2" strokeLinecap="round"/>
+      <path d="M15 11h2v17h-2Z" fill="#f5c542" stroke="#9a6b19" strokeWidth=".7"/>
+    </> : base === 'wood' ? <>
       <path d="M5 10 22 4 27 8 10 14Z" fill={colors.fill} stroke={colors.line} strokeWidth="1.2"/>
       <path d="M5 10 10 14 10 27 5 23Z" fill={colors.shade} stroke={colors.line} strokeWidth="1.2"/>
       <path d="M10 14 27 8 27 21 10 27Z" fill={colors.fill} stroke={colors.line} strokeWidth="1.2"/>
@@ -124,7 +132,7 @@ export const itemLabel = (itemId: string) => {
     };
     return `Núcleo de ${equipmentLabels[core.equipmentType ?? ''] ?? (core.category === 'armor' ? 'armadura' : 'acessório')}`;
   }
-  const label = base === 'wood' ? 'Madeira' : base === 'stone' ? 'Pedra' : base === 'tin' ? 'Estanho' : base === 'bronze' ? 'Bronze' : base === 'cotton' ? 'Algodão' : base === 'tomato' ? 'Tomate' : base === 'cabbage' ? 'Repolho' : base === 'herbs' ? 'Ervas' : base === 'linen' ? 'Linho' : base === 'refined_leather' ? 'Couro refinado' : base === 'wolf_meat' ? 'Carne de lobo' : base === 'wolf_hide' ? 'Couro de lobo' : base === 'chicken_meat' ? 'Frango' : base === 'feather' ? 'Pena' : base === 'jabuticaba' ? 'Jabuticaba' : base === 'tilapia' ? 'Tilápia' : base === 'tambaqui' ? 'Tambaqui' : base === 'pintado_surubim' ? 'Pintado / Surubim' : base === 'lambari' ? 'Lambari' : base === 'tucunare' ? 'Tucunaré' : base === 'sugarcane' ? 'Cana-de-açúcar' : base === 'potato' ? 'Batata' : base === 'carrot' ? 'Cenoura' : base.replace(/_/g, ' ');
+  const label = base === 'presente_natal' ? 'Presente de Natal' : base === 'wood' ? 'Madeira' : base === 'stone' ? 'Pedra' : base === 'tin' ? 'Estanho' : base === 'bronze' ? 'Bronze' : base === 'cotton' ? 'Algodão' : base === 'tomato' ? 'Tomate' : base === 'cabbage' ? 'Repolho' : base === 'herbs' ? 'Ervas' : base === 'linen' ? 'Linho' : base === 'refined_leather' ? 'Couro refinado' : base === 'wolf_meat' ? 'Carne de lobo' : base === 'wolf_hide' ? 'Couro de lobo' : base === 'chicken_meat' ? 'Frango' : base === 'feather' ? 'Pena' : base === 'jabuticaba' ? 'Jabuticaba' : base === 'tilapia' ? 'Tilápia' : base === 'tambaqui' ? 'Tambaqui' : base === 'pintado_surubim' ? 'Pintado / Surubim' : base === 'lambari' ? 'Lambari' : base === 'tucunare' ? 'Tucunaré' : base === 'sugarcane' ? 'Cana-de-açúcar' : base === 'potato' ? 'Batata' : base === 'carrot' ? 'Cenoura' : base.replace(/_/g, ' ');
   return label;
 };
 
