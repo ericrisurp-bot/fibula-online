@@ -1,4 +1,4 @@
-import { preloadChristmasTreeImage } from './christmasTreeCanvas';
+import { preloadChristmasTreeImage } from './christmasTreeCanvas.ts';
 
 export const MATERIAL_SPRITE_FILES: Record<string, string> = {
   wood: 'wood.png', stone: 'stone.png', tin: 'Estanho.png', wolf_hide: 'wolf-hide.png',
