@@ -15,6 +15,7 @@ export function drawChristmasTree(ctx: CanvasRenderingContext2D, x: number, y: n
   const sway = Math.sin(elapsed * 5.5) * 0.018 + Math.sin(elapsed * 19) * swingAge * 0.12;
   ctx.save();
   ctx.translate(x, y + 3);
+  ctx.scale(1.3, 1.3);
   ctx.rotate(sway);
   ctx.fillStyle = '#684329'; ctx.fillRect(-6, 82, 12, 31);
   ctx.fillStyle = '#17633e'; ctx.strokeStyle = '#0c452f'; ctx.lineWidth = 2;
