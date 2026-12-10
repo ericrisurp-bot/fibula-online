@@ -33,6 +33,8 @@ try {
   assert.equal(png[25], 6, 'sprite deve ter canal alfa RGBA');
 
   const engineSource = readFileSync(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
+  assert.ok(engineSource.includes('const CHRISTMAS_GIFT_ATTRACTION_RADIUS = 300;'),
+    'presentes devem ser atraídos de uma distância confortável');
   assert.ok(engineSource.includes('this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 126)'),
     'machado da árvore natalina deve ser desenhado à frente do sprite');
 
