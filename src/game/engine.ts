@@ -3178,6 +3178,8 @@ export class GameEngine {
     const point = findChristmasTreePosition(this.world, CONFIG.map.wall, (this.randomState ^ Math.floor(Date.now())) >>> 0, candidate => {
       if (!this.validTreePosition(candidate.x, candidate.y, 0, 'large', false, true)) return false;
       const baseY = candidate.y + 112;
+      if (isInsideLake(this.state.lake, candidate.x, baseY, 44)) return false;
+      if (this.state.rocks.some(rock => Math.hypot(candidate.x - rock.x, baseY - rock.y) < 38 + this.rockFootprintRadius(rock))) return false;
       if (Math.hypot(candidate.x - this.state.house.x, baseY - this.state.house.y) < 190) return false;
       if (this.state.campfire && Math.hypot(candidate.x - this.state.campfire.x, baseY - this.state.campfire.y) < 180) return false;
       return true;
