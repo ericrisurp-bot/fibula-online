@@ -3247,6 +3247,7 @@ export class GameEngine {
     if (Math.hypot(x - this.state.player.x, y - this.state.player.y) < CONFIG.rocks.noSpawnRadius) return false;
     const radius = size === 'small' ? 16 : size === 'medium' ? 23 : 31;
     if (isInsideLake(this.state.lake, x, y, radius + 6)) return false;
+    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 38) return false;
     if (Math.hypot(x - this.state.house.x, y - this.state.house.y) < CONFIG.house.treeClearRadius + radius) return false;
     const refineryDistance = Math.hypot(x - this.state.refinery.x, y - this.state.refinery.y);
     if (!allowNearRefinery && refineryDistance < CONFIG.refinery.rockClearRadius + radius) return false;
