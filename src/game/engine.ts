@@ -4727,7 +4727,7 @@ export class GameEngine {
     this.local.gatheringTimer = 0;
     if (christmasTarget && (!jabuticabaTarget || christmasTarget.d <= jabuticabaTarget.d) && (!treeTarget || christmasTarget.d <= treeTarget.d) && (!rockTarget || christmasTarget.d <= rockTarget.d) && (!cottonTarget || christmasTarget.d <= cottonTarget.d) && (!vegetableTarget || christmasTarget.d <= vegetableTarget.d)) {
       const tree = christmasTarget.tree;
-      tree.swing = 1;
+      tree.swing = performance.now() / 1000;
       this.state.treeChopAngle = this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 114);
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
       this.recordProficiency('machado_madeira');
