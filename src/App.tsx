@@ -161,7 +161,7 @@ function getFlagEdgeIndicatorSprite(color: string, dpr: number): HTMLCanvasEleme
 }
 
 
-async function startChristmasTreeForMatch(engine: GameEngine, onLimit: (message: string) => void) {
+async function startChristmasTreeForMatch(engine: GameEngine) {
   if (!fibulaSupabase) return;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -172,7 +172,6 @@ async function startChristmasTreeForMatch(engine: GameEngine, onLimit: (message:
     if (!response || response.error || !response.data || typeof response.data !== 'object'
       || Array.isArray(response.data) || (response.data as Record<string, unknown>).open !== true) return;
     if (!engine.enableChristmasTree()) return;
-    let limitShown = false;
     const queue = createChristmasHitQueue(
       async nightNumber => {
         const { data, error } = await fibulaSupabase!.rpc('fibula_christmas_tree_hit', { p_night: nightNumber });
@@ -185,13 +184,7 @@ async function startChristmasTreeForMatch(engine: GameEngine, onLimit: (message:
           hits_left: typeof payload.hits_left === 'number' ? payload.hits_left : undefined,
         } as ChristmasTreeHitResult;
       },
-      result => {
-        engine.resolveChristmasTreeHit(result);
-        if (result.status === 'limit' && !limitShown) {
-          limitShown = true;
-          onLimit('A árvore já deu o que tinha hoje');
-        }
-      },
+      result => { engine.resolveChristmasTreeHit(result); },
     );
     engine.setChristmasTreeHitHandler(nightNumber => { queue.enqueue(nightNumber); });
   } catch {
@@ -5712,7 +5705,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       engine.activateStartingMeals(startingMeals);
       await preloadEssentialAssets();
       engine.start();
-      void startChristmasTreeForMatch(engine, message => setDuoNotice(message));
+      void startChristmasTreeForMatch(engine);
       startPerfTelemetry('solo');
       const initialCartFlag = createInitialCartFlag();
       flagsRef.current = initialCartFlag ? [initialCartFlag] : [];
