@@ -39,6 +39,7 @@ export type ProficiencyEvent = {
 };
 const XP_AUTO_ATTRACTION_DELAY = 1;
 const MATERIAL_ATTRACTION_RADIUS = 80;
+const CHRISTMAS_GIFT_ATTRACTION_RADIUS = 300;
 const MATERIAL_ATTRACTION_DELAY = 0.5;
 const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
@@ -3211,7 +3212,7 @@ export class GameEngine {
     if (result.status === 'ok') {
       if (result.gift) {
         this.state.discardedDrops.push({
-          id: this.nextId++, x: tree.x + (this.random() - 0.5) * 34,
+          id: this.nextId++, x: tree.x + (this.random() < 0.5 ? -1 : 1) * (112 + this.random() * 12),
           y: tree.y + 112, itemId: 'presente_natal', quantity: 1, age: 0,
         });
       }
@@ -3956,15 +3957,35 @@ export class GameEngine {
     this.state.wildlifeDrops = this.state.wildlifeDrops.filter(drop => drop.age < (drop.lifetime ?? MATERIAL_DROP_LIFETIME));
     this.state.coreDrops = this.state.coreDrops.filter(drop => drop.age < MATERIAL_DROP_LIFETIME);
     this.state.jabuticabaDrops = this.state.jabuticabaDrops.filter(drop => drop.age < MATERIAL_DROP_LIFETIME);
+    let discardedInventory = this.state.inventory;
     for (const drop of this.state.discardedDrops) {
       drop.age += dt;
       if (drop.age < MATERIAL_ATTRACTION_DELAY || drop.age >= 30) continue;
-      if (Math.hypot(drop.x - feet.x, drop.y - feet.y) > CONFIG.interaction.dropPickupRadius) continue;
-      const result = addToInventory(this.state.inventory, drop.itemId, drop.quantity, CONFIG.inventory);
+      const dx = feet.x - drop.x;
+      const dy = feet.y - drop.y;
+      const distance = Math.hypot(dx, dy);
+      const isChristmasGift = getBaseItemId(drop.itemId) === 'presente_natal';
+      const pickupRadius = CONFIG.interaction.dropPickupRadius;
+      if (isChristmasGift && distance <= CHRISTMAS_GIFT_ATTRACTION_RADIUS) {
+        const result = addToInventory(discardedInventory, drop.itemId, drop.quantity, CONFIG.inventory);
+        if (result.added <= 0) continue;
+        if (distance <= pickupRadius) {
+          discardedInventory = result.inventory;
+          drop.quantity -= result.added;
+        } else {
+          const step = Math.min(distance, (CONFIG.xp.attractionSpeed + playerSpeed) * dt);
+          drop.x += (dx / distance) * step;
+          drop.y += (dy / distance) * step;
+        }
+        continue;
+      }
+      if (distance > pickupRadius) continue;
+      const result = addToInventory(discardedInventory, drop.itemId, drop.quantity, CONFIG.inventory);
       if (result.added <= 0) continue;
-      this.state.inventory = result.inventory;
+      discardedInventory = result.inventory;
       drop.quantity -= result.added;
     }
+    this.state.inventory = discardedInventory;
     this.state.discardedDrops = this.state.discardedDrops.filter(drop => drop.age < 30 && drop.quantity > 0);
   }
 
@@ -4739,7 +4760,7 @@ export class GameEngine {
     if (christmasTarget && (!jabuticabaTarget || christmasTarget.d <= jabuticabaTarget.d) && (!treeTarget || christmasTarget.d <= treeTarget.d) && (!rockTarget || christmasTarget.d <= rockTarget.d) && (!cottonTarget || christmasTarget.d <= cottonTarget.d) && (!vegetableTarget || christmasTarget.d <= vegetableTarget.d)) {
       const tree = christmasTarget.tree;
       tree.swing = performance.now() / 1000;
-      this.state.treeChopAngle = this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 114);
+      this.state.treeChopAngle = this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 126);
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
       try { this.christmasTreeHitHandler?.(this.nightNumber); } catch { /* RPC nunca interrompe o motor. */ }
       this.onSound?.({ type: 'gather', kind: 'wood', done: false });

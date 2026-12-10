@@ -1,6 +1,6 @@
 export type ChristmasTreePoint = { x: number; y: number };
 export function canHitChristmasTree(phase: 'day' | 'night' | 'dawn', nightNumber: number): boolean {
-  return phase === 'night' && Number.isSafeInteger(nightNumber) && nightNumber >= 8;
+  return phase === 'night' && Number.isSafeInteger(nightNumber) && nightNumber >= 6;
 }
 
 export type ChristmasTreeHitResult =
@@ -71,7 +71,7 @@ export function createChristmasHitQueue(
   };
   return {
     enqueue(nightNumber) {
-      if (!Number.isSafeInteger(nightNumber) || nightNumber < 8) return false;
+      if (!Number.isSafeInteger(nightNumber) || nightNumber < 6) return false;
       if (!active) { void run(nightNumber); return true; }
       if (pending !== null) return false;
       pending = nightNumber;

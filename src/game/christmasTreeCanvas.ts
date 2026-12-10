@@ -56,7 +56,7 @@ export function drawChristmasTree(ctx: CanvasRenderingContext2D, x: number, y: n
   if (!image) return;
 
   const swingAge = swing > 0 ? Math.max(0, 1 - (elapsed - swing) / 0.65) : 0;
-  const sway = Math.sin(elapsed * 19) * swingAge * 0.12;
+  const sway = Math.sin(elapsed * 19) * swingAge * 0.06;
 
   ctx.save();
   ctx.translate(x, y + CHRISTMAS_TREE_GEOMETRY.collisionBaseOffset);
