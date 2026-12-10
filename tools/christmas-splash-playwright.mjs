@@ -35,7 +35,17 @@ try {
     }, date.iso);
     const page = await context.newPage();
     await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=' + screen + '&active=' + date.active, { waitUntil: 'networkidle' });
-    if (screen === 'sword' && date.active) await page.getByRole('button', { name: 'Push para iniciar a abertura' }).click({ force: true });
+    if (screen === 'sword' && date.active) {
+      const push = page.getByRole('button', { name: 'Push para iniciar a abertura' });
+      const pushPosition = await push.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, height: r.height };
+      });
+      assert.equal(await push.isVisible(), true, 'PUSH fica visível antes de iniciar');
+      assert.ok(Math.abs(pushPosition.x - viewport.width / 2) <= 2, 'PUSH permanece centralizado horizontalmente');
+      assert.ok(Math.abs(pushPosition.y - (viewport.height / 2 + 113)) <= 2, 'PUSH mantém a posição central inferior original');
+      await push.click();
+    }
     if (date.active) await page.waitForFunction(() => [...document.images].filter(i => i.src.includes('/icons/natal.jpg')).every(i => i.complete && i.naturalWidth === 1696));
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const state = await page.evaluate(() => {
@@ -55,6 +65,8 @@ try {
         fadeAnimation: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationName : null,
         fadeDuration: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDuration : null,
         fadeDelay: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDelay : null,
+        overlay: document.querySelector('.sword-opening-christmas') ? rect(document.querySelector('.sword-opening-christmas')) : null,
+        sword: document.querySelector('.arena-opening-sword-slash') ? rect(document.querySelector('.arena-opening-sword-slash')) : null,
       };
     });
     assert.equal(!!state.backdrop, date.active, date.id + ' ' + screen + ' backdrop condicional');
