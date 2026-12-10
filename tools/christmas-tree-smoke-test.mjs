@@ -74,7 +74,7 @@ try {
   assert.equal(giftEngine.state.discardedDrops.some(drop => drop.itemId === 'presente_natal'), true);
   const giftDrop = giftEngine.state.discardedDrops.find(drop => drop.itemId === 'presente_natal');
   giftDrop.x = giftEngine.state.player.x;
-  giftDrop.y = giftEngine.state.player.y + 8;
+  giftDrop.y = giftEngine.state.player.y + CONFIG.player.footOffset;
   giftDrop.age = 1;
   giftEngine.attractMaterials(0.1, 0);
   assert.equal(giftEngine.state.inventory.some(stack => stack.itemId === 'presente_natal'), true);
