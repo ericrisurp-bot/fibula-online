@@ -100,7 +100,7 @@ try {
   const animation = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationName);
   assert.equal(animation, 'christmas-opening-cut', 'reduced-motion troca o fade por corte seco no fim');
   const duration = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDuration);
-  assert.equal(duration, '1e-05s', 'reduced-motion não anima o escurecimento');
+  assert.equal(duration, '0.001s', 'reduced-motion não anima o escurecimento');
   const delay = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDelay);
   assert.equal(delay, '2.999s', 'reduced-motion faz o corte no fim dos 3000 ms');
   await reduced.close();
