@@ -89,6 +89,7 @@
   animation-delay:2300ms;
 }
 @keyframes christmas-opening-fade{from{opacity:0}to{opacity:1}}
+@keyframes christmas-opening-cut{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
-  .sword-opening-christmas .christmas-opening-fade{animation:none;opacity:0}
+  .sword-opening-christmas .christmas-opening-fade{animation-name:christmas-opening-cut;animation-duration:1ms!important;animation-timing-function:steps(1,end)}
 }
