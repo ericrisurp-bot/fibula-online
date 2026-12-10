@@ -14,20 +14,6 @@ const counts = [0, 1, 4, 12, 20];
 const waitTwoFrames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const intersects = (a,b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 const closeTo = (a,b,t,label) => assert.ok(Math.abs(a-b)<=t,label+': esperado '+b.toFixed(2)+', recebido '+a.toFixed(2));
-const baselineMarkup = count => {
-  const meals = Array.from({length:count},(_,i)=>'<div class="cooking-active-meal" aria-label="Buff '+i+'"><span>🍖</span><small>01:24</small></div>').join('');
-  return '<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'
-    +'<main class="game-shell" style="--interface-scale:1"><section class="game-stage">'
-    +'<div class="hud-top" aria-label="Status da partida"><div class="hud-layout-row">'
-    +'<div class="hud-left-stack" style="width:260px;max-width:260px;zoom:1"><div class="hud-vitals-panel"><div class="hud-level">NÍVEL <strong>12</strong></div>'
-    +'<div class="hud-meter health-meter"><span>HP</span><div class="bar"><i style="width:75%"></i></div><b>75/100</b></div>'
-    +'<div class="hud-meter xp-meter"><span>XP</span><div class="bar"><i style="width:40%"></i></div><b>40/100</b></div></div>'
-    +'<div class="hud-center-stack"><div class="day-night-dial"><div class="day-night-dial__lower"><span>4</span></div></div></div></div>'
-    +'<div class="cooking-match-actions" style="width:calc(100vw - 326px);max-width:calc(100vw - 326px)" aria-label="Refeições ativas">'+meals+'</div>'
-    +'</div></div><div class="mobile-controls"><button class="mobile-menu-trigger" aria-label="Menu">☰</button>'
-    +'<div class="mobile-quick-buttons"><button>B</button></div></div></section></main></body></html>';
-};
-
 const server=await createServer({configFile:'./vite.config.ts',server:{host:'127.0.0.1',port:0,strictPort:false},appType:'spa',logLevel:'error'});
 await server.listen();
 const address=server.httpServer.address();
