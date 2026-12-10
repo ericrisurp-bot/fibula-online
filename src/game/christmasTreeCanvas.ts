@@ -11,7 +11,8 @@ export function drawChristmasGift(ctx: CanvasRenderingContext2D, x: number, y: n
 }
 
 export function drawChristmasTree(ctx: CanvasRenderingContext2D, x: number, y: number, elapsed: number, swing: number): void {
-  const sway = Math.sin(elapsed * 5.5) * 0.018 + Math.sin(elapsed * 19) * swing * 0.12;
+  const swingAge = swing > 0 ? Math.max(0, 1 - (elapsed - swing) / 0.65) : 0;
+  const sway = Math.sin(elapsed * 5.5) * 0.018 + Math.sin(elapsed * 19) * swingAge * 0.12;
   ctx.save();
   ctx.translate(x, y + 3);
   ctx.rotate(sway);
