@@ -13,7 +13,7 @@ const viewports = [
   { width: 915, height: 412 }, { width: 1280, height: 720 }, { width: 1600, height: 720 },
 ];
 const dates = [
-  { id: 'during', iso: '2026-12-15T15:00:00.000Z', active: true },
+  { id: 'during', iso: '2026-12-10T15:00:00.000Z', active: true },
   { id: 'before', iso: '2026-12-09T15:00:00.000Z', active: false },
 ];
 const server = await createServer({ configFile: './vite.config.ts', server: { host: '127.0.0.1', port: 0 }, appType: 'spa', logLevel: 'error' });
@@ -35,9 +35,26 @@ try {
     }, date.iso);
     const page = await context.newPage();
     await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=' + screen + '&active=' + date.active, { waitUntil: 'networkidle' });
-    if (screen === 'sword' && date.active) await page.getByRole('button', { name: 'Push para iniciar a abertura' }).click({ force: true });
+    if (screen === 'sword' && date.active) {
+      const push = page.getByRole('button', { name: 'Push para iniciar a abertura' });
+      const pushPosition = await push.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, height: r.height };
+      });
+      assert.equal(await push.isVisible(), true, 'PUSH fica visível antes de iniciar');
+      assert.ok(Math.abs(pushPosition.x - viewport.width / 2) <= 2, 'PUSH permanece centralizado horizontalmente');
+      assert.ok(Math.abs(pushPosition.y - (viewport.height / 2 + 113)) <= 2, 'PUSH mantém a posição central inferior original');
+      await push.click();
+    }
     if (date.active) await page.waitForFunction(() => [...document.images].filter(i => i.src.includes('/icons/natal.jpg')).every(i => i.complete && i.naturalWidth === 1696));
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    if (screen === 'sword' && date.active) {
+      await page.waitForFunction(() => {
+        const sword = document.querySelector('.arena-opening-sword-slash');
+        const animation = sword?.getAnimations().find(item => item.animationName === 'arenaOpeningSwordSlash');
+        return animation && Number(animation.currentTime) >= 1800;
+      });
+    }
     const state = await page.evaluate(() => {
       const backdrop = document.querySelector('.christmas-backdrop');
       const image = document.querySelector('.christmas-backdrop-image');
@@ -55,6 +72,8 @@ try {
         fadeAnimation: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationName : null,
         fadeDuration: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDuration : null,
         fadeDelay: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDelay : null,
+        overlay: document.querySelector('.sword-opening-christmas') ? rect(document.querySelector('.sword-opening-christmas')) : null,
+        sword: document.querySelector('.arena-opening-sword-slash') ? rect(document.querySelector('.arena-opening-sword-slash')) : null,
       };
     });
     assert.equal(!!state.backdrop, date.active, date.id + ' ' + screen + ' backdrop condicional');
@@ -65,6 +84,12 @@ try {
       assert.equal(state.backdropColor, 'rgb(59, 59, 115)', 'fundo base fica #3b3b73 somente após a imagem pronta');
       assert.equal(state.gateText, screen === 'gate' ? 'Buscando atualização…' : null);
       if (screen === 'sword') {
+        const overlayCenter = { x: state.overlay.x + state.overlay.width / 2, y: state.overlay.y + state.overlay.height / 2 };
+        const swordCenter = { x: state.sword.x + state.sword.width / 2, y: state.sword.y + state.sword.height / 2 };
+        assert.ok(Math.abs(swordCenter.x - overlayCenter.x) <= 80,
+          'centro horizontal da espada fica a até 80 px do centro do overlay: ' + JSON.stringify({ swordCenter, overlayCenter }));
+        assert.ok(Math.abs(swordCenter.y - overlayCenter.y) <= 40,
+          'centro vertical da espada fica a até 40 px do centro do overlay: ' + JSON.stringify({ swordCenter, overlayCenter }));
         assert.equal(state.fadeDuration, '0.7s', 'fade dura 700 ms');
         assert.equal(state.fadeDelay, '2.3s', 'fade começa nos últimos 700 ms dos 3000 ms');
       }
@@ -94,7 +119,7 @@ try {
   }
   const reduced = await browser.newContext({ viewport: {width:412,height:915}, reducedMotion: 'reduce' });
   await reduced.addInitScript(() => {
-    const NativeDate=Date; const fixed=new NativeDate('2026-12-15T15:00:00.000Z').valueOf();
+    const NativeDate=Date; const fixed=new NativeDate('2026-12-10T15:00:00.000Z').valueOf();
     class FixedDate extends NativeDate { constructor(...args){super(...(args.length?args:[fixed]));} static now(){return fixed;} }
     Object.defineProperty(window,'Date',{value:FixedDate});
   });
