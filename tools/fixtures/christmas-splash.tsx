@@ -2,11 +2,12 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import ChristmasBackdrop from '../../src/ui/ChristmasBackdrop';
 import SwordOpening from '../../src/ui/SwordOpening';
+import { isChristmasSplashActive } from '../../src/game/christmasSplash';
 import '../../src/style.css';
 
 const params = new URLSearchParams(location.search);
 const screen = params.get('screen') ?? 'gate';
-const active = params.get('active') === 'true';
+const active = isChristmasSplashActive(new Date());
 function Preview() {
   if (screen === 'sword') return <SwordOpening mode="entry" duration={3000} onComplete={() => document.body.dataset.completed = 'true'} />;
   return <div className={active ? 'update-gate-checking is-christmas-checking' : 'update-gate-checking'} role="status">
