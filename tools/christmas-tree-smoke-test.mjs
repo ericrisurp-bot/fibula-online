@@ -23,14 +23,23 @@ try {
   assert.equal(christmas.christmasHitEffect({ status: 'closed' }), 'inactive');
   assert.equal(christmas.christmasHitEffect({ status: 'error' }), 'inactive');
 
+  const png = readFileSync(new URL('../public/icons/arvore-natal.png', import.meta.url));
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'sprite deve ser PNG');
+  assert.equal(png.readUInt32BE(16), 400, 'sprite deve ter 400 px de largura');
+  assert.equal(png.readUInt32BE(20), 714, 'sprite deve ter 714 px de altura');
+  assert.equal(png[25], 6, 'sprite deve ter canal alfa RGBA');
+
   const canvasSource = readFileSync(new URL('../src/game/christmasTreeCanvas.ts', import.meta.url), 'utf8');
   assert.equal(canvasSource.includes('shadowBlur'), false, 'árvore de Natal não usa shadowBlur');
-  assert.equal(canvasSource.includes('globalAlpha'), false, 'enfeites não usam alpha animado');
+  assert.equal(canvasSource.includes('globalAlpha'), false, 'sprite não usa alpha animado');
+  assert.equal(canvasSource.includes('drawLargeTreeScaled'), false, 'não deve restar o desenho low-poly por código');
+  assert.equal(canvasSource.includes('drawChristmasOrnaments'), false, 'não deve restar a composição de enfeites por código');
   const christmasCanvas = await server.ssrLoadModule('/src/game/christmasTreeCanvas.ts');
   const geometry = christmasCanvas.CHRISTMAS_TREE_GEOMETRY;
-  const heightRatio = (geometry.trunkBaseY - geometry.crownTopY) * geometry.largeScale * geometry.extraScale
-    / ((geometry.trunkBaseY - geometry.crownTopY) * geometry.largeScale);
-  assert.ok(heightRatio >= 1.2 && heightRatio <= 1.4, 'altura natalina deve ficar entre 1,2 e 1,4 vezes a large');
+  assert.equal(geometry.displayHeight, 340, 'altura total do sprite deve ser 340 unidades do mundo');
+  assert.equal(geometry.imageWidth, 400);
+  assert.equal(geometry.imageHeight, 714);
+  assert.equal(geometry.baseAnchorRatio, 0.91, 'âncora do tronco deve ficar a 91% da imagem');
   assert.equal(geometry.collisionBaseOffset, 112, 'a base lógica continua no ponto de colisão');
 
   // 200 seeds: a árvore sempre nasce dentro das margens e sem colisões do mundo.
