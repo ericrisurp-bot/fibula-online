@@ -23,6 +23,7 @@ import { accessoryEffectiveValue, type AccessoryType, type CraftedAccessory } fr
 import { ACCESSORY_SLOT_ORDER } from './accessoryEquipment';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from './proficiencyLevels';
 import { isWithinAimCone, normalizeAimVector, type AimVector } from './aimAssist';
+import { findChristmasTreePosition, canHitChristmasTree } from './christmasTree';
 
 type Vec = { x: number; y: number };
 
@@ -3172,19 +3173,17 @@ export class GameEngine {
   /** Ativa a árvore somente depois de status.open=true no servidor. Cada motor Duo possui sua própria instância. */
   enableChristmasTree(): boolean {
     if (this.state.christmasTree) return true;
-    for (let attempt = 0; attempt < 1200; attempt += 1) {
-      const margin = CONFIG.map.wall + 150;
-      const x = margin + this.random() * (this.world - margin * 2);
-      const y = margin + this.random() * (this.world - margin * 2);
-      if (!this.validTreePosition(x, y, 0, 'large', false, true)) continue;
-      const baseY = y + 112;
-      if (Math.hypot(x - this.state.house.x, baseY - this.state.house.y) < 190) continue;
-      if (this.state.campfire && Math.hypot(x - this.state.campfire.x, baseY - this.state.campfire.y) < 180) continue;
-      this.state.christmasTree = { id: this.nextId++, x, y, hits: 0, inactive: false, swing: 0 };
-      this.emit();
+    const point = findChristmasTreePosition(this.world, CONFIG.map.wall, this.randomState, candidate => {
+      if (!this.validTreePosition(candidate.x, candidate.y, 0, 'large', false, true)) return false;
+      const baseY = candidate.y + 112;
+      if (Math.hypot(candidate.x - this.state.house.x, baseY - this.state.house.y) < 190) return false;
+      if (this.state.campfire && Math.hypot(candidate.x - this.state.campfire.x, baseY - this.state.campfire.y) < 180) return false;
       return true;
-    }
-    return false;
+    });
+    if (!point) return false;
+    this.state.christmasTree = { id: this.nextId++, x: point.x, y: point.y, hits: 0, inactive: false, swing: 0 };
+    this.emit();
+    return true;
   }
 
   setChristmasTreeHitHandler(handler?: (nightNumber: number) => void): void {
@@ -4692,7 +4691,7 @@ export class GameEngine {
     if (this.state.enemies.some(enemy => !enemy.animalKind && Math.hypot(enemy.x - p.x, enemy.y - p.y) <= weapon.range)) return;
     if (this.local.gatheringTimer < this.getCookingGatheringInterval()) return;
 
-    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && this.phase === 'night' && this.nightNumber >= 8 && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange
+    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange
       ? { tree: this.state.christmasTree, d: this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) }
       : undefined;
     const jabuticabaTarget = this.state.jabuticabaTree && this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) <= CONFIG.trees.cutRange
