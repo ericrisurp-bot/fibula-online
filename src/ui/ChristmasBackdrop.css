@@ -27,7 +27,7 @@
 }
 @media (orientation:landscape){
   .christmas-backdrop-blur{object-fit:cover;object-position:center;filter:blur(24px) brightness(.55)}
-  .christmas-backdrop-image{object-fit:contain;object-position:center}
+  .christmas-backdrop-image{width:auto;height:auto;max-width:100%;max-height:100%;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);object-fit:contain;object-position:center}
 }
 @media(prefers-reduced-motion:reduce){
   .christmas-backdrop-blur{filter:blur(22px) brightness(.62)}
@@ -65,11 +65,12 @@
   background:#3b3b73!important;
 }
 .sword-opening-christmas .christmas-backdrop{z-index:0}
-.sword-opening-christmas .christmas-opening-button-shade{
+.sword-opening-christmas .christmas-opening-button-wrap::before{
+  content:"";
   position:absolute;
-  z-index:1;
+  z-index:0;
   left:50%;
-  top:calc(50% + 88px);
+  top:50%;
   width:min(440px,92vw);
   height:220px;
   transform:translate(-50%,-50%);
