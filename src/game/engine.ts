@@ -2908,7 +2908,7 @@ export class GameEngine {
     if (Math.hypot(x - this.state.cart.x, y - this.state.cart.y) < 62) return false;
     const radius = size === 'small' ? 12 : size === 'medium' ? 18 : 24;
     if (isInsideLake(this.state.lake, x, y, radius + 6)) return false;
-    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 38) return false;
+    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 50) return false;
     if (this.state.trees.some(tree => Math.hypot(x - this.treeBase(tree).x, y - this.treeBase(tree).y) < radius + this.treeFootprintRadius(tree))) return false;
     if (this.state.rocks.some(rock => Math.hypot(x - rock.x, y - rock.y) < radius + this.rockFootprintRadius(rock))) return false;
     if (this.state.jabuticabaTree && Math.hypot(x - this.state.jabuticabaTree.x, y - (this.state.jabuticabaTree.y + 94.25)) < radius + 29) return false;
@@ -3073,7 +3073,7 @@ export class GameEngine {
     if (this.state.cottonPlants.some(plant => Math.hypot(candidateBase.x - plant.x, candidateBase.y - plant.y) < candidateFootprint + this.cottonFootprintRadius(plant))) return false;
     if (checkVegetables && this.state.vegetablePlants.some(plant => Math.hypot(candidateBase.x - plant.x, candidateBase.y - plant.y) < candidateFootprint + this.vegetableFootprintRadius(plant))) return false;
     if (this.state.jabuticabaTree && Math.hypot(candidateBase.x - this.state.jabuticabaTree.x, candidateBase.y - (this.state.jabuticabaTree.y + 94.25)) < candidateFootprint + 29) return false;
-    if (this.state.christmasTree && Math.hypot(candidateBase.x - this.state.christmasTree.x, candidateBase.y - (this.state.christmasTree.y + 112)) < candidateFootprint + 38) return false;
+    if (this.state.christmasTree && Math.hypot(candidateBase.x - this.state.christmasTree.x, candidateBase.y - (this.state.christmasTree.y + 112)) < candidateFootprint + 50) return false;
     return this.state.trees.every(tree => {
       if (tree.id === ignoreTreeId) return true;
       const base = this.treeBase(tree);
@@ -3178,8 +3178,19 @@ export class GameEngine {
     const point = findChristmasTreePosition(this.world, CONFIG.map.wall, (this.randomState ^ Math.floor(Date.now())) >>> 0, candidate => {
       if (!this.validTreePosition(candidate.x, candidate.y, 0, 'large', false, true)) return false;
       const baseY = candidate.y + 112;
-      if (isInsideLake(this.state.lake, candidate.x, baseY, 44)) return false;
-      if (this.state.rocks.some(rock => Math.hypot(candidate.x - rock.x, baseY - rock.y) < 38 + this.rockFootprintRadius(rock))) return false;
+      if (isInsideLake(this.state.lake, candidate.x, baseY, 56)) return false;
+      if (this.state.rocks.some(rock => Math.hypot(candidate.x - rock.x, baseY - rock.y) < 50 + this.rockFootprintRadius(rock))) return false;
+      if (this.state.trees.some(other => {
+        const otherBase = this.treeBase(other);
+        return Math.hypot(candidate.x - otherBase.x, baseY - otherBase.y) < 50 + this.treeFootprintRadius(other);
+      })) return false;
+      if (this.state.cottonPlants.some(plant => Math.hypot(candidate.x - plant.x, baseY - plant.y) < 50 + this.cottonFootprintRadius(plant))) return false;
+      if (this.state.vegetablePlants.some(plant => Math.hypot(candidate.x - plant.x, baseY - plant.y) < 50 + this.vegetableFootprintRadius(plant))) return false;
+      if (this.state.jabuticabaTree && Math.hypot(candidate.x - this.state.jabuticabaTree.x, baseY - (this.state.jabuticabaTree.y + 94.25)) < 79) return false;
+      if (Math.hypot(candidate.x - this.state.cart.x, baseY - this.state.cart.y) < 50 + CONFIG.cart.collisionRadius) return false;
+      if (Math.hypot(candidate.x - this.state.player.x, baseY - this.state.player.y) < 50 + CONFIG.player.radius) return false;
+      if (Math.hypot(candidate.x - this.state.refinery.x, baseY - this.state.refinery.y) < 50 + CONFIG.refinery.treeClearRadius) return false;
+      if (Math.hypot(candidate.x - this.state.tecelaria.x, baseY - this.state.tecelaria.y) < 50 + CONFIG.tecelaria.clearRadius) return false;
       if (Math.hypot(candidate.x - this.state.house.x, baseY - this.state.house.y) < 190) return false;
       if (this.state.campfire && Math.hypot(candidate.x - this.state.campfire.x, baseY - this.state.campfire.y) < 180) return false;
       return true;
@@ -3247,7 +3258,7 @@ export class GameEngine {
     if (Math.hypot(x - this.state.player.x, y - this.state.player.y) < CONFIG.rocks.noSpawnRadius) return false;
     const radius = size === 'small' ? 16 : size === 'medium' ? 23 : 31;
     if (isInsideLake(this.state.lake, x, y, radius + 6)) return false;
-    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 38) return false;
+    if (this.state.christmasTree && Math.hypot(x - this.state.christmasTree.x, y - (this.state.christmasTree.y + 112)) < radius + 50) return false;
     if (Math.hypot(x - this.state.house.x, y - this.state.house.y) < CONFIG.house.treeClearRadius + radius) return false;
     const refineryDistance = Math.hypot(x - this.state.refinery.x, y - this.state.refinery.y);
     if (!allowNearRefinery && refineryDistance < CONFIG.refinery.rockClearRadius + radius) return false;
@@ -4319,7 +4330,7 @@ export class GameEngine {
     circles.push(...this.state.cottonPlants.map(plant => ({ x: plant.x, y: plant.y, radius: this.cottonFootprintRadius(plant) })));
     circles.push(...this.state.vegetablePlants.map(plant => ({ x: plant.x, y: plant.y, radius: this.vegetableFootprintRadius(plant) })));
     if (this.state.jabuticabaTree) circles.push({ x: this.state.jabuticabaTree.x, y: this.state.jabuticabaTree.y + 94.25, radius: 29 });
-    if (this.state.christmasTree) circles.push({ x: this.state.christmasTree.x, y: this.state.christmasTree.y + 112, radius: 38 });
+    if (this.state.christmasTree) circles.push({ x: this.state.christmasTree.x, y: this.state.christmasTree.y + 112, radius: 50 });
     if (this.state.campfire) circles.push({ x: this.state.campfire.x, y: this.state.campfire.y + 1, radius: 27 });
     if (this.state.house.built) circles.push({ x: this.state.house.x, y: this.state.house.y + 1, radius: 32 });
     if (this.state.refinery.built || includeUnbuiltMachines) circles.push({ x: this.state.refinery.x, y: this.state.refinery.y + 1, radius: 47 });
@@ -4703,7 +4714,7 @@ export class GameEngine {
     if (this.state.enemies.some(enemy => !enemy.animalKind && Math.hypot(enemy.x - p.x, enemy.y - p.y) <= weapon.range)) return;
     if (this.local.gatheringTimer < this.getCookingGatheringInterval()) return;
 
-    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange
+    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange * 1.3
       ? { tree: this.state.christmasTree, d: this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) }
       : undefined;
     const jabuticabaTarget = this.state.jabuticabaTree && this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) <= CONFIG.trees.cutRange

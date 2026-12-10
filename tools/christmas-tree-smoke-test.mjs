@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom' });
@@ -22,19 +23,36 @@ try {
   assert.equal(christmas.christmasHitEffect({ status: 'closed' }), 'inactive');
   assert.equal(christmas.christmasHitEffect({ status: 'error' }), 'inactive');
 
+  const canvasSource = readFileSync(new URL('../src/game/christmasTreeCanvas.ts', import.meta.url), 'utf8');
+  assert.equal(canvasSource.includes('shadowBlur'), false, 'árvore de Natal não usa shadowBlur');
+  assert.equal(canvasSource.includes('globalAlpha'), false, 'enfeites não usam alpha animado');
+  const christmasCanvas = await server.ssrLoadModule('/src/game/christmasTreeCanvas.ts');
+  const geometry = christmasCanvas.CHRISTMAS_TREE_GEOMETRY;
+  const heightRatio = (geometry.trunkBaseY - geometry.crownTopY) * geometry.largeScale * geometry.extraScale
+    / ((geometry.trunkBaseY - geometry.crownTopY) * geometry.largeScale);
+  assert.ok(heightRatio >= 1.2 && heightRatio <= 1.4, 'altura natalina deve ficar entre 1,2 e 1,4 vezes a large');
+  assert.equal(geometry.collisionBaseOffset, 112, 'a base lógica continua no ponto de colisão');
+
   // 200 seeds: a árvore sempre nasce dentro das margens e sem colisões do mundo.
   for (let seed = 1; seed <= 200; seed += 1) {
     const engine = new GameEngine(() => {}, { seed, headless: true });
     assert.equal(engine.enableChristmasTree(), true, `seed ${seed}: árvore deve encontrar posição`);
     const tree = engine.state.christmasTree;
     assert.ok(tree);
-    const base = { x: tree.x, y: tree.y + 112 };
-    const margin = CONFIG.map.wall + 150;
+    const base = { x: tree.x, y: tree.y + geometry.collisionBaseOffset };
+    const margin = CONFIG.map.wall + 210;
     assert.ok(tree.x >= margin && tree.y >= margin);
     assert.ok(tree.x <= engine.world - margin && tree.y <= engine.world - margin);
-    assert.equal(isInsideLake(engine.state.lake, base.x, base.y, 44), false, `seed ${seed}: lago`);
-    assert.ok(engine.state.trees.every(other => Math.hypot(base.x - engine.treeBase(other).x, base.y - engine.treeBase(other).y) >= 38 + 9.6 * engine.treeScale(other)), `seed ${seed}: árvore`);
-    assert.ok(engine.state.rocks.every(rock => Math.hypot(base.x - rock.x, base.y - rock.y) >= 38 + engine.rockFootprintRadius(rock)), `seed ${seed}: rocha`);
+    assert.equal(isInsideLake(engine.state.lake, base.x, base.y, 56), false, `seed ${seed}: lago`);
+    assert.ok(engine.state.trees.every(other => Math.hypot(base.x - engine.treeBase(other).x, base.y - engine.treeBase(other).y) >= 50 + 9.6 * engine.treeScale(other)), `seed ${seed}: árvore`);
+    assert.ok(engine.state.rocks.every(rock => Math.hypot(base.x - rock.x, base.y - rock.y) >= 50 + engine.rockFootprintRadius(rock)), `seed ${seed}: rocha`);
+    assert.ok(engine.state.cottonPlants.every(plant => Math.hypot(base.x - plant.x, base.y - plant.y) >= 50 + engine.cottonFootprintRadius(plant)), `seed ${seed}: algodão`);
+    assert.ok(engine.state.vegetablePlants.every(plant => Math.hypot(base.x - plant.x, base.y - plant.y) >= 50 + engine.vegetableFootprintRadius(plant)), `seed ${seed}: vegetais`);
+    if (engine.state.jabuticabaTree) assert.ok(Math.hypot(base.x - engine.state.jabuticabaTree.x, base.y - (engine.state.jabuticabaTree.y + 94.25)) >= 79, `seed ${seed}: jabuticabeira`);
+    assert.ok(Math.hypot(base.x - engine.state.cart.x, base.y - engine.state.cart.y) >= 50 + CONFIG.cart.collisionRadius, `seed ${seed}: carroça`);
+    assert.ok(Math.hypot(base.x - engine.state.player.x, base.y - engine.state.player.y) >= 50 + CONFIG.player.radius, `seed ${seed}: jogador`);
+    assert.ok(Math.hypot(base.x - engine.state.refinery.x, base.y - engine.state.refinery.y) >= 50 + CONFIG.refinery.treeClearRadius, `seed ${seed}: refinaria`);
+    assert.ok(Math.hypot(base.x - engine.state.tecelaria.x, base.y - engine.state.tecelaria.y) >= 50 + CONFIG.tecelaria.clearRadius, `seed ${seed}: tecelaria`);
     assert.ok(Math.hypot(base.x - engine.state.house.x, base.y - engine.state.house.y) >= 190, `seed ${seed}: casa`);
     if (engine.state.campfire) assert.ok(Math.hypot(base.x - engine.state.campfire.x, base.y - engine.state.campfire.y) >= 180, `seed ${seed}: acampamento`);
     engine.stop();

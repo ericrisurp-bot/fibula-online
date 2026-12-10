@@ -29,7 +29,7 @@ export function findChristmasTreePosition(
   attempts = 1200,
 ): ChristmasTreePoint | null {
   const random = seededRandom(seed);
-  const margin = wall + 150;
+  const margin = wall + 210;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const point = {
       x: margin + random() * (world - margin * 2),
