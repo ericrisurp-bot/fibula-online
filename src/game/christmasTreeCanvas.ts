@@ -18,25 +18,25 @@ let christmasTreeSprite: ChristmasTreeSprite | null = null;
 
 function drawChristmasOrnaments(ctx: CanvasRenderingContext2D): void {
   const ornaments: Array<{ x: number; y: number; color: string }> = [
-    { x: -6, y: -25, color: '#d94745' },
-    { x: 6, y: -22, color: '#397fc2' },
-    { x: -12, y: -13, color: '#e7b83e' },
-    { x: 0, y: -15, color: '#d94745' },
-    { x: 12, y: -12, color: '#397fc2' },
-    { x: -14, y: -3, color: '#397fc2' },
-    { x: -2, y: -5, color: '#e7b83e' },
-    { x: 12, y: -3, color: '#d94745' },
-    { x: 3, y: 5, color: '#e7b83e' },
+    { x: -2, y: -27, color: '#d94745' },
+    { x: 3, y: -28, color: '#397fc2' },
+    { x: -8, y: -18, color: '#e7b83e' },
+    { x: 6, y: -18, color: '#d94745' },
+    { x: -13, y: -6, color: '#397fc2' },
+    { x: 0, y: -9, color: '#e7b83e' },
+    { x: 13, y: -7, color: '#d94745' },
+    { x: -8, y: 1, color: '#397fc2' },
+    { x: 7, y: 2, color: '#e7b83e' },
   ];
 
   for (const ornament of ornaments) {
     ctx.fillStyle = ornament.color;
     ctx.beginPath();
-    ctx.arc(ornament.x, ornament.y, 1.8, 0, Math.PI * 2);
+    ctx.arc(ornament.x, ornament.y, 1.55, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
     ctx.beginPath();
-    ctx.arc(ornament.x - 0.62, ornament.y - 0.68, 0.58, 0, Math.PI * 2);
+    ctx.arc(ornament.x - 0.52, ornament.y - 0.58, 0.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
