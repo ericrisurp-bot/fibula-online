@@ -4730,7 +4730,6 @@ export class GameEngine {
       tree.swing = performance.now() / 1000;
       this.state.treeChopAngle = this.anchorGatherTool(tree.x, tree.y + 42, tree.y + 114);
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
-      this.recordProficiency('machado_madeira');
       try { this.christmasTreeHitHandler?.(this.nightNumber); } catch { /* RPC nunca interrompe o motor. */ }
       this.onSound?.({ type: 'gather', kind: 'wood', done: false });
     } else if (jabuticabaTarget && (!treeTarget || jabuticabaTarget.d <= treeTarget.d) && (!rockTarget || jabuticabaTarget.d <= rockTarget.d) && (!cottonTarget || jabuticabaTarget.d <= cottonTarget.d) && (!vegetableTarget || jabuticabaTarget.d <= vegetableTarget.d)) {
