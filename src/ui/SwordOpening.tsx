@@ -109,10 +109,9 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
     background: christmasActive ? '#3b3b73' : '#222322', isolation: 'isolate',
   };
 
-  return <div className={christmasActive ? 'sword-opening-christmas' : ''} style={overlay}>
+  return <div className={christmasActive ? 'sword-opening-christmas' : undefined} style={overlay}>
     {christmasActive && <ChristmasBackdrop />}
-    {christmasActive && started && <div className="christmas-opening-button-shade" aria-hidden="true" />}
-    {started && <div className="arena-opening-content" aria-hidden="true" style={{position:'relative',zIndex:2}}>
+    {started && <div className={christmasActive ? 'arena-opening-content' : undefined} aria-hidden="true" style={christmasActive ? {position:'relative',zIndex:2} : undefined}>
       <div style={{
         position:'absolute',left:'50%',top:'50%',width:160,height:96,
         transform:'translate(-50%,-50%)',pointerEvents:'none',
@@ -138,13 +137,12 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
         </div>
       </div>
     </div>}
-    {mode === 'entry' && !started && <div style={{
-      position:'absolute',left:'50%',top:'calc(50% + 88px)',transform:'translateX(-50%)',zIndex:2,
+    {mode === 'entry' && !started && <div className={christmasActive ? 'christmas-opening-button-wrap' : undefined} style={{
+      position:'absolute',left:'50%',top:'calc(50% + 88px)',transform:'translateX(-50%)',...(christmasActive ? {zIndex:2} : {}),
     }}>
-      {christmasActive && <div className="christmas-opening-button-shade" aria-hidden="true" />}
       <button type="button" onClick={handleTouch} aria-label="Push para iniciar a abertura"
         className="arena-touch-pulse" style={{
-          position:'relative',zIndex:2,minWidth:144,minHeight:50,padding:'14px 36px',border:'1px solid rgba(147,197,253,.55)',
+          ...(christmasActive ? {position:'relative',zIndex:2} : {}),minWidth:144,minHeight:50,padding:'14px 36px',border:'1px solid rgba(147,197,253,.55)',
           borderRadius:12,background:'#2563eb',color:'#fff',fontFamily:'inherit',
           fontSize:14,fontWeight:900,letterSpacing:'.22em',
           boxShadow:'0 8px 28px rgba(30,136,229,.35)',cursor:'pointer',
