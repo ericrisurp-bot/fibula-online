@@ -34,10 +34,13 @@ jobs:
       - name: Teste do gravador de desempenho
         run: npm run test:perf-recorder
 
+      - name: Teste de janelas e benchmark da telemetria de desempenho
+        run: npm run test:perf-telemetry
+
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
-      - name: Teste Playwright: FPS legado desativado
+      - name: "Teste Playwright: FPS legado desativado"
         run: npm run test:fps-disabled-playwright
 
       - name: Verificação TypeScript
