@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
-import { GameEngine } from '../src/game/engine.ts';
-import { playerFeet } from '../src/game/ground.ts';
-import { brasiliaDayKey, isChristmasCollectionDay, isChristmasOpeningOpen } from '../src/game/christmas.ts';
+import { createServer } from 'vite';
+
+const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+
+try {
+const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
+const { playerFeet } = await server.ssrLoadModule('/src/game/ground.ts');
+const { brasiliaDayKey, isChristmasCollectionDay, isChristmasOpeningOpen } = await server.ssrLoadModule('/src/game/christmas.ts');
 
 const instant = (value) => new Date(value);
 const cases = [
@@ -51,3 +56,6 @@ assert.equal(engine.state.inventory.find(item => item.itemId === 'presente_natal
 engine.stop();
 
 console.log('OK: calendário de Natal em Brasília e transferência do Presente de Natal pelo Baú da partida.');
+} finally {
+  await server.close();
+}
