@@ -50,6 +50,9 @@ try {
     assert.ok(engine.state.vegetablePlants.every(plant => Math.hypot(base.x - plant.x, base.y - plant.y) >= 50 + engine.vegetableFootprintRadius(plant)), `seed ${seed}: vegetais`);
     if (engine.state.jabuticabaTree) assert.ok(Math.hypot(base.x - engine.state.jabuticabaTree.x, base.y - (engine.state.jabuticabaTree.y + 94.25)) >= 79, `seed ${seed}: jabuticabeira`);
     assert.ok(Math.hypot(base.x - engine.state.cart.x, base.y - engine.state.cart.y) >= 50 + CONFIG.cart.collisionRadius, `seed ${seed}: carroça`);
+    assert.ok(Math.hypot(base.x - engine.state.player.x, base.y - engine.state.player.y) >= 50 + CONFIG.player.radius, `seed ${seed}: jogador`);
+    assert.ok(Math.hypot(base.x - engine.state.refinery.x, base.y - engine.state.refinery.y) >= 50 + CONFIG.refinery.treeClearRadius, `seed ${seed}: refinaria`);
+    assert.ok(Math.hypot(base.x - engine.state.tecelaria.x, base.y - engine.state.tecelaria.y) >= 50 + CONFIG.tecelaria.clearRadius, `seed ${seed}: tecelaria`);
     assert.ok(Math.hypot(base.x - engine.state.house.x, base.y - engine.state.house.y) >= 190, `seed ${seed}: casa`);
     if (engine.state.campfire) assert.ok(Math.hypot(base.x - engine.state.campfire.x, base.y - engine.state.campfire.y) >= 180, `seed ${seed}: acampamento`);
     engine.stop();
