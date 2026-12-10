@@ -85,6 +85,14 @@ try {
     engine.enableChristmasTree();
     engine.resolveChristmasTreeHit({ status });
     assert.equal(engine.state.christmasTree.inactive, true, `${status}: árvore deve ficar inerte`);
+    if (status === 'limit') {
+      assert.equal(engine.state.floatingDamage.filter(item => item.label === 'A árvore já deu o que tinha hoje').length, 1);
+      engine.resolveChristmasTreeHit({ status });
+      assert.equal(engine.state.floatingDamage.filter(item => item.label === 'A árvore já deu o que tinha hoje').length, 1,
+        'A mensagem do limite deve aparecer uma única vez.');
+    } else {
+      assert.equal(engine.state.floatingDamage.some(item => item.label === 'A árvore já deu o que tinha hoje'), false);
+    }
     engine.stop();
   }
 
