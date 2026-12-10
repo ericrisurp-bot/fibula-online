@@ -112,7 +112,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
 
   return <div className={christmasActive ? 'sword-opening-christmas' : undefined} style={overlay}>
     {christmasActive && <ChristmasBackdrop />}
-    {started && <div className={christmasActive ? 'arena-opening-content' : undefined} aria-hidden="true" style={christmasActive ? {position:'relative',zIndex:2} : undefined}>
+    {started && <div className={christmasActive ? 'arena-opening-content' : undefined} aria-hidden="true" style={christmasActive ? {position:'absolute',inset:0,zIndex:2,pointerEvents:'none'} : undefined}>
       <div style={{
         position:'absolute',left:'50%',top:'50%',width:160,height:96,
         transform:'translate(-50%,-50%)',pointerEvents:'none',
