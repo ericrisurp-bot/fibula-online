@@ -61,6 +61,7 @@ export function createChristmasHitQueue(
     catch { result = { status: 'error' }; }
     try { receive(result); } catch { /* A integração visual nunca interrompe o jogo. */ }
     active = false;
+    if (result.status !== 'ok') pending = null;
     if (pending !== null) {
       const next = pending;
       pending = null;
