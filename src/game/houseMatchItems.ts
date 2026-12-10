@@ -9,6 +9,7 @@ const MATCH_CHEST_ITEM_IDS = new Set([
   'linen',
   'wolf_hide',
   'refined_leather',
+  'presente_natal',
 ]);
 
 /** Materiais que podem ser retirados do Baú durante uma partida. */
