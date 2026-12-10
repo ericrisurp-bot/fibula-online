@@ -31,6 +31,9 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Teste do evento de Natal e transferência pelo Baú
+        run: npm run test:christmas
+
       - name: Teste do gravador de desempenho
         run: npm run test:perf-recorder
 
