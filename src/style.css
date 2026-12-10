@@ -17075,3 +17075,20 @@ body:has(.tailor-page) {
     --hud-meal-max-rows: 2;
   }
 }
+
+
+/* Splash de Natal: enquadramento contínuo entre a checagem e a abertura. */
+.christmas-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;background:#3b3b73;pointer-events:none;isolation:isolate}
+.christmas-backdrop__blur{position:absolute;inset:-28px;width:calc(100% + 56px);height:calc(100% + 56px);object-fit:cover;object-position:center 35%;filter:blur(22px) brightness(.48);transform:scale(1.06)}
+.christmas-backdrop__image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+@media(orientation:landscape){.christmas-backdrop__image{object-fit:contain;object-position:center;background:#3b3b73}}
+.update-gate-checking--christmas{display:flex;align-items:flex-end;justify-content:center;padding:24px 20px max(42px,env(safe-area-inset-bottom));background:#3b3b73}
+.update-gate-checking--christmas .christmas-backdrop{z-index:-1}
+.update-gate-checking--christmas:after{content:"";position:absolute;inset:35% 0 0;z-index:0;pointer-events:none;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.18) 45%,rgba(0,0,0,.72) 100%)}
+.update-gate-checking--christmas .update-gate-checking-inner{position:relative;z-index:1;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.christmas-opening-button-shade{position:absolute;z-index:1;left:50%;top:calc(50% + 88px);width:340px;height:220px;transform:translate(-50%,-50%);pointer-events:none;background:radial-gradient(ellipse,rgba(0,0,0,.52) 0%,rgba(0,0,0,.22) 42%,transparent 72%)}
+.arena-opening-sound-cue,.arena-opening-slash-flash,.arena-opening-sword-slash{z-index:2}
+.arena-touch-pulse{position:relative;z-index:2}
+.christmas-opening-fade{position:fixed;inset:0;z-index:100;pointer-events:none;background:#000;opacity:0;animation:christmas-opening-to-black 700ms linear forwards}
+@keyframes christmas-opening-to-black{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.christmas-opening-fade{animation:none;opacity:0}}

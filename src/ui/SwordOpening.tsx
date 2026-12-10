@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { isChristmasSplashActive } from '../game/christmasSplash';
+import ChristmasBackdrop from './ChristmasBackdrop';
 
 const SLASH_POINT = 0.52;
 
@@ -10,6 +12,7 @@ type SwordOpeningProps = {
 };
 
 export default function SwordOpening({ mode, onComplete, duration = 3000, volume = 0.21 }: SwordOpeningProps) {
+  const christmasSplash = mode === 'entry' && isChristmasSplashActive(new Date());
   const [started, setStarted] = useState(mode === 'transition');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -107,6 +110,9 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
   };
 
   return <div style={overlay}>
+    {christmasSplash && <ChristmasBackdrop />}
+    {christmasSplash && started && <div className="christmas-opening-button-shade" aria-hidden="true" />}
+    {christmasSplash && started && <div className="christmas-opening-fade" aria-hidden="true" style={{ animationDuration: '700ms', animationDelay: `${Math.max(0, duration - 700)}ms` }} />}
     {started && <div aria-hidden="true" style={{
       position:'absolute',left:'50%',top:'50%',width:160,height:96,
       transform:'translate(-50%,-50%)',pointerEvents:'none',

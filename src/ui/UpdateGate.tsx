@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { App } from '@capacitor/app';
 import { useAndroidRelease, type AndroidRelease } from './AndroidRelease';
 import { checkGateWithTimeout, type UpdateGateDecision } from './updateGateLogic';
+import { isChristmasSplashActive } from '../game/christmasSplash';
+import ChristmasBackdrop from './ChristmasBackdrop';
 
 type UpdateGateContextValue = { isBlocked: boolean; ensureAllowed: () => Promise<boolean> };
 const UpdateGateContext = createContext<UpdateGateContextValue>({ isBlocked: false, ensureAllowed: async () => true });
@@ -15,7 +17,8 @@ export function useUpdateGate(): UpdateGateContextValue {
 export default function UpdateGate({ children }: { children: ReactNode }) {
   const { isAndroid, forceCheck, currentVersionName, currentVersionCode, downloadLatest, downloading, downloadProgress, pendingApkPath } = useAndroidRelease();
   const [initialized, setInitialized] = useState(!isAndroid);
-  const [showChecking, setShowChecking] = useState(false);
+  const christmasSplash = isChristmasSplashActive(new Date());
+  const [showChecking, setShowChecking] = useState(() => isAndroid && christmasSplash);
   const [isBlocked, setIsBlocked] = useState(false);
   const [blockedRelease, setBlockedRelease] = useState<AndroidRelease | null>(null);
   const [installedVersion, setInstalledVersion] = useState<string | null>(currentVersionName);
@@ -60,12 +63,12 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     if (!isAndroid) return true;
     if (Date.now() - lastCheckAt.current < GATE_CACHE_MS) return decisionRef.current !== 'block';
     return performForcedCheck();
-  }, [isAndroid, performForcedCheck]);
+  }, [isAndroid, performForcedCheck, christmasSplash]);
 
   useEffect(() => {
     if (!isAndroid || started.current) return;
     started.current = true;
-    const revealTimer = window.setTimeout(() => setShowChecking(true), 300);
+    const revealTimer = window.setTimeout(() => setShowChecking(true), christmasSplash ? 0 : 300);
     void performForcedCheck().finally(() => window.clearTimeout(revealTimer));
     return () => window.clearTimeout(revealTimer);
   }, [isAndroid, performForcedCheck]);
@@ -73,7 +76,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
   const value = { isBlocked, ensureAllowed };
   if (isAndroid && !initialized) {
     return <UpdateGateContext.Provider value={value}>
-      {showChecking && <div className="update-gate-checking" role="status"><div className="update-gate-checking-inner"><span className="update-gate-spinner" aria-hidden="true" />Verificando atualização…</div></div>}
+      {showChecking && <div className={`update-gate-checking${christmasSplash ? ' update-gate-checking--christmas' : ''}`} role="status">{christmasSplash && <ChristmasBackdrop />}<div className="update-gate-checking-inner"><span className="update-gate-spinner" aria-hidden="true" />{christmasSplash ? 'Buscando atualização…' : 'Verificando atualização…'}</div></div>}
     </UpdateGateContext.Provider>;
   }
 

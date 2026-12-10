@@ -34,6 +34,9 @@ jobs:
       - name: Teste do evento de Natal e transferência pelo Baú
         run: npm run test:christmas
 
+      - name: Teste das datas do splash de Natal
+        run: npm run test:christmas-splash
+
       - name: Teste da árvore de Natal, colisões e fila de golpes
         run: npm run test:christmas-tree
 
@@ -48,6 +51,9 @@ jobs:
 
       - name: Teste visual Playwright da árvore de Natal em dois tamanhos
         run: npm run test:christmas-tree-playwright
+
+      - name: Teste visual Playwright do splash de Natal em seis tamanhos
+        run: npm run test:christmas-splash-playwright
 
       - name: "Teste Playwright: FPS legado desativado"
         run: npm run test:fps-disabled-playwright
@@ -143,4 +149,12 @@ jobs:
         with:
           name: lobby-scale-screenshots
           path: artifacts/lobby-scale/*.png
+          if-no-files-found: ignore
+
+      - name: Anexar capturas do splash de Natal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: christmas-splash-captures
+          path: artifacts/christmas-splash/*.png
           if-no-files-found: ignore
