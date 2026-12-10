@@ -37,7 +37,7 @@ jobs:
       - name: Teste das datas e fuso da abertura de Natal
         run: npm run test:christmas-splash
 
-      - name: "Teste da árvore de Natal: geometria, ausência de brilho, colisões em 200 seeds e fila de golpes"
+      - name: "Teste da árvore de Natal: PNG RGBA, geometria, decode, colisões em 200 seeds e fila de golpes"
         run: npm run test:christmas-tree
 
       - name: Teste do gravador de desempenho
@@ -49,8 +49,11 @@ jobs:
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
-      - name: Teste Playwright de paridade pixel a pixel e captura da árvore natalina ao lado da large em dois tamanhos
+      - name: Teste Playwright do sprite PNG, decode, âncora e captura ao lado da large em dois tamanhos
         run: npm run test:christmas-tree-playwright
+
+      - name: Teste de pré-carregamento de sprites essenciais
+        run: npm run test:preload-assets
 
       - name: "Teste Playwright: FPS legado desativado"
         run: npm run test:fps-disabled-playwright
@@ -107,9 +110,6 @@ jobs:
 
       - name: Teste do bloqueio de atualização
         run: npm run test:update-gate
-
-      - name: Teste de pré-carregamento de sprites essenciais
-        run: npm run test:preload-assets
 
       - name: Anexar capturas das telas de abertura de Natal
         if: always()
