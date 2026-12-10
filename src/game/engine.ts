@@ -39,6 +39,7 @@ export type ProficiencyEvent = {
 };
 const XP_AUTO_ATTRACTION_DELAY = 1;
 const MATERIAL_ATTRACTION_RADIUS = 80;
+const CHRISTMAS_GIFT_ATTRACTION_RADIUS = 300;
 const MATERIAL_ATTRACTION_DELAY = 0.5;
 const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
@@ -3965,7 +3966,7 @@ export class GameEngine {
       const distance = Math.hypot(dx, dy);
       const isChristmasGift = getBaseItemId(drop.itemId) === 'presente_natal';
       const pickupRadius = CONFIG.interaction.dropPickupRadius;
-      if (isChristmasGift && distance <= MATERIAL_ATTRACTION_RADIUS) {
+      if (isChristmasGift && distance <= CHRISTMAS_GIFT_ATTRACTION_RADIUS) {
         const result = addToInventory(discardedInventory, drop.itemId, drop.quantity, CONFIG.inventory);
         if (result.added <= 0) continue;
         if (distance <= pickupRadius) {
