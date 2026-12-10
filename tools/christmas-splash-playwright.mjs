@@ -46,19 +46,31 @@ try {
         backdrop: backdrop ? rect(backdrop) : null,
         image: image ? rect(image) : null,
         imageFit: image ? getComputedStyle(image).objectFit : null,
+        imagePosition: image ? getComputedStyle(image).objectPosition : null,
+        imageRatio: image ? rect(image).width / rect(image).height : null,
+        preloaded: !!document.querySelector('link[rel="preload"][as="image"][href="/icons/natal.jpg"]'),
         gateText: document.querySelector('.update-gate-checking-inner')?.textContent?.trim() ?? null,
         fadeAnimation: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationName : null,
+        fadeDuration: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDuration : null,
+        fadeDelay: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDelay : null,
       };
     });
     assert.equal(!!state.backdrop, date.active, date.id + ' ' + screen + ' backdrop condicional');
     if (date.active) {
       assert.deepEqual(state.backdrop, {x:0,y:0,width:viewport.width,height:viewport.height,right:viewport.width,bottom:viewport.height});
+      assert.equal(state.preloaded, true, 'imagem possui preload prioritário');
       assert.equal(state.gateText, screen === 'gate' ? 'Buscando atualização…' : null);
+      if (screen === 'sword') {
+        assert.equal(state.fadeDuration, '0.7s', 'fade dura 700 ms');
+        assert.equal(state.fadeDelay, '2.3s', 'fade começa nos últimos 700 ms dos 3000 ms');
+      }
       if (viewport.height > viewport.width) {
         assert.equal(state.imageFit, 'cover', 'portrait usa cover');
+        assert.equal(state.imagePosition, '50% 35%', 'portrait mantém foco vertical em 35%');
         assert.ok(state.image.x <= 0.5 && state.image.y <= 0.5 && state.image.right >= viewport.width - 0.5 && state.image.bottom >= viewport.height - 0.5, 'portrait cobre viewport sem faixas');
       } else {
         assert.equal(state.imageFit, 'contain', 'landscape usa contain');
+        assert.ok(Math.abs(state.imageRatio - (1696 / 2528)) < 0.01, 'landscape preserva proporção integral do cartaz');
         assert.ok(state.image.x >= -0.5 && state.image.y >= -0.5 && state.image.right <= viewport.width + 0.5 && state.image.bottom <= viewport.height + 0.5, 'landscape mantém cartaz inteiro dentro da viewport');
       }
     } else {
@@ -89,6 +101,8 @@ try {
   assert.equal(animation, 'christmas-opening-cut', 'reduced-motion troca o fade por corte seco no fim');
   const duration = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDuration);
   assert.equal(duration, '1e-05s', 'reduced-motion não anima o escurecimento');
+  const delay = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDelay);
+  assert.equal(delay, '2.999s', 'reduced-motion faz o corte no fim dos 3000 ms');
   await reduced.close();
   console.log('christmas-splash-playwright: PASS — 24 combinações, 6 viewports, datas dentro/fora, enquadramento portrait/landscape e reduced-motion.');
 } finally { await browser.close(); await server.close(); }
