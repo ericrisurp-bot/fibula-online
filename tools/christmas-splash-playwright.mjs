@@ -19,7 +19,7 @@ const mocks = {
     if (id === '\\0christmas-test-capacitor-app') return `export const App={getInfo:async()=>({build:'1',version:'1.0.0'})};`;
   },
 };
-const server = await createServer({ configFile: './vite.config.ts', plugins: [mocks], server: { host: '127.0.0.1', port: 0 }, appType: 'spa', logLevel: 'error' });
+const server = await createServer({ configFile: './vite.config.ts', plugins: [mocks], server: { host: '127.0.0.1', port: 0 }, appType: 'custom', logLevel: 'error' });
 await server.listen();
 const address = server.httpServer.address();
 if (!address || typeof address === 'string') throw new Error('Servidor Vite sem endereço TCP.');
@@ -27,7 +27,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   await mkdir('artifacts/christmas-splash', { recursive: true });
   const page = await browser.newPage();
-  await page.goto(`http://127.0.0.1:${address.port}/`);
+  await page.goto(`http://127.0.0.1:${address.port}/tools/fixtures/christmas-splash.html`);
   for (const period of ['inside', 'outside']) {
     await page.evaluate(async periodName => {
       const instant = periodName === 'inside' ? '2026-12-15T15:00:00.000Z' : '2026-12-26T03:00:00.000Z';
@@ -60,9 +60,7 @@ try {
       assert.equal(await page.locator('#gate-capture .update-gate-checking--christmas').count(), 0);
       assert.equal(await page.locator('#sword-capture .christmas-backdrop').count(), 0);
       const originalMarkup = await page.locator('#gate-capture .update-gate-checking').evaluate(element => element.innerHTML);
-      assert.match(originalMarkup, /update-gate-checking-inner/);
-      assert.match(originalMarkup, /update-gate-spinner/);
-      assert.match(originalMarkup, /Verificando atualização…/);
+      assert.equal(originalMarkup, '<div class="update-gate-checking-inner"><span class="update-gate-spinner" aria-hidden="true"></span>Verificando atualização…</div>', 'DOM de checking fora do evento permanece idêntico à main');
     }
     for (const viewport of viewports) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -108,7 +106,7 @@ try {
     await page.evaluate(() => { window.__testRoots?.gate.unmount(); window.__testRoots?.sword.unmount(); });
   }
   const reduced = await browser.newPage({ reducedMotion: 'reduce' });
-  await reduced.goto(`http://127.0.0.1:${address.port}/`);
+  await reduced.goto(`http://127.0.0.1:${address.port}/tools/fixtures/christmas-splash.html`);
   await reduced.evaluate(async () => {
     const instant = '2026-12-15T15:00:00.000Z'; const NativeDate = Date;
     class FixedDate extends NativeDate { constructor(...args) { super(...(args.length ? args : [instant])); } }
