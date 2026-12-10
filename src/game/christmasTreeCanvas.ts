@@ -1,10 +1,16 @@
 import { drawLargeTreeScaled } from './environment';
 
-const CHRISTMAS_TREE_EXTRA_SCALE = 1.3;
-const LARGE_TREE_SCALE = 3.25;
-const CHRISTMAS_TREE_SCALE = LARGE_TREE_SCALE * CHRISTMAS_TREE_EXTRA_SCALE;
-const TREE_TRUNK_BASE_Y = 30 * CHRISTMAS_TREE_SCALE;
-const TREE_BASE_OFFSET = 112;
+export const CHRISTMAS_TREE_GEOMETRY = {
+  extraScale: 1.3,
+  largeScale: 3.25,
+  crownTopY: -39,
+  trunkBaseY: 30,
+  collisionBaseOffset: 112,
+} as const;
+const CHRISTMAS_TREE_EXTRA_SCALE = CHRISTMAS_TREE_GEOMETRY.extraScale;
+const CHRISTMAS_TREE_SCALE = CHRISTMAS_TREE_GEOMETRY.largeScale * CHRISTMAS_TREE_EXTRA_SCALE;
+const TREE_TRUNK_BASE_Y = CHRISTMAS_TREE_GEOMETRY.trunkBaseY * CHRISTMAS_TREE_SCALE;
+const TREE_BASE_OFFSET = CHRISTMAS_TREE_GEOMETRY.collisionBaseOffset;
 
 type ChristmasTreeSprite = {
   canvas: HTMLCanvasElement;
