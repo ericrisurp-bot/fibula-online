@@ -3196,7 +3196,7 @@ export class GameEngine {
 
   resolveChristmasTreeHit(result: { status: 'ok' | 'closed' | 'night_locked' | 'limit' | 'error'; gift?: boolean }): void {
     const tree = this.state.christmasTree;
-    if (!tree) return;
+    if (!tree || tree.inactive) return;
     if (result.status === 'ok') {
       if (result.gift) {
         this.state.discardedDrops.push({
@@ -3206,6 +3206,13 @@ export class GameEngine {
       }
     } else {
       tree.inactive = true;
+      if (result.status === 'limit') {
+        this.state.floatingDamage.push({
+          id: this.nextId++, x: tree.x, y: tree.y - 90, amount: 0,
+          label: 'A árvore já deu o que tinha hoje', color: '#f5b82e',
+          scale: 0.62, age: 0, duration: 3,
+        });
+      }
     }
     this.emit();
   }
