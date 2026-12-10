@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const output = join(root, 'artifacts/christmas-splash');
+mkdirSync(output, { recursive: true });
+const viewports = [
+  { width: 412, height: 915 }, { width: 393, height: 852 }, { width: 720, height: 1600 },
+  { width: 915, height: 412 }, { width: 1280, height: 720 }, { width: 1600, height: 720 },
+];
+const dates = [
+  { id: 'during', iso: '2026-12-15T15:00:00.000Z', active: true },
+  { id: 'before', iso: '2026-12-09T15:00:00.000Z', active: false },
+];
+const server = await createServer({ configFile: './vite.config.ts', server: { host: '127.0.0.1', port: 0 }, appType: 'spa', logLevel: 'error' });
+await server.listen();
+const address = server.httpServer.address();
+if (!address || typeof address === 'string') throw new Error('Vite não iniciou.');
+const browser = await chromium.launch({ headless: true });
+try {
+  for (const date of dates) for (const viewport of viewports) for (const screen of ['gate', 'sword']) {
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+    await context.addInitScript(iso => {
+      const NativeDate = Date;
+      const fixed = new NativeDate(iso).valueOf();
+      class FixedDate extends NativeDate {
+        constructor(...args) { super(...(args.length ? args : [fixed])); }
+        static now() { return fixed; }
+      }
+      Object.defineProperty(window, 'Date', { value: FixedDate });
+    }, date.iso);
+    const page = await context.newPage();
+    await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=' + screen + '&active=' + date.active, { waitUntil: 'networkidle' });
+    if (screen === 'sword' && date.active) await page.getByRole('button', { name: 'Push para iniciar a abertura' }).click();
+    if (date.active) await page.waitForFunction(() => [...document.images].filter(i => i.src.includes('/icons/natal.jpg')).every(i => i.complete && i.naturalWidth === 1696));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const state = await page.evaluate(() => {
+      const backdrop = document.querySelector('.christmas-backdrop');
+      const image = document.querySelector('.christmas-backdrop-image');
+      const rect = element => { const r = element.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}; };
+      return {
+        backdrop: backdrop ? rect(backdrop) : null,
+        image: image ? rect(image) : null,
+        imageFit: image ? getComputedStyle(image).objectFit : null,
+        gateText: document.querySelector('.update-gate-checking-inner')?.textContent?.trim() ?? null,
+        fadeAnimation: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationName : null,
+      };
+    });
+    assert.equal(!!state.backdrop, date.active, date.id + ' ' + screen + ' backdrop condicional');
+    if (date.active) {
+      assert.deepEqual(state.backdrop, {x:0,y:0,width:viewport.width,height:viewport.height,right:viewport.width,bottom:viewport.height});
+      assert.equal(state.gateText, screen === 'gate' ? 'Buscando atualização…' : null);
+      if (viewport.height > viewport.width) {
+        assert.equal(state.imageFit, 'cover', 'portrait usa cover');
+        assert.ok(state.image.x <= 0.5 && state.image.y <= 0.5 && state.image.right >= viewport.width - 0.5 && state.image.bottom >= viewport.height - 0.5, 'portrait cobre viewport sem faixas');
+      } else {
+        assert.equal(state.imageFit, 'contain', 'landscape usa contain');
+        assert.ok(state.image.x >= -0.5 && state.image.y >= -0.5 && state.image.right <= viewport.width + 0.5 && state.image.bottom <= viewport.height + 0.5, 'landscape mantém cartaz inteiro dentro da viewport');
+      }
+    } else {
+      assert.equal(state.backdrop, null, 'fora do evento não cria backdrop natalino');
+      if (screen === 'gate') assert.equal(state.gateText, 'Verificando atualização…', 'texto original fora do evento');
+      else assert.equal(await page.locator('button').count(), 1, 'PUSH original fora do evento');
+    }
+    await page.screenshot({ path: join(output, date.id + '-' + screen + '-' + viewport.width + 'x' + viewport.height + '.png'), fullPage: true });
+    await page.close();
+    await context.close();
+  }
+  const reduced = await browser.newContext({ viewport: {width:412,height:915}, reducedMotion: 'reduce' });
+  await reduced.addInitScript(() => {
+    const NativeDate=Date; const fixed=new NativeDate('2026-12-15T15:00:00.000Z').valueOf();
+    class FixedDate extends NativeDate { constructor(...args){super(...(args.length?args:[fixed]));} static now(){return fixed;} }
+    Object.defineProperty(window,'Date',{value:FixedDate});
+  });
+  const page = await reduced.newPage();
+  await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=sword&active=true', {waitUntil:'networkidle'});
+  await page.getByRole('button', {name:'Push para iniciar a abertura'}).click();
+  const animation = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationName);
+  assert.equal(animation, 'none', 'reduced-motion desativa o fade animado');
+  await reduced.close();
+  console.log('christmas-splash-playwright: PASS — 24 combinações, 6 viewports, datas dentro/fora, enquadramento portrait/landscape e reduced-motion.');
+} finally { await browser.close(); await server.close(); }
