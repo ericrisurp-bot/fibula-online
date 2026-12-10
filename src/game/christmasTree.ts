@@ -7,6 +7,7 @@ export type ChristmasTreeHitResult =
   | { status: 'ok'; gift: boolean; hits_left?: number }
   | { status: 'limit'; hits_left?: number }
   | { status: 'closed' }
+  | { status: 'night_locked' }
   | { status: 'error' };
 
 function seededRandom(seed: number): () => number {
