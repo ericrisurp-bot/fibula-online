@@ -4,11 +4,12 @@ import { createServer } from 'vite';
 
 const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom' });
 try {
-  const [{ GameEngine }, christmas, { isInsideLake }, { CONFIG }] = await Promise.all([
+  const [{ GameEngine }, christmas, { isInsideLake }, { CONFIG }, { isWorldRectVisible }] = await Promise.all([
     server.ssrLoadModule('/src/game/engine.ts'),
     server.ssrLoadModule('/src/game/christmasTree.ts'),
     server.ssrLoadModule('/src/game/lake.ts'),
     server.ssrLoadModule('/src/game/config.ts'),
+    server.ssrLoadModule('/src/game/viewportCulling.ts'),
   ]);
 
   assert.equal(christmas.canHitChristmasTree('day', 20), false);
@@ -41,6 +42,18 @@ try {
   assert.equal(geometry.imageHeight, 714);
   assert.equal(geometry.baseAnchorRatio, 0.91, 'âncora do tronco deve ficar a 91% da imagem');
   assert.equal(geometry.collisionBaseOffset, 112, 'a base lógica continua no ponto de colisão');
+  assert.equal(geometry.cullingCenterYOffset, -27.4);
+  assert.equal(geometry.cullingMargin, 190);
+  const visibleAtLeftSpriteEdge = isWorldRectVisible(
+    -geometry.imageWidth * geometry.displayHeight / geometry.imageHeight / 2,
+    geometry.cullingCenterYOffset,
+    geometry.cullingMargin, 0, 0, 100, 100,
+  );
+  assert.equal(visibleAtLeftSpriteEdge, true, 'culling deve manter a árvore visível enquanto a borda direita do sprite toca a tela');
+  const visibleAtTopSpriteEdge = isWorldRectVisible(
+    50, geometry.cullingCenterYOffset, geometry.cullingMargin, 0, 0, 100, 100,
+  );
+  assert.equal(visibleAtTopSpriteEdge, true, 'culling deve manter a copa visível quando a âncora está acima do viewport');
 
   // 200 seeds: a árvore sempre nasce dentro das margens e sem colisões do mundo.
   for (let seed = 1; seed <= 200; seed += 1) {
