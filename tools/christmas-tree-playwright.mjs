@@ -58,7 +58,7 @@ try {
     const pixels = sourceCtx.getImageData(0, 0, source.width, source.height).data;
     let lowestTrunkY = -1;
     for (let y = 620; y < 675; y += 1) {
-      for (let x = 185; x <= 215; x += 1) {
+      for (let x = 197; x <= 203; x += 1) {
         const offset = (y * source.width + x) * 4;
         const red = pixels[offset], green = pixels[offset + 1], blue = pixels[offset + 2], alpha = pixels[offset + 3];
         if (alpha > 0 && red > 55 && red < 160 && green > 20 && green < 105 && blue < 85) lowestTrunkY = Math.max(lowestTrunkY, y);
@@ -73,7 +73,7 @@ try {
     const rendered = ctx.getImageData(0, 0, 320, 500).data;
     let lowestRenderedTrunkY = -1;
     for (let y = baseY - 5; y <= baseY + 5; y += 1) {
-      for (let x = 145; x <= 175; x += 1) {
+      for (let x = 157; x <= 163; x += 1) {
         const offset = (y * 320 + x) * 4;
         const red = rendered[offset], green = rendered[offset + 1], blue = rendered[offset + 2], alpha = rendered[offset + 3];
         if (alpha > 0 && red > 55 && red < 160 && green > 20 && green < 105 && blue < 85) lowestRenderedTrunkY = Math.max(lowestRenderedTrunkY, y);
