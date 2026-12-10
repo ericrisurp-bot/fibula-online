@@ -1,4 +1,8 @@
 export type ChristmasTreePoint = { x: number; y: number };
+export function canHitChristmasTree(phase: 'day' | 'night' | 'dawn', nightNumber: number): boolean {
+  return phase === 'night' && Number.isSafeInteger(nightNumber) && nightNumber >= 8;
+}
+
 export type ChristmasTreeHitResult =
   | { status: 'ok'; gift: boolean; hits_left?: number }
   | { status: 'limit'; hits_left?: number }
