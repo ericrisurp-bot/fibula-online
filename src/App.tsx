@@ -186,7 +186,7 @@ async function startChristmasTreeForMatch(engine: GameEngine) {
       },
       result => { engine.resolveChristmasTreeHit(result); },
     );
-    engine.setChristmasTreeHitHandler(nightNumber => { queue.enqueue(nightNumber); });
+    engine.setChristmasTreeHitHandler(nightNumber => queue.enqueue(nightNumber));
   } catch {
     // Status indisponível ou RPC com falha: a partida segue sem árvore.
   } finally {
