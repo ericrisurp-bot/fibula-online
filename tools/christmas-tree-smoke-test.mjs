@@ -33,6 +33,8 @@ try {
   const canvasSource = readFileSync(new URL('../src/game/christmasTreeCanvas.ts', import.meta.url), 'utf8');
   assert.equal(canvasSource.includes('shadowBlur'), false, 'árvore de Natal não usa shadowBlur');
   assert.equal(canvasSource.includes('globalAlpha'), false, 'sprite não usa alpha animado');
+  assert.equal(canvasSource.includes('Math.sin(elapsed * 5.5)'), false, 'árvore não pode ter balanço contínuo');
+  assert.equal(canvasSource.includes('const sway = Math.sin(elapsed * 19) * swingAge * 0.12;'), true, 'somente o tremor curto do golpe pode alterar a rotação');
   assert.equal(canvasSource.includes('drawLargeTreeScaled'), false, 'não deve restar o desenho low-poly por código');
   assert.equal(canvasSource.includes('drawChristmasOrnaments'), false, 'não deve restar a composição de enfeites por código');
   const christmasCanvas = await server.ssrLoadModule('/src/game/christmasTreeCanvas.ts');
