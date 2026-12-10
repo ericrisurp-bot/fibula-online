@@ -49,6 +49,8 @@ try {
         imagePosition: image ? getComputedStyle(image).objectPosition : null,
         imageRatio: image ? rect(image).width / rect(image).height : null,
         preloaded: !!document.querySelector('link[rel="preload"][as="image"][href="/icons/natal.jpg"]'),
+        imageReady: backdrop?.classList.contains('is-image-ready') ?? false,
+        backdropColor: backdrop ? getComputedStyle(backdrop).backgroundColor : null,
         gateText: document.querySelector('.update-gate-checking-inner')?.textContent?.trim() ?? null,
         fadeAnimation: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationName : null,
         fadeDuration: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDuration : null,
@@ -59,6 +61,8 @@ try {
     if (date.active) {
       assert.deepEqual(state.backdrop, {x:0,y:0,width:viewport.width,height:viewport.height,right:viewport.width,bottom:viewport.height});
       assert.equal(state.preloaded, true, 'imagem possui preload prioritário');
+      assert.equal(state.imageReady, true, 'imagem foi decodificada antes da captura');
+      assert.equal(state.backdropColor, 'rgb(59, 59, 115)', 'fundo base fica #3b3b73 somente após a imagem pronta');
       assert.equal(state.gateText, screen === 'gate' ? 'Buscando atualização…' : null);
       if (screen === 'sword') {
         assert.equal(state.fadeDuration, '0.7s', 'fade dura 700 ms');
