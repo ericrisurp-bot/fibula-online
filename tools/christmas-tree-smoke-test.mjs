@@ -3,10 +3,11 @@ import { createServer } from 'vite';
 
 const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom' });
 try {
-  const [{ GameEngine }, christmas, { isInsideLake }] = await Promise.all([
+  const [{ GameEngine }, christmas, { isInsideLake }, { CONFIG }] = await Promise.all([
     server.ssrLoadModule('/src/game/engine.ts'),
     server.ssrLoadModule('/src/game/christmasTree.ts'),
     server.ssrLoadModule('/src/game/lake.ts'),
+    server.ssrLoadModule('/src/game/config.ts'),
   ]);
 
   assert.equal(christmas.canHitChristmasTree('day', 20), false);
@@ -28,7 +29,7 @@ try {
     const tree = engine.state.christmasTree;
     assert.ok(tree);
     const base = { x: tree.x, y: tree.y + 112 };
-    const margin = engine.world > 0 ?  CONFIG_WALL(engine) + 150 : 0;
+    const margin = CONFIG.map.wall + 150;
     assert.ok(tree.x >= margin && tree.y >= margin);
     assert.ok(tree.x <= engine.world - margin && tree.y <= engine.world - margin);
     assert.equal(isInsideLake(engine.state.lake, base.x, base.y, 44), false, `seed ${seed}: lago`);
@@ -90,8 +91,4 @@ try {
   console.log('OK: árvore em 200 seeds, colisões, portão noturno, fila limitada, falhas isoladas e coleta do presente.');
 } finally {
   await server.close();
-}
-
-function CONFIG_WALL(engine) {
-  return 0; // A margem exata já é aplicada pelo algoritmo; o teste reforça os limites do mapa.
 }
