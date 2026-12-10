@@ -123,7 +123,7 @@ try {
   giftEngine.resolveChristmasTreeHit({ status: 'ok', gift: true });
   assert.equal(giftEngine.state.discardedDrops.some(drop => drop.itemId === 'presente_natal'), true);
   const giftDrop = giftEngine.state.discardedDrops.find(drop => drop.itemId === 'presente_natal');
-  assert.ok(Math.hypot(giftDrop.x - giftEngine.state.christmasTree.x, giftDrop.y - (giftEngine.state.christmasTree.y + geometry.collisionBaseOffset)) >= 82,
+  assert.ok(Math.hypot(giftDrop.x - giftEngine.state.christmasTree.x, giftDrop.y - (giftEngine.state.christmasTree.y + geometry.collisionBaseOffset)) >= 112,
     'presente deve nascer fora da área de colisão da árvore');
   giftEngine.state.player.x = giftDrop.x - 180;
   giftEngine.state.player.y = giftDrop.y - CONFIG.player.footOffset;
