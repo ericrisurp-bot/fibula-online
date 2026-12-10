@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import './ChristmasBackdrop.css';
 
 const CHRISTMAS_IMAGE = '/icons/natal.jpg';
@@ -20,9 +20,10 @@ function preloadChristmasImage(): void {
 }
 
 export default function ChristmasBackdrop({ className = '' }: { className?: string }) {
+  const [imageReady, setImageReady] = useState(false);
   useLayoutEffect(() => { preloadChristmasImage(); }, []);
-  return <div className={`christmas-backdrop ${className}`.trim()} aria-hidden="true">
-    <img className="christmas-backdrop-blur" src={CHRISTMAS_IMAGE} alt="" />
-    <img className="christmas-backdrop-image" src={CHRISTMAS_IMAGE} alt="" fetchPriority="high" />
+  return <div className={`christmas-backdrop${imageReady ? ' is-image-ready' : ''} ${className}`.trim()} aria-hidden="true">
+    <img className="christmas-backdrop-blur" src={CHRISTMAS_IMAGE} alt="" onLoad={() => setImageReady(true)} />
+    <img className="christmas-backdrop-image" src={CHRISTMAS_IMAGE} alt="" fetchPriority="high" onLoad={() => setImageReady(true)} />
   </div>;
 }
