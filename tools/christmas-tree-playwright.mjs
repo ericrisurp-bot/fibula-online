@@ -36,6 +36,7 @@ try {
       drawChristmasTree(ctx, 0, 0, 4.25, 0.2);
       ctx.restore();
     };
+    window.addEventListener('resize', resize);
     resize();
   });
   for (const viewport of [{ width: 412, height: 915, name: '412x915' }, { width: 720, height: 1600, name: '720x1600' }]) {
