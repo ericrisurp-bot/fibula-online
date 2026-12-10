@@ -86,7 +86,9 @@ try {
   await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=sword&active=true', {waitUntil:'networkidle'});
   await page.getByRole('button', {name:'Push para iniciar a abertura'}).click();
   const animation = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationName);
-  assert.equal(animation, 'none', 'reduced-motion desativa o fade animado');
+  assert.equal(animation, 'christmas-opening-cut', 'reduced-motion troca o fade por corte seco no fim');
+  const duration = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDuration);
+  assert.equal(duration, '1e-05s', 'reduced-motion não anima o escurecimento');
   await reduced.close();
   console.log('christmas-splash-playwright: PASS — 24 combinações, 6 viewports, datas dentro/fora, enquadramento portrait/landscape e reduced-motion.');
 } finally { await browser.close(); await server.close(); }
