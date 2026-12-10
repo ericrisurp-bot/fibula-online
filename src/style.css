@@ -17087,7 +17087,6 @@ body:has(.tailor-page) {
 .update-gate-checking--christmas:after{content:"";position:absolute;inset:35% 0 0;z-index:0;pointer-events:none;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.18) 45%,rgba(0,0,0,.72) 100%)}
 .update-gate-checking--christmas .update-gate-checking-inner{position:relative;z-index:1;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 .christmas-opening-button-shade{position:absolute;z-index:1;left:50%;top:calc(50% + 88px);width:340px;height:220px;transform:translate(-50%,-50%);pointer-events:none;background:radial-gradient(ellipse,rgba(0,0,0,.52) 0%,rgba(0,0,0,.22) 42%,transparent 72%)}
-.arena-opening-sound-cue,.arena-opening-slash-flash,.arena-opening-sword-slash{z-index:2}
 .arena-touch-pulse{position:relative;z-index:2}
 .christmas-opening-fade{position:fixed;inset:0;z-index:100;pointer-events:none;background:#000;opacity:0;animation:christmas-opening-to-black 700ms linear forwards}
 @keyframes christmas-opening-to-black{from{opacity:0}to{opacity:1}}
