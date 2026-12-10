@@ -14,7 +14,9 @@ try {
 
   assert.equal(christmas.canHitChristmasTree('day', 20), false);
   assert.equal(christmas.canHitChristmasTree('dawn', 20), false);
-  assert.equal(christmas.canHitChristmasTree('night', 7), false);
+  assert.equal(christmas.canHitChristmasTree('night', 5), false);
+  assert.equal(christmas.canHitChristmasTree('night', 6), true);
+  assert.equal(christmas.canHitChristmasTree('night', 7), true);
   assert.equal(christmas.canHitChristmasTree('night', 8), true);
   assert.equal(christmas.canHitChristmasTree('night', 9), true);
 
@@ -34,7 +36,7 @@ try {
   assert.equal(canvasSource.includes('shadowBlur'), false, 'árvore de Natal não usa shadowBlur');
   assert.equal(canvasSource.includes('globalAlpha'), false, 'sprite não usa alpha animado');
   assert.equal(canvasSource.includes('Math.sin(elapsed * 5.5)'), false, 'árvore não pode ter balanço contínuo');
-  assert.equal(canvasSource.includes('const sway = Math.sin(elapsed * 19) * swingAge * 0.12;'), true, 'somente o tremor curto do golpe pode alterar a rotação');
+  assert.equal(canvasSource.includes('const sway = Math.sin(elapsed * 19) * swingAge * 0.06;'), true, 'somente o tremor suave do golpe pode alterar a rotação');
   assert.equal(canvasSource.includes('drawLargeTreeScaled'), false, 'não deve restar o desenho low-poly por código');
   assert.equal(canvasSource.includes('drawChristmasOrnaments'), false, 'não deve restar a composição de enfeites por código');
   const christmasCanvas = await server.ssrLoadModule('/src/game/christmasTreeCanvas.ts');
@@ -90,14 +92,14 @@ try {
     sent.push(night);
     return new Promise(resolve => resolvers.push(resolve));
   }, result => received.push(result));
-  assert.equal(queue.enqueue(8), true);
+  assert.equal(queue.enqueue(6), true);
   assert.equal(queue.inFlight, true);
-  assert.equal(queue.enqueue(9), true);
+  assert.equal(queue.enqueue(7), true);
   assert.equal(queue.hasPending, true);
   assert.equal(queue.enqueue(10), false);
   resolvers[0]({ status: 'ok', gift: true });
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(sent, [8, 9]);
+  assert.deepEqual(sent, [6, 7]);
   resolvers[1]({ status: 'limit', hits_left: 0 });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(queue.inFlight, false);
@@ -115,11 +117,16 @@ try {
   giftEngine.resolveChristmasTreeHit({ status: 'ok', gift: true });
   assert.equal(giftEngine.state.discardedDrops.some(drop => drop.itemId === 'presente_natal'), true);
   const giftDrop = giftEngine.state.discardedDrops.find(drop => drop.itemId === 'presente_natal');
-  giftDrop.x = giftEngine.state.player.x;
-  giftDrop.y = giftEngine.state.player.y + CONFIG.player.footOffset;
+  assert.ok(Math.hypot(giftDrop.x - giftEngine.state.christmasTree.x, giftDrop.y - (giftEngine.state.christmasTree.y + geometry.collisionBaseOffset)) >= 82,
+    'presente deve nascer fora da área de colisão da árvore');
+  giftEngine.state.player.x = giftDrop.x - 180;
+  giftEngine.state.player.y = giftDrop.y - CONFIG.player.footOffset;
   giftDrop.age = 1;
-  giftEngine.attractMaterials(0.1, 0);
-  assert.equal(giftEngine.state.inventory.some(stack => stack.itemId === 'presente_natal'), true);
+  for (let i = 0; i < 20 && giftEngine.state.discardedDrops.some(drop => drop.itemId === 'presente_natal'); i += 1) {
+    giftEngine.attractMaterials(0.1, 0);
+  }
+  assert.equal(giftEngine.state.inventory.some(stack => stack.itemId === 'presente_natal'), true,
+    'presente deve ser atraído e coletado automaticamente quando há espaço na mochila');
   giftEngine.stop();
 
   for (const status of ['limit', 'closed', 'error']) {
