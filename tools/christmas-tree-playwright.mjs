@@ -39,6 +39,18 @@ try {
     window.addEventListener('resize', resize);
     resize();
   });
+  const averageDrawMs = await page.evaluate(async () => {
+    const { drawChristmasTree } = await import('/src/game/christmasTreeCanvas.ts');
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D indisponível para benchmark.');
+    const startedAt = performance.now();
+    for (let frame = 0; frame < 500; frame += 1) drawChristmasTree(ctx, 128, 128, frame / 60, 0);
+    return (performance.now() - startedAt) / 500;
+  });
+  assert.ok(averageDrawMs < 1, `Desenho médio da árvore excedeu 1 ms: ${averageDrawMs.toFixed(3)} ms`);
+
   for (const viewport of [{ width: 412, height: 915, name: '412x915' }, { width: 720, height: 1600, name: '720x1600' }]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.evaluate(() => window.dispatchEvent(new Event('resize')));
