@@ -34,6 +34,9 @@ jobs:
       - name: Teste do evento de Natal e transferência pelo Baú
         run: npm run test:christmas
 
+      - name: Teste da árvore de Natal, colisões e fila de golpes
+        run: npm run test:christmas-tree
+
       - name: Teste do gravador de desempenho
         run: npm run test:perf-recorder
 
@@ -42,6 +45,9 @@ jobs:
 
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
+
+      - name: Teste visual Playwright da árvore de Natal em dois tamanhos
+        run: npm run test:christmas-tree-playwright
 
       - name: "Teste Playwright: FPS legado desativado"
         run: npm run test:fps-disabled-playwright
@@ -98,6 +104,14 @@ jobs:
 
       - name: Teste de pré-carregamento de sprites essenciais
         run: npm run test:preload-assets
+
+      - name: Anexar capturas da árvore de Natal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: christmas-tree-captures
+          path: artifacts/christmas-tree/*.png
+          if-no-files-found: ignore
 
       - name: Anexar capturas dos estados do relógio dia/noite
         if: always()
