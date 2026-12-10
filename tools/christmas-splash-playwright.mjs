@@ -70,7 +70,10 @@ try {
           assert.ok(state.image.naturalWidth * scale <= viewport.width + 0.5 && state.image.naturalHeight * scale <= viewport.height + 0.5, viewport.name + ' imagem inteira dentro da viewport');
         }
       }
-      await page.screenshot({ path: `artifacts/christmas-splash/${period}-${viewport.name}.png` });
+      await page.screenshot({ path: `artifacts/christmas-splash/${period}-gate-${viewport.name}.png` });
+      await page.locator('#gate-capture .update-gate-checking').evaluate(element => { element.style.display = 'none'; });
+      await page.screenshot({ path: `artifacts/christmas-splash/${period}-sword-${viewport.name}.png` });
+      await page.locator('#gate-capture .update-gate-checking').evaluate(element => { element.style.display = ''; });
     }
     if (period === 'inside') {
       await page.locator('#sword-capture button[aria-label="Push para iniciar a abertura"]').click();
