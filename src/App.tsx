@@ -3920,7 +3920,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const scale = tree.size === 'small' ? 1.75 : tree.size === 'medium' ? 2.45 : 3.25;
         worldDrawables.push({ depth: tree.y + 30 * scale, draw: () => { drawResourceRarityAura(ctx, tree.x, tree.y + 29 * scale, tree.size === 'large' ? 64 : tree.size === 'medium' ? 50 : 38, tree.rarity); drawTree(ctx, tree.x, tree.y, tree.size); } });
       }
-      if (s.christmasTree && isWorldRectVisible(s.christmasTree.x, s.christmasTree.y - 110, 320, left, top, viewW, viewH)) {
+      if (s.christmasTree && isWorldRectVisible(s.christmasTree.x, s.christmasTree.y - 45, 360, left, top, viewW, viewH)) {
         const tree = s.christmasTree;
         worldDrawables.push({ depth: tree.y + 120, draw: () => drawChristmasTree(ctx, tree.x, tree.y, performance.now() / 1000, tree.swing) });
       }
