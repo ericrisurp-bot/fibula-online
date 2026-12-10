@@ -33,7 +33,7 @@ try {
     assert.ok(tree.x >= margin && tree.y >= margin);
     assert.ok(tree.x <= engine.world - margin && tree.y <= engine.world - margin);
     assert.equal(isInsideLake(engine.state.lake, base.x, base.y, 44), false, `seed ${seed}: lago`);
-    assert.ok(engine.state.trees.every(other => Math.hypot(base.x - engine.treeBase(other).x, base.y - engine.treeBase(other).y) >= 38 + engine.treeFootprintRadius(other)), `seed ${seed}: árvore`);
+    assert.ok(engine.state.trees.every(other => Math.hypot(base.x - engine.treeBase(other).x, base.y - engine.treeBase(other).y) >= 38 + 9.6 * engine.treeScale(other)), `seed ${seed}: árvore`);
     assert.ok(engine.state.rocks.every(rock => Math.hypot(base.x - rock.x, base.y - rock.y) >= 38 + engine.rockFootprintRadius(rock)), `seed ${seed}: rocha`);
     assert.ok(Math.hypot(base.x - engine.state.house.x, base.y - engine.state.house.y) >= 190, `seed ${seed}: casa`);
     if (engine.state.campfire) assert.ok(Math.hypot(base.x - engine.state.campfire.x, base.y - engine.state.campfire.y) >= 180, `seed ${seed}: acampamento`);
