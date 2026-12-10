@@ -17,6 +17,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
   const timerRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
   const christmasActive = mode === 'entry' && isChristmasSplashActive(new Date());
+  const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
 
@@ -148,6 +149,6 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
           boxShadow:'0 8px 28px rgba(30,136,229,.35)',cursor:'pointer',
         }}>PUSH</button>
     </div>}
-    {christmasActive && started && <div className="christmas-opening-fade" aria-hidden="true" style={{animationDuration:'700ms',animationDelay:`${Math.max(0,duration-700)}ms`}} />}
+    {christmasActive && started && <div className="christmas-opening-fade" aria-hidden="true" style={{animationDelay:`${Math.max(0,duration-(prefersReducedMotion ? 1 : 700))}ms`}} />}
   </div>;
 }
