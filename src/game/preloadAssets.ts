@@ -24,6 +24,8 @@ export const campSpriteImages: Record<string, HTMLImageElement | null> = {
 };
 export const ESSENTIAL_ASSET_TIMEOUT_MS = 3_000;
 
+import { preloadChristmasTreeImage } from './christmasTreeCanvas';
+
 type AssetTarget = {
   cache: Record<string, HTMLImageElement | null | undefined>;
   key: string;
@@ -73,7 +75,7 @@ export function preloadEssentialAssets(onProgress?: (loaded: number, total: numb
 
   const targets = getEssentialAssetTargets();
   let settledCount = 0;
-  const allAssets = Promise.all(targets.map(async target => {
+  const allAssets = Promise.all([Promise.all(targets.map(async target => {
     try {
       let image = target.cache[target.key] ?? null;
       if (!image) {
@@ -88,7 +90,7 @@ export function preloadEssentialAssets(onProgress?: (loaded: number, total: numb
       settledCount += 1;
       try { onProgress?.(settledCount, targets.length); } catch { /* Ignore progress callback failures. */ }
     }
-  })).then(() => undefined);
+  })), preloadChristmasTreeImage()]).then(() => undefined);
 
   preloadPromise = new Promise(resolve => {
     const timeout = setTimeout(resolve, ESSENTIAL_ASSET_TIMEOUT_MS);
