@@ -35,7 +35,7 @@ try {
     }, date.iso);
     const page = await context.newPage();
     await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=' + screen + '&active=' + date.active, { waitUntil: 'networkidle' });
-    if (screen === 'sword' && date.active) await page.getByRole('button', { name: 'Push para iniciar a abertura' }).click();
+    if (screen === 'sword' && date.active) await page.getByRole('button', { name: 'Push para iniciar a abertura' }).click({ force: true });
     if (date.active) await page.waitForFunction(() => [...document.images].filter(i => i.src.includes('/icons/natal.jpg')).every(i => i.complete && i.naturalWidth === 1696));
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const state = await page.evaluate(() => {
