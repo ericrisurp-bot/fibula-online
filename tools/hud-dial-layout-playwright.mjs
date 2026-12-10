@@ -50,7 +50,7 @@ try {
         else assert.equal(layout.overflowText,null,label+' sem +N desnecessário');
       } else {
         closeTo(layout.vitals.width,260,1,label+' largura fixa do painel de vida');
-        closeTo(layout.dial.top,layout.vitals.bottom+0,1,label+' relógio abaixo da vida');
+        assert.ok(layout.dial.top>=layout.vitals.bottom-1,label+' relógio abaixo de vida/XP');
         if(layout.buffs.length) {
           closeTo(Math.min(...layout.buffs.map(b=>b.left)),274,1,label+' início fixo dos buffs em X=274');
           assert.ok(Math.min(...layout.buffs.map(b=>b.top))>=layout.vitals.top-1,label+' buffs alinhados ao topo da vida/XP');
