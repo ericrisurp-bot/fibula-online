@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { App } from '@capacitor/app';
 import { useAndroidRelease, type AndroidRelease } from './AndroidRelease';
 import { checkGateWithTimeout, type UpdateGateDecision } from './updateGateLogic';
+import ChristmasBackdrop from './ChristmasBackdrop';
+import { isChristmasSplashActive } from '../game/christmasSplash';
 
 type UpdateGateContextValue = { isBlocked: boolean; ensureAllowed: () => Promise<boolean> };
 const UpdateGateContext = createContext<UpdateGateContextValue>({ isBlocked: false, ensureAllowed: async () => true });
@@ -14,6 +16,7 @@ export function useUpdateGate(): UpdateGateContextValue {
 
 export default function UpdateGate({ children }: { children: ReactNode }) {
   const { isAndroid, forceCheck, currentVersionName, currentVersionCode, downloadLatest, downloading, downloadProgress, pendingApkPath } = useAndroidRelease();
+  const christmasActive = isChristmasSplashActive(new Date());
   const [initialized, setInitialized] = useState(!isAndroid);
   const [showChecking, setShowChecking] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
@@ -63,17 +66,35 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
   }, [isAndroid, performForcedCheck]);
 
   useEffect(() => {
+    if (christmasActive) {
+      const image = new Image();
+      image.src = '/icons/natal.jpg';
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = '/icons/natal.jpg';
+      if (!document.querySelector('link[rel="preload"][href="/icons/natal.jpg"]')) document.head.appendChild(link);
+    }
+  }, [christmasActive]);
+
+  useEffect(() => {
     if (!isAndroid || started.current) return;
     started.current = true;
-    const revealTimer = window.setTimeout(() => setShowChecking(true), 300);
-    void performForcedCheck().finally(() => window.clearTimeout(revealTimer));
-    return () => window.clearTimeout(revealTimer);
-  }, [isAndroid, performForcedCheck]);
+    const revealTimer = christmasActive ? null : window.setTimeout(() => setShowChecking(true), 300);
+    if (christmasActive) setShowChecking(true);
+    void performForcedCheck().finally(() => {
+      if (revealTimer !== null) window.clearTimeout(revealTimer);
+    });
+    return () => { if (revealTimer !== null) window.clearTimeout(revealTimer); };
+  }, [christmasActive, isAndroid, performForcedCheck]);
 
   const value = { isBlocked, ensureAllowed };
   if (isAndroid && !initialized) {
     return <UpdateGateContext.Provider value={value}>
-      {showChecking && <div className="update-gate-checking" role="status"><div className="update-gate-checking-inner"><span className="update-gate-spinner" aria-hidden="true" />Verificando atualização…</div></div>}
+      {(showChecking || christmasActive) && <div className={`update-gate-checking${christmasActive ? ' is-christmas-checking' : ''}`} role="status">
+        {christmasActive && <ChristmasBackdrop />}
+        <div className="update-gate-checking-inner"><span className="update-gate-spinner" aria-hidden="true" />{christmasActive ? 'Buscando atualização…' : 'Verificando atualização…'}</div>
+      </div>}
     </UpdateGateContext.Provider>;
   }
 
