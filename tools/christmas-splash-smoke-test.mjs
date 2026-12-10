@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
   const { isChristmasSplashActive } = await server.ssrLoadModule('/src/game/christmasSplash.ts');
+  const gateSource = readFileSync(new URL('../src/ui/UpdateGate.tsx', import.meta.url), 'utf8');
+  assert.match(gateSource, /\(showChecking \|\| christmasActive\)/, 'a tela de Natal aparece sem aguardar o atraso de 300 ms');
+  assert.match(gateSource, /Buscando atualização…/, 'texto de verificação de Natal');
   const cases = [
     ['2026-12-10T02:59:59.000Z', false, '09/12 23:59 Brasília'],
     ['2026-12-10T03:00:00.000Z', true, '10/12 00:00 Brasília'],
