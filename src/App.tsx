@@ -11,6 +11,7 @@ import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
+import { isChristmasOpeningOpen } from './game/christmas';
 import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
@@ -1346,7 +1347,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [lobbyChestItems, setLobbyChestItems] = useState<HouseStorageStack[]>(readSavedHouseStorage);
   const [chestCloudReady, setChestCloudReady] = useState(false);
   const [bauAction, setBauAction] = useState<
-    | { kind:'item'; item:HouseStorageStack; view:'actions'|'details'|'confirm'; productionCore?: boolean; onUse?: () => void; useDisabled?: boolean; coreArmorTypes?: ('couro'|'bronze')[] }
+    | { kind:'item'; item:HouseStorageStack; view:'actions'|'details'|'confirm'; productionCore?: boolean; onUse?: () => void; useDisabled?: boolean; coreArmorTypes?: ('couro'|'bronze')[]; christmasMessage?: string }
     | { kind:'meal'; meal:CookingMeal; view:'actions'|'details'|'confirm' }
     | null
   >(null);
@@ -8109,6 +8110,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               </>:bauAction.productionCore?<>
                 <button type="button" className="bau-action-button" autoFocus disabled={bauAction.useDisabled || !bauAction.onUse} onClick={()=>{if(bauAction.kind==='item'){bauAction.onUse?.();setBauAction(null);}}}>Usar</button>
                 <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
+              </>:bauAction.item.itemId==='presente_natal'?<>
+                <button type="button" className="bau-action-button" autoFocus onClick={()=>setBauAction(current=>current?.kind==='item'?{...current,christmasMessage:isChristmasOpeningOpen(new Date())?'Em breve':'Aguarde o Natal'}:current)}>Abrir</button>
+                {bauAction.christmasMessage&&<p role="status" className="bau-action-hint">{bauAction.christmasMessage}</p>}
+                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='jabuticaba'?<>
                 <button type="button" className="bau-action-button" autoFocus={chestCloudReady&&!jabuticabaBusy} disabled={!chestCloudReady||jabuticabaBusy} onClick={()=>{void consumeJabuticaba();setBauAction(null);}}>Consumir</button>
