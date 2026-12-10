@@ -28,9 +28,17 @@ try {
     drawChristmasTree(ctx, 200, 100, 0, 0);
     const after = ctx.getImageData(0, 0, 400, 714).data;
     const afterAlpha = after.some((value, index) => index % 4 === 3 && value > 0);
+    const rotations = [];
+    const originalRotate = ctx.rotate.bind(ctx);
+    ctx.rotate = angle => { rotations.push(angle); originalRotate(angle); };
+    for (const elapsed of [0, 0.1, 1, 10, 100, 1000]) {
+      drawChristmasTree(ctx, 200, 100, elapsed, 0);
+    }
+    ctx.rotate = originalRotate;
     return {
       beforeAlpha,
       afterAlpha,
+      rotations,
       naturalWidth: image.naturalWidth,
       naturalHeight: image.naturalHeight,
       baseAnchorY: CHRISTMAS_TREE_GEOMETRY.imageHeight * CHRISTMAS_TREE_GEOMETRY.baseAnchorRatio,
@@ -39,6 +47,7 @@ try {
   });
   assert.equal(readiness.beforeAlpha, false, 'a árvore não pode desenhar antes de a imagem estar decodificada');
   assert.equal(readiness.afterAlpha, true, 'a árvore deve aparecer depois da decodificação');
+  assert.deepEqual(readiness.rotations, [0, 0, 0, 0, 0, 0], 'com swing=0, a rotação deve ser exatamente zero para qualquer elapsed testado');
   assert.equal(readiness.naturalWidth, 400);
   assert.equal(readiness.naturalHeight, 714);
   assert.ok(Math.abs(readiness.baseAnchorY - 649.74) < 0.01);
