@@ -1,3 +1,5 @@
+import { preloadChristmasTreeImage } from './christmasTreeCanvas';
+
 export const MATERIAL_SPRITE_FILES: Record<string, string> = {
   wood: 'wood.png', stone: 'stone.png', tin: 'Estanho.png', wolf_hide: 'wolf-hide.png',
   cotton: 'cotton.png', bronze: 'bronze.png', linen: 'linen.png', refined_leather: 'refined-leather.png',
@@ -23,8 +25,6 @@ export const campSpriteImages: Record<string, HTMLImageElement | null> = {
   campfire: null, chest: null, refinery: null, tecelaria: null,
 };
 export const ESSENTIAL_ASSET_TIMEOUT_MS = 3_000;
-
-import { preloadChristmasTreeImage } from './christmasTreeCanvas';
 
 type AssetTarget = {
   cache: Record<string, HTMLImageElement | null | undefined>;
