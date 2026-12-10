@@ -85,7 +85,7 @@ try {
   assert.ok(alignment.anchorTrunkPixels > 0, 'a âncora de 91% deve atravessar o tronco no sprite: ' + JSON.stringify(alignment));
   assert.ok(alignment.renderedAnchorPixels > 0, 'o tronco deve aparecer na coordenada da colisão com tolerância de 3 px: ' + JSON.stringify(alignment));
 
-  const capture = await page.evaluate(async () => {
+  await page.evaluate(async () => {
     const [{ drawChristmasTree }, { drawTree }] = await Promise.all([
       import('/src/game/christmasTreeCanvas.ts'),
       import('/src/game/environment.ts'),
@@ -118,7 +118,6 @@ try {
     window.addEventListener('resize', resize);
     resize();
   });
-  assert.ok(capture);
   for (const viewport of [{ width: 412, height: 915, name: '412x915' }, { width: 720, height: 1600, name: '720x1600' }]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.evaluate(() => window.dispatchEvent(new Event('resize')));
