@@ -9,10 +9,6 @@ import UpdateGate from './ui/UpdateGate';
 import PublicDownloadPage from './ui/PublicDownloadPage';
 import WorldBackdropPreview from './ui/WorldBackdropPreview';
 import './style.css';
-import { isChristmasSplashActive } from './game/christmasSplash';
-import { preloadChristmasBackdrop } from './ui/ChristmasBackdrop';
-
-if (isChristmasSplashActive(new Date())) preloadChristmasBackdrop();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

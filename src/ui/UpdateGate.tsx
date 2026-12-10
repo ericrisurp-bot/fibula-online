@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { App } from '@capacitor/app';
 import { useAndroidRelease, type AndroidRelease } from './AndroidRelease';
 import { checkGateWithTimeout, type UpdateGateDecision } from './updateGateLogic';
-import { isChristmasSplashActive } from '../game/christmasSplash';
 import ChristmasBackdrop from './ChristmasBackdrop';
+import { isChristmasSplashActive } from '../game/christmasSplash';
 
 type UpdateGateContextValue = { isBlocked: boolean; ensureAllowed: () => Promise<boolean> };
 const UpdateGateContext = createContext<UpdateGateContextValue>({ isBlocked: false, ensureAllowed: async () => true });
@@ -16,9 +16,9 @@ export function useUpdateGate(): UpdateGateContextValue {
 
 export default function UpdateGate({ children }: { children: ReactNode }) {
   const { isAndroid, forceCheck, currentVersionName, currentVersionCode, downloadLatest, downloading, downloadProgress, pendingApkPath } = useAndroidRelease();
+  const christmasActive = isChristmasSplashActive(new Date());
   const [initialized, setInitialized] = useState(!isAndroid);
-  const christmasSplash = isChristmasSplashActive(new Date());
-  const [showChecking, setShowChecking] = useState(() => isAndroid && christmasSplash);
+  const [showChecking, setShowChecking] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [blockedRelease, setBlockedRelease] = useState<AndroidRelease | null>(null);
   const [installedVersion, setInstalledVersion] = useState<string | null>(currentVersionName);
@@ -63,20 +63,38 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     if (!isAndroid) return true;
     if (Date.now() - lastCheckAt.current < GATE_CACHE_MS) return decisionRef.current !== 'block';
     return performForcedCheck();
-  }, [isAndroid, performForcedCheck, christmasSplash]);
+  }, [isAndroid, performForcedCheck]);
+
+  useEffect(() => {
+    if (christmasActive) {
+      const image = new Image();
+      image.src = '/icons/natal.jpg';
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = '/icons/natal.jpg';
+      if (!document.querySelector('link[rel="preload"][href="/icons/natal.jpg"]')) document.head.appendChild(link);
+    }
+  }, [christmasActive]);
 
   useEffect(() => {
     if (!isAndroid || started.current) return;
     started.current = true;
-    const revealTimer = window.setTimeout(() => setShowChecking(true), christmasSplash ? 0 : 300);
-    void performForcedCheck().finally(() => window.clearTimeout(revealTimer));
-    return () => window.clearTimeout(revealTimer);
-  }, [isAndroid, performForcedCheck]);
+    const revealTimer = christmasActive ? null : window.setTimeout(() => setShowChecking(true), 300);
+    if (christmasActive) setShowChecking(true);
+    void performForcedCheck().finally(() => {
+      if (revealTimer !== null) window.clearTimeout(revealTimer);
+    });
+    return () => { if (revealTimer !== null) window.clearTimeout(revealTimer); };
+  }, [christmasActive, isAndroid, performForcedCheck]);
 
   const value = { isBlocked, ensureAllowed };
   if (isAndroid && !initialized) {
     return <UpdateGateContext.Provider value={value}>
-      {showChecking && <div className={`update-gate-checking${christmasSplash ? ' update-gate-checking--christmas' : ''}`} role="status">{christmasSplash && <ChristmasBackdrop />}<div className="update-gate-checking-inner"><span className="update-gate-spinner" aria-hidden="true" />{christmasSplash ? 'Buscando atualização…' : 'Verificando atualização…'}</div></div>}
+      {(showChecking || christmasActive) && <div className={`update-gate-checking${christmasActive ? ' is-christmas-checking' : ''}`} role="status">
+        {christmasActive && <ChristmasBackdrop />}
+        <div className="update-gate-checking-inner"><span className="update-gate-spinner" aria-hidden="true" />{christmasActive ? 'Buscando atualização…' : 'Verificando atualização…'}</div>
+      </div>}
     </UpdateGateContext.Provider>;
   }
 

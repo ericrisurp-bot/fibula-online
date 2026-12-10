@@ -67,7 +67,7 @@
     "test:christmas": "node tools/christmas-smoke-test.mjs",
     "test:christmas-tree": "node tools/christmas-tree-smoke-test.mjs",
     "test:christmas-tree-playwright": "node tools/christmas-tree-playwright.mjs",
-    "test:christmas-splash": "node --experimental-strip-types tools/christmas-splash-smoke-test.mjs",
+    "test:christmas-splash": "node tools/christmas-splash-smoke-test.mjs",
     "test:christmas-splash-playwright": "node tools/christmas-splash-playwright.mjs"
   },
   "dependencies": {

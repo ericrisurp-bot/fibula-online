@@ -1,124 +1,112 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { chromium } from 'playwright';
 
+const root = fileURLToPath(new URL('..', import.meta.url));
+const output = join(root, 'artifacts/christmas-splash');
+mkdirSync(output, { recursive: true });
 const viewports = [
-  { width: 412, height: 915, name: '412x915' }, { width: 393, height: 852, name: '393x852' },
-  { width: 720, height: 1600, name: '720x1600' }, { width: 915, height: 412, name: '915x412' },
-  { width: 1280, height: 720, name: '1280x720' }, { width: 1600, height: 720, name: '1600x720' },
+  { width: 412, height: 915 }, { width: 393, height: 852 }, { width: 720, height: 1600 },
+  { width: 915, height: 412 }, { width: 1280, height: 720 }, { width: 1600, height: 720 },
 ];
-const mocks = {
-  name: 'christmas-splash-test-mocks', enforce: 'pre',
-  resolveId(source, importer) {
-    if (source === './AndroidRelease' && importer?.endsWith('/src/ui/UpdateGate.tsx')) return '\\0christmas-test-android-release';
-    if (source === '@capacitor/app') return '\\0christmas-test-capacitor-app';
-  },
-  load(id) {
-    if (id === '\\0christmas-test-android-release') return `export function useAndroidRelease(){return {isAndroid:true,forceCheck:()=>new Promise(()=>{}),currentVersionName:'1.0.0',currentVersionCode:1,downloadLatest:async()=>{},downloading:false,downloadProgress:0,pendingApkPath:null};}`;
-    if (id === '\\0christmas-test-capacitor-app') return `export const App={getInfo:async()=>({build:'1',version:'1.0.0'})};`;
-  },
-};
-const server = await createServer({ configFile: './vite.config.ts', plugins: [mocks], server: { host: '127.0.0.1', port: 0 }, appType: 'custom', logLevel: 'error' });
+const dates = [
+  { id: 'during', iso: '2026-12-15T15:00:00.000Z', active: true },
+  { id: 'before', iso: '2026-12-09T15:00:00.000Z', active: false },
+];
+const server = await createServer({ configFile: './vite.config.ts', server: { host: '127.0.0.1', port: 0 }, appType: 'spa', logLevel: 'error' });
 await server.listen();
 const address = server.httpServer.address();
-if (!address || typeof address === 'string') throw new Error('Servidor Vite sem endereço TCP.');
+if (!address || typeof address === 'string') throw new Error('Vite não iniciou.');
 const browser = await chromium.launch({ headless: true });
 try {
-  await mkdir('artifacts/christmas-splash', { recursive: true });
-  const page = await browser.newPage();
-  await page.goto(`http://127.0.0.1:${address.port}/tools/fixtures/christmas-splash.html`);
-  for (const period of ['inside', 'outside']) {
-    await page.evaluate(async periodName => {
-      const instant = periodName === 'inside' ? '2026-12-15T15:00:00.000Z' : '2026-12-26T03:00:00.000Z';
+  for (const date of dates) for (const viewport of viewports) for (const screen of ['gate', 'sword']) {
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+    await context.addInitScript(iso => {
       const NativeDate = Date;
-      class FixedDate extends NativeDate { constructor(...args) { super(...(args.length ? args : [instant])); } static now() { return new NativeDate(instant).getTime(); } }
-      window.Date = FixedDate;
-      const nativeSetTimeout = window.setTimeout.bind(window);
-      window.setTimeout = (callback, delay, ...args) => delay === 4000 ? 0 : nativeSetTimeout(callback, delay, ...args);
-      const React = await import('/node_modules/.vite/deps/react.js');
-      const ReactDOM = await import('/node_modules/.vite/deps/react-dom_client.js');
-      const { default: ChristmasBackdrop } = await import('/src/ui/ChristmasBackdrop.tsx');
-      const { default: UpdateGate } = await import('/src/ui/UpdateGate.tsx');
-      const { default: SwordOpening } = await import('/src/ui/SwordOpening.tsx');
-      document.body.innerHTML = '<div id="gate-capture"></div><div id="sword-capture"></div>';
-      const gate = ReactDOM.createRoot(document.getElementById('gate-capture'));
-      const sword = ReactDOM.createRoot(document.getElementById('sword-capture'));
-      gate.render(React.createElement(UpdateGate, null, React.createElement('div', null, 'Jogo')));
-      sword.render(React.createElement(SwordOpening, { mode: 'entry', duration: 3000, onComplete: () => { window.__openingCompleted = true; } }));
-      window.__testRoots = { gate, sword };
-      window.__period = periodName;
-      window.__ChristmasBackdrop = ChristmasBackdrop;
-    }, period);
-    if (period === 'inside') {
-      await page.waitForSelector('#gate-capture .update-gate-checking--christmas');
-      await page.waitForSelector('#sword-capture .christmas-backdrop');
-    } else {
-      await page.waitForTimeout(50);
-      assert.equal(await page.locator('#gate-capture .update-gate-checking').count(), 0, 'fora do evento mantém atraso original de 300 ms');
-      await page.waitForSelector('#gate-capture .update-gate-checking');
-      assert.equal(await page.locator('#gate-capture .update-gate-checking--christmas').count(), 0);
-      assert.equal(await page.locator('#sword-capture .christmas-backdrop').count(), 0);
-      const originalMarkup = await page.locator('#gate-capture .update-gate-checking').evaluate(element => element.innerHTML);
-      assert.equal(originalMarkup, '<div class="update-gate-checking-inner"><span class="update-gate-spinner" aria-hidden="true"></span>Verificando atualização…</div>', 'DOM de checking fora do evento permanece idêntico à main');
-    }
-    for (const viewport of viewports) {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await page.waitForFunction(() => [...document.querySelectorAll('.christmas-backdrop img')].every(image => image.complete && image.naturalWidth > 0));
-      const state = await page.evaluate(() => {
-        const gate = document.querySelector('#gate-capture');
-        const sword = document.querySelector('#sword-capture');
-        const image = document.querySelector('#gate-capture .christmas-backdrop__image') || document.querySelector('#sword-capture .christmas-backdrop__image');
-        const rect = image?.getBoundingClientRect();
-        return {
-          gateBackdrop: !!gate?.querySelector('.christmas-backdrop'),
-          gateText: gate?.textContent?.replace(/\\s+/g, ' ').trim(),
-          swordBackdrop: !!sword?.querySelector('.christmas-backdrop'),
-          image: image ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, fit: getComputedStyle(image).objectFit, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight } : null,
-        };
-      });
-      assert.equal(state.gateBackdrop, period === 'inside', 'UpdateGate preserva fundo original fora do evento');
-      assert.equal(state.swordBackdrop, period === 'inside', 'SwordOpening preserva fundo original fora do evento');
-      if (period === 'inside') {
-        assert.ok(state.gateText?.includes('Buscando atualização…'));
-        assert.ok(state.image, 'imagem natalina renderizada');
-        assert.deepEqual([state.image.x, state.image.y, state.image.width, state.image.height], [0, 0, viewport.width, viewport.height]);
-        if (viewport.height > viewport.width) assert.equal(state.image.fit, 'cover', viewport.name + ' cobre portrait');
-        else {
-          assert.equal(state.image.fit, 'contain', viewport.name + ' preserva cartaz inteiro em landscape');
-          const scale = Math.min(viewport.width / state.image.naturalWidth, viewport.height / state.image.naturalHeight);
-          assert.ok(state.image.naturalWidth * scale <= viewport.width + 0.5 && state.image.naturalHeight * scale <= viewport.height + 0.5, viewport.name + ' imagem inteira dentro da viewport');
-        }
+      const fixed = new NativeDate(iso).valueOf();
+      class FixedDate extends NativeDate {
+        constructor(...args) { super(...(args.length ? args : [fixed])); }
+        static now() { return fixed; }
       }
-      await page.screenshot({ path: `artifacts/christmas-splash/${period}-gate-${viewport.name}.png` });
-      await page.locator('#gate-capture .update-gate-checking').evaluate(element => { element.style.display = 'none'; });
-      await page.screenshot({ path: `artifacts/christmas-splash/${period}-sword-${viewport.name}.png` });
-      await page.locator('#gate-capture .update-gate-checking').evaluate(element => { element.style.display = ''; });
+      Object.defineProperty(window, 'Date', { value: FixedDate });
+    }, date.iso);
+    const page = await context.newPage();
+    await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=' + screen + '&active=' + date.active, { waitUntil: 'networkidle' });
+    if (screen === 'sword' && date.active) await page.getByRole('button', { name: 'Push para iniciar a abertura' }).click({ force: true });
+    if (date.active) await page.waitForFunction(() => [...document.images].filter(i => i.src.includes('/icons/natal.jpg')).every(i => i.complete && i.naturalWidth === 1696));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const state = await page.evaluate(() => {
+      const backdrop = document.querySelector('.christmas-backdrop');
+      const image = document.querySelector('.christmas-backdrop-image');
+      const rect = element => { const r = element.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}; };
+      return {
+        backdrop: backdrop ? rect(backdrop) : null,
+        image: image ? rect(image) : null,
+        imageFit: image ? getComputedStyle(image).objectFit : null,
+        imagePosition: image ? getComputedStyle(image).objectPosition : null,
+        imageRatio: image ? rect(image).width / rect(image).height : null,
+        preloaded: !!document.querySelector('link[rel="preload"][as="image"][href="/icons/natal.jpg"]'),
+        imageReady: backdrop?.classList.contains('is-image-ready') ?? false,
+        backdropColor: backdrop ? getComputedStyle(backdrop).backgroundColor : null,
+        gateText: document.querySelector('.update-gate-checking-inner')?.textContent?.trim() ?? null,
+        fadeAnimation: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationName : null,
+        fadeDuration: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDuration : null,
+        fadeDelay: document.querySelector('.christmas-opening-fade') ? getComputedStyle(document.querySelector('.christmas-opening-fade')).animationDelay : null,
+      };
+    });
+    assert.equal(!!state.backdrop, date.active, date.id + ' ' + screen + ' backdrop condicional');
+    if (date.active) {
+      assert.deepEqual(state.backdrop, {x:0,y:0,width:viewport.width,height:viewport.height,right:viewport.width,bottom:viewport.height});
+      assert.equal(state.preloaded, true, 'imagem possui preload prioritário');
+      assert.equal(state.imageReady, true, 'imagem foi decodificada antes da captura');
+      assert.equal(state.backdropColor, 'rgb(59, 59, 115)', 'fundo base fica #3b3b73 somente após a imagem pronta');
+      assert.equal(state.gateText, screen === 'gate' ? 'Buscando atualização…' : null);
+      if (screen === 'sword') {
+        assert.equal(state.fadeDuration, '0.7s', 'fade dura 700 ms');
+        assert.equal(state.fadeDelay, '2.3s', 'fade começa nos últimos 700 ms dos 3000 ms');
+      }
+      if (viewport.height > viewport.width) {
+        assert.equal(state.imageFit, 'cover', 'portrait usa cover');
+        assert.equal(state.imagePosition, '50% 35%', 'portrait mantém foco vertical em 35%');
+        assert.ok(state.image.x <= 0.5 && state.image.y <= 0.5 && state.image.right >= viewport.width - 0.5 && state.image.bottom >= viewport.height - 0.5, 'portrait cobre viewport sem faixas');
+      } else {
+        assert.equal(state.imageFit, 'contain', 'landscape usa contain');
+        assert.ok(Math.abs(state.imageRatio - (1696 / 2528)) < 0.01, 'landscape preserva proporção integral do cartaz');
+        assert.ok(state.image.x >= -0.5 && state.image.y >= -0.5 && state.image.right <= viewport.width + 0.5 && state.image.bottom <= viewport.height + 0.5, 'landscape mantém cartaz inteiro dentro da viewport');
+      }
+    } else {
+      assert.equal(state.backdrop, null, 'fora do evento não cria backdrop natalino');
+      if (screen === 'gate') assert.equal(state.gateText, 'Verificando atualização…', 'texto original fora do evento');
+      else assert.equal(await page.locator('button').count(), 1, 'PUSH original fora do evento');
+      const currentDom = await page.locator('#root').innerHTML();
+      const baselinePage = await context.newPage();
+      await baselinePage.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=' + screen + '&baseline=true', { waitUntil: 'networkidle' });
+      const mainDom = await baselinePage.locator('#root').innerHTML();
+      assert.equal(currentDom, mainDom, 'DOM fora do evento deve ser idêntico ao baseline da main (' + screen + ')');
+      await baselinePage.close();
     }
-    if (period === 'inside') {
-      await page.locator('#sword-capture button[aria-label="Push para iniciar a abertura"]').click();
-      await page.waitForTimeout(2450);
-      const fade = await page.locator('#sword-capture .christmas-opening-fade').evaluate(element => Number(getComputedStyle(element).opacity));
-      assert.ok(fade > 0, 'fade preto começa nos últimos 700 ms');
-      await page.waitForTimeout(650);
-      assert.equal(await page.evaluate(() => window.__openingCompleted === true), true, 'onComplete ocorre ao fim dos 3000 ms');
-    }
-    await page.evaluate(() => { window.__testRoots?.gate.unmount(); window.__testRoots?.sword.unmount(); });
+    await page.screenshot({ path: join(output, date.id + '-' + screen + '-' + viewport.width + 'x' + viewport.height + '.png'), fullPage: true });
+    await page.close();
+    await context.close();
   }
-  const reduced = await browser.newPage({ reducedMotion: 'reduce' });
-  await reduced.goto(`http://127.0.0.1:${address.port}/tools/fixtures/christmas-splash.html`);
-  await reduced.evaluate(async () => {
-    const instant = '2026-12-15T15:00:00.000Z'; const NativeDate = Date;
-    class FixedDate extends NativeDate { constructor(...args) { super(...(args.length ? args : [instant])); } }
-    window.Date = FixedDate;
-    const React = await import('/node_modules/.vite/deps/react.js'); const ReactDOM = await import('/node_modules/.vite/deps/react-dom_client.js');
-    const { default: SwordOpening } = await import('/src/ui/SwordOpening.tsx');
-    document.body.innerHTML = '<div id="reduced"></div>';
-    ReactDOM.createRoot(document.getElementById('reduced')).render(React.createElement(SwordOpening, { mode: 'entry', onComplete: () => {}, duration: 3000 }));
+  const reduced = await browser.newContext({ viewport: {width:412,height:915}, reducedMotion: 'reduce' });
+  await reduced.addInitScript(() => {
+    const NativeDate=Date; const fixed=new NativeDate('2026-12-15T15:00:00.000Z').valueOf();
+    class FixedDate extends NativeDate { constructor(...args){super(...(args.length?args:[fixed]));} static now(){return fixed;} }
+    Object.defineProperty(window,'Date',{value:FixedDate});
   });
-  await reduced.locator('#reduced button').click();
-  await reduced.waitForTimeout(2450);
-  assert.equal(await reduced.locator('.christmas-opening-fade').evaluate(element => Number(getComputedStyle(element).opacity)), 0, 'reduced-motion não anima o escurecimento');
+  const page = await reduced.newPage();
+  await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=sword&active=true', {waitUntil:'networkidle'});
+  await page.getByRole('button', {name:'Push para iniciar a abertura'}).click({ force: true });
+  const animation = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationName);
+  assert.equal(animation, 'christmas-opening-cut', 'reduced-motion troca o fade por corte seco no fim');
+  const duration = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDuration);
+  assert.equal(duration, '0.001s', 'reduced-motion não anima o escurecimento');
+  const delay = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDelay);
+  assert.equal(delay, '2.999s', 'reduced-motion faz o corte no fim dos 3000 ms');
   await reduced.close();
-  console.log('christmas-splash-playwright: PASS — UpdateGate e SwordOpening reais em seis viewports, dentro/fora do evento, landscape contain e reduced-motion.');
+  console.log('christmas-splash-playwright: PASS — 24 combinações, 6 viewports, datas dentro/fora, enquadramento portrait/landscape e reduced-motion.');
 } finally { await browser.close(); await server.close(); }

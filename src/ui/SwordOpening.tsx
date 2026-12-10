@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { isChristmasSplashActive } from '../game/christmasSplash';
 import ChristmasBackdrop from './ChristmasBackdrop';
+import { isChristmasSplashActive } from '../game/christmasSplash';
 
 const SLASH_POINT = 0.52;
 
@@ -12,11 +12,12 @@ type SwordOpeningProps = {
 };
 
 export default function SwordOpening({ mode, onComplete, duration = 3000, volume = 0.21 }: SwordOpeningProps) {
-  const christmasSplash = mode === 'entry' && isChristmasSplashActive(new Date());
   const [started, setStarted] = useState(mode === 'transition');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
+  const christmasActive = mode === 'entry' && isChristmasSplashActive(new Date());
+  const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
 
@@ -106,47 +107,48 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
 
   const overlay: React.CSSProperties = {
     position: 'fixed', inset: 0, zIndex: 10000, overflow: 'hidden',
-    background: '#222322', isolation: 'isolate',
+    background: christmasActive ? '#3b3b73' : '#222322', isolation: 'isolate',
   };
 
-  return <div style={overlay}>
-    {christmasSplash && <ChristmasBackdrop />}
-    {christmasSplash && started && <div className="christmas-opening-button-shade" aria-hidden="true" />}
-    {christmasSplash && started && <div className="christmas-opening-fade" aria-hidden="true" style={{ animationDuration: '700ms', animationDelay: `${Math.max(0, duration - 700)}ms` }} />}
-    {started && <div aria-hidden="true" style={{
-      position:'absolute',left:'50%',top:'50%',width:160,height:96,
-      transform:'translate(-50%,-50%)',pointerEvents:'none',
-    }}>
-      <div className="arena-opening-sound-cue" onAnimationStart={playSwordSound}
-        style={{position:'absolute',inset:0,pointerEvents:'none'}} />
-      <div className="arena-opening-slash-flash" style={{
-        position:'absolute',left:'50%',top:10,width:128,height:2,borderRadius:99,
-        background:'#2563eb',boxShadow:'0 0 12px rgba(37,99,235,.55)',zIndex:2,
-      }} />
-      <div className="arena-opening-sword-slash" style={{
-        position:'absolute',left:'50%',top:'50%',width:24,height:80,
+  return <div className={christmasActive ? 'sword-opening-christmas' : undefined} style={overlay}>
+    {christmasActive && <ChristmasBackdrop />}
+    {started && <div className={christmasActive ? 'arena-opening-content' : undefined} aria-hidden="true" style={christmasActive ? {position:'relative',zIndex:2} : undefined}>
+      <div style={{
+        position:'absolute',left:'50%',top:'50%',width:160,height:96,
+        transform:'translate(-50%,-50%)',pointerEvents:'none',
       }}>
-        <div style={{
-          position:'absolute',left:'50%',top:0,width:14,height:48,transform:'translateX(-50%)',
-          background:'linear-gradient(to bottom, #ffffff 0%, #f8fbff 28%, #dbeafe 58%, #93c5fd 82%, #60a5fa 100%)',
-          boxShadow:'0 0 7px rgba(96,165,250,.38)',
-          clipPath:'polygon(50% 0,100% 16%,100% 100%,0 100%,0 16%)',
+        <div className="arena-opening-sound-cue" onAnimationStart={playSwordSound}
+          style={{position:'absolute',inset:0,pointerEvents:'none'}} />
+        <div className="arena-opening-slash-flash" style={{
+          position:'absolute',left:'50%',top:10,width:128,height:2,borderRadius:99,
+          background:'#2563eb',boxShadow:'0 0 12px rgba(37,99,235,.55)',zIndex:2,
         }} />
-        <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'#2563eb'}} />
-        <div style={{position:'absolute',left:'50%',top:46,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'#334155'}} />
-        <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'#2563eb'}} />
+        <div className="arena-opening-sword-slash" style={{
+          position:'absolute',left:'50%',top:'50%',width:24,height:80,
+        }}>
+          <div style={{
+            position:'absolute',left:'50%',top:0,width:14,height:48,transform:'translateX(-50%)',
+            background:'linear-gradient(to bottom, #ffffff 0%, #f8fbff 28%, #dbeafe 58%, #93c5fd 82%, #60a5fa 100%)',
+            boxShadow:'0 0 7px rgba(96,165,250,.38)',
+            clipPath:'polygon(50% 0,100% 16%,100% 100%,0 100%,0 16%)',
+          }} />
+          <div style={{position:'absolute',left:'50%',top:44,width:40,height:6,transform:'translateX(-50%)',borderRadius:99,background:'#2563eb'}} />
+          <div style={{position:'absolute',left:'50%',top:46,width:10,height:20,transform:'translateX(-50%)',borderRadius:3,background:'#334155'}} />
+          <div style={{position:'absolute',left:'50%',bottom:0,width:16,height:8,transform:'translateX(-50%)',borderRadius:99,background:'#2563eb'}} />
+        </div>
       </div>
     </div>}
-    {mode === 'entry' && !started && <div style={{
-      position:'absolute',left:'50%',top:'calc(50% + 88px)',transform:'translateX(-50%)',
+    {mode === 'entry' && !started && <div className={christmasActive ? 'christmas-opening-button-wrap' : undefined} style={{
+      position:'absolute',left:'50%',top:'calc(50% + 88px)',transform:'translateX(-50%)',...(christmasActive ? {zIndex:2} : {}),
     }}>
       <button type="button" onClick={handleTouch} aria-label="Push para iniciar a abertura"
         className="arena-touch-pulse" style={{
-          minWidth:144,minHeight:50,padding:'14px 36px',border:'1px solid rgba(147,197,253,.55)',
+          ...(christmasActive ? {position:'relative',zIndex:2} : {}),minWidth:144,minHeight:50,padding:'14px 36px',border:'1px solid rgba(147,197,253,.55)',
           borderRadius:12,background:'#2563eb',color:'#fff',fontFamily:'inherit',
           fontSize:14,fontWeight:900,letterSpacing:'.22em',
           boxShadow:'0 8px 28px rgba(30,136,229,.35)',cursor:'pointer',
         }}>PUSH</button>
     </div>}
+    {christmasActive && started && <div className="christmas-opening-fade" aria-hidden="true" style={{animationDelay:`${Math.max(0,duration-(prefersReducedMotion ? 1 : 700))}ms`}} />}
   </div>;
 }

@@ -1,25 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import './ChristmasBackdrop.css';
 
-const IMAGE_URL = '/icons/natal.jpg';
-let preloadStarted = false;
+const CHRISTMAS_IMAGE = '/icons/natal.jpg';
 
-export function preloadChristmasBackdrop() {
-  if (preloadStarted || typeof window === 'undefined') return;
-  preloadStarted = true;
-  const link = document.createElement('link');
-  link.rel = 'preload';
-  link.as = 'image';
-  link.href = IMAGE_URL;
-  document.head.appendChild(link);
+let preloaded = false;
+function preloadChristmasImage(): void {
+  if (preloaded || typeof document === 'undefined') return;
+  preloaded = true;
+  if (!document.querySelector('link[rel="preload"][href="/icons/natal.jpg"]')) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = CHRISTMAS_IMAGE;
+    document.head.appendChild(link);
+  }
   const image = new Image();
-  image.src = IMAGE_URL;
+  image.decoding = 'async';
+  image.src = CHRISTMAS_IMAGE;
 }
 
-export default function ChristmasBackdrop() {
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => { preloadChristmasBackdrop(); }, []);
-  return <div className={`christmas-backdrop${loaded ? ' is-loaded' : ''}`} aria-hidden="true">
-    <img className="christmas-backdrop__blur" src={IMAGE_URL} alt="" fetchPriority="high" decoding="sync" />
-    <img className="christmas-backdrop__image" src={IMAGE_URL} alt="" fetchPriority="high" decoding="sync" onLoad={() => setLoaded(true)} />
+export default function ChristmasBackdrop({ className = '' }: { className?: string }) {
+  const [imageReady, setImageReady] = useState(false);
+  useLayoutEffect(() => { preloadChristmasImage(); }, []);
+  return <div className={`christmas-backdrop${imageReady ? ' is-image-ready' : ''} ${className}`.trim()} aria-hidden="true">
+    <img className="christmas-backdrop-blur" src={CHRISTMAS_IMAGE} alt="" onLoad={() => setImageReady(true)} />
+    <img className="christmas-backdrop-image" src={CHRISTMAS_IMAGE} alt="" fetchPriority="high" onLoad={() => setImageReady(true)} />
   </div>;
 }
