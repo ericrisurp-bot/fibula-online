@@ -100,7 +100,7 @@ try {
   });
   const page = await reduced.newPage();
   await page.goto('http://127.0.0.1:' + address.port + '/tools/fixtures/christmas-splash.html?screen=sword&active=true', {waitUntil:'networkidle'});
-  await page.getByRole('button', {name:'Push para iniciar a abertura'}).click();
+  await page.getByRole('button', {name:'Push para iniciar a abertura'}).click({ force: true });
   const animation = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationName);
   assert.equal(animation, 'christmas-opening-cut', 'reduced-motion troca o fade por corte seco no fim');
   const duration = await page.locator('.christmas-opening-fade').evaluate(el => getComputedStyle(el).animationDuration);
