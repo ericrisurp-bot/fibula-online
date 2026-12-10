@@ -4714,7 +4714,7 @@ export class GameEngine {
     if (this.state.enemies.some(enemy => !enemy.animalKind && Math.hypot(enemy.x - p.x, enemy.y - p.y) <= weapon.range)) return;
     if (this.local.gatheringTimer < this.getCookingGatheringInterval()) return;
 
-    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange
+    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange * 1.3
       ? { tree: this.state.christmasTree, d: this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) }
       : undefined;
     const jabuticabaTarget = this.state.jabuticabaTree && this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) <= CONFIG.trees.cutRange
