@@ -393,6 +393,15 @@ export function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, si
   );
 }
 
+/** Desenha a árvore grande existente com escala adicional, sem alterar o sprite normal. */
+export function drawLargeTreeScaled(ctx: CanvasRenderingContext2D, x: number, y: number, extraScale: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(extraScale, extraScale);
+  renderTree(ctx, 0, 0, 'large');
+  ctx.restore();
+}
+
 export function drawRock(ctx: CanvasRenderingContext2D, x: number, y: number, size: EnvironmentSize) {
   const sprite = getRockSprite(size);
   if (!sprite) {
