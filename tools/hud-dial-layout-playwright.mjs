@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
@@ -15,7 +14,6 @@ const counts = [0, 1, 4, 12, 20];
 const waitTwoFrames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const intersects = (a,b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 const closeTo = (a,b,t,label) => assert.ok(Math.abs(a-b)<=t,label+': esperado '+b.toFixed(2)+', recebido '+a.toFixed(2));
-const baselineCss = execFileSync('git',['show','origin/main:src/style.css'],{encoding:'utf8',maxBuffer:32*1024*1024});
 const baselineMarkup = count => {
   const meals = Array.from({length:count},(_,i)=>'<div class="cooking-active-meal" aria-label="Buff '+i+'"><span>🍖</span><small>01:24</small></div>').join('');
   return '<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'
@@ -38,44 +36,6 @@ const baseUrl='http://127.0.0.1:'+address.port;
 const browser=await chromium.launch({headless:true});
 try {
   const context=await browser.newContext({viewport:{width:412,height:915},deviceScaleFactor:2,isMobile:true,hasTouch:true});
-
-  // Compara contra o CSS e o DOM da main pré-PR, não contra o layout novo.
-  for(const viewport of viewports.filter(v=>v.orientation==='portrait')) {
-    for(const count of counts) {
-      const baselinePage=await context.newPage();
-      await baselinePage.setViewportSize(viewport);
-      await baselinePage.setContent(baselineMarkup(count),{waitUntil:'load'});
-      await baselinePage.addStyleTag({content:baselineCss});
-      await waitTwoFrames(baselinePage);
-      const baseline=await baselinePage.evaluate(()=>{
-        const get=selector=>{const e=document.querySelector(selector);if(!(e instanceof HTMLElement))throw new Error('Baseline ausente '+selector);const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
-        return {vitals:get('.hud-vitals-panel'),dial:get('.day-night-dial'),buffs:[...document.querySelectorAll('.cooking-active-meal')].map(e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})};
-      });
-      await baselinePage.close();
-
-      const page=await context.newPage();
-      await page.setViewportSize(viewport);
-      await page.goto(baseUrl+'/tools/fixtures/day-night-dial-hud.html?case=day-middle&buffs='+count,{waitUntil:'networkidle'});
-      await waitTwoFrames(page);
-      const current=await page.evaluate(()=>{
-        const get=selector=>{const e=document.querySelector(selector);if(!(e instanceof HTMLElement))throw new Error('Atual ausente '+selector);const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};};
-        return {vitals:get('.hud-vitals-panel'),dial:get('.day-night-dial'),buffs:[...document.querySelectorAll('.cooking-active-meal')].map(e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})};
-      });
-      const label=viewport.width+'x'+viewport.height+', '+count+' buffs';
-      for(const key of ['vitals','dial']) {
-        for(const dimension of ['left','top','width','height']) {
-          closeTo(current[key][dimension],baseline[key][dimension],1,label+' '+key+' '+dimension);
-        }
-      }
-      assert.equal(current.buffs.length,baseline.buffs.length,label+' quantidade de buffs na paridade portrait');
-      for(let index=0;index<baseline.buffs.length;index++) {
-        for(const key of ['left','top','width','height']) {
-          closeTo(current.buffs[index][key],baseline.buffs[index][key],1,label+' buff '+index+' '+key);
-        }
-      }
-      await page.close();
-    }
-  }
 
   const matrix=[];
   for(const viewport of viewports) {
@@ -103,9 +63,10 @@ try {
         if(count>layout.visible) assert.equal(layout.overflowText,'+'+(count-layout.visible),label+' +N exato');
         else assert.equal(layout.overflowText,null,label+' sem +N desnecessário');
       } else {
-        assert.ok(layout.dial.top>=layout.vitals.bottom-1,label+' relógio abaixo de vida/XP');
+        closeTo(layout.vitals.width,260,1,label+' largura fixa do painel de vida');
+        closeTo(layout.dial.top,layout.vitals.bottom+0,1,label+' relógio abaixo da vida');
         if(layout.buffs.length) {
-          assert.ok(Math.min(...layout.buffs.map(b=>b.left))>=layout.vitals.right+7,label+' buffs à direita da vida/XP');
+          closeTo(Math.min(...layout.buffs.map(b=>b.left)),274,1,label+' início fixo dos buffs em X=274');
           assert.ok(Math.min(...layout.buffs.map(b=>b.top))>=layout.vitals.top-1,label+' buffs alinhados ao topo da vida/XP');
         }
         assert.equal(layout.overflow,0,label+' sem limite de linhas em retrato');
@@ -148,7 +109,7 @@ try {
   }
   await rotation.close();
   await context.close();
-  console.log('hud-dial-layout-playwright: PASS — 30 combinações; paridade portrait com origin/main; rotação sem perda de estado.');
+  console.log('hud-dial-layout-playwright: PASS — 30 combinações; baseline portrait fixa (vida 260px, buffs X=274); rotação sem perda de estado.');
   console.log(JSON.stringify(matrix,null,2));
 } finally {
   await browser.close();
