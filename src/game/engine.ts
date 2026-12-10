@@ -3188,6 +3188,9 @@ export class GameEngine {
       if (this.state.vegetablePlants.some(plant => Math.hypot(candidate.x - plant.x, baseY - plant.y) < 50 + this.vegetableFootprintRadius(plant))) return false;
       if (this.state.jabuticabaTree && Math.hypot(candidate.x - this.state.jabuticabaTree.x, baseY - (this.state.jabuticabaTree.y + 94.25)) < 79) return false;
       if (Math.hypot(candidate.x - this.state.cart.x, baseY - this.state.cart.y) < 50 + CONFIG.cart.collisionRadius) return false;
+      if (Math.hypot(candidate.x - this.state.player.x, baseY - this.state.player.y) < 50 + CONFIG.player.radius) return false;
+      if (Math.hypot(candidate.x - this.state.refinery.x, baseY - this.state.refinery.y) < 50 + CONFIG.refinery.treeClearRadius) return false;
+      if (Math.hypot(candidate.x - this.state.tecelaria.x, baseY - this.state.tecelaria.y) < 50 + CONFIG.tecelaria.clearRadius) return false;
       if (Math.hypot(candidate.x - this.state.house.x, baseY - this.state.house.y) < 190) return false;
       if (this.state.campfire && Math.hypot(candidate.x - this.state.campfire.x, baseY - this.state.campfire.y) < 180) return false;
       return true;
