@@ -77,10 +77,10 @@ function getChristmasTreeSprite(): ChristmasTreeSprite | null {
 
     ctx.scale(2, 2);
     ctx.translate(-left, -top);
+    drawLargeTreeScaled(ctx, 0, -TREE_TRUNK_BASE_Y, CHRISTMAS_TREE_EXTRA_SCALE);
     ctx.save();
     ctx.translate(0, -TREE_TRUNK_BASE_Y);
     ctx.scale(CHRISTMAS_TREE_EXTRA_SCALE, CHRISTMAS_TREE_EXTRA_SCALE);
-    drawLargeTreeScaled(ctx, 0, 0, 1);
     drawChristmasOrnaments(ctx);
     ctx.restore();
 
