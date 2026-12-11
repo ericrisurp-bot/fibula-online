@@ -64,6 +64,7 @@ export type ChristmasHitQueue = {
 export function createChristmasHitQueue(
   send: (nightNumber: number) => Promise<ChristmasTreeHitResult>,
   receive: (result: ChristmasTreeHitResult) => void,
+  minNight = CHRISTMAS_MIN_NIGHT,
 ): ChristmasHitQueue {
   let active = false;
   const pending: number[] = [];
