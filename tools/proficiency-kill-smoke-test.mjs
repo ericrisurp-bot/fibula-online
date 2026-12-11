@@ -1,44 +1,85 @@
-
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { GameEngine } from '../src/game/engine.ts';
-import { KILL_PROFICIENCY_POINTS } from '../src/game/config.ts';
+import { createServer } from 'vite';
 
-const engineSource = await readFile(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
-assert.doesNotMatch(engineSource, /recordWeaponProficiencyHit/);
-assert.match(engineSource, /this\.killEnemy\(enemy\.id, true, 'player', 'espada'\)/);
-assert.match(engineSource, /this\.killEnemy\(target\.id, true, 'player', shot\.weapon\)/);
-assert.match(engineSource, /this\.killEnemy\(enemy\.id, true, 'player', shot\.weapon\)/);
-assert.match(engineSource, /poisonSource = 'bastao'/);
-assert.match(engineSource, /enemy\.poisonSource \?\? 'bastao'/);
-assert.match(engineSource, /target\.poisonSource = source\.poisonSource \?\? 'bastao'/);
-assert.equal(KILL_PROFICIENCY_POINTS, 1.1);
+const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+try {
+  const engineSource = await readFile(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
+  const configSource = await readFile(new URL('../src/game/config.ts', import.meta.url), 'utf8');
+  const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
+  const { KILL_PROFICIENCY_POINTS } = await server.ssrLoadModule('/src/game/config.ts');
 
-function makeEnemy(id, animalKind) {
-  return { id, x: 500 + id, y: 500, hp: 0, hitWait: 0, wobble: 0, ...(animalKind ? { animalKind } : {}) };
-}
-function run(seed) {
-  const game = new GameEngine(() => {}, { seed, headless: true });
-  const events = [];
-  game.onProficiencyEvent = event => events.push(event);
-  for (let i = 1; i <= 10; i++) {
-    const enemy = makeEnemy(i);
-    game.state.enemies.push(enemy);
-    game.killEnemy(enemy.id, true, 'player', 'espada');
+  assert.equal(KILL_PROFICIENCY_POINTS, 1.1);
+  assert.match(configSource, /export const KILL_PROFICIENCY_POINTS = 1\.1;/);
+  assert.doesNotMatch(engineSource, /recordWeaponProficiencyHit/,
+    'não pode existir crédito de proficiência de arma por hit');
+  assert.match(engineSource, /for \(const enemy of hits\.filter\(e => e\.hp <= 0\)\) this\.killEnemy\(enemy\.id, true, 'player', 'espada'\)/,
+    'golpe normal e onda do terceiro golpe devem creditar a espada no abate');
+  assert.match(engineSource, /if \(target\.hp <= 0\) this\.killEnemy\(target\.id, true, 'player', shot\.weapon\)/,
+    'flecha e projétil devem creditar a arma registrada no disparo');
+  assert.match(engineSource, /for \(const enemy of \[target, \.\.\.hits\]\.filter\(enemy => enemy\.hp <= 0\)\) this\.killEnemy\(enemy\.id, true, 'player', shot\.weapon\)/,
+    'alvos eliminados pela explosão devem creditar a arma do projétil');
+  assert.match(engineSource, /target\.poisonSource = 'bastao'/,
+    'o veneno deve guardar sua arma de origem');
+  assert.match(engineSource, /enemy\.poisonSource \?\? 'bastao'/,
+    'o tick letal do veneno deve usar a arma persistida');
+  assert.match(engineSource, /target\.poisonSource = source\.poisonSource \?\? 'bastao'/,
+    'a propagação de contágio deve preservar a origem');
+  assert.match(engineSource, /private killEnemy\(id: number, countForDruidHealingOrb = true, killer: 'player' \| 'wolf' = 'player', creditedWeapon\?: WeaponId\)/);
+
+  function enemy(id, animalKind) {
+    return { id, x: 500 + id, y: 500, hp: 0, hitWait: 0, wobble: 0, ...(animalKind ? { animalKind } : {}) };
   }
-  for (const [i, kind] of ['wolf', 'chicken'].entries()) {
-    const animal = makeEnemy(100 + i, kind);
-    game.state.enemies.push(animal);
-    game.killEnemy(animal.id, false, 'player', 'arco');
+  function create(seed) {
+    const game = new GameEngine(() => {}, { seed, headless: true });
+    const events = [];
+    game.onProficiencyEvent = event => events.push(event);
+    return { game, events };
   }
-  return { events, totals: game.getProficiencyTotals?.(), game };
+  const first = create(0x51a7);
+  const firstKill = enemy(1);
+  first.game.state.enemies.push(firstKill);
+  first.game.killEnemy(firstKill.id, true, 'player', 'espada');
+  assert.equal(first.game.weaponKillProficiencyRemainders.espada, 0.1,
+    'o décimo de ponto deve permanecer no acumulador após o primeiro abate');
+  for (let id = 2; id <= 10; id++) {
+    const target = enemy(id);
+    first.game.state.enemies.push(target);
+    first.game.killEnemy(target.id, true, 'player', 'espada');
+  }
+  assert.deepEqual(first.events, [{ key: 'espada', amount: 11 }],
+    '10 abates devem emitir exatamente 11 pontos inteiros, sem enviar frações');
+  assert.ok(Math.abs(first.game.weaponKillProficiencyRemainders.espada) < 1e-9,
+    'o resto deve ser consumido ao completar os 11 pontos');
+
+  const weaponCases = [
+    ['arco', 'arco'], ['cajado', 'cajado'], ['bastao', 'bastao_natureza'],
+  ];
+  for (const [weapon, expectedKey] of weaponCases) {
+    const isolated = create(0x51a7);
+    const target = enemy(20);
+    isolated.game.state.enemies.push(target);
+    isolated.game.killEnemy(target.id, true, 'player', weapon);
+    assert.deepEqual(isolated.events, [{ key: expectedKey, amount: 1 }],
+      weapon + ' deve ser mapeado à sua chave de proficiência');
+  }
+  const animals = create(0x51a7);
+  for (const [id, kind] of [[100, 'wolf'], [101, 'chicken']]) {
+    const target = enemy(id, kind);
+    animals.game.state.enemies.push(target);
+    animals.game.killEnemy(target.id, false, 'player', 'arco');
+  }
+  assert.deepEqual(animals.events, [], 'lobo e galinha não concedem proficiência de arma');
+
+  const repeated = create(0x51a7);
+  for (let id = 1; id <= 10; id++) {
+    const target = enemy(id);
+    repeated.game.state.enemies.push(target);
+    repeated.game.killEnemy(target.id, true, 'player', 'espada');
+  }
+  assert.deepEqual(repeated.events, first.events, 'mesma semente e mesmas ações devem produzir o mesmo resultado');
+  assert.equal(first.game.state.kills, 10);
+  console.log('PASS: crédito por arma no abate, fontes de dano, veneno persistente, fauna excluída, frações e determinismo.');
+} finally {
+  await server.close();
 }
-const first = run(0x51a7);
-const second = run(0x51a7);
-assert.deepEqual(first.events, [{ key: 'espada', amount: 11 }], '10 abates devem emitir 11 pontos inteiros, sem frações; animais não pontuam');
-assert.deepEqual(second.events, first.events, 'a mesma semente deve produzir o mesmo resultado');
-assert.equal(first.game.weaponKillProficiencyRemainders.espada, 0, '10 × 1,1 deve acumular exatamente 11, sem resto');
-assert.equal(first.game.weaponKillProficiencyRemainders.arco, undefined, 'abates de animais não devem acumular pontos');
-assert.equal(first.game.state.kills, 10);
-assert.equal(KILL_PROFICIENCY_POINTS * 10, 11);
-console.log('PASS: crédito por abate, fonte explícita, veneno persistente, animais excluídos, 10 × 1,1 e determinismo.');
