@@ -76,23 +76,30 @@ function stoneTink(
   const ratio = audioManager.rand(1.45, 1.6);
   const pitch = fundamental / 1800;
   toneSource(context, buses, start, duration, 'sine', fundamental, fundamental * 0.985, 0.075 * 0.35 * volume, 1);
-  toneSource(context, buses, start, duration, 'sine', fundamental * ratio, fundamental * ratio * 0.97, 0.055 * 0.35 * volume, 1);
-  noiseSource(context, buses, start, duration, 'highpass', 100, 3600 * pitch, 0.045 * 0.35 * volume, pitch);
+  noiseSource(context, buses, start, duration, 'highpass', 100, 3600 * pitch * ratio, 0.045 * 0.35 * volume, pitch);
 }
 
-/** Estalo seco de lasca com filtro fixo, ataque de até 2 ms e cauda curta. */
-function stoneChip(context: AudioContext, buses: GatherBuses, start: number, frequency: number, peak: number, duration: number, pitch: number) {
+/** Cinco lascas no mesmo ruído, com os cinco picos e pesos originais. */
+function stoneChips(context: AudioContext, buses: GatherBuses, start: number, fundamental: number, volume: number, pitch: number, variationScale: number) {
   const source = context.createBufferSource();
   source.buffer = buses.noiseBuffer;
   source.playbackRate.setValueAtTime(pitch, start);
   const filter = context.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(frequency, start);
   filter.Q.setValueAtTime(3, start);
   const gain = context.createGain();
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.linearRampToValueAtTime(peak, start + Math.min(0.002, duration * 0.2));
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  const peaks = [0.0025, 0.002, 0.0016, 0.0012, 0.0009];
+  const offsets = [0.036, 0.068, 0.101, 0.132, 0.157];
+  let end = start;
+  for (let i = 0; i < peaks.length; i++) {
+    const at = start + offsets[i]! + audioManager.rand(-0.006, 0.006);
+    const duration = audioManager.rand(0.01, 0.025) * variationScale;
+    filter.frequency.setValueAtTime(fundamental * audioManager.rand(0.6, 1.3), at);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(peaks[i]! * volume, at + Math.min(0.002, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    end = Math.max(end, at + duration);
+  }
   if (!audioManager.createVoice(source)) return;
   try {
     source.disconnect();
@@ -100,16 +107,12 @@ function stoneChip(context: AudioContext, buses: GatherBuses, start: number, fre
     filter.connect(gain);
     gain.connect(buses.sfxBus);
     source.addEventListener('ended', () => {
-      try { filter.disconnect(); } catch { /* Already disconnected. */ }
-      try { gain.disconnect(); } catch { /* Already disconnected. */ }
+      try { filter.disconnect(); gain.disconnect(); } catch { /* Nós já desconectados. */ }
     }, { once: true });
     source.start(start);
-    source.stop(start + duration);
+    source.stop(end + 0.002);
   } catch {
-    try { source.stop(); } catch { /* Source may not have started. */ }
-    try { source.disconnect(); } catch { /* Already disconnected. */ }
-    try { filter.disconnect(); } catch { /* Already disconnected. */ }
-    try { gain.disconnect(); } catch { /* Already disconnected. */ }
+    try { source.stop(); source.disconnect(); filter.disconnect(); gain.disconnect(); } catch { /* Fonte já encerrada. */ }
   }
 }
 
@@ -134,15 +137,8 @@ export function playStoneDone(context: AudioContext, buses: GatherBuses) {
   // Segundo tink mais grave e discreto, 20 ms depois.
   stoneTink(context, buses, start + 0.02, fundamental * 0.75, 0.15 * v.volume, 0.05 * v.duration);
 
-  // Cinco lascas curtas com bandpass estático e frequências entre 0,6x e 1,3x.
-  const chipPeaks = [0.0025, 0.002, 0.0016, 0.0012, 0.0009];
-  const chipOffsets = [0.036, 0.068, 0.101, 0.132, 0.157];
-  for (let i = 0; i < chipPeaks.length; i++) {
-    const chipStart = start + chipOffsets[i] + audioManager.rand(-0.006, 0.006);
-    const frequency = fundamental * audioManager.rand(0.6, 1.3);
-    const duration = audioManager.rand(0.01, 0.025) * v.duration;
-    stoneChip(context, buses, chipStart, frequency, chipPeaks[i] * v.volume, duration, v.pitch);
-  }
+  // Cinco impactos preservados em uma única fonte de ruído.
+  stoneChips(context, buses, start, fundamental, v.volume, v.pitch, v.duration);
 
   // Baque grave curto e baixo para dar peso sem dominar o tink.
   toneSource(context, buses, start, 0.12 * v.duration, 'sine', 130 * v.pitch, 60 * v.pitch, 0.002 * v.volume, 1);
