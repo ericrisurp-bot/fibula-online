@@ -128,10 +128,10 @@ try {
   flush();
 
   const channels = [
-    ['combate', 8, { type: 'step', foot: 'right', carrying: false, night: 0, interval: 0.35 }, 'passos'],
+    ['combate', 8, { type: 'gather', kind: 'cotton' }, 'coleta'],
     ['coleta', 8, { type: 'attack', classId: 'druida' }, 'combate'],
-    ['passos', 3, { type: 'gather', kind: 'cotton' }, 'coleta'],
-    ['ambiente', 6, { type: 'cartCall' }, 'outros'],
+    ['passos', 3, { type: 'cartCall' }, 'outros'],
+    ['ambiente', 6, { type: 'gather', kind: 'cotton' }, 'coleta'],
     ['outros', 2, { type: 'attack', classId: 'druida' }, 'combate'],
   ];
   for (const [fullChannel, limit, event, otherChannel] of channels) {
