@@ -58,7 +58,7 @@ function attach(context: AudioContext, buses: SoundBuses) {
 
 function routeVoice(source: AudioScheduledSourceNode, nodes: AudioNode[], output: GainNode | null = masterGain) {
   const buses = soundBuses;
-  if (!audioContext || !buses || !output || !audioManager.createVoice(source, 'ambience')) return false;
+  if (!audioContext || !buses || !output || !audioManager.createVoice(source, 'ambience', 'ambiente')) return false;
 
   // createVoice contabiliza a fonte; a saída é reconectada pela cadeia de filtros.
   source.disconnect(buses.ambienceBus);
@@ -183,7 +183,7 @@ function choosePattern() {
 function playBirdPhrase(forcedPan?: number) {
   const context = audioContext;
   if (!active || phase !== 'day' || !context || !soundBuses || !masterGain) return null;
-  if (audioManager.getActiveVoices() > 8) return null;
+  if (!audioManager.canPlay('ambiente', 4)) return null;
 
   const pattern = choosePattern();
   const pitchScale = audioManager.rand(0.9, 1.1);
@@ -209,7 +209,7 @@ function playBirdPhrase(forcedPan?: number) {
     spacing = 0.16;
   }
 
-  for (let i = 0; i < frequencies.length; i++) {
+  if (frequencies.length > 4) {\n    const original = frequencies;\n    frequencies = Array.from({ length: 4 }, (_, i) => original[Math.round(i * (original.length - 1) / 3)]!);\n  }\n\n  for (let i = 0; i < frequencies.length; i++) {
     const start = context.currentTime + i * spacing * rhythmScale;
     const duration = Math.max(0.04, Math.min(0.12, audioManager.rand(0.04, 0.12) * rhythmScale));
     const initial = Math.max(2500, Math.min(5500, frequencies[i]! * pitchScale));
@@ -295,7 +295,7 @@ function playPhaseChord(nextPhase: DayNightPhase) {
   const notes = nextPhase === 'day'
     ? [261.6, 329.6, 392, 523.2]
     : [329.6, 261.6, 220];
-  notes.forEach((frequency, index) => {
+  if (!audioManager.canPlay('ambiente', notes.length)) return;\n  notes.forEach((frequency, index) => {
     const at = context.currentTime + index * 0.075;
     const duration = 1.5;
     const oscillator = context.createOscillator();
