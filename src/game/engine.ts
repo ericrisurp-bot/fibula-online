@@ -96,11 +96,11 @@ type ChristmasTree = Vec & { id: number; hits: number; inactive: boolean; swing:
 type JabuticabaDrop = Vec & { id: number; age: number };
 type DiscardedDrop = Vec & { id: number; itemId: string; quantity: number; age: number };
 type MaterialDrop = WoodDrop | StoneDrop | CottonDrop | VegetableDrop | LinenDrop | RefinedLeatherDrop | BronzeDrop | WildlifeDrop | JabuticabaDrop | CoreDrop;
-type Orb = Vec & { id: number; value: number; age: number };
+type Orb = Vec & { id: number; value: number; age: number; kind: 'xp' | 'cura'; trail?: Vec[] };
 type HealingOrb = { id: number; value: number };
 type Shot = Vec & { id: number; vx: number; vy: number; damage: number; kind: 'orb' | 'arrow'; life: number; targetId: number; weapon: WeaponId; explosive?: boolean; hitEnemyIds?: number[] };
 type ExplosionEffect = Vec & { id: number; age: number; duration: number; radius?: number; color?: string; angle?: number; arc?: number };
-type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e'; scale: number; age: number; duration: number };
+type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; age: number; duration: number };
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
@@ -5071,11 +5071,13 @@ export class GameEngine {
     }
     if (creditedWeapon) this.recordWeaponKillProficiency(creditedWeapon);
     this.state.dyingEnemies.push({ ...e, deathAge: 0 });
-    this.state.xpOrbs.push({ id: this.nextId++, x: e.x, y: e.y, value: CONFIG.xp.perSlime, age: 0 });
     if (this.random() < CORE_DROP_CHANCE && this.random() < CORE_DROP_APPEARANCE_CHANCE) {
       const core = createClosedCore(() => this.random());
       this.state.coreDrops.push({ id: this.nextId++, x: e.x, y: e.y, age: 0, core });
     }
+    // O sorteio novo vem depois de toda a geração do núcleo para preservar a sequência anterior.
+    const orbKind: Orb['kind'] = this.random() < CONFIG.orbs.healChance ? 'cura' : 'xp';
+    this.state.xpOrbs.push({ id: this.nextId++, x: e.x, y: e.y, value: orbKind === 'cura' ? 0 : CONFIG.xp.perSlime, age: 0, kind: orbKind, trail: [] });
     if (countForDruidHealingOrb && this.state.classId === 'druida' && this.state.healingOrbs.length < CONFIG.druidHeal.maxOrbs) {
       this.local.druidKillsSinceOrb += 1;
       if (this.local.druidKillsSinceOrb >= CONFIG.druidHeal.killsPerOrb) {
@@ -5109,8 +5111,22 @@ export class GameEngine {
 
       // A bolinha aparece brevemente no local da morte antes de voar até o jogador.
       // Depois da pausa, a atração é global: nenhuma distância deixa XP abandonado no mapa.
+      const absorb = () => {
+        if (orb.kind === 'cura') {
+          this.onSound?.({ type: 'orbHeal' });
+          const missing = Math.max(0, p.maxHp - p.hp);
+          const healed = Math.min(missing * CONFIG.orbs.healFractionOfMissing, p.maxHp * CONFIG.orbs.healCapPercentMaxHp);
+          p.hp = Math.min(p.maxHp, p.hp + healed);
+          const rounded = Math.round(healed);
+          if (rounded >= 1) this.addFloatingLabel(p.x, p.y - CONFIG.player.radius * 1.8, `+${rounded}`, '#4dff82');
+        } else {
+          p.xp += orb.value * xpMultiplier;
+          this.onSound?.({ type: 'orbXp' });
+        }
+      };
+
       if (distance <= CONFIG.player.pickupRadius) {
-        p.xp += orb.value * xpMultiplier;
+        absorb();
         continue;
       }
 
@@ -5120,11 +5136,18 @@ export class GameEngine {
           Math.max(0, distance - CONFIG.player.pickupRadius),
           (CONFIG.xp.attractionSpeed + playerSpeed) * dt,
         );
+        const previousX = orb.x;
+        const previousY = orb.y;
         orb.x += dx / safeDistance * step;
         orb.y += dy / safeDistance * step;
+        if (step > 0) {
+          const trail = orb.trail ?? (orb.trail = []);
+          trail.push({ x: previousX, y: previousY });
+          if (trail.length > 5) trail.splice(0, trail.length - 5);
+        }
 
         if (Math.hypot(p.x - orb.x, p.y - orb.y) <= CONFIG.player.pickupRadius + 0.001) {
-          p.xp += orb.value * xpMultiplier;
+          absorb();
           continue;
         }
       }
