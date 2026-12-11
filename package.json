@@ -72,7 +72,9 @@
     "test:christmas-tree-playwright": "node tools/christmas-tree-playwright.mjs",
     "test:christmas-splash": "node tools/christmas-splash-smoke-test.mjs",
     "test:christmas-splash-playwright": "node tools/christmas-splash-playwright.mjs",
-    "test:proficiency-kills": "node --experimental-strip-types tools/proficiency-kill-smoke-test.mjs"
+    "test:proficiency-kills": "node --experimental-strip-types tools/proficiency-kill-smoke-test.mjs",
+    "test:orbs": "node --experimental-strip-types tools/orbs-smoke-test.mjs",
+    "test:orbs-playwright": "node tools/orbs-playwright.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
