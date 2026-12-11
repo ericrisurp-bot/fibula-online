@@ -18,7 +18,7 @@ try {
   const create = seed => new GameEngine(() => {}, { seed, headless: true });
   const runKills = seed => {
     const game = create(seed);
-    for (let id = 1; id <= 20_000; id++) { game.state.enemies.push(enemy(id)); game.killEnemy(id); }
+    for (let id = 1; id <= 20_000; id++) { const enemyId = 100_000 + id; game.state.enemies.push(enemy(enemyId)); game.killEnemy(enemyId); }
     const orbs = game.state.xpOrbs;
     assert.equal(orbs.length, 20_000, 'cada slime deve gerar exatamente uma bolinha');
     const heals = orbs.filter(orb => orb.kind === 'cura').length;
@@ -32,7 +32,7 @@ try {
   assert.deepEqual(runKills(0x0B5EED), runKills(0x0B5EED), 'mesma semente reproduz os mesmos tipos');
 
   const animals = create(0xA11A1);
-  for (const [id, kind] of [[1, 'wolf'], [2, 'chicken']]) { animals.state.enemies.push(enemy(id, kind)); animals.killEnemy(id); }
+  for (const [id, kind] of [[100_001, 'wolf'], [100_002, 'chicken']]) { animals.state.enemies.push(enemy(id, kind)); animals.killEnemy(id); }
   assert.equal(animals.state.xpOrbs.length, 0, 'animais não geram bolinhas');
   animals.stop();
 
@@ -82,7 +82,7 @@ try {
   attraction.stop();
 
   const druid = create(0xD12D); druid.state.classId = 'druida';
-  for (let id = 1; id <= 4; id++) { druid.state.enemies.push(enemy(id)); druid.killEnemy(id); }
+  for (let id = 1; id <= 4; id++) { const enemyId = 100_000 + id; druid.state.enemies.push(enemy(enemyId)); druid.killEnemy(enemyId); }
   assert.equal(druid.state.healingOrbs.length, 1, 'quatro abates seguem gerando a HealingOrb original');
   assert.equal(druid.state.healingOrbs[0].value, 14, 'valor original do Druida permanece 14');
   assert.equal(druid.state.xpOrbs.length, 4, 'esferas novas coexistem sem substituir healingOrbs');
