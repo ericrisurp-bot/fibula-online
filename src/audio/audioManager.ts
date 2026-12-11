@@ -1,13 +1,24 @@
 import type { SoundEvent, SoundEventOf, SoundType } from './types';
 
 type BusName = 'sfx' | 'ambience';
+export type AudioChannel = 'combate' | 'coleta' | 'passos' | 'ambiente' | 'outros';
+const VOICE_LIMITS: Record<AudioChannel, number> = {
+  combate: 8, coleta: 8, passos: 3, ambiente: 6, outros: 2,
+};
+type VoiceStats = Record<AudioChannel, { played: number; discarded: number; peak: number }>;
+const emptyStats = (): VoiceStats => ({
+  combate: { played: 0, discarded: 0, peak: 0 },
+  coleta: { played: 0, discarded: 0, peak: 0 },
+  passos: { played: 0, discarded: 0, peak: 0 },
+  ambiente: { played: 0, discarded: 0, peak: 0 },
+  outros: { played: 0, discarded: 0, peak: 0 },
+});
 type SoundHandler<T extends SoundType> = (
   event: SoundEventOf<T>,
   context: AudioContext,
   buses: { sfxBus: GainNode; ambienceBus: GainNode; noiseBuffer: AudioBuffer },
 ) => void;
 
-const MAX_VOICES = 16;
 const VOLUME_KEY = 'fibula-audio-volume';
 const MUTED_KEY = 'fibula-audio-muted';
 
@@ -18,7 +29,11 @@ class AudioManager {
   private masterGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private handlers = new Map<SoundType, SoundHandler<SoundType>>();
-  private voices = 0;
+  private voices: Record<AudioChannel, number> = {
+    combate: 0, coleta: 0, passos: 0, ambiente: 0, outros: 0,
+  };
+  private currentChannel: AudioChannel = 'outros';
+  private stats = emptyStats();
   private muted = this.readMuted();
   private volume = this.readVolume();
   private visibilityListenerInstalled = false;
@@ -97,29 +112,67 @@ class AudioManager {
     this.handlers.set(type, fn as unknown as SoundHandler<SoundType>);
   }
 
+  private eventBudget(event: SoundEvent): { channel: AudioChannel; cost: number } {
+    if (event.type === 'attack') {
+      const cost = event.classId === 'guerreiro' ? 4 : event.classId === 'druida' ? 2 : 3;
+      return { channel: 'combate', cost };
+    }
+    if (event.type === 'explosion') return { channel: 'combate', cost: 3 };
+    if (event.type === 'gather') return {
+      channel: 'coleta',
+      cost: event.kind === 'wood' ? (event.done ? 4 : 3)
+        : event.kind === 'stone' ? (event.done ? 6 : 3)
+          : (event.done ? 2 : 1),
+    };
+    if (event.type === 'step') return { channel: 'passos', cost: 1 };
+    if (event.type === 'dayNight') return { channel: 'ambiente', cost: event.phase === 'day' ? 4 : 0 };
+    return { channel: 'outros', cost: 2 };
+  }
+
   play(event: SoundEvent) {
     const handler = this.handlers.get(event.type);
     if (!handler) return;
+    const { channel, cost } = this.eventBudget(event);
+    if (this.voices[channel] + cost > VOICE_LIMITS[channel]) {
+      this.stats[channel].discarded++;
+      return;
+    }
     const context = this.ensureContext();
-    if (!context || context.state !== 'running' || (event.type !== 'dayNight' && this.voices >= MAX_VOICES)) return;
-    handler(event as never, context, {
-      sfxBus: this.sfxBus!,
-      ambienceBus: this.ambienceBus!,
-      noiseBuffer: this.noiseBuffer!,
-    });
+    if (!context || context.state !== 'running') return;
+    this.stats[channel].played++;
+    const previousChannel = this.currentChannel;
+    this.currentChannel = channel;
+    try {
+      handler(event as never, context, {
+        sfxBus: this.sfxBus!,
+        ambienceBus: this.ambienceBus!,
+        noiseBuffer: this.noiseBuffer!,
+      });
+    } finally {
+      this.currentChannel = previousChannel;
+    }
   }
 
-  createVoice(source: AudioScheduledSourceNode, bus: BusName = 'sfx') {
-    if (this.voices >= MAX_VOICES) {
+  canPlay(channel: AudioChannel, cost: number) {
+    if (this.voices[channel] + cost > VOICE_LIMITS[channel]) {
+      this.stats[channel].discarded++;
+      return false;
+    }
+    return true;
+  }
+
+  createVoice(source: AudioScheduledSourceNode, bus: BusName = 'sfx', channel: AudioChannel = this.currentChannel) {
+    if (this.voices[channel] >= VOICE_LIMITS[channel]) {
       try { source.disconnect(); } catch { /* Already disconnected. */ }
       return false;
     }
     const destination = bus === 'sfx' ? this.sfxBus : this.ambienceBus;
     if (!destination || !this.context) return false;
-    this.voices++;
+    this.voices[channel]++;
+    this.stats[channel].peak = Math.max(this.stats[channel].peak, this.voices[channel]);
     source.connect(destination);
     source.addEventListener('ended', () => {
-      this.voices = Math.max(0, this.voices - 1);
+      this.voices[channel] = Math.max(0, this.voices[channel] - 1);
       try { source.disconnect(); } catch { /* Already disconnected. */ }
     }, { once: true });
     return true;
@@ -140,7 +193,15 @@ class AudioManager {
   }
 
   getVolume() { return this.volume; }
-  getActiveVoices(): number { return this.voices; }
+  getActiveVoices(channel?: AudioChannel): number {
+    return channel ? this.voices[channel] : Object.values(this.voices).reduce((sum, count) => sum + count, 0);
+  }
+  getVoiceLimit(channel: AudioChannel): number { return VOICE_LIMITS[channel]; }
+  getVoiceStats(): VoiceStats {
+    return Object.fromEntries(Object.entries(this.stats).map(([channel, stats]) => [
+      channel, { ...stats, peak: stats.peak },
+    ])) as VoiceStats;
+  }
 
   rand(min: number, max: number) { return min + Math.random() * (max - min); }
 
