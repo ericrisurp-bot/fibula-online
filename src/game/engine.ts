@@ -23,7 +23,7 @@ import { accessoryEffectiveValue, type AccessoryType, type CraftedAccessory } fr
 import { ACCESSORY_SLOT_ORDER } from './accessoryEquipment';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from './proficiencyLevels';
 import { isWithinAimCone, normalizeAimVector, type AimVector } from './aimAssist';
-import { findChristmasTreePosition, canHitChristmasTree } from './christmasTree';
+import { CHRISTMAS_MIN_NIGHT, findChristmasTreePosition, canHitChristmasTree, resolveChristmasMinNight } from './christmasTree';
 
 type Vec = { x: number; y: number };
 
@@ -353,6 +353,7 @@ export class GameEngine {
   private accountLevel = 0;
   private jabuticabaSunsetChecked = false;
   private christmasTreeHitHandler?: (nightNumber: number) => boolean;
+  private christmasMinNight = CHRISTMAS_MIN_NIGHT;
   private nextId = 1;
   private hordeTarget = 0;
   private hordeSpawned = 0;
@@ -3174,7 +3175,8 @@ export class GameEngine {
   }
 
   /** Ativa a árvore somente depois de status.open=true no servidor. Cada motor Duo possui sua própria instância. */
-  enableChristmasTree(): boolean {
+  enableChristmasTree(minNight = CHRISTMAS_MIN_NIGHT): boolean {
+    this.christmasMinNight = resolveChristmasMinNight(minNight);
     if (this.state.christmasTree) return true;
     const point = findChristmasTreePosition(this.world, CONFIG.map.wall, (this.randomState ^ Math.floor(Date.now())) >>> 0, candidate => {
       if (!this.validTreePosition(candidate.x, candidate.y, 0, 'large', false, true)) return false;
@@ -4739,7 +4741,7 @@ export class GameEngine {
     if (this.state.enemies.some(enemy => !enemy.animalKind && Math.hypot(enemy.x - p.x, enemy.y - p.y) <= weapon.range)) return;
     if (this.local.gatheringTimer < this.getCookingGatheringInterval()) return;
 
-    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange * 1.3
+    const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber, this.christmasMinNight) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange * 1.3
       ? { tree: this.state.christmasTree, d: this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) }
       : undefined;
     const jabuticabaTarget = this.state.jabuticabaTree && this.gatherDist(this.state.jabuticabaTree.x, this.state.jabuticabaTree.y + 94.25) <= CONFIG.trees.cutRange
