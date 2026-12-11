@@ -42,9 +42,8 @@ try {
   assert.equal(canvasSource.includes('shadowBlur'), false, 'árvore de Natal não usa shadowBlur');
   assert.equal(canvasSource.includes('globalAlpha'), false, 'sprite não usa alpha animado');
   assert.equal(canvasSource.includes('Math.sin(elapsed * 5.5)'), false, 'árvore não pode ter balanço contínuo');
-  assert.equal(canvasSource.includes('const sway = Math.sin(elapsed * 19) * swingAge * 0.06;'), true, 'somente o tremor suave do golpe pode alterar a rotação');
-  assert.equal(canvasSource.includes('drawLargeTreeScaled'), false, 'não deve restar o desenho low-poly por código');
-  assert.equal(canvasSource.includes('drawChristmasOrnaments'), false, 'não deve restar a composição de enfeites por código');
+
+
   const christmasCanvas = await server.ssrLoadModule('/src/game/christmasTreeCanvas.ts');
   const geometry = christmasCanvas.CHRISTMAS_TREE_GEOMETRY;
   assert.equal(geometry.displayHeight, 340, 'altura total do sprite deve ser 340 unidades do mundo');
@@ -54,6 +53,42 @@ try {
   assert.equal(geometry.collisionBaseOffset, 112, 'a base lógica continua no ponto de colisão');
   assert.equal(geometry.cullingCenterYOffset, -27.4);
   assert.equal(geometry.cullingMargin, 190);
+
+  // Testa a rotação observável do canvas, sem acoplar o teste à expressão-fonte.
+  const originalImage = globalThis.Image;
+  try {
+    globalThis.Image = class {
+      naturalWidth = geometry.imageWidth;
+      naturalHeight = geometry.imageHeight;
+      src = '';
+      async decode() {}
+    };
+    assert.ok(await christmasCanvas.preloadChristmasTreeImage(), 'sprite deve carregar para testar a rotação');
+    const rotations = [];
+    const context = {
+      save() {},
+      translate() {},
+      rotate(value) { rotations.push(value); },
+      drawImage() {},
+      restore() {},
+    };
+    christmasCanvas.drawChristmasTree(context, 0, 0, 1.2, 0);
+    assert.equal(Object.is(rotations.pop(), 0), true, 'sem golpe, a rotação deve ser exatamente +0');
+
+    const elapsed = (Math.PI / 2 + Math.PI * 2 * 3) / 19;
+    const swing = 1;
+    const swingAge = Math.max(0, 1 - (elapsed - swing) / 0.65);
+    christmasCanvas.drawChristmasTree(context, 0, 0, elapsed, swing);
+    const hitRotation = rotations.pop();
+    assert.ok(Math.abs(hitRotation) <= 0.06, 'amplitude do tremor não pode ultrapassar 0.06 rad');
+    assert.ok(Math.abs(hitRotation / (Math.sin(elapsed * 19) * swingAge) - 0.06) < 1e-10,
+      'amplitude do tremor durante o golpe deve ser 0.06 rad');
+  } finally {
+    if (originalImage === undefined) delete globalThis.Image;
+    else globalThis.Image = originalImage;
+  }
+  assert.equal(canvasSource.includes('drawLargeTreeScaled'), false, 'não deve restar o desenho low-poly por código');
+  assert.equal(canvasSource.includes('drawChristmasOrnaments'), false, 'não deve restar a composição de enfeites por código');
   const visibleAtLeftSpriteEdge = isWorldRectVisible(
     -geometry.imageWidth * geometry.displayHeight / geometry.imageHeight / 2,
     geometry.cullingCenterYOffset,
