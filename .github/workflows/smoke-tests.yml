@@ -37,6 +37,9 @@ jobs:
       - name: Teste das datas e fuso da abertura de Natal
         run: npm run test:christmas-splash
 
+      - name: Teste do min_night do servidor na fila e no golpe da árvore
+        run: npm run test:christmas-min-night
+
       - name: "Teste da árvore de Natal: PNG RGBA, geometria, decode, colisões em 200 seeds e fila de golpes"
         run: npm run test:christmas-tree
 
