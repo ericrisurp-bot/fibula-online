@@ -166,6 +166,5 @@ try {
   }
   console.log('Áudio: orçamentos isolados, descarte atômico, pedra <= 6, pássaros <= 4 e limpeza aprovados.');
 } finally {
-  ambience?.setActive?.(false);
   await server.close();
 }
