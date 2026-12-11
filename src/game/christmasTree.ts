@@ -1,6 +1,18 @@
+export const CHRISTMAS_MIN_NIGHT = 6;
+
+export function resolveChristmasMinNight(value: unknown): number {
+  return Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= 100
+    ? value as number
+    : CHRISTMAS_MIN_NIGHT;
+}
+
 export type ChristmasTreePoint = { x: number; y: number };
-export function canHitChristmasTree(phase: 'day' | 'night' | 'dawn', nightNumber: number): boolean {
-  return phase === 'night' && Number.isSafeInteger(nightNumber) && nightNumber >= 6;
+export function canHitChristmasTree(
+  phase: 'day' | 'night' | 'dawn',
+  nightNumber: number,
+  minNight = CHRISTMAS_MIN_NIGHT,
+): boolean {
+  return phase === 'night' && Number.isSafeInteger(nightNumber) && nightNumber >= minNight;
 }
 
 export type ChristmasTreeHitResult =
@@ -69,7 +81,7 @@ export function createChristmasHitQueue(
   };
   return {
     enqueue(nightNumber) {
-      if (!Number.isSafeInteger(nightNumber) || nightNumber < 6) return false;
+      if (!Number.isSafeInteger(nightNumber) || nightNumber < minNight) return false;
       if (pending.length + (active ? 1 : 0) >= maxOutstanding) return false;
       if (!active) { void run(nightNumber); return true; }
       pending.push(nightNumber);
