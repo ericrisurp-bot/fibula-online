@@ -73,6 +73,12 @@ jobs:
       - name: Proficiência de armas por abate
         run: npm run test:proficiency-kills
 
+      - name: Esferas de XP e cura
+        run: npm run test:orbs
+
+      - name: Captura Playwright das esferas e do rastro
+        run: npm run test:orbs-playwright
+
       - name: Orçamento de vozes dos canais de áudio
         run: npm run test:audio-voice-budget
 
@@ -125,6 +131,14 @@ jobs:
 
       - name: Teste do bloqueio de atualização
         run: npm run test:update-gate
+
+      - name: Anexar captura das esferas e do rastro
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbs-capture
+          path: artifacts/orbs/*.png
+          if-no-files-found: ignore
 
       - name: Anexar capturas das telas de abertura de Natal
         if: always()
