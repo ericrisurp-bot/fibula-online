@@ -161,6 +161,10 @@ class AudioManager {
     return true;
   }
 
+  recordPlayed(channel: AudioChannel) {
+    this.stats[channel].played++;
+  }
+
   createVoice(source: AudioScheduledSourceNode, bus: BusName = 'sfx', channel: AudioChannel = this.currentChannel) {
     if (this.voices[channel] >= VOICE_LIMITS[channel]) {
       try { source.disconnect(); } catch { /* Already disconnected. */ }
