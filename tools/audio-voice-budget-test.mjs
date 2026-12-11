@@ -119,6 +119,7 @@ try {
     flush();
   }
 
+  await new Promise(resolve => setTimeout(resolve, 50));
   const beforeStone = context.sources.length + context.oscillators.length;
   audioManager.play({ type: 'gather', kind: 'stone', done: true });
   const stoneVoices = audioManager.getActiveVoices('coleta');
