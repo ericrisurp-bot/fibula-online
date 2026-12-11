@@ -1,7 +1,7 @@
 export const CHRISTMAS_MIN_NIGHT = 6;
 
 export function resolveChristmasMinNight(value: unknown): number {
-  return Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= 100
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 100
     ? value as number
     : CHRISTMAS_MIN_NIGHT;
 }
