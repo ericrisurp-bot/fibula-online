@@ -58,6 +58,12 @@ jobs:
       - name: Níveis, timbre e silêncio inicial dos sons de pedra via OfflineAudioContext
         run: node tools/audio-stone-level-test.mjs
 
+      - name: Esferas de XP e cura
+        run: npm run test:orbs
+
+      - name: Captura Playwright das esferas e do rastro
+        run: npm run test:orbs-playwright
+
       - name: Teste Playwright do sprite PNG, decode, âncora e captura ao lado da large em dois tamanhos
         run: npm run test:christmas-tree-playwright
 
@@ -72,12 +78,6 @@ jobs:
 
       - name: Proficiência de armas por abate
         run: npm run test:proficiency-kills
-
-      - name: Esferas de XP e cura
-        run: npm run test:orbs
-
-      - name: Captura Playwright das esferas e do rastro
-        run: npm run test:orbs-playwright
 
       - name: Orçamento de vozes dos canais de áudio
         run: npm run test:audio-voice-budget
