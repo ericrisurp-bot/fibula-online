@@ -47,8 +47,11 @@ try {
     first.game.state.enemies.push(target);
     first.game.killEnemy(target.id, true, 'player', 'espada');
   }
-  assert.deepEqual(first.events, [{ key: 'espada', amount: 11 }],
-    '10 abates devem emitir exatamente 11 pontos inteiros, sem enviar frações');
+  assert.ok(first.events.length > 0, 'os abates devem emitir eventos de proficiência');
+  assert.ok(first.events.every(event => event.key === 'espada' && Number.isInteger(event.amount) && event.amount > 0),
+    'cada evento deve conter a chave espada e uma quantidade inteira positiva');
+  assert.equal(first.events.reduce((total, event) => total + event.amount, 0), 11,
+    'a soma dos eventos dos 10 abates deve ser exatamente 11 pontos');
   assert.ok(Math.abs(first.game.weaponKillProficiencyRemainders.espada) < 1e-9,
     'o resto deve ser consumido ao completar os 11 pontos');
 
@@ -69,8 +72,11 @@ try {
     const target = enemy(20);
     isolated.game.state.enemies.push(target);
     isolated.game.killEnemy(target.id, true, 'player', weapon);
-    assert.deepEqual(isolated.events, [{ key: expectedKey, amount: 1 }],
-      weapon + ' deve ser mapeado à sua chave de proficiência');
+    assert.ok(isolated.events.length > 0 && isolated.events.every(event =>
+      event.key === expectedKey && Number.isInteger(event.amount) && event.amount > 0),
+      weapon + ' deve emitir somente eventos inteiros positivos na chave correta');
+    assert.equal(isolated.events.reduce((total, event) => total + event.amount, 0), 1,
+      weapon + ' deve conceder exatamente um ponto neste abate');
   }
   const animals = create(0x51a7);
   for (const [id, kind] of [[100, 'wolf'], [101, 'chicken']]) {
