@@ -52,6 +52,15 @@ try {
   assert.ok(Math.abs(first.game.weaponKillProficiencyRemainders.espada) < 1e-9,
     'o resto deve ser consumido ao completar os 11 pontos');
 
+  const reset = create(0x51a7);
+  const beforeRestart = enemy(19);
+  reset.game.state.enemies.push(beforeRestart);
+  reset.game.killEnemy(beforeRestart.id, true, 'player', 'arco');
+  assert.ok(Math.abs(reset.game.weaponKillProficiencyRemainders.arco - 0.1) < 1e-9);
+  reset.game.restart();
+  assert.equal(reset.game.weaponKillProficiencyRemainders.arco, undefined,
+    'o resto fracionário pertence à partida e deve ser zerado no restart');
+
   const weaponCases = [
     ['arco', 'arco'], ['cajado', 'cajado'], ['bastao', 'bastao_natureza'],
   ];
