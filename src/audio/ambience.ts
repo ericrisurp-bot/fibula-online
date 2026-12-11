@@ -209,15 +209,16 @@ export function playBirdPhrase(forcedPan?: number) {
     spacing = 0.16;
   }
 
-  if (frequencies.length > 4) {
-    const original = frequencies;
-    frequencies = Array.from({ length: 4 }, (_, i) => original[Math.round(i * (original.length - 1) / 3)]!);
+  let noteIndices = frequencies.map((_, index) => index);
+  if (noteIndices.length > 4) {
+    const originalIndices = noteIndices;
+    noteIndices = Array.from({ length: 4 }, (_, i) => originalIndices[Math.round(i * (originalIndices.length - 1) / 3)]!);
   }
 
-  for (let i = 0; i < frequencies.length; i++) {
-    const start = context.currentTime + i * spacing * rhythmScale;
+  for (const noteIndex of noteIndices) {
+    const start = context.currentTime + noteIndex * spacing * rhythmScale;
     const duration = Math.max(0.04, Math.min(0.12, audioManager.rand(0.04, 0.12) * rhythmScale));
-    const initial = Math.max(2500, Math.min(5500, frequencies[i]! * pitchScale));
+    const initial = Math.max(2500, Math.min(5500, frequencies[noteIndex]! * pitchScale));
     const final = Math.max(2500, Math.min(5500, initial * audioManager.rand(0.94, 1.06)));
     const oscillator = context.createOscillator();
     oscillator.type = 'sine';
