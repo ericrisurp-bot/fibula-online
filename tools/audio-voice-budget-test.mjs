@@ -110,6 +110,7 @@ try {
     { type: 'cartCall' },
   ];
   for (const event of events) {
+    await new Promise(resolve => setTimeout(resolve, 50));
     audioManager.play(event);
     const channel = event.type === 'attack' || event.type === 'explosion' ? 'combate'
       : event.type === 'gather' ? 'coleta'
