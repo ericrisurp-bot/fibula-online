@@ -55,6 +55,8 @@ jobs:
       - name: Níveis e graves dos efeitos de combate via OfflineAudioContext
         run: npm run test:audio-levels
 
+      - name: Níveis, timbre e silêncio inicial dos sons de pedra via OfflineAudioContext
+        run: node tools/audio-stone-level-test.mjs
 
       - name: Teste Playwright do sprite PNG, decode, âncora e captura ao lado da large em dois tamanhos
         run: npm run test:christmas-tree-playwright

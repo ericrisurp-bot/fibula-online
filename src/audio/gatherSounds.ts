@@ -72,22 +72,29 @@ function stoneTink(
   fundamental: number,
   volume: number,
   duration: number,
+  includeInharmonicPartial = true,
 ) {
   const ratio = audioManager.rand(1.45, 1.6);
   const pitch = fundamental / 1800;
   toneSource(context, buses, start, duration, 'sine', fundamental, fundamental * 0.985, 0.075 * 0.35 * volume, 1);
+  if (includeInharmonicPartial) {
+    toneSource(context, buses, start, duration, 'sine', fundamental * ratio, fundamental * ratio * 0.985,
+      0.075 * 0.35 * 0.45 * volume, 1);
+  }
   noiseSource(context, buses, start, duration, 'highpass', 100, 3600 * pitch * ratio, 0.045 * 0.35 * volume, pitch);
 }
 
 /** Cinco lascas no mesmo ruído, com os cinco picos e pesos originais. */
-function stoneChips(context: AudioContext, buses: GatherBuses, start: number, fundamental: number, volume: number, pitch: number, variationScale: number) {
+export function stoneChips(context: AudioContext, buses: GatherBuses, start: number, fundamental: number, volume: number, pitch: number, variationScale: number) {
   const source = context.createBufferSource();
   source.buffer = buses.noiseBuffer;
   source.playbackRate.setValueAtTime(pitch, start);
   const filter = context.createBiquadFilter();
   filter.type = 'bandpass';
   filter.Q.setValueAtTime(3, start);
+  filter.frequency.setValueAtTime(fundamental, start);
   const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
   const peaks = [0.0025, 0.002, 0.0016, 0.0012, 0.0009];
   const offsets = [0.036, 0.068, 0.101, 0.132, 0.157];
   let end = start;
@@ -135,7 +142,7 @@ export function playStoneDone(context: AudioContext, buses: GatherBuses) {
   stoneTink(context, buses, start, fundamental, 1.2 * v.volume, 0.09 * v.duration);
 
   // Segundo tink mais grave e discreto, 20 ms depois.
-  stoneTink(context, buses, start + 0.02, fundamental * 0.75, 0.15 * v.volume, 0.05 * v.duration);
+  stoneTink(context, buses, start + 0.02, fundamental * 0.75, 0.15 * v.volume, 0.05 * v.duration, false);
 
   // Cinco impactos preservados em uma única fonte de ruído.
   stoneChips(context, buses, start, fundamental, v.volume, v.pitch, v.duration);
