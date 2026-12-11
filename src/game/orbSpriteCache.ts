@@ -46,15 +46,16 @@ export function drawOrbSprite(target: CanvasRenderingContext2D, kind: OrbKind, x
 export function drawOrbTrail(target: CanvasRenderingContext2D, orb: OrbLike, radius: number): void {
   const trail = orb.trail;
   if (!trail?.length) return;
-  const points = trail.slice(-5);
-  for (let index = 0; index < points.length; index++) {
-    const progress = (index + 1) / points.length;
-    target.save();
+  const first = Math.max(0, trail.length - 5);
+  const count = trail.length - first;
+  target.save();
+  target.fillStyle = ORB_COLORS[orb.kind].trail;
+  for (let index = first; index < trail.length; index++) {
+    const progress = (index - first + 1) / count;
     target.globalAlpha = 0.24 * (1 - progress * 0.72);
-    target.fillStyle = ORB_COLORS[orb.kind].trail;
     target.beginPath();
-    target.arc(points[index].x, points[index].y, radius * (0.8 - progress * 0.42), 0, Math.PI * 2);
+    target.arc(trail[index].x, trail[index].y, radius * (0.8 - progress * 0.42), 0, Math.PI * 2);
     target.fill();
-    target.restore();
   }
+  target.restore();
 }
