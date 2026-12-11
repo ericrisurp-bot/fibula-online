@@ -15,7 +15,7 @@ const browser = await chromium.launch({ headless: true });
 
 try {
   const page = await browser.newPage();
-  await page.goto('http://127.0.0.1:' + address.port + '/', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:' + address.port + '/tools/audio-level-test.mjs', { waitUntil: 'domcontentloaded' });
   const results = await page.evaluate(async () => {
     const { audioManager } = await import('/src/audio/audioManager.ts');
     const {
