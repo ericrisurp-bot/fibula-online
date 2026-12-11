@@ -135,6 +135,7 @@ try {
     ['outros', 2, { type: 'attack', classId: 'druida' }, 'combate'],
   ];
   for (const [fullChannel, limit, event, otherChannel] of channels) {
+    await new Promise(resolve => setTimeout(resolve, 50));
     for (let i = 0; i < limit; i++) assert.equal(audioManager.createVoice(context.createBufferSource(), 'sfx', fullChannel), true);
     audioManager.play(event);
     assert.ok(audioManager.getActiveVoices(otherChannel) > 0,
