@@ -54,7 +54,7 @@ export function playStep(
   gain.gain.linearRampToValueAtTime(Math.max(0.0001, volume), start + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
-  if (!audioManager.createVoice(source)) {
+  if (!audioManager.createVoice(source, 'sfx', 'passos')) {
     try { lowpass.disconnect(); grassPeak.disconnect(); gain.disconnect(); } catch { /* Nós já desconectados. */ }
     return;
   }
