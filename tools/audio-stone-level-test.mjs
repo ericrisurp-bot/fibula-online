@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
@@ -66,8 +65,9 @@ try {
         voiceCount = 0;
         sound.play(context, makeBuses(context));
         observedVoices = Math.max(observedVoices, voiceCount);
-        assert.ok(voiceCount <= sound.maxVoices,
-          sound.id + ' criou ' + voiceCount + ' vozes; limite ' + sound.maxVoices + '.');
+        if (voiceCount > sound.maxVoices) {
+          throw new Error(sound.id + ' criou ' + voiceCount + ' vozes; limite ' + sound.maxVoices + '.');
+        }
         const rendered = await context.startRendering();
         const samples = rendered.getChannelData(0);
         let energy = 0;
