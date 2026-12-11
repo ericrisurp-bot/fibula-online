@@ -184,6 +184,7 @@ export function playBirdPhrase(forcedPan?: number) {
   const context = audioContext;
   if (!active || phase !== 'day' || !context || !soundBuses || !masterGain) return null;
   if (!audioManager.canPlay('ambiente', 4)) return null;
+  audioManager.recordPlayed('ambiente');
 
   const pattern = choosePattern();
   const pitchScale = audioManager.rand(0.9, 1.1);
