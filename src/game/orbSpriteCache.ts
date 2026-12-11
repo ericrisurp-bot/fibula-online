@@ -14,7 +14,7 @@ const ORB_COLORS: Record<OrbKind, { core: string; outline: string; halo: string;
 export function drawOrbSprite(target: CanvasRenderingContext2D, kind: OrbKind, x: number, y: number, radius: number): boolean {
   const key = `${kind}:${radius}`;
   let sprite = orbSpriteCache.get(key);
-  const logicalSize = radius * 2 + ORB_SPRITE_PADDING * 2;
+  const logicalSize = radius * 2.9 + ORB_SPRITE_PADDING;
   if (!sprite && typeof document !== 'undefined') {
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(logicalSize * ORB_SPRITE_SCALE);
