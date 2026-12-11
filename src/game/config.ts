@@ -140,6 +140,7 @@ export const CONFIG = {
     ],
   },
   classSwitch: { healthTransitionSeconds: 5 },
+  orbs: { healChance: 0.10, healFractionOfMissing: 0.12, healCapPercentMaxHp: 0.08 },
   xp: { perSlime: 1, radius: 7, attractionRadius: 40, attractionSpeed: 300, levelBase: 4, levelGrowth: 2 },
   attributes: {
     classStartHealth: { guerreiro: 150, mago: 90, arqueiro: 100, druida: 110 },
