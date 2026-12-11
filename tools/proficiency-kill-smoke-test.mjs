@@ -40,7 +40,7 @@ try {
   const firstKill = enemy(1);
   first.game.state.enemies.push(firstKill);
   first.game.killEnemy(firstKill.id, true, 'player', 'espada');
-  assert.equal(first.game.weaponKillProficiencyRemainders.espada, 0.1,
+  assert.ok(Math.abs(first.game.weaponKillProficiencyRemainders.espada - 0.1) < 1e-9,
     'o décimo de ponto deve permanecer no acumulador após o primeiro abate');
   for (let id = 2; id <= 10; id++) {
     const target = enemy(id);
