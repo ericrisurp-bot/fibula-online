@@ -44,6 +44,16 @@ try {
   assert.equal(canvasSource.includes('Math.sin(elapsed * 5.5)'), false, 'árvore não pode ter balanço contínuo');
 
 
+  const christmasCanvas = await server.ssrLoadModule('/src/game/christmasTreeCanvas.ts');
+  const geometry = christmasCanvas.CHRISTMAS_TREE_GEOMETRY;
+  assert.equal(geometry.displayHeight, 340, 'altura total do sprite deve ser 340 unidades do mundo');
+  assert.equal(geometry.imageWidth, 400);
+  assert.equal(geometry.imageHeight, 714);
+  assert.equal(geometry.baseAnchorRatio, 0.91, 'âncora do tronco deve ficar a 91% da imagem');
+  assert.equal(geometry.collisionBaseOffset, 112, 'a base lógica continua no ponto de colisão');
+  assert.equal(geometry.cullingCenterYOffset, -27.4);
+  assert.equal(geometry.cullingMargin, 190);
+
   // Testa a rotação observável do canvas, sem acoplar o teste à expressão-fonte.
   const originalImage = globalThis.Image;
   try {
@@ -79,15 +89,6 @@ try {
   }
   assert.equal(canvasSource.includes('drawLargeTreeScaled'), false, 'não deve restar o desenho low-poly por código');
   assert.equal(canvasSource.includes('drawChristmasOrnaments'), false, 'não deve restar a composição de enfeites por código');
-  const christmasCanvas = await server.ssrLoadModule('/src/game/christmasTreeCanvas.ts');
-  const geometry = christmasCanvas.CHRISTMAS_TREE_GEOMETRY;
-  assert.equal(geometry.displayHeight, 340, 'altura total do sprite deve ser 340 unidades do mundo');
-  assert.equal(geometry.imageWidth, 400);
-  assert.equal(geometry.imageHeight, 714);
-  assert.equal(geometry.baseAnchorRatio, 0.91, 'âncora do tronco deve ficar a 91% da imagem');
-  assert.equal(geometry.collisionBaseOffset, 112, 'a base lógica continua no ponto de colisão');
-  assert.equal(geometry.cullingCenterYOffset, -27.4);
-  assert.equal(geometry.cullingMargin, 190);
   const visibleAtLeftSpriteEdge = isWorldRectVisible(
     -geometry.imageWidth * geometry.displayHeight / geometry.imageHeight / 2,
     geometry.cullingCenterYOffset,
