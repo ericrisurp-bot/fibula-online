@@ -70,6 +70,9 @@ jobs:
       - name: Orçamento de vozes dos canais de áudio
         run: npm run test:audio-voice-budget
 
+      - name: Níveis e graves dos efeitos de combate via OfflineAudioContext
+        run: npm run test:audio-levels
+
       - name: Verificação TypeScript
         run: npx tsc -b
 
