@@ -180,7 +180,7 @@ function choosePattern() {
   return next;
 }
 
-function playBirdPhrase(forcedPan?: number) {
+export function playBirdPhrase(forcedPan?: number) {
   const context = audioContext;
   if (!active || phase !== 'day' || !context || !soundBuses || !masterGain) return null;
   if (!audioManager.canPlay('ambiente', 4)) return null;
