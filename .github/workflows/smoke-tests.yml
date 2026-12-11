@@ -64,6 +64,9 @@ jobs:
       - name: Teste visual Playwright das telas de abertura de Natal
         run: npm run test:christmas-splash-playwright
 
+      - name: Proficiência de armas por abate
+        run: npm run test:proficiency-kills
+
       - name: Verificação TypeScript
         run: npx tsc -b
 
