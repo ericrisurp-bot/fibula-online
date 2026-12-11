@@ -47,7 +47,7 @@ try {
   });
   assert.equal(readiness.beforeAlpha, false, 'a árvore não pode desenhar antes de a imagem estar decodificada');
   assert.equal(readiness.afterAlpha, true, 'a árvore deve aparecer depois da decodificação');
-  assert.deepEqual(readiness.rotations, [0, 0, 0, 0, 0, 0], 'com swing=0, a rotação deve ser exatamente zero para qualquer elapsed testado');
+  assert.ok(readiness.rotations.every(rotation => Object.is(rotation, 0)), 'com swing=0, todas as rotações devem ser exatamente +0 para qualquer elapsed testado: ' + JSON.stringify(readiness.rotations));
   assert.equal(readiness.naturalWidth, 400);
   assert.equal(readiness.naturalHeight, 714);
   assert.ok(Math.abs(readiness.baseAnchorY - 649.74) < 0.01);
