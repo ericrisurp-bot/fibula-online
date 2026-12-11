@@ -4,6 +4,7 @@ export const BALANCE_VERSION = '2026-11-c';
 
 export const CART_REPAIR_WOOD = 10;
 export const CAMP_CHEST_WOOD = 15;
+export const KILL_PROFICIENCY_POINTS = 1.1;
 
 export function clampGuideWoodRemaining(value: unknown, total: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return total;

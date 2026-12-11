@@ -1,7 +1,7 @@
 import { SpatialIndex } from './spatialIndex';
 import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind } from './resourceGrowthQueue';
 import { nearestWildlifeTarget } from './wildlife';
-import { CONFIG, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
+import { CONFIG, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
 import type { SoundEvent } from '../audio/types';
@@ -76,7 +76,7 @@ function persistHouseStorage(inventory: InventoryStack[]) {
   if (typeof window === 'undefined') return;
   try { window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify(inventory)); } catch { /* Armazenamento local indisponível. */ }
 }
-type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number };
+type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; poisonSource?: WeaponId; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number };
 type Tree = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
 type Rock = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; clusterId: number; rarity?: ResourceRarity };
 type CottonPlant = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
@@ -423,6 +423,7 @@ export class GameEngine {
   private cartProficiencyTotal = 0;
   private cartProficiencyLevel = 0;
   private proficiencyTotals: Partial<Record<ProficiencyKey, number>> = {};
+  private weaponKillProficiencyRemainders: Partial<Record<WeaponId, number>> = {};
   private proficiencyBaselines: Partial<Record<ProficiencyKey, ProficiencyProgressionBaseline>> = {};
   permanentCamp: { bau: boolean; refinery: boolean; tecelaria: boolean } = { bau: false, refinery: false, tecelaria: false };
   seed: number;
@@ -492,14 +493,17 @@ export class GameEngine {
     }
   }
 
-  private recordWeaponProficiencyHit(weapon: WeaponId = this.state.weapon): void {
+  private recordWeaponKillProficiency(weapon: WeaponId): void {
     const keyByWeapon: Record<WeaponId, ProficiencyKey> = {
       espada: 'espada',
       arco: 'arco',
       cajado: 'cajado',
       bastao: 'bastao_natureza',
     };
-    this.recordProficiency(keyByWeapon[weapon]);
+    const accumulated = (this.weaponKillProficiencyRemainders[weapon] ?? 0) + KILL_PROFICIENCY_POINTS;
+    const wholePoints = Math.floor(accumulated + 1e-9);
+    this.weaponKillProficiencyRemainders[weapon] = Math.max(0, accumulated - wholePoints);
+    if (wholePoints > 0) this.recordProficiency(keyByWeapon[weapon], wholePoints);
   }
 
   private recordCartProficiencyDistance(distance: number): void {
@@ -2376,7 +2380,7 @@ export class GameEngine {
   restart(startingMeals: CookingMeal[] = []) {
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
-    this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0;
+    this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
     this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
@@ -4632,7 +4636,6 @@ export class GameEngine {
           angle: this.state.swordSwingAngle, arc: shockwaveConfig.arc,
         });
       }
-      if (hits.length > 0) this.recordWeaponProficiencyHit();
       for (const enemy of hits) {
         const vulnerability = this.getDayNightState().vulnerability;
         const damage = this.getWeaponBaseDamage() * this.getCookingDamageMultiplier() * (1 + vulnerability)
@@ -4642,7 +4645,7 @@ export class GameEngine {
         this.addFloatingDamage(enemy.x, enemy.y - CONFIG.enemy.radius * 1.7, damage, '#ffffff');
         this.registerDruidBasicHit();
       }
-      for (const enemy of hits.filter(e => e.hp <= 0)) this.killEnemy(enemy.id);
+      for (const enemy of hits.filter(e => e.hp <= 0)) this.killEnemy(enemy.id, true, 'player', 'espada');
       for (const enemy of hits) {
         if (enemy.hp <= 0 || !this.state.enemies.some(alive => alive.id === enemy.id)) continue;
         const dx = enemy.x - p.x;
@@ -4906,7 +4909,6 @@ export class GameEngine {
         }
         const firstHit = hitIds.length === 0;
         hitIds.push(target.id);
-        if (firstHit) this.recordWeaponProficiencyHit(shot.weapon);
         if (firstHit && this.state.classId === 'arqueiro') {
           this.local.archerHealArrowCount += 1;
           if (this.local.archerHealArrowCount >= CONFIG.archerHeal.arrowsPerHeal) {
@@ -4918,7 +4920,7 @@ export class GameEngine {
         this.recordClassDamage(target, damage);
         target.hp -= damage;
         this.addFloatingDamage(target.x, target.y - CONFIG.enemy.radius * 1.7, damage, firstHit ? '#ffffff' : '#d7b66e', firstHit ? 1 : 2 / 3);
-        if (target.hp <= 0) this.killEnemy(target.id);
+        if (target.hp <= 0) this.killEnemy(target.id, true, 'player', shot.weapon);
         if (this.state.classId === 'arqueiro') {
           const speedFactor = CONFIG.archerPierce.speedFactors[hitIndex];
           if (speedFactor !== undefined) {
@@ -4940,7 +4942,6 @@ export class GameEngine {
           this.onSound?.({ type: 'explosion', kind: 'mage' });
           const vulnerability = 1 + this.getDayNightState().vulnerability;
           const basicDamage = shot.damage * vulnerability;
-          this.recordWeaponProficiencyHit(shot.weapon);
           this.recordClassDamage(target, basicDamage);
           target.hp -= basicDamage;
           this.addFloatingDamage(target.x, target.y - CONFIG.enemy.radius * 1.7, basicDamage, '#ffffff');
@@ -4957,10 +4958,9 @@ export class GameEngine {
             enemy.hp -= damage;
             this.addFloatingDamage(enemy.x, enemy.y - CONFIG.enemy.radius * 1.7, damage, '#9c8be8', 2 / 3);
           }
-          for (const enemy of [target, ...hits].filter(enemy => enemy.hp <= 0)) this.killEnemy(enemy.id);
+          for (const enemy of [target, ...hits].filter(enemy => enemy.hp <= 0)) this.killEnemy(enemy.id, true, 'player', shot.weapon);
         } else {
           const effectiveDamage = shot.damage * (1 + this.getDayNightState().vulnerability);
-          this.recordWeaponProficiencyHit(shot.weapon);
           this.recordClassDamage(target, effectiveDamage);
           target.hp -= effectiveDamage;
           this.addFloatingDamage(target.x, target.y - CONFIG.enemy.radius * 1.7, effectiveDamage, '#ffffff');
@@ -4972,11 +4972,12 @@ export class GameEngine {
             const newPoisonDamage = shot.damage * CONFIG.druidPoison.damagePerTickFactor * (1 + this.getDayNightState().vulnerability);
             const currentPoisonDamage = (target.poisonRemaining ?? 0) > 0 ? target.poisonDamage ?? 0 : 0;
             target.poisonDamage = Math.max(currentPoisonDamage, newPoisonDamage);
+            target.poisonSource = 'bastao';
             target.poisonRemaining = CONFIG.druidPoison.duration;
             target.poisonTick = CONFIG.druidPoison.tickInterval;
           }
           this.registerDruidBasicHit();
-          if (target.hp <= 0) this.killEnemy(target.id);
+          if (target.hp <= 0) this.killEnemy(target.id, true, 'player', shot.weapon);
         }
       } else if (shot.life <= 0) {
         this.state.shots = this.state.shots.filter(s => s.id !== shot.id);
@@ -5005,6 +5006,7 @@ export class GameEngine {
             target.poisonRemaining = source.poisonRemaining;
             target.poisonTick = source.poisonTick;
             target.poisonDamage = source.poisonDamage;
+            target.poisonSource = source.poisonSource ?? 'bastao';
             poisonedCount += 1;
           }
           if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) break;
@@ -5026,7 +5028,7 @@ export class GameEngine {
         this.addFloatingDamage(enemy.x, enemy.y - CONFIG.enemy.radius * 1.7, damage, '#3f8f45', 2 / 3);
         enemy.poisonTick = (enemy.poisonTick ?? 0) + CONFIG.druidPoison.tickInterval;
         if (enemy.hp <= 0) {
-          this.killEnemy(enemy.id);
+          this.killEnemy(enemy.id, true, 'player', enemy.poisonSource ?? 'bastao');
           break;
         }
       }
@@ -5048,7 +5050,7 @@ export class GameEngine {
     if (effectiveDamage > 0) this.classUsage[this.state.classId].damage += effectiveDamage;
   }
 
-  private killEnemy(id: number, countForDruidHealingOrb = true, killer: 'player' | 'wolf' = 'player') {
+  private killEnemy(id: number, countForDruidHealingOrb = true, killer: 'player' | 'wolf' = 'player', creditedWeapon?: WeaponId) {
     const e = this.state.enemies.find(v => v.id === id); if (!e) return;
     if (e.animalKind) {
       const drop = (kind: WildlifeDropKind, amount: number) => this.state.wildlifeDrops.push({ id: this.nextId++, kind, amount, x: e.x + (this.random() - 0.5) * 16, y: e.y + (this.random() - 0.5) * 16, age: 0, rarity: e.rarity });
@@ -5067,6 +5069,7 @@ export class GameEngine {
       this.state.enemies = this.state.enemies.filter(v => v.id !== id);
       return;
     }
+    if (creditedWeapon) this.recordWeaponKillProficiency(creditedWeapon);
     this.state.dyingEnemies.push({ ...e, deathAge: 0 });
     this.state.xpOrbs.push({ id: this.nextId++, x: e.x, y: e.y, value: CONFIG.xp.perSlime, age: 0 });
     if (this.random() < CORE_DROP_CHANCE && this.random() < CORE_DROP_APPEARANCE_CHANCE) {
