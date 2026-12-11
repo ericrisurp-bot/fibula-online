@@ -121,12 +121,19 @@ try {
   }
 
   await new Promise(resolve => setTimeout(resolve, 50));
+  const beforeStoneGather = context.sources.length + context.oscillators.length;
+  audioManager.play({ type: 'gather', kind: 'stone' });
+  assert.equal(context.sources.length + context.oscillators.length - beforeStoneGather, 3,
+    'Pedra golpe deve manter fundamental, parcial inarmônica e ruído em até três fontes.');
+  flush();
+
+  await new Promise(resolve => setTimeout(resolve, 50));
   const beforeStone = context.sources.length + context.oscillators.length;
   audioManager.play({ type: 'gather', kind: 'stone', done: true });
   const stoneVoices = audioManager.getActiveVoices('coleta');
-  assert.ok(stoneVoices <= 6, 'Pedra quebrando deve usar no máximo seis fontes.');
-  assert.equal(context.sources.length + context.oscillators.length - beforeStone, 6,
-    'Pedra quebrando deve manter tink duplo, cinco lascas agregadas e baque em até seis fontes.');
+  assert.ok(stoneVoices <= 7, 'Pedra quebrando deve usar no máximo sete fontes.');
+  assert.equal(context.sources.length + context.oscillators.length - beforeStone, 7,
+    'Pedra quebrando deve manter tink principal com parcial, tink secundário de duas vozes, lascas agregadas e baque em até sete fontes.');
   flush();
 
   const channels = [
