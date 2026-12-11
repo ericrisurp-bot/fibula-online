@@ -12,7 +12,7 @@ import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawR
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
-import { createChristmasHitQueue, type ChristmasTreeHitResult } from './game/christmasTree';
+import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
 import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
 import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
@@ -171,7 +171,8 @@ async function startChristmasTreeForMatch(engine: GameEngine) {
     if (timeoutId) clearTimeout(timeoutId);
     if (!response || response.error || !response.data || typeof response.data !== 'object'
       || Array.isArray(response.data) || (response.data as Record<string, unknown>).open !== true) return;
-    if (!engine.enableChristmasTree()) return;
+    const minNight = resolveChristmasMinNight((response.data as Record<string, unknown>).min_night);
+    if (!engine.enableChristmasTree(minNight)) return;
     const queue = createChristmasHitQueue(
       async nightNumber => {
         const { data, error } = await fibulaSupabase!.rpc('fibula_christmas_tree_hit', { p_night: nightNumber });
@@ -185,6 +186,7 @@ async function startChristmasTreeForMatch(engine: GameEngine) {
         } as ChristmasTreeHitResult;
       },
       result => { engine.resolveChristmasTreeHit(result); },
+      minNight,
     );
     engine.setChristmasTreeHitHandler(nightNumber => queue.enqueue(nightNumber));
   } catch {
