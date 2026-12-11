@@ -4,7 +4,9 @@ export type SoundEvent =
   | { type: 'step'; foot: 'left' | 'right'; carrying: boolean; night: number; interval: number }
   | { type: 'dayNight'; phase: 'day' | 'dusk' | 'night' }
   | { type: 'explosion'; kind: 'mage' }
-  | { type: 'cartCall' };
+  | { type: 'cartCall' }
+  | { type: 'orbHeal' }
+  | { type: 'orbXp' };
 
 export type SoundType = SoundEvent['type'];
 export type SoundEventOf<T extends SoundType> = Extract<SoundEvent, { type: T }>;

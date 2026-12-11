@@ -10,6 +10,7 @@ import { computeDayNightDial } from './game/dayNightDial';
 import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages, ITEM_SPRITE_FILES, itemSpriteImages, preloadEssentialAssets } from './game/preloadAssets';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
+import { drawOrbSprite, drawOrbTrail } from './game/orbSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
 import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
@@ -3551,8 +3552,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       // Efeitos de chão/voo ficam em camada própria; entidades sólidas usam ordenação por profundidade Y.
       for (const orb of s.xpOrbs) {
-        ctx.beginPath(); ctx.arc(orb.x, orb.y, CONFIG.xp.radius, 0, Math.PI * 2); ctx.fillStyle = '#77e6c0'; ctx.fill();
-        ctx.strokeStyle = '#d4fff0'; ctx.lineWidth = 2; ctx.stroke();
+        drawOrbTrail(ctx, orb, CONFIG.xp.radius);
+        drawOrbSprite(ctx, orb.kind, orb.x, orb.y, CONFIG.xp.radius);
       }
       for (const effect of s.explosions) {
         const progress = effect.age / effect.duration;
