@@ -52,6 +52,10 @@ jobs:
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
+      - name: Níveis e graves dos efeitos de combate via OfflineAudioContext
+        run: npm run test:audio-levels
+
+
       - name: Teste Playwright do sprite PNG, decode, âncora e captura ao lado da large em dois tamanhos
         run: npm run test:christmas-tree-playwright
 

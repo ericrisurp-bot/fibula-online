@@ -11,6 +11,7 @@
     "test:engine": "node tools/engine-smoke-test.mjs",
     "test:audio": "node tools/audio-smoke-test.mjs",
     "test:audio-voice-budget": "node tools/audio-voice-budget-test.mjs",
+    "test:audio-levels": "node tools/audio-level-test.mjs",
     "test:duo-independent-worlds": "node tools/duo-independent-worlds-smoke-test.mjs",
     "test:donkey-cart": "node tools/donkey-cart-smoke-test.mjs",
     "test:game-zoom": "node --experimental-strip-types tools/game-zoom-smoke-test.mjs",
