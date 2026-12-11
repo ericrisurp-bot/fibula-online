@@ -201,6 +201,6 @@ export function registerCombatSounds() {
     const start = context.currentTime + v.delay;
     toneSource(context, buses, start, 0.16 * v.duration, 'sine', 620, 880, 0.045 * v.volume, v.pitch);
     toneSource(context, buses, start + 0.075, 0.18 * v.duration, 'triangle', 780, 1040, 0.035 * v.volume, v.pitch);
-    noiseSource(context, buses, start, 0.09 * v.duration, 'bandpass', 900, 2600, 0.012 * v.volume, v.pitch);
+
   });
 }
