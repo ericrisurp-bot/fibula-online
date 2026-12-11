@@ -76,7 +76,7 @@ try {
   attraction.collectXp(0.5, 0);
   assert.equal(attractedOrb.x, attraction.state.player.x + 100, 'a pausa original de 1 s deve ser preservada');
   assert.equal(attractedOrb.trail.length, 0, 'bolinha parada não deve ter rastro');
-  for (let index = 0; index < 8; index++) attraction.collectXp(0.1, 0);
+  for (let index = 0; index < 10; index++) attraction.collectXp(0.1, 0);
   assert.equal(attractedOrb.trail.length, 5, 'atração deve guardar no máximo as cinco últimas posições');
   assert.ok(attractedOrb.x < attraction.state.player.x + 100, 'a atração global deve começar após a pausa');
   attraction.stop();
