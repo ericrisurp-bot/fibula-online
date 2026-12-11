@@ -67,7 +67,7 @@ jobs:
       - name: Proficiência de armas por abate
         run: npm run test:proficiency-kills
 
-      - name: Verificação TypeScript
+      - name: Orçamento de vozes dos canais de áudio\n        run: npm run test:audio-voice-budget\n\n      - name: Verificação TypeScript
         run: npx tsc -b
 
       - name: Build
