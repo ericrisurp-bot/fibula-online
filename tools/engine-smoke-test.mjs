@@ -396,6 +396,70 @@ try {
       `A estrutura ${slot} deve respeitar CONFIG.campLayout.`,
     );
   }
+  // A Fogueira só produz carvão depois das três construções e entrega tudo junto no fim.
+  const lockedCharcoalCamp = createEngine(0xCA4B0001);
+  lockedCharcoalCamp.state.campfire = { x: lockedCharcoalCamp.state.player.x, y: lockedCharcoalCamp.state.player.y };
+  lockedCharcoalCamp.state.inventory = [{ itemId: 'wood', quantity: 5 }];
+  assert.deepEqual(lockedCharcoalCamp.startCampfireCharcoalProduction(), { ok: false, reason: 'notbuilt' });
+  assert.deepEqual(lockedCharcoalCamp.state.inventory, [{ itemId: 'wood', quantity: 5 }],
+    'Sem Baú, Refinaria e Tecelaria, a Fogueira não pode consumir madeira.');
+  lockedCharcoalCamp.stop();
+
+  const charcoalEngine = createEngine(0xCA4B0002);
+  charcoalEngine.setPermanentCamp({ bau: true, refinery: true, tecelaria: true });
+  prepareCampfirePlacement(charcoalEngine);
+  assert.deepEqual(charcoalEngine.placeCampfire(), { ok: true });
+  charcoalEngine.state.inventory = [
+    { itemId: 'wood', quantity: 3 },
+    { itemId: 'stone', quantity: 2 },
+  ];
+  const remainderOnly = charcoalEngine.startCampfireCharcoalProduction();
+  assert.deepEqual(remainderOnly, {
+    ok: true, woodConsumed: 3, charcoalProduced: 0, productionDays: 0,
+  }, 'Madeira insuficiente para um grupo é queimada sem gerar carvão nem sobrar para outra carga.');
+  assert.deepEqual(charcoalEngine.state.inventory, [{ itemId: 'stone', quantity: 2 }]);
+  charcoalEngine.state.inventory = [
+    { itemId: 'wood', quantity: 5 },
+    { itemId: 'wood:common', quantity: 5 },
+    { itemId: 'wood:rare', quantity: 5 },
+  ];
+  const charcoalStarted = charcoalEngine.startCampfireCharcoalProduction();
+  assert.deepEqual(charcoalStarted, {
+    ok: true, woodConsumed: 15, charcoalProduced: 6, productionDays: 3,
+  });
+  assert.deepEqual(charcoalEngine.state.inventory, [],
+    'As quinze madeiras são consumidas de uma vez.');
+  assert.equal(charcoalEngine.state.campfireProduction.totalSeconds, CONFIG.dayNight.cycle * 3);
+  charcoalEngine.state.inventory.push({ itemId: 'wood', quantity: 4 });
+  assert.deepEqual(charcoalEngine.startCampfireCharcoalProduction(), { ok: false, reason: 'busy' },
+    'A Fogueira ocupada não aceita outra carga.');
+  assert.deepEqual(charcoalEngine.state.inventory, [{ itemId: 'wood', quantity: 4 }],
+    'A tentativa durante a produção não consome a nova madeira.');
+  charcoalEngine.updateCampfireProduction(CONFIG.dayNight.cycle * 2);
+  assert.equal(charcoalEngine.state.campfireProduction.elapsedSeconds, CONFIG.dayNight.cycle * 2);
+  assert.deepEqual(charcoalEngine.state.charcoalDrops, [],
+    'Os dois primeiros dias não entregam carvão parcial.');
+  charcoalEngine.updateCampfireProduction(CONFIG.dayNight.cycle);
+  assert.equal(charcoalEngine.state.campfireProduction, null,
+    'A Fogueira fica livre quando termina a produção completa.');
+  assert.deepEqual(charcoalEngine.state.charcoalDrops.map(drop => drop.quantity), [6],
+    'Os seis carvões são entregues juntos somente após os três dias.');
+  charcoalEngine.state.player.x = 100;
+  charcoalEngine.state.player.y = 100;
+  charcoalEngine.collectCharcoal(60);
+  assert.deepEqual(charcoalEngine.state.charcoalDrops.map(drop => drop.quantity), [6],
+    'O carvão no chão não expira nem é atraído automaticamente.');
+  const charcoalDrop = charcoalEngine.state.charcoalDrops[0];
+  charcoalEngine.state.player.x = charcoalDrop.x;
+  charcoalEngine.state.player.y = charcoalDrop.y - CONFIG.player.footOffset;
+  charcoalEngine.state.inventory = [];
+  charcoalEngine.collectCharcoal(0.1);
+  assert.equal(charcoalEngine.state.charcoalDrops.length, 0,
+    'O carvão pode ser recolhido quando o jogador se aproxima.');
+  assert.equal(charcoalEngine.state.inventory.reduce((sum, stack) =>
+    sum + (stack.itemId === 'charcoal' ? stack.quantity : 0), 0), 6);
+  charcoalEngine.stop();
+
   // Construir as estruturas em qualquer ordem deve desbloqueá-las imediatamente,
   // sem depender da missão ativa do Guia do Aventureiro.
   const newlyBuiltCamp = createEngine(0xABCDEF12);
@@ -1655,17 +1719,17 @@ try {
     tecInterleavedFifo.stop();
   }
 
-  const tecHideBonus = makeTecelariaEngine(0x3c000012);
+  const tecHideRareBonus = makeTecelariaEngine(0x3c000012);
   try {
-    tecHideBonus.random = () => 0;
-    tecHideBonus.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
-    advanceTecelaria(tecHideBonus, CONFIG.tecelaria.hideProcessInterval);
-    assert.equal(tecHideBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
-    assert.ok(tecHideBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'refined_leather:rare'));
-    assert.equal(tecHideBonus.state.tecelaria.hideProcessed, 3);
-    assert.equal(tecHideBonus.state.tecelaria.refinedLeatherProduced, 4);
+    tecHideRareBonus.random = () => 0;
+    tecHideRareBonus.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
+    advanceTecelaria(tecHideRareBonus, CONFIG.tecelaria.hideProcessInterval);
+    assert.equal(tecHideRareBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
+    assert.ok(tecHideRareBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'refined_leather:rare'));
+    assert.equal(tecHideRareBonus.state.tecelaria.hideProcessed, 3);
+    assert.equal(tecHideRareBonus.state.tecelaria.refinedLeatherProduced, 4);
   } finally {
-    tecHideBonus.stop();
+    tecHideRareBonus.stop();
   }
 
   // R2b: allowlist, retirada e depósito por clique no Baú da partida.

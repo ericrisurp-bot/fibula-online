@@ -32,6 +32,7 @@ type Props = {
   buildCartVisible: boolean;
   onBuildCart: () => void;
   campMenuVisible: boolean;
+  campMenuActionLabel?: string;
   onOpenCampMenu: () => void;
   flagWheelOpen: boolean;
   flagWheelPointerId: number | null;
@@ -78,7 +79,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavigate, onInventoryConfirm, onInventoryDiscard, onCartToggle, onExitRequest, exitConfirmationOpen, onExitNavigate, onExitConfirm, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavigate, onInventoryConfirm, onInventoryDiscard, onCartToggle, onExitRequest, exitConfirmationOpen, onExitNavigate, onExitConfirm, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, campMenuActionLabel, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
   const [, setNightLayerMenuRevision] = useState(0);
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
@@ -118,7 +119,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
   const actionBDisabled = campMenuVisible || buildCartVisible ? false
     : storeToHouseVisible ? storeToHouseDisabled
     : storeToCartVisible ? storeToCartDisabled : true;
-  const actionBLabel = campMenuVisible ? 'Abrir menu do acampamento'
+  const actionBLabel = campMenuVisible ? (campMenuActionLabel ?? 'Abrir menu do acampamento')
     : buildCartVisible ? 'Construir burrinho e carroça'
     : storeToHouseVisible ? 'Guardar tudo no baú'
     : storeToCartVisible ? 'Guardar tudo no carrinho'
