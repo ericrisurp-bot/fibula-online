@@ -7699,7 +7699,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       {audioDiagnosticsEnabled && !showStart && <aside className="audio-diagnostics-overlay" aria-label="Diagnóstico de áudio">
         <strong>Diagnóstico de áudio</strong>
         <div className="audio-diagnostics-events">{audioDiagnosticEvents.map((event, index) => <div key={index} className={event.type === 'frame' ? 'audio-diagnostics-frame' : ''}><span>{event.seconds.toFixed(1)}s</span> {event.type}: {event.detail}{event.durationMs ? ' (' + event.durationMs.toFixed(1) + ' ms)' : ''}</div>)}</div>
-        <div className="audio-diagnostics-slowest">{audioDiagnostics.getRecent(60).filter(event => event.type === 'frame' && event.seconds >= Math.max(0, (audioDiagnosticEvents.at(-1)?.seconds ?? 0) - 30)).sort((left, right) => right.durationMs - left.durationMs).slice(0, 3).map((event, index) => <div key={index}>#{index + 1} {event.durationMs.toFixed(1)} ms</div>)}</div>
+        <div className="audio-diagnostics-slowest">{audioDiagnostics.getRecent(60).filter(event => event.type === 'frame' && event.seconds >= Math.max(0, audioDiagnostics.currentSeconds - 30)).sort((left, right) => right.durationMs - left.durationMs).slice(0, 3).map((event, index) => <div key={index}>#{index + 1} {event.durationMs.toFixed(1)} ms</div>)}</div>
         <button type="button" onClick={() => { void navigator.clipboard?.writeText(audioDiagnostics.getReport()); }}>Copiar relatório</button>
       </aside>}
       <div className="hud-top" aria-label="Status da partida">

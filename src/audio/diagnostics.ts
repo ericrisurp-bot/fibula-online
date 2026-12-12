@@ -12,6 +12,7 @@ let contextInfoRecorded = false;
 try { enabled = localStorage.getItem(KEY) === '1'; } catch { enabled = false; }
 export const audioDiagnostics = {
   get enabled() { return enabled; },
+  get currentSeconds() { return matchSeconds; },
   setEnabled(value: boolean) {
     enabled = value;
     try { localStorage.setItem(KEY, value ? '1' : '0'); } catch { /* local-only preference */ }
