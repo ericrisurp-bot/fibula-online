@@ -14,6 +14,7 @@ import { drawOrbNightGlow, drawOrbSprite, drawOrbTrail } from './game/orbSpriteC
 import { drawHealingHalo, HEALING_HALO_DURATION } from './game/healingHaloCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
+import { findDirectionalGamepadTarget, type GamepadNavigationDirection } from './game/gamepadInput';
 import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
 import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
 import { isMatchChestItem } from './game/houseMatchItems';
@@ -2346,9 +2347,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => { active = false; };
   }, [entryOpeningComplete, showStart, classChoice, classChoiceUserId, activeGameRoute.page, session.user.sub]);
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
+  const [exitConfirmationSelection, setExitConfirmationSelection] = useState<'abandon' | 'continue'>('continue');
   const [exitConfirmationError, setExitConfirmationError] = useState('');
   const [exitConfirmationBusy, setExitConfirmationBusy] = useState(false);
   const exitConfirmationBusyRef = useRef(false);
+  const navigateExitConfirmation = (direction: 'left' | 'right') => {
+    if (exitConfirmationBusyRef.current) return;
+    setExitConfirmationSelection(direction === 'left' ? 'abandon' : 'continue');
+  };
+  const confirmExitConfirmationSelection = () => {
+    if (exitConfirmationBusyRef.current) return;
+    if (exitConfirmationSelection === 'abandon') void confirmExitToLobby();
+    else {
+      setExitConfirmationOpen(false);
+      setExitConfirmationError('');
+    }
+  };
   const [, setMobileLobbyLandscape] = useState(false);
   const gameStartedRef = useRef(false);
   const gameBackGuardRef = useRef(false);
@@ -2374,7 +2388,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [flagHotkeyOpen, setFlagHotkeyOpen] = useState(false);
   const inventoryPanelOpenRef = useRef(false);
   const [inventoryPanelOpen, setInventoryPanelOpen] = useState(false);
-  const [gamepadInventorySelection, setGamepadInventorySelection] = useState(0);
+  const [gamepadUiSelection, setGamepadUiSelection] = useState<string | null>(null);
   const inventoryPanelRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     if (!inventoryPanelOpen) return;
@@ -6189,20 +6203,42 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const toggleRange = () => engineRef.current?.toggleRange();
   const toggleCart = () => engineRef.current?.toggleCart();
   const discardBagItem = (index: number) => engineRef.current?.discardBagItem(index);
-  const moveGamepadInventorySelection = (delta: number) => {
-    const columns = 3;
-    setGamepadInventorySelection(current => {
-      const row = Math.floor(current / columns);
-      const column = current % columns;
-      if (delta === -3) return Math.max(0, current - columns);
-      if (delta === 3) return Math.min(CONFIG.inventory.maxSlots - 1, current + columns);
-      const nextColumn = Math.max(0, Math.min(columns - 1, column + delta));
-      return Math.min(CONFIG.inventory.maxSlots - 1, row * columns + nextColumn);
-    });
+  const getGamepadInventoryTargets = () => Array.from(
+    inventoryPanelRef.current?.querySelectorAll<HTMLElement>('[data-gamepad-selectable="true"]') ?? [],
+  ).filter(element => element.dataset.gamepadKey);
+
+  const moveGamepadInventorySelection = (direction: GamepadNavigationDirection) => {
+    if (!inventoryPanelOpenRef.current) return;
+    const targets = getGamepadInventoryTargets();
+    if (targets.length === 0) { setGamepadUiSelection(null); return; }
+    const current = targets.find(element => element.dataset.gamepadKey === gamepadUiSelection);
+    if (!current) { setGamepadUiSelection(targets[0].dataset.gamepadKey ?? null); return; }
+    const next = findDirectionalGamepadTarget(
+      current.getBoundingClientRect(),
+      targets.filter(element => element !== current).map(element => ({
+        key: element.dataset.gamepadKey!,
+        rect: element.getBoundingClientRect(),
+      })),
+      direction,
+    );
+    if (next) setGamepadUiSelection(next.key);
   };
+
+  const confirmGamepadInventorySelection = () => {
+    if (!inventoryPanelOpenRef.current) return false;
+    const selected = getGamepadInventoryTargets().find(element => element.dataset.gamepadKey === gamepadUiSelection);
+    if (!selected) return true;
+    if (selected.dataset.gamepadActivate === 'self') selected.click();
+    else selected.querySelector<HTMLButtonElement>('button:not(:disabled)')?.click();
+    return true;
+  };
+
   const discardGamepadSelectedBagItem = () => {
-    if (!inventoryPanelOpenRef.current || !state.inventory[gamepadInventorySelection]) return;
-    discardBagItem(gamepadInventorySelection);
+    if (!inventoryPanelOpenRef.current) return;
+    const match = /^bag-(\d+)$/.exec(gamepadUiSelection ?? '');
+    if (!match) return;
+    const index = Number(match[1]);
+    if (state.inventory[index]) discardBagItem(index);
   };
   const transferCartToBag = (index: number) => engineRef.current?.transferCartToBag(index);
   const transferBagToCart = (index: number) => engineRef.current?.transferBagToCart(index);
@@ -6323,6 +6359,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setRefineryFeedback(engine.state.refinery.outputInventory.some(item => item.itemId === itemId)
       ? 'Mochila cheia' : '');
   };
+  useEffect(() => {
+    if (!inventoryPanelOpen) {
+      setGamepadUiSelection(null);
+      return;
+    }
+    const targets = getGamepadInventoryTargets();
+    setGamepadUiSelection(current => targets.some(element => element.dataset.gamepadKey === current)
+      ? current : targets[0]?.dataset.gamepadKey ?? null);
+  }, [inventoryPanelOpen, state.inventory, state.cart.inventory, state.house.inventory,
+    state.refinery.outputInventory, state.tecelaria.outputInventory, readyCookingMeals,
+    houseStorageTab, cartAccessible, houseAccessible, refineryAccessible, tecelariaAccessible]);
+
   const storeAllBagToHouse = () => {
     if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready' || !houseAccessible) {
       setHouseFeedback('Baú indisponível');
@@ -6400,7 +6448,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const nextOpen = !inventoryPanelOpenRef.current;
     inventoryPanelOpenRef.current = nextOpen;
     setInventoryPanelOpen(nextOpen);
-    if (nextOpen) setGamepadInventorySelection(0);
+    if (nextOpen) setGamepadUiSelection(null);
   };
   const removeFlagAtPlayer = () => {
     const player = engineRef.current?.state.player;
@@ -8002,11 +8050,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 <div className="inventory-quick-content">
 <div className="inventory-quick-column inventory-quick-left">
 <section><h3>Mochila <small>{state.inventory.length}/{CONFIG.inventory.maxSlots}</small></h3><div className="quick-slot-grid bag">
-{Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];const destination=getBagSlotDestination(index);const destinationTitle=destination==='cart'?'Enviar para o carrinho':destination==='house'?'Enviar para o Baú':destination==='refinery'?'Enviar para a refinaria':destination==='tecelaria'?'Enviar para a tecelaria':undefined;return <div key={index} className={`${item?'quick-slot filled':'quick-slot'}${gamepadInventorySelection===index?' gamepad-selected':''}`} style={{position:'relative',cursor:item&&destination?'pointer':undefined}} onClick={()=>handleBagSlotClick(index)} aria-label={item?`${item.itemId} x${item.quantity}${destinationTitle?' — '+destinationTitle:''}`:`Espaço ${index+1} vazio`} title={destinationTitle}>
+{Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];const destination=getBagSlotDestination(index);const destinationTitle=destination==='cart'?'Enviar para o carrinho':destination==='house'?'Enviar para o Baú':destination==='refinery'?'Enviar para a refinaria':destination==='tecelaria'?'Enviar para a tecelaria':undefined;return <div key={index} className={`${item?'quick-slot filled':'quick-slot'}${gamepadUiSelection===`bag-${index}`?' gamepad-selected':''}`} data-gamepad-selectable={Boolean(item)} data-gamepad-key={`bag-${index}`} data-gamepad-activate="self" style={{position:'relative',cursor:item&&destination?'pointer':undefined}} onClick={()=>handleBagSlotClick(index)} aria-label={item?`${item.itemId} x${item.quantity}${destinationTitle?' — '+destinationTitle:''}`:`Espaço ${index+1} vazio`} title={destinationTitle}>
 {item?<><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b><button type="button" className="bag-discard-button" style={{position:'absolute',top:2,right:2,width:18,height:18,padding:0,lineHeight:'16px',borderRadius:999,background:'#632f35',color:'#fff',border:'1px solid #d98b8b',fontSize:14}} onPointerDown={event=>{event.preventDefault();event.stopPropagation();discardBagItem(index);}} onClick={event=>{event.stopPropagation();if(event.detail===0)discardBagItem(index);}} aria-label={`Descartar ${item.itemId} x${item.quantity} da mochila`} title="Descartar item">×</button></>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
 </div></section>
 {state.cart.stage==='built'&&cartAccessible&&<section><h3>Carrinho <small>{state.cart.inventory.length}/{CONFIG.cart.capacitySlots}</small></h3><div className="quick-slot-grid cart">
-{Array.from({length:CONFIG.cart.capacitySlots},(_,index)=>{const item=state.cart.inventory[index];return <div key={index} className={item?'quick-slot filled':'quick-slot'} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
+{Array.from({length:CONFIG.cart.capacitySlots},(_,index)=>{const item=state.cart.inventory[index];return <div key={index} className={`${item?'quick-slot filled':'quick-slot'}${gamepadUiSelection===`cart-${index}`?' gamepad-selected':''}`} data-gamepad-selectable={Boolean(item && cartAccessible)} data-gamepad-key={`cart-${index}`} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
 {item?<button type="button" className="inventory-transfer-slot" disabled={!cartAccessible} onClick={event=>{event.stopPropagation();transferCartToBag(index);}} aria-label={`Retirar ${item.itemId} x${item.quantity} do carrinho para a mochila`} title="Retirar para a mochila"><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b></button>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
 </div></section>}
 {refineryAccessible&&<section
@@ -8072,7 +8120,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           const shouldPop = refineryOutputPopIndexes.has(index);
           return <div
             key={index}
-            className={item ? 'quick-slot filled refinery-mini-slot' : 'quick-slot refinery-mini-slot'}
+            className={`${item ? 'quick-slot filled refinery-mini-slot' : 'quick-slot refinery-mini-slot'}${gamepadUiSelection===`refinery-output-${index}`?' gamepad-selected':''}`}
+            data-gamepad-selectable={Boolean(item)} data-gamepad-key={`refinery-output-${index}`}
             aria-label={item ? itemLabel(item.itemId) + ' ×' + item.quantity : 'Espaço ' + (index + 1) + ' vazio'}
           >
             {item
@@ -8153,7 +8202,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     <div className="quick-slot-grid tecelaria-output-slots">
       {Array.from({ length: CONFIG.tecelaria.outputCapacity }, (_, index) => {
         const item = state.tecelaria.outputInventory[index];
-        return <div key={index} className={item ? 'quick-slot filled refinery-mini-slot' : 'quick-slot refinery-mini-slot'}
+        return <div key={index} className={`${item ? 'quick-slot filled refinery-mini-slot' : 'quick-slot refinery-mini-slot'}${gamepadUiSelection===`tecelaria-output-${index}`?' gamepad-selected':''}`}
+          data-gamepad-selectable={Boolean(item)} data-gamepad-key={`tecelaria-output-${index}`}
           aria-label={item ? itemLabel(item.itemId) + ' ×' + item.quantity : 'Espaço de saída ' + (index + 1) + ' vazio'}>
           {item ? <button type="button" className="inventory-transfer-slot refinery-output-transfer"
               onClick={event => { event.stopPropagation(); handleTecelariaOutputClick(item.itemId); }}
@@ -8176,14 +8226,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 </nav>
 {houseStorageTab==='resources'?<>
 {sortedMatchHouseItems.length>0?<div className="quick-slot-grid house-storage">
-{sortedMatchHouseItems.map(item=>{const itemName=itemLabel(item.itemId);return <div key={item.itemId} className="quick-slot filled refinery-mini-slot"><button type="button" className="inventory-transfer-slot refinery-output-transfer" onClick={event=>{event.stopPropagation();handleHouseWithdrawClick(item.itemId);}} aria-label={`Retirar ${itemName} ×${item.quantity} para a mochila`} title="Retirar para a mochila"><span className="refinery-slot-icon" style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><b>×{item.quantity}</b></button></div>;})}
+{sortedMatchHouseItems.map(item=>{const itemName=itemLabel(item.itemId);const gamepadKey=`house-${item.itemId}`;return <div key={item.itemId} className={`quick-slot filled refinery-mini-slot${gamepadUiSelection===gamepadKey?' gamepad-selected':''}`} data-gamepad-selectable="true" data-gamepad-key={gamepadKey}><button type="button" className="inventory-transfer-slot refinery-output-transfer" onClick={event=>{event.stopPropagation();handleHouseWithdrawClick(item.itemId);}} aria-label={`Retirar ${itemName} ×${item.quantity} para a mochila`} title="Retirar para a mochila"><span className="refinery-slot-icon" style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><b>×{item.quantity}</b></button></div>;})}
 </div>:<p className="house-storage-empty">Nenhum material guardado.</p>}
 {hiddenMatchHouseItemTypes>0&&<p className="house-storage-hidden">+{hiddenMatchHouseItemTypes} tipos só no lobby</p>}
 <p className="house-storage-warning">Itens na mochila se perdem se você morrer. Guarde no Baú.</p>
 {houseFeedback&&<p className="refinery-panel-feedback" role="status">{houseFeedback}</p>}
 </>:<div className="house-meals-grid">
 {!cookingOnline&&<p className="house-storage-empty" role="status">Sem conexão: cozinhar exige internet.</p>}
-{readyCookingMeals.length?readyCookingMeals.map(meal=>{const slotOccupied=state.activeMeals.some(active=>active.slot===meal.slot);return <button key={meal.id} type="button" className="quick-slot filled house-meal-slot" disabled={!houseAccessible||!cookingOnline||lobbyChestStatus !== 'ready'||slotOccupied} onClick={event=>{event.stopPropagation();void consumeReadyCookingMeal(meal);}} title={!houseAccessible?'Aproxime-se do Baú para consumir':!cookingOnline?'Sem conexão: cozinhar exige internet.':slotOccupied?'Você já tem uma refeição deste tipo ativa':'Consumir refeição'}>
+{readyCookingMeals.length?readyCookingMeals.map(meal=>{const slotOccupied=state.activeMeals.some(active=>active.slot===meal.slot);return <button key={meal.id} type="button" className={`quick-slot filled house-meal-slot${gamepadUiSelection===`house-meal-${meal.id}`?' gamepad-selected':''}`} data-gamepad-selectable={houseAccessible && cookingOnline && lobbyChestStatus === 'ready' && !slotOccupied} data-gamepad-key={`house-meal-${meal.id}`} data-gamepad-activate="self" disabled={!houseAccessible||!cookingOnline||lobbyChestStatus !== 'ready'||slotOccupied} onClick={event=>{event.stopPropagation();void consumeReadyCookingMeal(meal);}} title={!houseAccessible?'Aproxime-se do Baú para consumir':!cookingOnline?'Sem conexão: cozinhar exige internet.':slotOccupied?'Você já tem uma refeição deste tipo ativa':'Consumir refeição'}>
 <span style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span><small>{meal.name}</small><b>{meal.slot==='quick'?'Simples':'Elaborada'}</b><b>Consumir</b></button>;}) : <p className="house-storage-empty">Nenhuma refeição pronta no Baú.</p>}
 </div>}
 </section></div>}
@@ -8200,7 +8250,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onInventoryNavigate={moveGamepadInventorySelection} onInventoryDiscard={discardGamepadSelectedBagItem} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationOpen(true); } }} onWheelAimStart={onGamepadWheelAimStart} onWheelAimChange={onGamepadWheelAimChange} onWheelAimEnd={onGamepadWheelAimEnd} onWheelAimCancel={onGamepadWheelAimCancel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
+{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onInventoryNavigate={moveGamepadInventorySelection} onInventoryConfirm={confirmGamepadInventorySelection} onInventoryDiscard={discardGamepadSelectedBagItem} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationSelection('continue'); setExitConfirmationOpen(true); } }} exitConfirmationOpen={exitConfirmationOpen} onExitNavigate={navigateExitConfirmation} onExitConfirm={confirmExitConfirmationSelection} onWheelAimStart={onGamepadWheelAimStart} onWheelAimChange={onGamepadWheelAimChange} onWheelAimEnd={onGamepadWheelAimEnd} onWheelAimCancel={onGamepadWheelAimCancel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
     </section>
 
   </main>}
@@ -8212,13 +8262,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </div>}
     {exitConfirmationOpen && !showStart && <div className="match-exit-backdrop">
       <section className="match-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="match-exit-title" aria-describedby="match-exit-description">
-        <h2 id="match-exit-title">Abandonar partida?</h2>
-        <p id="match-exit-description">Deseja sair desta partida e voltar ao Lobby?</p>
+        <h2 id="match-exit-title">Encerrar partida?</h2>
+        <p id="match-exit-description">Deseja abandonar a partida ou continuar jogando?</p>
         {exitConfirmationError && <p className="match-exit-error" role="alert">{exitConfirmationError}</p>}
         <div className="match-exit-actions">
-          <button type="button" className="match-exit-confirm" disabled={exitConfirmationBusy} onClick={() => { void confirmExitToLobby(); }}>{exitConfirmationBusy ? <LoadingSpinner size={18} label="Finalizando partida" /> : 'SIM'}</button>
-          <button type="button" className="match-exit-cancel" disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationOpen(false); setExitConfirmationError(''); }}>NÃO</button>
+          <button type="button" className={`match-exit-confirm${exitConfirmationSelection === 'abandon' ? ' gamepad-choice-selected' : ''}`} aria-pressed={exitConfirmationSelection === 'abandon'} disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationSelection('abandon'); void confirmExitToLobby(); }}>{exitConfirmationBusy ? <LoadingSpinner size={18} label="Finalizando partida" /> : 'ABANDONAR'}</button>
+          <button type="button" className={`match-exit-cancel${exitConfirmationSelection === 'continue' ? ' gamepad-choice-selected' : ''}`} aria-pressed={exitConfirmationSelection === 'continue'} disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationSelection('continue'); setExitConfirmationOpen(false); setExitConfirmationError(''); }}>CONTINUAR</button>
         </div>
+        <p className="match-exit-gamepad-hint">← → selecionar · B confirmar</p>
       </section>
     </div>}
     {duoTradeOpen && duoPeer?.status === 'connected' && duoPeer.matchId === null && fibulaSupabase && <DuoTradeModal client={fibulaSupabase} userId={session.user.sub} roomId={duoPeer.roomId} friendName={duoPeer.friendName} equippedWeaponIds={equippedWeaponIds} equipmentHydrated={equipmentHydratedUserId === session.user.sub} onClose={() => setDuoTradeOpen(false)} onStatusSeen={(tradeId, status, requesterId) => { if (status === 'requested') notifyIncomingDuoTradeRequest(tradeId, requesterId, duoPeer.friendName); if (status === 'cancelled' || status === 'completed') seenTradeTerminalNoticesRef.current.add(tradeId); }} onCompleted={() => { void (async () => { try { const ownedWeapons = await listMyWeapons(fibulaSupabase); setCraftedWeapons(ownedWeapons); const ownedIds = new Set(ownedWeapons.map(weapon => weapon.id)); setEquippedWeaponIds(current => { const next = { ...current }; (Object.keys(next) as ClassId[]).forEach(classId => { if (!ownedIds.has(next[classId]!)) delete next[classId]; }); return next; }); } catch { /* A próxima abertura do Arsenal fará nova leitura. */ } try { await refreshLobbyChestFromCloud(); } catch { /* A próxima abertura do Baú fará nova leitura. */ } try { await refreshCookingState(); } catch { /* A próxima abertura do Fogão fará nova leitura. */ } })(); }} />}
