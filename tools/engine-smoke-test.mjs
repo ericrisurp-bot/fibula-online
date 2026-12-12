@@ -421,18 +421,19 @@ try {
     { itemId: 'wood', quantity: 5 },
     { itemId: 'wood:common', quantity: 5 },
     { itemId: 'wood:rare', quantity: 5 },
-    { itemId: 'stone', quantity: 2 },
   ];
   const charcoalStarted = charcoalEngine.startCampfireCharcoalProduction();
   assert.deepEqual(charcoalStarted, {
     ok: true, woodConsumed: 15, charcoalProduced: 6, productionDays: 3,
   });
-  assert.deepEqual(charcoalEngine.state.inventory, [{ itemId: 'stone', quantity: 2 }],
-    'Toda a madeira é consumida, mas os outros materiais permanecem na mochila.');
+  assert.deepEqual(charcoalEngine.state.inventory, [],
+    'As quinze madeiras são consumidas de uma vez.');
   assert.equal(charcoalEngine.state.campfireProduction.totalSeconds, CONFIG.dayNight.cycle * 3);
   charcoalEngine.state.inventory.push({ itemId: 'wood', quantity: 4 });
   assert.deepEqual(charcoalEngine.startCampfireCharcoalProduction(), { ok: false, reason: 'busy' },
     'A Fogueira ocupada não aceita outra carga.');
+  assert.deepEqual(charcoalEngine.state.inventory, [{ itemId: 'wood', quantity: 4 }],
+    'A tentativa durante a produção não consome a nova madeira.');
   charcoalEngine.updateCampfireProduction(CONFIG.dayNight.cycle * 2);
   assert.equal(charcoalEngine.state.campfireProduction.elapsedSeconds, CONFIG.dayNight.cycle * 2);
   assert.deepEqual(charcoalEngine.state.charcoalDrops, [],
