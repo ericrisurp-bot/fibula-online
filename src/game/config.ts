@@ -117,7 +117,11 @@ export const CONFIG = {
     spawnReductionPerTree: 1.2, spawnMin: 15, noSpawnRadius: 600, attractionRadius: 300,
     attractionMaxNearby: 20, attractionMaxChance: 0.8, rareHouseSpawnChance: 0.009,
     rareHouseRadius: 220, cutRange: 50,
-    hitsToCut: { small: 5, medium: 8, large: 14 },
+    hitsToCut: {
+      small: 5,
+      medium: 8,
+      large: 14,
+    },
     dropAmounts: {
       small: 1,
       mediumLowChance: 0.5,
@@ -134,16 +138,32 @@ export const CONFIG = {
   rocks: {
     max: 40, startCount: 10, spawnBase: 20, spawnReductionPerRock: 0, spawnMin: 20,
     noSpawnRadius: 600, mineRange: 45,
-    dropAmounts: { small: [1, 1], medium: [2, 2], large: [4, 5] },
+    dropAmounts: {
+      small: [1, 1],
+      medium: [2, 2],
+      large: [4, 5],
+    },
     attractionRadius: 300, attractionMaxNearby: 15, attractionMaxChance: 0.8,
     northEastSpawnChance: 0.7, northEastMinX: 0.55, northEastMaxY: 0.45,
-    hitsToBreak: { small: 7, medium: 12, large: 22 },
+    hitsToBreak: {
+      small: 7,
+      medium: 12,
+      large: 22,
+    },
     sizeWeights: { small: 0.5, medium: 0.32, large: 0.18 },
   },
   cotton: {
     max: 25, startCount: 7, spawnInterval: 20, minSpacing: 600, dropChance: 0.07,
-    guaranteedDropAmounts: { small: 1, medium: 2, large: 4 },
-    hitsToBreak: { small: 5, medium: 8, large: 14 },
+    guaranteedDropAmounts: {
+      small: 1,
+      medium: 2,
+      large: 4,
+    },
+    hitsToBreak: {
+      small: 5,
+      medium: 8,
+      large: 14,
+    },
     plantPlayerClearRadius: 220, plantSizeWeights: { small: 0.5, medium: 0.32, large: 0.18 },
   },
   vegetables: {
