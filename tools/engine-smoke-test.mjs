@@ -410,16 +410,19 @@ try {
   prepareCampfirePlacement(charcoalEngine);
   assert.deepEqual(charcoalEngine.placeCampfire(), { ok: true });
   charcoalEngine.state.inventory = [
-    { itemId: 'wood', quantity: 5 },
-    { itemId: 'wood:common', quantity: 5 },
-    { itemId: 'wood:rare', quantity: 5 },
+    { itemId: 'wood', quantity: 3 },
     { itemId: 'stone', quantity: 2 },
   ];
   const insufficientWood = charcoalEngine.startCampfireCharcoalProduction();
   assert.deepEqual(insufficientWood, { ok: false, reason: 'insufficient' },
     'Menos de quatro madeiras não inicia nem consome uma produção.');
-  assert.equal(charcoalEngine.state.inventory.reduce((sum, stack) =>
-    sum + (stack.itemId.startsWith('wood') ? stack.quantity : 0), 0), 15);
+  assert.equal(charcoalEngine.state.inventory[0].quantity, 3);
+  charcoalEngine.state.inventory = [
+    { itemId: 'wood', quantity: 5 },
+    { itemId: 'wood:common', quantity: 5 },
+    { itemId: 'wood:rare', quantity: 5 },
+    { itemId: 'stone', quantity: 2 },
+  ];
   const charcoalStarted = charcoalEngine.startCampfireCharcoalProduction();
   assert.deepEqual(charcoalStarted, {
     ok: true, woodConsumed: 15, charcoalProduced: 6, productionDays: 3,
