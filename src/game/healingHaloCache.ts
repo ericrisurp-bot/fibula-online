@@ -12,7 +12,7 @@ export function getHealingHaloSprite(): HTMLCanvasElement | null {
   if (!context) return null;
   const gradient = context.createRadialGradient(48, 48, 16, 48, 48, 48);
   gradient.addColorStop(0, 'rgba(77,255,130,0)');
-  gradient.addColorStop(0.55, 'rgba(77,255,130,0.32)');
+  gradient.addColorStop(0.55, 'rgba(77,255,130,1)');
   gradient.addColorStop(1, 'rgba(77,255,130,0)');
   context.fillStyle = gradient;
   context.fillRect(0, 0, HEALING_HALO_SIZE, HEALING_HALO_SIZE);
