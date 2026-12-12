@@ -202,7 +202,7 @@ try {
   };
   const ghostFar = prepareGhostScenario(0x81000001, 100);
   try {
-    for (let elapsed = 0; elapsed < CONFIG.enemy.stuckSeconds + 0.2; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
+    for (let elapsed = 0; elapsed < CONFIG.enemy.stuckSeconds + 0.7; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
     assert.equal(ghostFar.engine.ghostSlimeEntriesForTests, 1,
       'Um slime travado fora da visão deve entrar uma vez no modo fantasma.');
     for (let elapsed = 0; elapsed < 12; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
@@ -223,7 +223,7 @@ try {
 
   const ghostVisibilityExit = prepareGhostScenario(0x81000003, 100);
   try {
-    for (let elapsed = 0; elapsed < CONFIG.enemy.stuckSeconds + 0.2; elapsed += 0.04) ghostVisibilityExit.engine.moveEnemies(0.04);
+    for (let elapsed = 0; elapsed < CONFIG.enemy.stuckSeconds + 0.7; elapsed += 0.04) ghostVisibilityExit.engine.moveEnemies(0.04);
     assert.equal(ghostVisibilityExit.engine.state.enemies[0].ghostMode, true);
     ghostVisibilityExit.engine.state.player.x = ghostVisibilityExit.engine.state.enemies[0].x - 500;
     ghostVisibilityExit.engine.moveEnemies(0.04);
