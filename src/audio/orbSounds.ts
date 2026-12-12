@@ -65,7 +65,7 @@ function nextXpPitchMultiplier(now: number): number | null {
   if (!Number.isFinite(xpLastAbsorption) || now - xpLastAbsorption >= 0.6) xpStreak = 0;
   else xpStreak = Math.min(8, xpStreak + 1);
   xpLastAbsorption = now;
-  if (now - xpLastPlayed < 0.06) return null;
+  if (now - xpLastPlayed < 0.08) return null;
   xpLastPlayed = now;
   return 2 ** (xpStreak / 12);
 }
