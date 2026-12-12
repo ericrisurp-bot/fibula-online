@@ -72,6 +72,7 @@ jobs:
       - name: Testes existentes de raridade e proficiência
         run: npm run test:proficiency
       - name: Testes existentes de crescimento dos recursos
+        if: always()
         run: npm run test:resource-growth-queue
       - name: Verificação TypeScript
         if: always()
