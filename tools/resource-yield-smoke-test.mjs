@@ -57,6 +57,56 @@ try {
     largeLow: 4, largeMiddle: 4, largeHigh: 4,
   }, 'Madeira mantém os mesmos ramos/limiares de sorteio, agora com quantidades centralizadas.');
 
+  const makeDropEngine = () => {
+    const instance = Object.create(GameEngine.prototype);
+    instance.state = {
+      trees: [], woodDrops: [],
+      rocks: [], stoneDrops: [],
+      cottonPlants: [], cottonDrops: [],
+      vegetablePlants: [], vegetableDrops: [],
+    };
+    instance.nextId = 1;
+    instance.growthResourceById = { delete() {} };
+    instance.invalidateCampSlotObstructions = () => {};
+    instance.treeBase = tree => ({ x: tree.x, y: tree.y });
+    instance.rockFootprintRadius = () => 10;
+    instance.cottonFootprintRadius = () => 10;
+    instance.vegetableFootprintRadius = () => 10;
+    instance.rollProficiencyRarityBonus = () => undefined;
+    instance.random = () => 0.999;
+    return instance;
+  };
+
+  for (const size of ['small', 'medium', 'large']) {
+    const treeEngine = makeDropEngine();
+    treeEngine.state.trees = [{ id: 1, x: 10, y: 20, hits: 0, size, grownAt: 0 }];
+    treeEngine.cutTree(1);
+    const woodAmount = treeEngine.state.woodDrops[0].amount;
+    const expectedWood = size === 'small' ? CONFIG.trees.dropAmounts.small
+      : size === 'medium' ? CONFIG.trees.dropAmounts.mediumHigh : CONFIG.trees.dropAmounts.largeHigh;
+    assert.equal(woodAmount, expectedWood, 'A quantidade real de madeira deve vir de CONFIG.');
+    assert.equal(Number.isInteger(woodAmount), true);
+
+    const rockEngine = makeDropEngine();
+    rockEngine.state.rocks = [{ id: 2, x: 10, y: 20, hits: 1, size, clusterId: 1 }];
+    rockEngine.hitRock(2);
+    const stoneAmount = rockEngine.state.stoneDrops[0].amount;
+    const [stoneMin, stoneMax] = CONFIG.rocks.dropAmounts[size];
+    assert.ok(stoneAmount >= stoneMin && stoneAmount <= stoneMax, 'A quantidade real de pedra deve respeitar o intervalo CONFIG.');
+    assert.equal(Number.isInteger(stoneAmount), true);
+
+    const cottonEngine = makeDropEngine();
+    cottonEngine.state.cottonPlants = [{ id: 3, x: 10, y: 20, hits: 1, size, grownAt: 0 }];
+    cottonEngine.hitCottonPlant(3);
+    assert.equal(cottonEngine.state.cottonDrops.length, CONFIG.cotton.guaranteedDropAmounts[size]);
+    assert.ok(cottonEngine.state.cottonDrops.every(drop => Number.isInteger(drop.age)));
+
+    const vegetableEngine = makeDropEngine();
+    vegetableEngine.state.vegetablePlants = [{ id: 4, x: 10, y: 20, kind: 'tomato', hits: 1, size, grownAt: 0 }];
+    vegetableEngine.hitVegetable(4);
+    assert.equal(vegetableEngine.state.vegetableDrops.length, CONFIG.vegetables.guaranteedDropAmounts[size]);
+  }
+
   const engine = Object.create(GameEngine.prototype);
   engine.nightNumber = 30;
   engine.cooperativeOptions = null;
