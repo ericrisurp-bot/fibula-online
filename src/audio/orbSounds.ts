@@ -83,7 +83,7 @@ export function playOrbXp(context: AudioContext, buses: OrbBuses) {
   tone.frequency.exponentialRampToValueAtTime(1320 * multiplier, start + duration);
   const gain = context.createGain();
   gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.linearRampToValueAtTime(applySoundLevel(0.028, 'orbXp'), start + 0.004);
+  gain.gain.linearRampToValueAtTime(applySoundLevel(0.0135, 'orbXp'), start + 0.004);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   startOrbVoice(tone, [gain], buses, start, duration);
 }
