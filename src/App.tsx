@@ -7960,7 +7960,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       {(flagWheel || flagHotkeyOpen) && <div className="flag-wheel" role="dialog" aria-label="Roda de bandeiras" style={flagWheel ? { left: flagWheel.screenX, top: flagWheel.screenY } : { left: '50%', top: '50%' }}>
         {CONFIG.flags.colors.map(item => <div key={item.id} className={`flag-wheel-option ${item.id} ${flagWheel?.selected === item.id ? 'selected' : ''}`} aria-label={item.label} title={item.label}><span style={{ background: item.color }} /></div>)}
         <div className={`flag-wheel-option camp ${flagWheel?.selected === 'camp' ? 'selected' : ''} ${state.campfire ? 'disabled' : ''}`} style={flagWheel ? undefined : { display: 'none' }} aria-label="Fogueira" title="Fogueira">⛺<small>Acampar</small></div>
-        <div className="flag-wheel-center" aria-hidden="true">×</div>
+        <div className={`flag-wheel-center${flagWheel?.selected ? ' has-selection' : ''}`} aria-hidden="true">{flagWheel?.selected === 'camp' ? 'ACAMPAR' : flagWheel?.selected ? CONFIG.flags.colors.find(item => item.id === flagWheel.selected)?.label.toUpperCase() : '×'}</div>
       </div>}
       {campMenuOpen && campHasBuildableStructure && !showStart && !state.dead && state.campfire && <div className="camp-menu-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) { event.preventDefault(); closeCampMenu(); } }} onClick={event => { if (event.target === event.currentTarget) closeCampMenu(); }}>
         <section className="camp-menu-panel" role="dialog" aria-modal="true" aria-label="Menu do acampamento" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
