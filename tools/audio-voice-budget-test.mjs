@@ -3,9 +3,10 @@ import { createServer } from 'vite';
 
 class FakeParam {
   value = 0;
-  setValueAtTime(value) { this.value = value; }
-  linearRampToValueAtTime(value) { this.value = value; }
-  exponentialRampToValueAtTime(value) { this.value = value; }
+  values = [];
+  setValueAtTime(value, time) { this.value = value; this.values.push({ value, time }); }
+  linearRampToValueAtTime(value, time) { this.value = value; this.values.push({ value, time }); }
+  exponentialRampToValueAtTime(value, time) { this.value = value; this.values.push({ value, time }); }
   cancelScheduledValues() {}
 }
 class FakeNode {
@@ -78,10 +79,12 @@ try {
   const { registerCombatSounds } = await server.ssrLoadModule('/src/audio/combatSounds.ts');
   const { registerGatherSounds } = await server.ssrLoadModule('/src/audio/gatherSounds.ts');
   const { registerStepSounds } = await server.ssrLoadModule('/src/audio/stepSounds.ts');
+  const { registerOrbSounds } = await server.ssrLoadModule('/src/audio/orbSounds.ts');
   const { ambience, playBirdPhrase } = await server.ssrLoadModule('/src/audio/ambience.ts');
   registerCombatSounds();
   registerGatherSounds();
   registerStepSounds();
+  registerOrbSounds();
   assert.equal(await audioManager.unlock(), true);
   const context = FakeAudioContext.last;
   const flush = () => {
@@ -108,13 +111,16 @@ try {
     { type: 'gather', kind: 'cotton', done: true },
     { type: 'step', foot: 'left', carrying: false, night: 0, interval: 0.35 },
     { type: 'cartCall' },
+    { type: 'orbHeal' },
+    { type: 'orbXp' },
   ];
   for (const event of events) {
     await new Promise(resolve => setTimeout(resolve, 50));
     audioManager.play(event);
     const channel = event.type === 'attack' || event.type === 'explosion' ? 'combate'
       : event.type === 'gather' ? 'coleta'
-        : event.type === 'step' ? 'passos' : 'outros';
+        : event.type === 'step' ? 'passos'
+          : event.type === 'orbHeal' || event.type === 'orbXp' ? 'itens' : 'outros';
     assert.ok(audioManager.getActiveVoices(channel) <= audioManager.getVoiceLimit(channel),
       event.type + ' excedeu o limite do canal ' + channel);
     flush();
@@ -142,6 +148,7 @@ try {
     ['passos', 3, { type: 'cartCall' }, 'outros'],
     ['ambiente', 6, { type: 'gather', kind: 'cotton' }, 'coleta'],
     ['outros', 2, { type: 'attack', classId: 'druida' }, 'combate'],
+    ['itens', 3, { type: 'attack', classId: 'druida' }, 'combate'],
   ];
   for (const [fullChannel, limit, event, otherChannel] of channels) {
     await new Promise(resolve => setTimeout(resolve, 50));
@@ -161,6 +168,70 @@ try {
   assert.equal(audioManager.getVoiceStats().combate.discarded, discardedBefore + 1);
   flush();
 
+
+  flush();
+  audioManager.play({ type: 'orbHeal' });
+  assert.equal(audioManager.getActiveVoices('itens'), 2, 'Suspiro de cura deve reservar duas vozes.');
+  audioManager.play({ type: 'orbXp' });
+  assert.equal(audioManager.getActiveVoices('itens'), 3, 'Tique de XP deve reservar uma voz.');
+  const orbSourcesAtLimit = context.sources.length + context.oscillators.length;
+  const itemDiscardedAtLimit = audioManager.getVoiceStats().itens.discarded;
+  audioManager.play({ type: 'orbHeal' });
+  assert.equal(context.sources.length + context.oscillators.length, orbSourcesAtLimit,
+    'Suspiro deve ser descartado inteiro quando só resta uma voz no canal itens.');
+  assert.equal(audioManager.getVoiceStats().itens.discarded, itemDiscardedAtLimit + 1);
+  flush();
+
+  const itemChannelVoices = Array.from({ length: 3 }, () => context.createBufferSource());
+  for (const source of itemChannelVoices) assert.equal(audioManager.createVoice(source, 'sfx', 'itens'), true);
+  const isolatedEvents = [
+    [{ type: 'attack', classId: 'guerreiro' }, 'combate'],
+    [{ type: 'gather', kind: 'cotton' }, 'coleta'],
+    [{ type: 'step', foot: 'left', carrying: false, night: 0, interval: 0.35 }, 'passos'],
+    [{ type: 'dayNight', phase: 'day' }, 'ambiente'],
+    [{ type: 'cartCall' }, 'outros'],
+  ];
+  for (const [event, channel] of isolatedEvents) {
+    const beforePlayed = audioManager.getVoiceStats()[channel].played;
+    audioManager.play(event);
+    assert.equal(audioManager.getVoiceStats()[channel].played, beforePlayed + 1,
+      'Canal itens cheio não pode bloquear ' + channel);
+    for (const source of [...context.sources, ...context.oscillators]) {
+      if (!itemChannelVoices.includes(source)) source.finish();
+    }
+  }
+  for (const source of itemChannelVoices) source.finish();
+
+  const xpFrequencyAt = (time) => {
+    context.currentTime = time;
+    const before = context.oscillators.length;
+    audioManager.play({ type: 'orbXp' });
+    const created = context.oscillators.slice(before);
+    const frequency = created[0]?.frequency.values[0]?.value ?? null;
+    for (const source of created) source.finish();
+    return frequency;
+  };
+  const xpBase = xpFrequencyAt(10);
+  const xpHigher = xpFrequencyAt(10.1);
+  const xpHigherAgain = xpFrequencyAt(10.2);
+  const xpReset = xpFrequencyAt(10.81);
+  assert.equal(xpBase, 880, 'Primeiro tique deve começar em 880 Hz.');
+  assert.ok(xpHigher > xpBase && xpHigherAgain > xpHigher,
+    'Absorções rápidas devem elevar progressivamente o tom.');
+  assert.equal(xpReset, 880, 'Após 600 ms sem absorção, o tom deve voltar a 880 Hz.');
+
+  let xpTicksInSecond = 0;
+  for (let index = 0; index < 40; index++) {
+    const before = context.oscillators.length;
+    context.currentTime = 12 + index * 0.025;
+    audioManager.play({ type: 'orbXp' });
+    const created = context.oscillators.slice(before);
+    xpTicksInSecond += created.length;
+    for (const source of created) source.finish();
+  }
+  assert.ok(xpTicksInSecond <= 17,
+    '40 eventos orbXp em um segundo devem produzir no máximo 17 tiques, recebeu ' + xpTicksInSecond + '.');
+
   audioManager.play({ type: 'dayNight', phase: 'day' });
   ambience.setActive(true);
   const birdsBefore = context.oscillators.length;
@@ -171,10 +242,10 @@ try {
   flush();
   assert.equal(audioManager.getActiveVoices(), 0, 'Todas as vozes devem terminar sem vazamento.');
   const stats = audioManager.getVoiceStats();
-  for (const [channel, limit] of Object.entries({ combate: 8, coleta: 8, passos: 3, ambiente: 6, outros: 2 })) {
+  for (const [channel, limit] of Object.entries({ combate: 8, coleta: 8, passos: 3, ambiente: 6, itens: 3, outros: 2 })) {
     assert.ok(stats[channel].peak <= limit, 'Pico excedeu o limite de ' + channel);
   }
-  console.log('Áudio: orçamentos isolados, descarte atômico, pedra <= 6, pássaros <= 4 e limpeza aprovados.');
+  console.log('Áudio: orçamentos isolados, canal itens, custos 2/1, pitch e cooldown XP, descarte atômico, pedra <= 7, pássaros <= 4 e limpeza aprovados.');
 } finally {
   await server.close();
 }
