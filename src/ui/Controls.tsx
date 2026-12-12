@@ -135,9 +135,14 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, on
     let frame = 0;
     let disposed = false;
     let windowFocused = true;
+    let gamepadFlagWheelHeld = false;
+    let lastWheelAim = { x: 0, y: 0 };
     const clearGamepadInput = () => {
       gamepadCallbacksRef.current.onMove(0, 0);
       gamepadCallbacksRef.current.onAimClear();
+      if (gamepadFlagWheelHeld) gamepadCallbacksRef.current.onWheelAimCancel();
+      gamepadFlagWheelHeld = false;
+      lastWheelAim = { x: 0, y: 0 };
       heldGamepadButtonsRef.current.clear();
     };
     const setConnection = (connected: boolean) => {
@@ -201,8 +206,26 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, on
           const moveY = normalizeGamepadAxis(gamepad.axes[1]);
           const aimX = normalizeGamepadAxis(gamepad.axes[2]);
           const aimY = normalizeGamepadAxis(gamepad.axes[3]);
+          const flagWheelModifier = isGamepadButtonPressed(gamepad.buttons[5]); // RB / bumper direito
           gamepadCallbacksRef.current.onMove(moveX, moveY);
-          if (Math.hypot(aimX, aimY) > 0) gamepadCallbacksRef.current.onAimChange(aimX, aimY);
+          if (flagWheelModifier) {
+            if (!gamepadFlagWheelHeld) {
+              gamepadFlagWheelHeld = true;
+              lastWheelAim = { x: 0, y: 0 };
+              gamepadCallbacksRef.current.onWheelAimStart();
+            }
+            if (Math.hypot(aimX, aimY) > 0) {
+              lastWheelAim = { x: aimX, y: aimY };
+              gamepadCallbacksRef.current.onWheelAimChange(aimX, aimY);
+            }
+          } else {
+            if (gamepadFlagWheelHeld) {
+              gamepadFlagWheelHeld = false;
+              gamepadCallbacksRef.current.onWheelAimEnd(lastWheelAim.x, lastWheelAim.y);
+              lastWheelAim = { x: 0, y: 0 };
+            }
+            if (Math.hypot(aimX, aimY) > 0) gamepadCallbacksRef.current.onAimChange(aimX, aimY);
+          }
 
           const buttonActions: Array<[number, () => void]> = [
             [GAMEPAD_BUTTON_SELECT, () => gamepadCallbacksRef.current.onExitRequest()],
