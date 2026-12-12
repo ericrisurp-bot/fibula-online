@@ -44,8 +44,8 @@ export default function LobbyTutorialModal({ role, warning = false, onConfirm, o
             <rect x="4" y="4" width="632" height="252" rx="18" fill="#182b43" stroke="#9ab4d6" strokeWidth="4" />
             <rect x="18" y="18" width="174" height="64" rx="9" fill="#e8f1fc" stroke="#7190b8" strokeWidth="3" />
             <text x="31" y="39" fill="#18304d" fontSize="13" fontWeight="800">NÍVEL 1</text>
-            <text x="31" y="58" fill="#18304d" fontSize="12" fontWeight="700">HP</text><rect x="59" y="49" width="110" height="10" rx="5" fill="#9aa8b8"/><rect x="59" y="49" width="84" height="10" rx="5" fill="#b83b43"/>
-            <text x="31" y="74" fill="#18304d" fontSize="12" fontWeight="700">XP</text><rect x="59" y="65" width="110" height="8" rx="4" fill="#9aa8b8"/><rect x="59" y="65" width="50" height="8" rx="4" fill="#4c8bc9"/>
+            <text x="31" y="58" fill="#18304d" fontSize="12" fontWeight="700">HP</text><rect x="59" y="49" width="110" height="10" rx="5" fill="#9aa8b8"/><rect x="59" y="49" width="84" height="10" rx="5" fill="#4dff82"/>
+            <text x="31" y="74" fill="#18304d" fontSize="12" fontWeight="700">XP</text><rect x="59" y="65" width="110" height="8" rx="4" fill="#9aa8b8"/><rect x="59" y="65" width="50" height="8" rx="4" fill="#d4202c"/>
             <rect x="448" y="18" width="174" height="76" rx="9" fill="#e8f1fc" stroke="#7190b8" strokeWidth="3"/>
             <text x="462" y="39" fill="#18304d" fontSize="13" fontWeight="800">GUIA · MISSÃO 1</text>
             <rect x="462" y="49" width="142" height="8" rx="4" fill="#8a9db4"/><rect x="462" y="64" width="116" height="8" rx="4" fill="#8a9db4"/><rect x="462" y="79" width="132" height="8" rx="4" fill="#8a9db4"/>

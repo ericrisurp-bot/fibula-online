@@ -52,6 +52,22 @@ jobs:
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
+      - name: Teste visual Playwright das cores HP e XP e capturas antes/depois
+        run: npm run test:hp-xp-colors-playwright
+
+      - name: Teste visual Playwright do relógio dia/noite
+        if: always()
+        run: npm run test:day-night-dial-playwright
+
+      - name: Teste visual Playwright do layout do relógio e buffs
+        run: npm run test:hud-dial-layout
+
+      - name: Teste visual Playwright da escala do lobby
+        run: npm run test:lobby-scale-layout
+
+      - name: Teste visual Playwright do HUD e refeições ativas
+        run: npm run test:hud-meal-layout
+
       - name: Níveis e graves dos efeitos de combate, suspiro de cura e tique XP via OfflineAudioContext
         run: npm run test:audio-levels
       - name: Orçamento de vozes dos canais de áudio, incluindo itens
@@ -90,19 +106,6 @@ jobs:
 
       - name: Teste da escala automática do lobby
         run: npm run test:lobby-scale
-
-      - name: Teste visual Playwright do relógio dia/noite
-        if: always()
-        run: npm run test:day-night-dial-playwright
-
-      - name: Teste visual Playwright do layout do relógio e buffs
-        run: npm run test:hud-dial-layout
-
-      - name: Teste visual Playwright da escala do lobby
-        run: npm run test:lobby-scale-layout
-
-      - name: Teste visual Playwright do HUD e refeições ativas
-        run: npm run test:hud-meal-layout
 
       - name: Teste do perfil e alcance da neblina noturna
         run: npm run test:night-fog
@@ -178,6 +181,14 @@ jobs:
         with:
           name: night-layer-parity-screenshots
           path: artifacts/night-layer-parity/*.png
+          if-no-files-found: ignore
+
+      - name: Anexar capturas antes/depois das cores HP e XP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hp-xp-colors-screenshots
+          path: artifacts/hp-xp-colors/*.png
           if-no-files-found: ignore
 
       - name: Anexar capturas antes/depois da escala do lobby
