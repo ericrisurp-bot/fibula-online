@@ -949,7 +949,8 @@ try {
   knifeChanceEngine.random = () => 0.0041999;
   assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), 'common',
     'nível 3 da Faca deve manter a progressão proporcional até 14%');
-  knifeChanceEngine.random = () => 0.0042;
+  // Fica acima do limite representado em ponto flutuante para testar a borda sem ruído binário.
+  knifeChanceEngine.random = () => 0.00420000000000001;
   assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), undefined,
     'nível 3 da Faca deve ter exatamente 0,42% de chance');
   knifeChanceEngine.stop();
