@@ -12,46 +12,54 @@ try {
   await mkdir('artifacts/cart-indicator', { recursive: true });
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 2 });
   await page.goto('http://127.0.0.1:' + address.port + '/');
-  const states = await page.evaluate(async () => {
+  const drawState = async (now, moving) => page.evaluate(async ({ now, moving }) => {
     const api = await import('/src/game/cartOffscreenIndicator.ts');
-    const canvas = document.createElement('canvas');
+    const canvas = document.querySelector('canvas') ?? document.createElement('canvas');
     canvas.width = 1280; canvas.height = 720;
     canvas.style.width = '640px'; canvas.style.height = '360px';
-    document.body.replaceChildren(canvas);
+    if (!canvas.isConnected) document.body.replaceChildren(canvas);
     document.body.style.margin = '0';
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D indisponível.');
-    ctx.scale(2, 2);
-    const memory = api.createCartIndicatorMemory();
-    const result = api.createCartIndicatorResult();
-    const draw = (now, moving) => {
-      const current = api.updateCartOffscreenIndicator(
-        memory, result, 900, 180, 100, 180,
-        0, 0, 1, 640, 360, true, moving, true, false, false,
-        now, 640, 360, 90, 48,
-      );
-      ctx.fillStyle = '#18262a';
-      ctx.fillRect(0, 0, 640, 360);
-      ctx.fillStyle = '#314b43';
-      ctx.fillRect(0, 0, 640, 360);
-      ctx.strokeStyle = '#58766a';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(20, 20, 600, 320);
-      api.drawCartOffscreenIndicator(ctx, current);
-      return { status: current.status, show: current.show, roundedDistance: current.roundedDistance };
-    };
-    const moving = draw(0, true);
-    draw(1000, false);
-    const waiting = draw(1180, false);
-    const stuck = draw(4000, false);
-    return { moving, waiting, stuck };
-  });
-  assert.deepEqual([states.moving.status, states.waiting.status, states.stuck.status], ['moving', 'waiting', 'stuck']);
-  assert.ok(states.moving.show && states.waiting.show && states.stuck.show);
+    if (!window.__cartIndicatorFixture) {
+      window.__cartIndicatorFixture = {
+        memory: api.createCartIndicatorMemory(),
+        result: api.createCartIndicatorResult(),
+      };
+    }
+    const fixture = window.__cartIndicatorFixture;
+    const current = api.updateCartOffscreenIndicator(
+      fixture.memory, fixture.result, 900, 180, 100, 180,
+      0, 0, 1, 640, 360, true, moving, true, false, false,
+      now, 640, 360, 90, 48,
+    );
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.fillStyle = '#18262a';
+    ctx.fillRect(0, 0, 640, 360);
+    ctx.fillStyle = '#314b43';
+    ctx.fillRect(0, 0, 640, 360);
+    ctx.strokeStyle = '#58766a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(20, 20, 600, 320);
+    api.drawCartOffscreenIndicator(ctx, current);
+    return { status: current.status, show: current.show, roundedDistance: current.roundedDistance };
+  }, { now, moving });
+  const states = {};
+  states.moving = await drawState(0, true);
+  assert.equal(states.moving.status, 'moving');
+  assert.ok(states.moving.show);
+  await page.screenshot({ path: 'artifacts/cart-indicator/moving.png' });
+  await drawState(1000, false);
+  states.waiting = await drawState(1180, false);
+  assert.equal(states.waiting.status, 'waiting');
+  assert.ok(states.waiting.show);
+  await page.screenshot({ path: 'artifacts/cart-indicator/waiting.png' });
+  states.stuck = await drawState(4000, false);
+  assert.equal(states.stuck.status, 'stuck');
+  assert.ok(states.stuck.show);
+  await page.screenshot({ path: 'artifacts/cart-indicator/stuck.png' });
   for (const name of ['moving', 'waiting', 'stuck']) {
-    const state = states[name];
-    await page.screenshot({ path: 'artifacts/cart-indicator/' + name + '.png' });
-    console.log(name + ': ' + state.roundedDistance + ' unidades — captura salva.');
+    console.log(name + ': ' + states[name].roundedDistance + ' unidades — captura salva.');
   }
 } finally {
   await browser.close();
