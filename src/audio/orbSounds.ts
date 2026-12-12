@@ -42,7 +42,7 @@ export function playOrbHeal(context: AudioContext, buses: OrbBuses) {
   bandpass.frequency.linearRampToValueAtTime(550 * pitch, start + duration);
   const noiseGain = context.createGain();
   noiseGain.gain.setValueAtTime(0.0001, start);
-  noiseGain.gain.linearRampToValueAtTime(applySoundLevel(0.16, 'orbHeal'), start + 0.06);
+  noiseGain.gain.linearRampToValueAtTime(applySoundLevel(0.11, 'orbHeal'), start + 0.06);
   noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   startOrbVoice(noise, [bandpass, noiseGain], buses, start, duration);
 
@@ -52,7 +52,7 @@ export function playOrbHeal(context: AudioContext, buses: OrbBuses) {
   tone.frequency.exponentialRampToValueAtTime(196 * pitch, start + duration);
   const toneGain = context.createGain();
   toneGain.gain.setValueAtTime(0.0001, start);
-  toneGain.gain.linearRampToValueAtTime(applySoundLevel(0.006, 'orbHeal'), start + 0.06);
+  toneGain.gain.linearRampToValueAtTime(applySoundLevel(0.004, 'orbHeal'), start + 0.06);
   toneGain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   startOrbVoice(tone, [toneGain], buses, start, duration);
 }
@@ -83,7 +83,7 @@ export function playOrbXp(context: AudioContext, buses: OrbBuses) {
   tone.frequency.exponentialRampToValueAtTime(1320 * multiplier, start + duration);
   const gain = context.createGain();
   gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.linearRampToValueAtTime(applySoundLevel(0.0135, 'orbXp'), start + 0.004);
+  gain.gain.linearRampToValueAtTime(applySoundLevel(0.028, 'orbXp'), start + 0.004);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   startOrbVoice(tone, [gain], buses, start, duration);
 }
