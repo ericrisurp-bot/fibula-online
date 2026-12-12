@@ -17077,3 +17077,8 @@ body:has(.tailor-page) {
     --hud-meal-max-rows: 2;
   }
 }
+
+
+/* Seleção ativa da roda: destaque elevado e rótulo central legível. */
+.flag-wheel-option.selected{z-index:2;opacity:1;transform:scale(1.22);border:3px solid #ff9f1c!important;outline:2px solid rgba(255,255,255,.96);outline-offset:2px;box-shadow:0 0 0 5px rgba(255,159,28,.42),0 0 26px rgba(255,159,28,.95),0 7px 18px rgba(0,0,0,.72)!important;filter:brightness(1.28)}
+.flag-wheel-center.has-selection{width:54px;left:57px;border:2px solid #ff9f1c;background:rgba(24,20,14,.96);color:#fff;font-size:8px;font-weight:950;letter-spacing:.02em;text-shadow:0 1px 2px #000;box-shadow:0 0 0 3px rgba(255,159,28,.24),0 0 14px rgba(255,159,28,.7)}
