@@ -1,5 +1,6 @@
 import { audioManager } from './audioManager';
 import { applySoundLevel, type SoundLevelKey } from './soundLevels';
+import { registerOrbSounds } from './orbSounds';
 
 type SoundBuses = { sfxBus: GainNode; ambienceBus: GainNode; noiseBuffer: AudioBuffer };
 type Variation = { pitch: number; volume: number; duration: number; delay: number };
@@ -200,6 +201,7 @@ export function playDruidAttack(context: AudioContext, buses: SoundBuses) {
 }
 
 export function registerCombatSounds() {
+  registerOrbSounds();
   audioManager.register('attack', (event, context, buses) => {
     if (event.classId === 'guerreiro') playWarriorAttack(context, buses);
     else if (event.classId === 'mago') {
