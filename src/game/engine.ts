@@ -1018,7 +1018,7 @@ export class GameEngine {
 
   startCampfireCharcoalProduction():
     | { ok: true; woodConsumed: number; charcoalProduced: number; productionDays: number }
-    | { ok: false; reason: 'notbuilt' | 'far' | 'dead' | 'busy' | 'none' | 'insufficient' } {
+    | { ok: false; reason: 'notbuilt' | 'far' | 'dead' | 'busy' | 'none' } {
     if (this.state.dead) return { ok: false, reason: 'dead' };
     if (!this.state.campfire || !this.state.house.built || !this.state.refinery.built || !this.state.tecelaria.built) {
       return { ok: false, reason: 'notbuilt' };
@@ -1031,7 +1031,7 @@ export class GameEngine {
 
     const woodInBag = this.state.inventory.reduce((total, stack) =>
       total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
-    if (woodInBag < 4) return { ok: false, reason: woodInBag > 0 ? 'insufficient' : 'none' };
+    if (woodInBag <= 0) return { ok: false, reason: 'none' };
 
     const production = calculateCampfireWoodProduction(woodInBag);
     let remaining = production.woodConsumed;
@@ -1042,12 +1042,12 @@ export class GameEngine {
       const left = stack.quantity - consumed;
       return left > 0 ? [{ ...stack, quantity: left }] : [];
     });
-    this.state.campfireProduction = {
+    this.state.campfireProduction = production.productionDays > 0 ? {
       elapsedSeconds: 0,
       totalSeconds: production.productionDays * CONFIG.dayNight.cycle,
       charcoalOutput: production.charcoalProduced,
       woodConsumed: production.woodConsumed,
-    };
+    } : null;
     this.emit();
     return {
       ok: true,
