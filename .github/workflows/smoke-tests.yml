@@ -12,6 +12,38 @@ permissions:
   contents: read
 
 jobs:
+  healing-validation:
+    name: Validação focada de cura, orbes, proficiência e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Instalar Chromium para benchmark do halo
+        run: npx playwright install --with-deps chromium
+      - name: Cura unificada e sopa gradual
+        run: npm run test:healing-unification
+      - name: Benchmark do sprite de halo de cura
+        run: npm run test:healing-halo-benchmark
+      - name: Teste existente do motor
+        run: npm run test:engine
+      - name: Teste existente de esferas e cura
+        run: npm run test:orbs
+      - name: Teste existente de efeitos de refeições
+        run: npm run test:cooking-effects
+      - name: Teste existente de proficiência por abate
+        run: npm run test:proficiency-kills
+      - name: Verificação TypeScript
+        run: npx tsc -b
+      - name: Build
+        run: npm run build
+
   smoke-tests:
     name: TypeScript, build e smoke tests essenciais
     runs-on: ubuntu-latest
