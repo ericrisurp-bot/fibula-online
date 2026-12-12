@@ -116,3 +116,8 @@ export function drawOrbTrail(target: CanvasRenderingContext2D, orb: OrbLike, rad
   }
   target.restore();
 }
+
+/** Exposto para smoke tests: confirma as seis variantes (3 frames × 2 tipos). */
+export function getOrbSpriteCacheSize(): number {
+  return orbSpriteCache.size;
+}
