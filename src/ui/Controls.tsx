@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
 import { shouldStartClassSwipePointer, shouldStartMovementPointer } from '../game/aimAssist';
+import type { GamepadNavigationDirection } from '../game/gamepadInput';
 import { GAMEPAD_BUTTON_DPAD_DOWN, GAMEPAD_BUTTON_DPAD_LEFT, GAMEPAD_BUTTON_DPAD_RIGHT, GAMEPAD_BUTTON_DPAD_UP, GAMEPAD_BUTTON_RIGHT_BUMPER, GAMEPAD_BUTTON_RIGHT_TRIGGER, GAMEPAD_BUTTON_SELECT, isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
 import { getGameZoomLevels } from '../game/devicePreferences';
 
 type Props = {
   onInventoryToggle: () => void;
-  onInventoryNavigate: (delta: number) => void;
+  onInventoryNavigate: (direction: GamepadNavigationDirection) => void;
+  onInventoryConfirm: () => boolean;
   onInventoryDiscard: () => void;
   onCartToggle: () => void;
   onExitRequest: () => void;
@@ -127,7 +129,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
   };
 
   const gamepadCallbacksRef = useRef({
-    onMove, onAimChange, onAimClear, onInventoryToggle, onInventoryNavigate, onInventoryDiscard, onCartToggle, onExitRequest, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, onClass, runActionB,
+    onMove, onAimChange, onAimClear, onInventoryToggle, onInventoryNavigate, onInventoryConfirm, onInventoryDiscard, onCartToggle, onExitRequest, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, onClass, runActionB,
     nextClass, cartActionVisible,
   });
   gamepadCallbacksRef.current = {
@@ -232,14 +234,14 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
 
           const buttonActions: Array<[number, () => void]> = [
             [GAMEPAD_BUTTON_RIGHT_TRIGGER, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryDiscard(); }],
-            [GAMEPAD_BUTTON_DPAD_UP, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(-3); }],
-            [GAMEPAD_BUTTON_DPAD_DOWN, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(3); }],
-            [GAMEPAD_BUTTON_DPAD_LEFT, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(-1); }],
-            [GAMEPAD_BUTTON_DPAD_RIGHT, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(1); }],
+            [GAMEPAD_BUTTON_DPAD_UP, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('up'); }],
+            [GAMEPAD_BUTTON_DPAD_DOWN, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('down'); }],
+            [GAMEPAD_BUTTON_DPAD_LEFT, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('left'); }],
+            [GAMEPAD_BUTTON_DPAD_RIGHT, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('right'); }],
             [GAMEPAD_BUTTON_SELECT, () => gamepadCallbacksRef.current.onExitRequest()],
             [9, () => setMenuOpen(value => !value)],
             [2, () => gamepadCallbacksRef.current.onInventoryToggle()],
-            [1, () => gamepadCallbacksRef.current.runActionB()],
+            [1, () => { if (!gamepadCallbacksRef.current.onInventoryConfirm()) gamepadCallbacksRef.current.runActionB(); }],
             [0, () => { if (classOrder.length > 1) gamepadCallbacksRef.current.onClass(gamepadCallbacksRef.current.nextClass); }],
             [3, () => {
               if (gamepadCallbacksRef.current.cartActionVisible) gamepadCallbacksRef.current.onCartToggle();
