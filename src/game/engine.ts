@@ -351,6 +351,7 @@ export class GameEngine {
   state: GameSnapshot;
   readonly players: PlayerEntity[];
   onSound?: (event: SoundEvent) => void;
+  onDiagnostic?: (type: string, elapsedSeconds: number) => void;
   /** Emite somente eventos de proficiência já validados pelo motor. */
   onProficiencyEvent?: (event: ProficiencyEvent) => void;
   private local: PlayerRuntime = createPlayerRuntime();
@@ -2507,6 +2508,7 @@ export class GameEngine {
       this.phaseElapsed += dt;
       if (!this.duskSignaled && this.phaseElapsed >= CONFIG.dayNight.dayDuration - CONFIG.dayNight.duskAudioSeconds) {
         this.duskSignaled = true;
+        this.onDiagnostic?.('dusk', this.elapsed);
         this.onSound?.({ type: 'dayNight', phase: 'dusk' });
       }
       const sunsetAt = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
@@ -2518,6 +2520,8 @@ export class GameEngine {
         this.trySpawnJabuticabaTree();
         this.phase = 'night';
         this.phaseElapsed = 0;
+        this.onDiagnostic?.('night', this.elapsed);
+        this.onDiagnostic?.('beginNight', this.elapsed);
         this.beginNight();
       }
     } else if (this.phase === 'night') {
@@ -2527,6 +2531,7 @@ export class GameEngine {
       if (this.phaseElapsed >= CONFIG.dayNight.transitionDuration) {
         this.phase = 'day';
         this.phaseElapsed = 0;
+        this.onDiagnostic?.('day', this.elapsed);
         this.local.dailyMealHealed = 0;
         this.duskSignaled = false;
       }
