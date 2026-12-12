@@ -54,6 +54,8 @@ jobs:
 
       - name: Níveis e graves dos efeitos de combate, suspiro de cura e tique XP via OfflineAudioContext
         run: npm run test:audio-levels
+      - name: Orçamento de vozes dos canais de áudio, incluindo itens
+        run: npm run test:audio-voice-budget
 
       - name: Níveis, timbre e silêncio inicial dos sons de pedra via OfflineAudioContext
         run: node tools/audio-stone-level-test.mjs
@@ -79,8 +81,6 @@ jobs:
       - name: Proficiência de armas por abate
         run: npm run test:proficiency-kills
 
-      - name: Orçamento de vozes dos canais de áudio, incluindo itens
-        run: npm run test:audio-voice-budget
 
       - name: Verificação TypeScript
         run: npx tsc -b
