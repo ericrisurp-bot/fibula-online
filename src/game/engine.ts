@@ -44,6 +44,8 @@ const MATERIAL_ATTRACTION_DELAY = 0.5;
 const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
 const HOUSE_STORAGE_SLOTS = 120;
+const MAX_SIMULTANEOUS_HEAL_LABELS = 4;
+type HealingSource = 'druid-blessing' | 'druid-orb' | 'druid-basic-hit' | 'archer-heal-arrow' | 'level-up' | 'healing-orb' | 'tomato-soup';
 
 function separationCellKey(cellX: number, cellY: number): number {
   return (cellX + 512) * 1024 + (cellY + 512);
@@ -198,6 +200,7 @@ class PrimaryPlayerView implements PlayerEntity {
     private readonly getPointsPerLevel: () => number,
     private readonly getEquipmentHealthBonus: (classId: ClassId) => number,
     private readonly setAppliedEquipmentHealth: (value: number) => void,
+    private readonly applyHealing: (amount: number, source: HealingSource) => number,
   ) {}
 
   get classId(): ClassId { return this.getState().classId; }
@@ -257,7 +260,7 @@ class PrimaryPlayerView implements PlayerEntity {
     } else if (changed && state.classId === 'druida' && classId !== 'druida') {
       const orbCount = Math.min(state.healingOrbs.length, CONFIG.druidHeal.maxOrbs);
       if (orbCount > 0) {
-        state.player.hp = Math.min(state.player.maxHp, state.player.hp + state.player.maxHp * CONFIG.druidBlessing.healPerOrb * orbCount);
+        this.applyHealing(state.player.maxHp * CONFIG.druidBlessing.healPerOrb * orbCount, 'druid-blessing');
         this.runtime.druidBlessingRemaining = CONFIG.druidBlessing.duration;
         this.runtime.druidBlessingSpeedBonus = CONFIG.druidBlessing.speedPerOrb[classId as Exclude<ClassId, 'druida'>] * orbCount;
         this.runtime.druidBlessingDamageReduction = classId === 'guerreiro'
@@ -347,6 +350,8 @@ export class GameEngine {
   /** Emite somente eventos de proficiência já validados pelo motor. */
   onProficiencyEvent?: (event: ProficiencyEvent) => void;
   private local: PlayerRuntime = createPlayerRuntime();
+  private pendingHealingLabelAmount = 0;
+  private healingLabelElapsed = 0;
   /** Mira manual local ao dispositivo; nunca faz parte do snapshot nem da persistência. */
   private aim: AimVector | null = null;
   private classUsage: MatchClassUsage = createEmptyClassUsage();
@@ -442,6 +447,7 @@ export class GameEngine {
       () => this.pointsPerLevel(),
       classId => this.getEquipmentHealthBonus(classId),
       value => { this.appliedEquipmentHealth = value; },
+      (amount, source) => this.healPlayer(amount, source),
     )];
     this.state.house.inventory = options.houseInventory?.map(item => ({ ...item })) ?? readHouseStorage();
     this.initializeDayNight();
@@ -2417,14 +2423,14 @@ export class GameEngine {
       .filter(meal => meal.remainingSeconds > 0);
     if (this.phase === 'day' && this.phaseElapsed + dt < CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration) {
       const healingPercentPerSecond = this.state.activeMeals.reduce((sum, meal) => sum + (meal.effects.healingPerSecond ?? 0), 0);
-      const healingPerSecond = this.state.player.maxHp * healingPercentPerSecond / 100;
+      const healingPerSecond = this.state.player.maxHp * healingPercentPerSecond / 100 * CONFIG.meals.healRateScale;
       const dailyHealingCap = this.state.activeMeals.reduce((sum, meal) => sum + (meal.effects.healingCapPerDay ?? 0), 0);
       const remainingDailyCap = Math.max(0, dailyHealingCap - this.local.dailyMealHealed);
       const missingHealth = Math.max(0, this.state.player.maxHp - this.state.player.hp);
       const appliedHealing = Math.min(healingPerSecond * dt, remainingDailyCap, missingHealth);
       if (appliedHealing > 0) {
-        this.state.player.hp += appliedHealing;
-        this.local.dailyMealHealed += appliedHealing;
+        const actualHealing = this.healPlayer(appliedHealing, 'tomato-soup');
+        this.local.dailyMealHealed += actualHealing;
       }
     }
     this.elapsed += dt;
@@ -2580,7 +2586,7 @@ export class GameEngine {
     if (this.state.classId === 'druida') {
       this.local.druidOrbHealTimer -= dt;
       if (p.hp > 0 && p.hp / p.maxHp < 0.4 && this.state.healingOrbs.length > 0 && this.local.druidOrbHealTimer <= 0) {
-        this.state.healingOrbs.shift(); p.hp = Math.min(p.maxHp, p.hp + 14); this.local.druidOrbHealTimer = 0.65;
+        this.state.healingOrbs.shift(); this.healPlayer(14, 'druid-orb'); this.local.druidOrbHealTimer = 0.65;
       }
     } else {
       // Invariante: nenhuma habilidade/órbe do Druida pode sobreviver fora dessa classe.
@@ -2610,6 +2616,7 @@ export class GameEngine {
     this.state.dayNight = this.phase;
     this.state.phaseElapsed = this.getDayNightState().phaseElapsed;
     this.state.nightNumber = this.nightNumber;
+    this.updateHealingLabelBucket(dt);
     if (p.hp <= 0) { p.hp = 0; this.state.dead = true; this.donkeyCalled = false; this.donkeyNeighAt = null; }
   }
 
@@ -4913,7 +4920,7 @@ export class GameEngine {
           this.local.archerHealArrowCount += 1;
           if (this.local.archerHealArrowCount >= CONFIG.archerHeal.arrowsPerHeal) {
             this.local.archerHealArrowCount = 0;
-            this.state.player.hp = Math.min(this.state.player.maxHp, this.state.player.hp + CONFIG.archerHeal.amount);
+            this.healPlayer(CONFIG.archerHeal.amount, 'archer-heal-arrow');
           }
         }
         const damage = shot.damage * CONFIG.archerPierce.damageFactors[hitIndex] * (1 + this.getDayNightState().vulnerability);
@@ -5040,7 +5047,7 @@ export class GameEngine {
     this.local.druidBasicHitCount += 1;
     if (this.local.druidBasicHitCount >= CONFIG.druidHeal.basicHitsPerHeal) {
       this.local.druidBasicHitCount = 0;
-      this.state.player.hp = Math.min(this.state.player.maxHp, this.state.player.hp + CONFIG.druidHeal.basicHitAmount);
+      this.healPlayer(CONFIG.druidHeal.basicHitAmount, 'druid-basic-hit');
     }
   }
 
@@ -5089,6 +5096,52 @@ export class GameEngine {
     this.classUsage[this.state.classId].kills += 1;
   }
 
+  private healPlayer(amount: number, source: HealingSource): number {
+    if (!Number.isFinite(amount) || amount <= 0 || this.state.dead) return 0;
+    const player = this.state.player;
+    const healed = Math.min(amount, Math.max(0, player.maxHp - player.hp));
+    if (healed <= 0) return 0;
+    player.hp += healed;
+    if (source === 'druid-basic-hit' || source === 'archer-heal-arrow' || source === 'tomato-soup') {
+      this.pendingHealingLabelAmount += healed;
+    } else {
+      this.emitHealingLabel(healed);
+    }
+    return healed;
+  }
+
+  private activeHealingLabelCount(): number {
+    let count = 0;
+    for (const entry of this.state.floatingDamage) {
+      if (entry.color === '#4dff82' && entry.label?.startsWith('+') && entry.age < entry.duration) count += 1;
+    }
+    return count;
+  }
+
+  private emitHealingLabel(amount: number): boolean {
+    const rounded = Math.round(amount);
+    if (rounded < 1) return true;
+    if (this.activeHealingLabelCount() >= MAX_SIMULTANEOUS_HEAL_LABELS) {
+      this.pendingHealingLabelAmount += amount;
+      return false;
+    }
+    this.addFloatingLabel(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, `+${rounded}`, '#4dff82');
+    return true;
+  }
+
+  private updateHealingLabelBucket(dt: number): void {
+    if (this.pendingHealingLabelAmount <= 0) {
+      this.healingLabelElapsed = 0;
+      return;
+    }
+    this.healingLabelElapsed += dt;
+    if (this.healingLabelElapsed < 1) return;
+    this.healingLabelElapsed = 0;
+    if (Math.round(this.pendingHealingLabelAmount) < 1) return;
+    const pending = this.pendingHealingLabelAmount;
+    if (this.emitHealingLabel(pending)) this.pendingHealingLabelAmount = 0;
+  }
+
   private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1) {
     this.state.floatingDamage.push({ id: this.nextId++, x, y, amount, color, scale, age: 0, duration: 0.72 });
   }
@@ -5116,9 +5169,7 @@ export class GameEngine {
           this.onSound?.({ type: 'orbHeal' });
           const missing = Math.max(0, p.maxHp - p.hp);
           const healed = Math.min(missing * CONFIG.orbs.healFractionOfMissing, p.maxHp * CONFIG.orbs.healCapPercentMaxHp);
-          p.hp = Math.min(p.maxHp, p.hp + healed);
-          const rounded = Math.round(healed);
-          if (rounded >= 1) this.addFloatingLabel(p.x, p.y - CONFIG.player.radius * 1.8, `+${rounded}`, '#4dff82');
+          this.healPlayer(healed, 'healing-orb');
         } else {
           p.xp += orb.value * xpMultiplier;
           this.onSound?.({ type: 'orbXp' });
@@ -5161,7 +5212,7 @@ export class GameEngine {
     while (p.xp >= p.nextXp) {
       p.xp -= p.nextXp; p.level += 1; p.nextXp = CONFIG.xp.levelBase + p.level * CONFIG.xp.levelGrowth;
       const healthGain = getAttributeEffectPerLevel(this.state.classId, p.level, 'vida', this.pointsPerLevel());
-      p.maxHp += healthGain; p.hp = Math.min(p.maxHp, p.hp + healthGain);
+      p.maxHp += healthGain; this.healPlayer(healthGain, 'level-up');
     }
   }
   private clamp(n: number, min: number, max: number) { return Math.max(min, Math.min(max, n)); }

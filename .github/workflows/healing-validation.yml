@@ -1,0 +1,51 @@
+name: Healing validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/game/engine.ts'
+      - 'src/game/config.ts'
+      - 'src/game/healingHaloCache.ts'
+      - 'src/App.tsx'
+      - 'tools/healing-unification-smoke-test.mjs'
+      - 'tools/healing-halo-benchmark.mjs'
+      - 'package.json'
+      - '.github/workflows/healing-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  healing-validation:
+    name: Healing, orbs, proficiency, TypeScript and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Instalar Chromium para benchmark do halo
+        run: npx playwright install --with-deps chromium
+      - name: Cura unificada e sopa gradual
+        run: npm run test:healing-unification
+      - name: Benchmark do sprite de halo de cura
+        run: npm run test:healing-halo-benchmark
+      - name: Teste existente do motor
+        run: npm run test:engine
+      - name: Teste existente de esferas e cura
+        run: npm run test:orbs
+      - name: Teste existente de efeitos de refeições
+        run: npm run test:cooking-effects
+      - name: Teste existente de proficiência por abate
+        run: npm run test:proficiency-kills
+      - name: Verificação TypeScript
+        run: npx tsc -b
+      - name: Build
+        run: npm run build
