@@ -1,6 +1,11 @@
 export const GAMEPAD_AXIS_DEADZONE = 0.18;
 export const GAMEPAD_BUTTON_SELECT = 8;
 export const GAMEPAD_BUTTON_RIGHT_BUMPER = 5;
+export const GAMEPAD_BUTTON_RIGHT_TRIGGER = 7;
+export const GAMEPAD_BUTTON_DPAD_UP = 12;
+export const GAMEPAD_BUTTON_DPAD_DOWN = 13;
+export const GAMEPAD_BUTTON_DPAD_LEFT = 14;
+export const GAMEPAD_BUTTON_DPAD_RIGHT = 15;
 
 export function normalizeGamepadAxis(value: number | undefined, deadzone = GAMEPAD_AXIS_DEADZONE): number {
   if (!Number.isFinite(value)) return 0;
