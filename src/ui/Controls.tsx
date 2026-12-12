@@ -8,6 +8,10 @@ type Props = {
   onInventoryToggle: () => void;
   onCartToggle: () => void;
   onExitRequest: () => void;
+  onWheelAimStart: () => void;
+  onWheelAimChange: (x: number, y: number) => void;
+  onWheelAimEnd: (x: number, y: number) => void;
+  onWheelAimCancel: () => void;
   cartActionVisible: boolean;
   cartNeedsCall: boolean;
   cartFollowing: boolean;
@@ -67,7 +71,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, onExitRequest, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, onExitRequest, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
   const [, setNightLayerMenuRevision] = useState(0);
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
@@ -119,11 +123,11 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, on
   };
 
   const gamepadCallbacksRef = useRef({
-    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onExitRequest, onClass, runActionB,
+    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onExitRequest, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, onClass, runActionB,
     nextClass, cartActionVisible,
   });
   gamepadCallbacksRef.current = {
-    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onExitRequest, onClass, runActionB,
+    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onExitRequest, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, onClass, runActionB,
     nextClass, cartActionVisible,
   };
 
