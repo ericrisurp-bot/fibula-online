@@ -26,6 +26,21 @@ try {
   assert.equal(isGamepadButtonPressed({ pressed: false, value: 0.5 }), true);
   assert.equal(isGamepadButtonPressed({ pressed: true, value: 0 }), true);
   assert.equal(isGamepadButtonPressed(undefined), false);
+  const { findDirectionalGamepadTarget } = await server.ssrLoadModule('/src/game/gamepadInput.ts');
+  const rect = (left, top, width = 40, height = 40) => ({ left, top, right: left + width, bottom: top + height });
+  const current = rect(100, 100);
+  const targets = [
+    { key: 'left', rect: rect(40, 100) },
+    { key: 'right', rect: rect(160, 100) },
+    { key: 'up', rect: rect(100, 40) },
+    { key: 'down', rect: rect(100, 160) },
+    { key: 'diagonal', rect: rect(160, 155) },
+  ];
+  assert.equal(findDirectionalGamepadTarget(current, targets, 'left')?.key, 'left');
+  assert.equal(findDirectionalGamepadTarget(current, targets, 'right')?.key, 'right');
+  assert.equal(findDirectionalGamepadTarget(current, targets, 'up')?.key, 'up');
+  assert.equal(findDirectionalGamepadTarget(current, targets, 'down')?.key, 'down');
+  assert.equal(findDirectionalGamepadTarget(current, [{ key: 'behind', rect: rect(40, 100) }], 'right'), null);
   console.log('Gamepad input smoke test: OK (deadzone, axis normalization and button state).');
 } finally {
   await server.close();
