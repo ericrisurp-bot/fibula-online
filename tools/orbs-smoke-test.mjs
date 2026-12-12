@@ -18,7 +18,7 @@ try {
   assert.match(orbSource, /FRAME_HALO_INTENSITY = \[0\.7, 1, 0\.7\]/);
   assert.match(orbSource, /if \(darkness <= 0\) return false/, 'halo noturno não desenha sem escuridão');
   assert.match(appSource, /nearestOrbGlowCandidates: OrbGlowCandidate\[\] = Array\.from\(\{ length: 40 \}/);
-  const orbDrawBlock = appSource.slice(appSource.indexOf('for (const orb of s.xpOrbs)'), appSource.indexOf('for (const effect of s.explosions)'));
+  const orbDrawBlock = appSource.slice(appSource.indexOf('// Seleciona os 40 orbes'), appSource.indexOf('for (const effect of s.explosions)'));
   assert.doesNotMatch(orbSource + orbDrawBlock, /shadowBlur|\bfilter\s*=/, 'desenho de bolinhas não usa shadowBlur nem filter');
   assert.match(orbDrawBlock, /if \(darkness > 0\)/, 'halo extra só é selecionado com escuridão ativa');
   assert.match(engineSource, /const orbKind: Orb\['kind'\] = this\.random\(\) < CONFIG\.orbs\.healChance/);
