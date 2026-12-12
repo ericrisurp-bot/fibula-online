@@ -6,7 +6,7 @@ import { CONFIG, type ClassId, type WeaponId } from '../game/config';
 const CLASS_IDS: ClassId[] = ['guerreiro', 'mago', 'arqueiro', 'druida'];
 const CLASS_WEAPONS: Record<ClassId, WeaponId> = { guerreiro: 'espada', mago: 'cajado', arqueiro: 'arco', druida: 'bastao' };
 
-export const CLASS_STAT_ICONS = { hp: '❤️', damage: '⚔️', attackSpeed: '⚡', armor: '🛡️', mobility: '🥾', damagePerSecond: '💥', enemiesPerSecond: '👾', hits: '🛡️', range: '🎯' } as const;
+export const CLASS_STAT_ICONS = { hp: '💚', damage: '⚔️', attackSpeed: '⚡', armor: '🛡️', mobility: '🥾', damagePerSecond: '💥', enemiesPerSecond: '👾', hits: '🛡️', range: '🎯' } as const;
 export const CLASS_STORIES: Record<ClassId, string> = {
   guerreiro: 'A linha de frente de Fíbula. A espada resolve o combate de perto, enquanto a maior reserva de vida e a armadura ajudam a segurar a horda quando o cerco fecha.',
   mago: 'O poder arcano vem de longe: o cajado mantém a pressão e cada terceiro disparo explode. Sua força é enorme, mas sua defesa exige distância e posicionamento.',
@@ -195,7 +195,7 @@ export default function ClassStatBars({ classId, preferences, onPreferencesChang
 
   return <div className={`class-page-content class-${classId}`}>
     <section className="class-initial-stats" aria-label="Status iniciais">
-      {stats.map(stat => <article className="class-initial-stat" key={stat.key}><span className="class-initial-stat-icon" aria-hidden="true">{stat.icon}</span><span className="class-initial-stat-label">{stat.label}</span><strong>{stat.value}</strong></article>)}
+      {stats.map(stat => <article className={`class-initial-stat stat-${stat.key}`} key={stat.key}><span className="class-initial-stat-icon" aria-hidden="true">{stat.icon}</span><span className="class-initial-stat-label">{stat.label}</span><strong>{stat.value}</strong></article>)}
     </section>
     <ClassDuelBars classId={classId} />
     <section className="class-preferences" aria-label="Preferência da classe"><h3>Preferência</h3><div className="class-preference-options">

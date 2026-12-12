@@ -103,6 +103,8 @@ jobs:
 
       - name: Teste visual Playwright do HUD e refeições ativas
         run: npm run test:hud-meal-layout
+      - name: Teste visual Playwright das cores HP e XP e capturas antes/depois
+        run: npm run test:hp-xp-colors-playwright
 
       - name: Teste do perfil e alcance da neblina noturna
         run: npm run test:night-fog
@@ -178,6 +180,14 @@ jobs:
         with:
           name: night-layer-parity-screenshots
           path: artifacts/night-layer-parity/*.png
+          if-no-files-found: ignore
+
+      - name: Anexar capturas antes/depois das cores HP e XP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hp-xp-colors-screenshots
+          path: artifacts/hp-xp-colors/*.png
           if-no-files-found: ignore
 
       - name: Anexar capturas antes/depois da escala do lobby
