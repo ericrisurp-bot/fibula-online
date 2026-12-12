@@ -18,3 +18,38 @@ export function normalizeGamepadAxis(value: number | undefined, deadzone = GAMEP
 export function isGamepadButtonPressed(button: Pick<GamepadButton, 'pressed' | 'value'> | null | undefined): boolean {
   return !!button && (button.pressed || button.value >= 0.5);
 }
+
+export type GamepadNavigationDirection = 'up' | 'down' | 'left' | 'right';
+
+export type GamepadNavigationRect = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+
+export function findDirectionalGamepadTarget<T extends { key: string; rect: GamepadNavigationRect }>(
+  current: GamepadNavigationRect,
+  candidates: readonly T[],
+  direction: GamepadNavigationDirection,
+): T | null {
+  const currentX = (current.left + current.right) / 2;
+  const currentY = (current.top + current.bottom) / 2;
+  let best: T | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (const candidate of candidates) {
+    const candidateX = (candidate.rect.left + candidate.rect.right) / 2;
+    const candidateY = (candidate.rect.top + candidate.rect.bottom) / 2;
+    const deltaX = candidateX - currentX;
+    const deltaY = candidateY - currentY;
+    const primary = direction === 'right' ? deltaX
+      : direction === 'left' ? -deltaX
+      : direction === 'down' ? deltaY : -deltaY;
+    if (primary <= 1) continue;
+
+    const cross = direction === 'left' || direction === 'right' ? Math.abs(deltaY) : Math.abs(deltaX);
+    const score = primary + cross * 1.75 + (cross * cross) / (primary + 1) * 0.15;
+    if (score < bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+
+  return best;
+}
