@@ -9,6 +9,25 @@ const server = await createServer({
 });
 
 try {
+  const { calculateCampfireWoodProduction } = await server.ssrLoadModule('/src/game/charcoalProduction.ts');
+  assert.deepEqual(calculateCampfireWoodProduction(4), {
+    woodConsumed: 4, charcoalProduced: 2, productionDays: 1, woodDiscarded: 0,
+  });
+  assert.deepEqual(calculateCampfireWoodProduction(8), {
+    woodConsumed: 8, charcoalProduced: 4, productionDays: 2, woodDiscarded: 0,
+  });
+  assert.deepEqual(calculateCampfireWoodProduction(10), {
+    woodConsumed: 10, charcoalProduced: 4, productionDays: 2, woodDiscarded: 2,
+  });
+  assert.deepEqual(calculateCampfireWoodProduction(15), {
+    woodConsumed: 15, charcoalProduced: 6, productionDays: 3, woodDiscarded: 3,
+  });
+  assert.deepEqual(calculateCampfireWoodProduction(3), {
+    woodConsumed: 3, charcoalProduced: 0, productionDays: 0, woodDiscarded: 3,
+  });
+  assert.deepEqual(calculateCampfireWoodProduction(99), {
+    woodConsumed: 15, charcoalProduced: 6, productionDays: 3, woodDiscarded: 3,
+  });
   const { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent } = await server.ssrLoadModule('/src/game/houseSyncGuard.ts');
   const { applyHouseDeltaLocally, computeHouseDelta, addHouseOutboxOperation, readHouseOutbox, friendlyClassChoiceError, normalizeHouseInventory } = await server.ssrLoadModule('/src/game/persistence.ts');
   const { createClosedCore, closedCoreItemId, parseCoreItemId, addClosedCoreToInventory, revealCore: revealCoreForTest } = await server.ssrLoadModule('/src/game/cores.ts');
