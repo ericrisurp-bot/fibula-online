@@ -173,9 +173,12 @@ try {
   const prepareGhostScenario = (seed, playerX) => {
     const engine = createEngine(seed);
     engine.state.trees = [];
+    engine.state.lake = { x: 3600, y: 3600, rx: 120, ry: 85, size: 'small' };
+    engine.lakeCollisionCircles = [];
+    engine.lakeAvoidanceCircles = [];
     engine.state.rocks = [
-      { id: 8101, x: 1000, y: 950, size: 'large', hits: 22, clusterId: 1 },
-      { id: 8102, x: 1000, y: 1050, size: 'large', hits: 22, clusterId: 2 },
+      { id: 8101, x: 1000, y: 960, size: 'large', hits: 22, clusterId: 1 },
+      { id: 8102, x: 1000, y: 1040, size: 'large', hits: 22, clusterId: 2 },
     ];
     engine.state.cottonPlants = [];
     engine.state.vegetablePlants = [];
@@ -249,6 +252,9 @@ try {
   const unobstructed = createEngine(0x81000005);
   try {
     unobstructed.state.trees = [];
+    unobstructed.state.lake = { x: 3600, y: 3600, rx: 120, ry: 85, size: 'small' };
+    unobstructed.lakeCollisionCircles = [];
+    unobstructed.lakeAvoidanceCircles = [];
     unobstructed.state.rocks = [];
     unobstructed.state.cottonPlants = [];
     unobstructed.state.vegetablePlants = [];
