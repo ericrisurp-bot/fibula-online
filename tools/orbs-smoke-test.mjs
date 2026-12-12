@@ -68,7 +68,7 @@ try {
   healCase(15, 9);
   healCase(149.5, 0.04);
   const capped = create(0xC0FFEE);
-  capped.state.player.maxHp = 150; capped.state.player.hp = 149;
+  capped.state.player.maxHp = 150; capped.state.player.hp = 0;
   capped.state.xpOrbs.push({ id: 999002, x: capped.state.player.x, y: capped.state.player.y, value: 0, age: 0, kind: 'cura' });
   capped.collectXp(0.016, 0);
   assert.equal(capped.state.player.hp, 150, 'limite de cura de 6% da vida máxima equivale a 9 HP');
