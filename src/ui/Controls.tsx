@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
 import { shouldStartClassSwipePointer, shouldStartMovementPointer } from '../game/aimAssist';
-import { GAMEPAD_BUTTON_RIGHT_BUMPER, GAMEPAD_BUTTON_SELECT, isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
+import { GAMEPAD_BUTTON_DPAD_DOWN, GAMEPAD_BUTTON_DPAD_LEFT, GAMEPAD_BUTTON_DPAD_RIGHT, GAMEPAD_BUTTON_DPAD_UP, GAMEPAD_BUTTON_RIGHT_BUMPER, GAMEPAD_BUTTON_RIGHT_TRIGGER, GAMEPAD_BUTTON_SELECT, isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
 import { getGameZoomLevels } from '../game/devicePreferences';
 
 type Props = {
@@ -231,11 +231,11 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
           }
 
           const buttonActions: Array<[number, () => void]> = [
-            [7, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryDiscard(); }],
-            [12, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(-3); }],
-            [13, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(3); }],
-            [14, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(-1); }],
-            [15, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(1); }],
+            [GAMEPAD_BUTTON_RIGHT_TRIGGER, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryDiscard(); }],
+            [GAMEPAD_BUTTON_DPAD_UP, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(-3); }],
+            [GAMEPAD_BUTTON_DPAD_DOWN, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(3); }],
+            [GAMEPAD_BUTTON_DPAD_LEFT, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(-1); }],
+            [GAMEPAD_BUTTON_DPAD_RIGHT, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate(1); }],
             [GAMEPAD_BUTTON_SELECT, () => gamepadCallbacksRef.current.onExitRequest()],
             [9, () => setMenuOpen(value => !value)],
             [2, () => gamepadCallbacksRef.current.onInventoryToggle()],
