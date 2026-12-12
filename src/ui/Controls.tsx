@@ -110,6 +110,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
     : storeToCartVisible ? 'Guardar tudo no carrinho'
     : 'Ação B indisponível';
   const runActionB = () => {
+    if (!actionBVisible || actionBDisabled) return;
     if (campMenuVisible) onOpenCampMenu();
     else if (buildCartVisible) onBuildCart();
     else if (storeToHouseVisible) onStoreToHouse();
@@ -194,7 +195,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
             [9, () => setMenuOpen(value => !value)],
             [2, () => gamepadCallbacksRef.current.onInventoryToggle()],
             [1, () => gamepadCallbacksRef.current.runActionB()],
-            [0, () => gamepadCallbacksRef.current.onClass(gamepadCallbacksRef.current.nextClass)],
+            [0, () => { if (classOrder.length > 1) gamepadCallbacksRef.current.onClass(gamepadCallbacksRef.current.nextClass); }],
             [3, () => {
               if (gamepadCallbacksRef.current.cartActionVisible) gamepadCallbacksRef.current.onCartToggle();
             }],
@@ -414,7 +415,6 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
       <span className="joystick-cross vertical" />
       <span className="joystick-knob" style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
       
-    </div>
     </div>}
     {!gamepadConnected && aimEnabled && <div className={aimStick.active ? 'aim-stick is-active' : 'aim-stick'} data-aim-control="true" aria-label="Analógico de mira"
       onPointerDown={onAimPointerDown} onPointerMove={onAimPointerMove}
