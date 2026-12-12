@@ -160,7 +160,7 @@ try {
     'O guarda expirado não pode bloquear a sincronização indefinidamente.');
   assert.equal(expiredHouseDecision.nextGuard, null);
 
-  const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
+  const { GameEngine, normalizeRefineryFuelState } = await server.ssrLoadModule('/src/game/engine.ts');
   const { buildMatchStatsPayload, isValidMatchStatsPayload } = await server.ssrLoadModule('/src/game/matchStats.ts');
   const createEngine = (seed) => new GameEngine(() => {}, {
     seed,
@@ -1171,6 +1171,11 @@ try {
     for (let index = 0; index < steps; index += 1) engine.step(0.04);
   };
 
+  assert.equal(CONFIG.refinery.charcoalCapacity, 3);
+  assert.equal(CONFIG.refinery.charcoalCyclesPerUnit, 4);
+  assert.deepEqual(normalizeRefineryFuelState({ woodStock: 4 }), {
+    woodStock: 4, charcoalStock: 0, charcoalCharges: 0,
+  }, 'Estado antigo da refinaria sem os campos de carvão deve carregar ambos como zero.');
   assert.equal(CONFIG.refinery.stonesPerBatch, 5);
   assert.equal(CONFIG.refinery.batchInterval, 10);
   assert.equal(CONFIG.refinery.superiorStoneChance, 0.03);
@@ -1347,6 +1352,59 @@ try {
     refineryLoad.stop();
   }
 
+  const refineryCharcoalFourCycles = makeRefineryEngine(0x3c000021);
+  try {
+    refineryCharcoalFourCycles.random = () => 0.99;
+    refineryCharcoalFourCycles.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 25 }];
+    refineryCharcoalFourCycles.state.refinery.stoneStock = 25;
+    refineryCharcoalFourCycles.state.refinery.charcoalStock = 1;
+    refineryCharcoalFourCycles.state.refinery.woodStock = 2;
+    for (let cycle = 0; cycle < 4; cycle += 1) {
+      advanceRefinery(refineryCharcoalFourCycles, CONFIG.refinery.batchInterval + 0.1);
+    }
+    assert.equal(refineryCharcoalFourCycles.state.refinery.stonesProcessed, 20,
+      'Um carvão deve sustentar exatamente quatro lotes.');
+    assert.equal(refineryCharcoalFourCycles.state.refinery.charcoalStock, 0);
+    assert.equal(refineryCharcoalFourCycles.state.refinery.charcoalCharges, 0);
+    assert.equal(refineryCharcoalFourCycles.state.refinery.woodStock, 2,
+      'A madeira deve permanecer intacta durante os quatro lotes abastecidos por carvão.');
+    advanceRefinery(refineryCharcoalFourCycles, CONFIG.refinery.batchInterval + 0.1);
+    assert.equal(refineryCharcoalFourCycles.state.refinery.stonesProcessed, 25,
+      'No quinto lote, sem carvão restante, a refinaria deve recorrer à madeira.');
+    assert.equal(refineryCharcoalFourCycles.state.refinery.woodStock, 0);
+  } finally {
+    refineryCharcoalFourCycles.stop();
+  }
+
+  const refineryCharcoalPriority = makeRefineryEngine(0x3c000022);
+  try {
+    refineryCharcoalPriority.random = () => 0.99;
+    refineryCharcoalPriority.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 5 }];
+    refineryCharcoalPriority.state.refinery.stoneStock = 5;
+    refineryCharcoalPriority.state.refinery.charcoalStock = 1;
+    refineryCharcoalPriority.state.refinery.woodStock = 2;
+    advanceRefinery(refineryCharcoalPriority, CONFIG.refinery.batchInterval + 0.1);
+    assert.equal(refineryCharcoalPriority.state.refinery.charcoalStock, 0);
+    assert.equal(refineryCharcoalPriority.state.refinery.charcoalCharges, 3,
+      'Abrir um carvão deve consumir uma carga do total de quatro no primeiro lote.');
+    assert.equal(refineryCharcoalPriority.state.refinery.woodStock, 2,
+      'Carvão tem prioridade e não pode consumir madeira enquanto houver cargas.');
+  } finally {
+    refineryCharcoalPriority.stop();
+  }
+
+  const refineryCharcoalCapacity = makeRefineryEngine(0x3c000023);
+  try {
+    refineryCharcoalCapacity.state.inventory = [{ itemId: 'charcoal', quantity: 5 }];
+    assert.deepEqual(refineryCharcoalCapacity.loadRefineryCharcoalFromBag(0), { ok: true, moved: 3 });
+    assert.equal(refineryCharcoalCapacity.state.refinery.charcoalStock, CONFIG.refinery.charcoalCapacity);
+    assert.deepEqual(refineryCharcoalCapacity.state.inventory, [{ itemId: 'charcoal', quantity: 2 }],
+      'O slot de carvão deve respeitar a capacidade de três unidades.');
+    assert.deepEqual(refineryCharcoalCapacity.loadRefineryCharcoalFromBag(0), { ok: false, moved: 0, reason: 'full' });
+  } finally {
+    refineryCharcoalCapacity.stop();
+  }
+
   const refineryNoWood = makeRefineryEngine(0x3c000005);
   try {
     refineryNoWood.random = () => 0;
@@ -1359,6 +1417,23 @@ try {
     assert.deepEqual(refineryNoWood.state.refinery.outputInventory, []);
   } finally {
     refineryNoWood.stop();
+  }
+
+  const refineryNoFuelAfterCharcoal = makeRefineryEngine(0x3c000024);
+  try {
+    refineryNoFuelAfterCharcoal.random = () => 0.99;
+    refineryNoFuelAfterCharcoal.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 10 }];
+    refineryNoFuelAfterCharcoal.state.refinery.stoneStock = 10;
+    refineryNoFuelAfterCharcoal.state.refinery.charcoalStock = 1;
+    advanceRefinery(refineryNoFuelAfterCharcoal, CONFIG.refinery.batchInterval * 5);
+    assert.equal(refineryNoFuelAfterCharcoal.state.refinery.stonesProcessed, 20,
+      'Sem madeira, um carvão deve parar a produção após exatamente quatro lotes.');
+    assert.equal(refineryNoFuelAfterCharcoal.state.refinery.stoneStock, 0);
+    assert.equal(refineryNoFuelAfterCharcoal.state.refinery.charcoalStock, 0);
+    assert.equal(refineryNoFuelAfterCharcoal.state.refinery.charcoalCharges, 0);
+    assert.equal(refineryNoFuelAfterCharcoal.state.refinery.woodStock, 0);
+  } finally {
+    refineryNoFuelAfterCharcoal.stop();
   }
 
   const refineryFull = makeRefineryEngine(0x3c000006);
