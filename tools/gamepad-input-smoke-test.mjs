@@ -9,9 +9,10 @@ const server = await createServer({
 });
 
 try {
-  const { normalizeGamepadAxis, isGamepadButtonPressed, GAMEPAD_AXIS_DEADZONE, GAMEPAD_BUTTON_SELECT } =
+  const { normalizeGamepadAxis, isGamepadButtonPressed, GAMEPAD_AXIS_DEADZONE, GAMEPAD_BUTTON_SELECT, GAMEPAD_BUTTON_RIGHT_BUMPER } =
     await server.ssrLoadModule('/src/game/gamepadInput.ts');
   assert.equal(GAMEPAD_BUTTON_SELECT, 8);
+  assert.equal(GAMEPAD_BUTTON_RIGHT_BUMPER, 5);
   assert.equal(normalizeGamepadAxis(0), 0);
   assert.equal(normalizeGamepadAxis(GAMEPAD_AXIS_DEADZONE / 2), 0);
   assert.equal(normalizeGamepadAxis(1), 1);
