@@ -8160,7 +8160,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         <strong>Carvão</strong>
         <div className="quick-slot-grid refinery-wood-slots">
           <div
-            className={`quick-slot refinery-mini-slot refinery-wood-slot ${state.refinery.charcoalStock > 0 ? 'filled' : ''}`}
+            className={`quick-slot refinery-mini-slot refinery-wood-slot ${state.refinery.charcoalStock > 0 || state.refinery.charcoalCharges > 0 ? 'filled' : ''}`}
             aria-label={'Carvão ×' + state.refinery.charcoalStock + ' de ' + CONFIG.refinery.charcoalCapacity + ', ' + state.refinery.charcoalCharges + ' cargas abertas restantes'}
           >
             {state.refinery.charcoalStock > 0 || state.refinery.charcoalCharges > 0
