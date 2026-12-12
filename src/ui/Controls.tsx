@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
 import { shouldStartClassSwipePointer, shouldStartMovementPointer } from '../game/aimAssist';
-import { GAMEPAD_BUTTON_SELECT, isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
+import { GAMEPAD_BUTTON_RIGHT_BUMPER, GAMEPAD_BUTTON_SELECT, isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
 import { getGameZoomLevels } from '../game/devicePreferences';
 
 type Props = {
@@ -206,7 +206,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, on
           const moveY = normalizeGamepadAxis(gamepad.axes[1]);
           const aimX = normalizeGamepadAxis(gamepad.axes[2]);
           const aimY = normalizeGamepadAxis(gamepad.axes[3]);
-          const flagWheelModifier = isGamepadButtonPressed(gamepad.buttons[5]); // RB / bumper direito
+          const flagWheelModifier = isGamepadButtonPressed(gamepad.buttons[GAMEPAD_BUTTON_RIGHT_BUMPER]); // RB / bumper direito
           gamepadCallbacksRef.current.onMove(moveX, moveY);
           if (flagWheelModifier) {
             if (!gamepadFlagWheelHeld) {
