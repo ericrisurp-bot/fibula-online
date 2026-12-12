@@ -46,6 +46,8 @@ const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
 const HOUSE_STORAGE_SLOTS = 120;
 const MAX_SIMULTANEOUS_HEAL_LABELS = 4;
+// Viewport conservador 32:9: a câmera limita a altura-base a 680 e o zoom mínimo é 1.0.
+const MAX_CAMERA_VIEW_RADIUS = Math.hypot((680 * 32 / 9) / 2, 680 / 2);
 type HealingSource = 'druid-blessing' | 'druid-orb' | 'druid-basic-hit' | 'archer-heal-arrow' | 'level-up' | 'healing-orb' | 'tomato-soup';
 
 function separationCellKey(cellX: number, cellY: number): number {
@@ -79,7 +81,7 @@ function persistHouseStorage(inventory: InventoryStack[]) {
   if (typeof window === 'undefined') return;
   try { window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify(inventory)); } catch { /* Armazenamento local indisponível. */ }
 }
-type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; poisonSource?: WeaponId; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number };
+type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; stuckBestDistance?: number; stuckElapsed?: number; stuckTargetCart?: boolean; ghostMode?: boolean; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; poisonSource?: WeaponId; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number };
 type Tree = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
 type Rock = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; clusterId: number; rarity?: ResourceRarity };
 type CottonPlant = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
@@ -420,6 +422,8 @@ export class GameEngine {
   private appliedEquipmentHealth = 0;
   private waitingForCooperativeNightRelease = false;
   private nightEnemyAttributeMultiplier = 1;
+  /** Telemetria acumulada de testes; não integra snapshot nem renderização. */
+  ghostSlimeEntriesForTests = 0;
   private pendingRockRemovalId: number | null = null;
   private lakeCollisionCircles: LakeCircle[] = [];
   private lakeAvoidanceCircles: LakeCircle[] = [];
@@ -4436,6 +4440,17 @@ export class GameEngine {
       const targetsCart = cartActivelyFollowing && e.cartTarget === true;
       const targetX = targetsCart ? this.state.cart.x - e.x : dx;
       const targetY = targetsCart ? this.state.cart.y - e.y : dy;
+      const targetDistance = Math.hypot(targetX, targetY);
+      if (e.stuckTargetCart !== targetsCart || e.stuckBestDistance === undefined) {
+        e.stuckTargetCart = targetsCart;
+        e.stuckBestDistance = targetDistance;
+        e.stuckElapsed = 0;
+      } else if (targetDistance <= e.stuckBestDistance - CONFIG.enemy.stuckProgressPx) {
+        e.stuckBestDistance = targetDistance;
+        e.stuckElapsed = 0;
+      } else {
+        e.stuckElapsed = (e.stuckElapsed ?? 0) + dt;
+      }
       const nearPlayer = distanceToPlayer <= CONFIG.donkey.visionRange;
       const cartCanBeHit = cartActivelyFollowing && (targetsCart || nearPlayer);
       const steeringIndex = cartCanBeHit ? steeringWithoutCartIndex : steeringWithCartIndex;
@@ -4448,11 +4463,36 @@ export class GameEngine {
       const steeringObstacles = steeringIndex.queryRect(
         e.x - steeringRange, e.y - steeringRange, e.x + steeringRange, e.y + steeringRange,
       );
-      let direction = this.enemyMovementDirection(e, targetX, targetY, steeringObstacles);
-      { const td = Math.hypot(targetX, targetY) || 1;
+      const visibleRadius = MAX_CAMERA_VIEW_RADIUS + CONFIG.enemy.phaseVisibilityMargin;
+      const visibleToPlayer = this.state.cameraFull
+        || distanceToPlayer <= visibleRadius;
+      if (e.ghostMode && visibleToPlayer) {
+        e.ghostMode = false;
+        e.stuckElapsed = 0;
+        e.stuckBestDistance = targetDistance;
+      }
+      if (!e.ghostMode && !visibleToPlayer
+        && (e.stuckElapsed ?? 0) >= CONFIG.enemy.stuckSeconds
+        && this.isEnemyNearSolidObstacle(e, obstaclesWithCart)) {
+        e.ghostMode = true;
+        this.ghostSlimeEntriesForTests += 1;
+      }
+
+      let directionX: number;
+      let directionY: number;
+      if (e.ghostMode) {
+        const targetLength = targetDistance || 1;
+        directionX = targetX / targetLength;
+        directionY = targetY / targetLength;
+      } else {
+        const direction = this.enemyMovementDirection(e, targetX, targetY, steeringObstacles);
+        directionX = direction.x;
+        directionY = direction.y;
+      }
+      { const td = targetDistance || 1;
         const slide = lakeSlideDirection(this.state.lake, e.x, e.y, targetX / td, targetY / td, e.id % 2 === 0 ? 1 : -1, CONFIG.enemy.radius + 20);
-        if (slide) direction = slide; }
-      e.x += direction.x * speed * speedMultiplier * dt; e.y += direction.y * speed * speedMultiplier * dt;
+        if (slide) { directionX = slide.x; directionY = slide.y; } }
+      e.x += directionX * speed * speedMultiplier * dt; e.y += directionY * speed * speedMultiplier * dt;
       e.hitWait -= dt;
 
       const playerContact = Math.hypot(feet.x - e.x, feet.y - e.y)
@@ -4485,8 +4525,29 @@ export class GameEngine {
       const nearPlayer = Math.hypot(feet.x - enemy.x, feet.y - enemy.y) <= CONFIG.donkey.visionRange;
       const collisionIndex = nearPlayer && cartActivelyFollowing
         ? collisionWithoutCartIndex : collisionWithCartIndex;
-      this.resolveObstacleCollisions(enemy, CONFIG.enemy.radius, false, undefined, collisionIndex);
-      this.resolveRockBoxCollisions(enemy, rockIndex);
+      if (enemy.ghostMode) {
+        const visibleRadius = MAX_CAMERA_VIEW_RADIUS + CONFIG.enemy.phaseVisibilityMargin;
+        const visibleToPlayer = this.state.cameraFull
+          || Math.hypot(feet.x - enemy.x, feet.y - enemy.y) <= visibleRadius;
+        const stillOverlapping = this.isEnemyOverlappingSolidObstacle(enemy, obstaclesWithCart);
+        if (visibleToPlayer || !stillOverlapping) {
+          enemy.ghostMode = false;
+          enemy.stuckElapsed = 0;
+          enemy.stuckBestDistance = Math.hypot(
+            (enemy.stuckTargetCart ? this.state.cart.x : feet.x) - enemy.x,
+            (enemy.stuckTargetCart ? this.state.cart.y : feet.y) - enemy.y,
+          );
+        }
+      }
+      if (enemy.ghostMode) {
+        // O fantasma ignora sólidos, mas continua respeitando lago e limites do mapa.
+        pushOutOfLake(this.state.lake, enemy, CONFIG.enemy.radius);
+        enemy.x = this.clamp(enemy.x, CONFIG.map.wall + CONFIG.enemy.radius, this.world - CONFIG.map.wall - CONFIG.enemy.radius);
+        enemy.y = this.clamp(enemy.y, CONFIG.map.wall + CONFIG.enemy.radius, this.world - CONFIG.map.wall - CONFIG.enemy.radius);
+      } else {
+        this.resolveObstacleCollisions(enemy, CONFIG.enemy.radius, false, undefined, collisionIndex);
+        this.resolveRockBoxCollisions(enemy, rockIndex);
+      }
     }
 
     const minimumDistance = CONFIG.player.footRadius + CONFIG.enemy.radius;
@@ -4511,6 +4572,42 @@ export class GameEngine {
       enemy.x = this.clamp(enemy.x + dx / distance * push, minX, maxX);
       enemy.y = this.clamp(enemy.y + dy / distance * push, minY, maxY);
     }
+  }
+
+
+  /** Proximidade barata usada só após o temporizador de travamento expirar. */
+  private isEnemyNearSolidObstacle(enemy: Enemy, obstacles: Array<Vec & { radius: number }>): boolean {
+    const solidCount = Math.max(0, obstacles.length - this.lakeCollisionCircles.length);
+    const margin = CONFIG.enemy.stuckProgressPx;
+    for (let index = 0; index < solidCount; index += 1) {
+      const obstacle = obstacles[index];
+      const clearance = CONFIG.enemy.radius + obstacle.radius + margin;
+      const dx = enemy.x - obstacle.x;
+      const dy = enemy.y - obstacle.y;
+      if (dx * dx + dy * dy <= clearance * clearance) return true;
+    }
+    for (const rock of this.state.rocks) {
+      const half = this.rockFootprintRadius(rock) + CONFIG.enemy.radius + margin;
+      if (Math.abs(enemy.x - rock.x) < half && Math.abs(enemy.y - rock.y) < half) return true;
+    }
+    return false;
+  }
+
+  /** Testa sobreposição real aproximada sem criar listas nem consultar o índice espacial. */
+  private isEnemyOverlappingSolidObstacle(enemy: Enemy, obstacles: Array<Vec & { radius: number }>): boolean {
+    const solidCount = Math.max(0, obstacles.length - this.lakeCollisionCircles.length);
+    for (let index = 0; index < solidCount; index += 1) {
+      const obstacle = obstacles[index];
+      const clearance = CONFIG.enemy.radius + obstacle.radius;
+      const dx = enemy.x - obstacle.x;
+      const dy = enemy.y - obstacle.y;
+      if (dx * dx + dy * dy < clearance * clearance) return true;
+    }
+    for (const rock of this.state.rocks) {
+      const half = this.rockFootprintRadius(rock) + CONFIG.enemy.radius;
+      if (Math.abs(enemy.x - rock.x) < half && Math.abs(enemy.y - rock.y) < half) return true;
+    }
+    return false;
   }
 
   private treeScale(tree: Tree) {
