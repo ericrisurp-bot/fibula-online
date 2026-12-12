@@ -215,10 +215,8 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, on
               gamepadCallbacksRef.current.onAimClear();
               gamepadCallbacksRef.current.onWheelAimStart();
             }
-            if (Math.hypot(aimX, aimY) > 0) {
-              lastWheelAim = { x: aimX, y: aimY };
-              gamepadCallbacksRef.current.onWheelAimChange(aimX, aimY);
-            }
+            lastWheelAim = { x: aimX, y: aimY };
+            gamepadCallbacksRef.current.onWheelAimChange(aimX, aimY);
           } else {
             if (gamepadFlagWheelHeld) {
               gamepadFlagWheelHeld = false;
