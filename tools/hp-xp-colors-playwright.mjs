@@ -16,8 +16,8 @@ const classBars = readFileSync(join(root, 'src/ui/ClassStatBars.tsx'), 'utf8');
 const tutorial = readFileSync(join(root, 'src/ui/LobbyTutorialModal.tsx'), 'utf8');
 const baselineCss = execFileSync('git', ['show', 'origin/main:src/style.css'], { cwd: root, encoding: 'utf8' });
 
-assert.match(baselineCss, /\.hud-meter\.health-meter \.bar i\{background:#f04444!important/);
-assert.match(baselineCss, /\.hud-meter\.xp-meter \.bar i\{background:#43d17b!important/);
+assert.match(baselineCss, /\.hud-meter\.health-meter \.bar i\{background:#4dff82!important/);
+assert.match(baselineCss, /\.hud-meter\.xp-meter \.bar i\{background:#d4202c!important/);
 assert.match(css, /\.bar i\{display:block;height:100%;background:#4dff82/);
 assert.match(css, /\.xp-bar i\{background:#d4202c\}/);
 assert.match(css, /\.hud-meter\.health-meter \.bar i\{background:#4dff82!important;box-shadow:0 0 7px rgba\(77,255,130,/);

@@ -13,7 +13,7 @@ try {
   assert.match(configSource, /export const KILL_PROFICIENCY_POINTS = 1\.1;/);
   assert.doesNotMatch(engineSource, /recordWeaponProficiencyHit/,
     'não pode existir crédito de proficiência de arma por hit');
-  assert.match(engineSource, /for \(const enemy of hits\.filter\(e => e\.hp <= 0\)\) this\.killEnemy\(enemy\.id, true, 'player', 'espada'\)/,
+  assert.match(engineSource, /for \(const enemy of damageTargets\.filter\(e => e\.hp <= 0\)\) this\.killEnemy\(enemy\.id, true, 'player', 'espada'\)/,
     'golpe normal e onda do terceiro golpe devem creditar a espada no abate');
   assert.match(engineSource, /if \(target\.hp <= 0\) this\.killEnemy\(target\.id, true, 'player', shot\.weapon\)/,
     'flecha e projétil devem creditar a arma registrada no disparo');

@@ -80,4 +80,5 @@ jobs:
         run: npm run test:engine
 
       - name: Testes de áudio
+        if: always()
         run: npm run test:audio

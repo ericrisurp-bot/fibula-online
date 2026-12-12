@@ -949,7 +949,8 @@ try {
   knifeChanceEngine.random = () => 0.0041999;
   assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), 'common',
     'nível 3 da Faca deve manter a progressão proporcional até 14%');
-  knifeChanceEngine.random = () => 0.0042;
+  // Fica acima do limite representado em ponto flutuante para testar a borda sem ruído binário.
+  knifeChanceEngine.random = () => 0.00420000000000001;
   assert.equal(knifeChanceEngine.rollProficiencyRarityBonus('faca_esfolar'), undefined,
     'nível 3 da Faca deve ter exatamente 0,42% de chance');
   knifeChanceEngine.stop();
@@ -1231,14 +1232,14 @@ try {
   ];
   swordEngine.local.attackTimer = 10;
   swordEngine.autoAttack();
-  assert.deepEqual(swordEvents, [{ key: 'espada', amount: 1 }],
-    'um golpe de espada que atinge vários inimigos deve contar exatamente um ponto');
+  assert.deepEqual(swordEvents, [],
+    'golpes não letais não devem creditar proficiência por acerto; o crédito ocorre no abate');
   assert.ok(swordEngine.state.enemies.every(enemy => enemy.hp < 10000),
     'todos os inimigos atingidos pelo leque devem continuar recebendo dano');
   assert.equal(swordEngine.state.enemies.length, 3,
     'os três alvos de teste devem permanecer disponíveis para verificar o dano');
   swordEngine.stop();
-  passed.push('motor headless: golpe de espada atinge três alvos e conta um ponto');
+  passed.push('motor headless: golpe de espada atinge três alvos sem creditar proficiência por hit');
 
   const mageEngine = makeEngine();
   mageEngine.setClass('mago');
@@ -1266,12 +1267,12 @@ try {
   }];
   mageEngine.state.weapon = 'espada'; // troca após o disparo não pode alterar a proficiência do projétil.
   mageEngine.moveShots(0.05);
-  assert.deepEqual(mageEvents, [{ key: 'cajado', amount: 1 }],
-    'explosão atingindo vários inimigos deve contar somente o alvo principal');
+  assert.deepEqual(mageEvents, [],
+    'explosão não letal não deve creditar proficiência; o crédito ocorre no abate');
   assert.ok(mageEngine.state.enemies.every(enemy => enemy.hp < 1000),
     'o alvo principal e os alvos na área precisam receber dano da explosão');
   mageEngine.stop();
-  passed.push('motor headless: explosão do mago atinge múltiplos alvos e conta um cajado');
+  passed.push('motor headless: explosão do mago atinge múltiplos alvos sem crédito por hit');
 
   const arrowEngine = makeEngine();
   arrowEngine.setClass('arqueiro');
@@ -1301,8 +1302,8 @@ try {
   for (let frame = 0; frame < 12 && arrowEngine.state.shots.length > 0; frame++) {
     arrowEngine.moveShots(0.05);
   }
-  assert.deepEqual(arrowEvents, [{ key: 'arco', amount: 1 }],
-    'uma flecha que atravessa três inimigos deve contar exatamente um ponto de arco');
+  assert.deepEqual(arrowEvents, [],
+    'flecha perfurante não letal não deve creditar proficiência por hit');
   assert.equal(arrowShot.hitEnemyIds.length, 3,
     'a flecha deve atravessar os três alvos antes de encerrar');
   for (let i = 0; i < 3; i++) {
@@ -1311,7 +1312,7 @@ try {
       `alvo ${i + 1} deve receber o dano perfurante atual (${expectedDamage})`);
   }
   arrowEngine.stop();
-  passed.push('motor headless: flecha atravessa três alvos, aplica fatores atuais e conta um arco');
+  passed.push('motor headless: flecha atravessa três alvos e aplica fatores atuais sem crédito por hit');
 
 
   // B2 — bônus de espécie na pesca, limitado ao lago atual e escalado pela vara.

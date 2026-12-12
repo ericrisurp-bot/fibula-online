@@ -1,4 +1,5 @@
 import { audioManager } from './audioManager';
+import { audioDiagnostics } from './diagnostics';
 import { CONFIG } from '../game/config';
 
 type DayNightPhase = 'day' | 'dusk' | 'night';
@@ -272,6 +273,9 @@ function scheduleBirds() {
 }
 
 function fadeMaster(target: number, seconds: number) {
+  if (audioDiagnostics.enabled) {
+    audioDiagnostics.record('fadeMaster', 'alvo=' + target + '; duração=' + seconds + 's');
+  }
   if (audioContext && masterGain) ramp(masterGain.gain, audioContext, target, seconds);
 }
 
@@ -377,6 +381,7 @@ export const ambience = {
   },
 
   setPhase(nextPhase: DayNightPhase) {
+    if (audioDiagnostics.enabled) audioDiagnostics.record('setPhase', nextPhase);
     const changed = phase !== nextPhase;
     phase = nextPhase;
     if (!active || !audioContext || !masterGain) return;
