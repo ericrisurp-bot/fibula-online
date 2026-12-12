@@ -169,6 +169,106 @@ try {
   });
 
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  // G1: recuperação de slimes travados sem atravessar obstáculos dentro da visão.
+  const prepareGhostScenario = (seed, playerX) => {
+    const engine = createEngine(seed);
+    engine.state.trees = [];
+    engine.state.rocks = [
+      { id: 8101, x: 1000, y: 950, size: 'large', hits: 22, clusterId: 1 },
+      { id: 8102, x: 1000, y: 1050, size: 'large', hits: 22, clusterId: 2 },
+    ];
+    engine.state.cottonPlants = [];
+    engine.state.vegetablePlants = [];
+    engine.state.jabuticabaTree = null;
+    engine.state.christmasTree = null;
+    engine.state.campfire = null;
+    engine.state.house.built = false;
+    engine.state.refinery.built = false;
+    engine.state.tecelaria.built = false;
+    engine.state.cart.x = 3800;
+    engine.state.cart.y = 3800;
+    engine.state.player.x = playerX;
+    engine.state.player.y = 1000 - CONFIG.player.footOffset;
+    const slime = { id: 8103, x: 1100, y: 1000, hp: 30, hitWait: 999, wobble: 0 };
+    engine.state.enemies = [slime];
+    engine.enemyMovementDirection = (_enemy, targetX, targetY) => {
+      const length = Math.hypot(targetX, targetY) || 1;
+      return { x: targetX / length, y: targetY / length };
+    };
+    return { engine, slime };
+  };
+  const ghostFar = prepareGhostScenario(0x81000001, 100);
+  try {
+    for (let elapsed = 0; elapsed < CONFIG.enemy.stuckSeconds + 0.2; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
+    assert.equal(ghostFar.engine.ghostSlimeEntriesForTests, 1,
+      'Um slime travado fora da visão deve entrar uma vez no modo fantasma.');
+    for (let elapsed = 0; elapsed < 12; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
+    const recovered = ghostFar.engine.state.enemies[0];
+    assert.ok(Math.hypot(recovered.x - 100, recovered.y - 1000) <= CONFIG.enemy.radius + CONFIG.player.footRadius + 8,
+      'O slime fantasma deve atravessar os obstáculos e alcançar o jogador.');
+    assert.equal(recovered.ghostMode, false, 'O modo fantasma deve terminar após sair dos obstáculos ou entrar na visão.');
+  } finally { ghostFar.engine.stop(); }
+
+  const ghostVisible = prepareGhostScenario(0x81000002, 500);
+  try {
+    for (let elapsed = 0; elapsed < 8; elapsed += 0.04) ghostVisible.engine.moveEnemies(0.04);
+    assert.equal(ghostVisible.engine.ghostSlimeEntriesForTests, 0,
+      'Um slime dentro da maior área visível nunca pode entrar no modo fantasma.');
+    assert.ok(ghostVisible.engine.state.enemies[0].x > 1000,
+      'Um slime visível não pode atravessar a barreira de obstáculos.');
+  } finally { ghostVisible.engine.stop(); }
+
+  const ghostVisibilityExit = prepareGhostScenario(0x81000003, 100);
+  try {
+    for (let elapsed = 0; elapsed < CONFIG.enemy.stuckSeconds + 0.2; elapsed += 0.04) ghostVisibilityExit.engine.moveEnemies(0.04);
+    assert.equal(ghostVisibilityExit.engine.state.enemies[0].ghostMode, true);
+    ghostVisibilityExit.engine.state.player.x = ghostVisibilityExit.engine.state.enemies[0].x - 500;
+    ghostVisibilityExit.engine.moveEnemies(0.04);
+    assert.equal(ghostVisibilityExit.engine.state.enemies[0].ghostMode, false,
+      'Entrar na área visível deve encerrar o modo fantasma imediatamente.');
+    assert.equal(ghostVisibilityExit.engine.state.enemies[0].stuckElapsed, 0,
+      'Sair do modo fantasma deve zerar o contador de travamento.');
+  } finally { ghostVisibilityExit.engine.stop(); }
+
+  const wildlifeBaseline = createEngine(0x81000004);
+  const wildlifeCandidate = createEngine(0x81000004);
+  try {
+    const wildlife = [
+      { id: 8110, x: 1400, y: 1400, hp: 34, hitWait: 0, wobble: 0, animalKind: 'wolf', wanderAngle: 0.7, wanderTimer: 5 },
+      { id: 8111, x: 1450, y: 1450, hp: 30, hitWait: 0, wobble: 0, animalKind: 'chicken', wanderAngle: 1.2, wanderTimer: 5 },
+    ];
+    wildlifeBaseline.state.enemies = wildlife.map(enemy => ({ ...enemy }));
+    wildlifeCandidate.state.enemies = wildlife.map(enemy => ({ ...enemy }));
+    wildlifeBaseline.moveEnemies(0.04);
+    wildlifeCandidate.moveEnemies(0.04);
+    assert.deepEqual(wildlifeCandidate.state.enemies, wildlifeBaseline.state.enemies,
+      'Lobos e galinhas devem manter exatamente o comportamento determinístico anterior.');
+    assert.equal(wildlifeCandidate.ghostSlimeEntriesForTests, 0);
+  } finally { wildlifeBaseline.stop(); wildlifeCandidate.stop(); }
+
+  const unobstructed = createEngine(0x81000005);
+  try {
+    unobstructed.state.trees = [];
+    unobstructed.state.rocks = [];
+    unobstructed.state.cottonPlants = [];
+    unobstructed.state.vegetablePlants = [];
+    unobstructed.state.jabuticabaTree = null;
+    unobstructed.state.christmasTree = null;
+    unobstructed.state.campfire = null;
+    unobstructed.state.house.built = false;
+    unobstructed.state.refinery.built = false;
+    unobstructed.state.tecelaria.built = false;
+    unobstructed.state.cart.x = 3800;
+    unobstructed.state.cart.y = 3800;
+    unobstructed.state.player.x = 1000;
+    unobstructed.state.player.y = 1000 - CONFIG.player.footOffset;
+    unobstructed.state.enemies = [{ id: 8120, x: 1500, y: 1000, hp: 30, hitWait: 999, wobble: 0 }];
+    unobstructed.moveEnemies(0.04);
+    assert.ok(Math.abs(unobstructed.state.enemies[0].x - (1500 - (CONFIG.enemy.speed + CONFIG.enemy.speedIncrease) * 0.04)) < 1e-8,
+      'Slimes sem obstáculos devem manter a mesma posição final do passo determinístico anterior.');
+    assert.equal(unobstructed.ghostSlimeEntriesForTests, 0);
+  } finally { unobstructed.stop(); }
+
   const { getDerivedArmor, applyArmorToDamage } = await server.ssrLoadModule('/src/game/attributes.ts');
   const { getClassPower } = await server.ssrLoadModule('/src/game/power.ts');
 
