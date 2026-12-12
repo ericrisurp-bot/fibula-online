@@ -15,6 +15,7 @@ export type CartIndicatorResult = {
   status: CartIndicatorStatus;
   distance: number;
   roundedDistance: number;
+  distanceLabel: string;
   screenX: number;
   screenY: number;
   angle: number;
@@ -38,6 +39,7 @@ export function createCartIndicatorResult(): CartIndicatorResult {
     status: 'waiting',
     distance: 0,
     roundedDistance: 0,
+    distanceLabel: '',
     screenX: 0,
     screenY: 0,
     angle: 0,
@@ -83,6 +85,7 @@ export function updateCartOffscreenIndicator(
     result.show = false;
     result.distance = 0;
     result.roundedDistance = 0;
+    result.distanceLabel = '';
     return result;
   }
 
@@ -90,7 +93,11 @@ export function updateCartOffscreenIndicator(
   const dyWorld = cartY - playerY;
   const distance = Math.hypot(dxWorld, dyWorld);
   result.distance = distance;
-  result.roundedDistance = Math.round(distance / 10) * 10;
+  const roundedDistance = Math.round(distance / 10) * 10;
+  if (roundedDistance !== result.roundedDistance) {
+    result.roundedDistance = roundedDistance;
+    result.distanceLabel = String(roundedDistance);
+  }
 
   if (!memory.initialized) {
     memory.initialized = true;
@@ -150,11 +157,6 @@ export function updateCartOffscreenIndicator(
 
   const targetX = (cartX - cameraLeft) * cameraScale;
   const targetY = (cartY - cameraTop) * cameraScale;
-  const centerX = screenWidth / 2;
-  const centerY = screenHeight / 2;
-  const directionX = targetX - centerX;
-  const directionY = targetY - centerY;
-
   // Zona segura: preserva o painel de vida no topo e os controles inferiores/laterais.
   const insetX = Math.min(44, screenWidth * 0.15);
   const insetTop = Math.min(104, screenHeight * 0.22);
@@ -232,7 +234,7 @@ export function drawCartOffscreenIndicator(
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#f5f8f6';
-  ctx.fillText(result.roundedDistance, x - 3, labelY);
+  ctx.fillText(result.distanceLabel, x - 3, labelY);
   ctx.font = '700 8px system-ui, sans-serif';
   ctx.fillText('u', x + 14, labelY + 0.5);
   ctx.restore();
