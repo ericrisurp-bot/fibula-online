@@ -52,5 +52,5 @@ export const audioDiagnostics = {
   getReport() {
     return this.getRecent(CAPACITY).map(event => event.seconds.toFixed(2) + 's | ' + event.type + ' | ' + event.detail + (event.durationMs ? ' | ' + event.durationMs.toFixed(1) + 'ms' : '')).join('\n');
   },
-  subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
+  subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
 };
