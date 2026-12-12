@@ -16,7 +16,7 @@ export const audioDiagnostics = {
   setEnabled(value: boolean) {
     enabled = value;
     try { localStorage.setItem(KEY, value ? '1' : '0'); } catch { /* local-only preference */ }
-    if (!value) { lastFrameAt = 0; contextInfoRecorded = false; }
+    if (!value) lastFrameAt = 0;
     for (const listener of listeners) listener();
   },
   record(type: string, detail = '', durationMs = 0, seconds = matchSeconds) {
