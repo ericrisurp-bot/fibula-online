@@ -4478,17 +4478,21 @@ export class GameEngine {
         this.ghostSlimeEntriesForTests += 1;
       }
 
-      let direction: Vec;
+      let directionX: number;
+      let directionY: number;
       if (e.ghostMode) {
         const targetLength = targetDistance || 1;
-        direction = { x: targetX / targetLength, y: targetY / targetLength };
+        directionX = targetX / targetLength;
+        directionY = targetY / targetLength;
       } else {
-        direction = this.enemyMovementDirection(e, targetX, targetY, steeringObstacles);
+        const direction = this.enemyMovementDirection(e, targetX, targetY, steeringObstacles);
+        directionX = direction.x;
+        directionY = direction.y;
       }
       { const td = targetDistance || 1;
         const slide = lakeSlideDirection(this.state.lake, e.x, e.y, targetX / td, targetY / td, e.id % 2 === 0 ? 1 : -1, CONFIG.enemy.radius + 20);
-        if (slide) direction = slide; }
-      e.x += direction.x * speed * speedMultiplier * dt; e.y += direction.y * speed * speedMultiplier * dt;
+        if (slide) { directionX = slide.x; directionY = slide.y; } }
+      e.x += directionX * speed * speedMultiplier * dt; e.y += directionY * speed * speedMultiplier * dt;
       e.hitWait -= dt;
 
       const playerContact = Math.hypot(feet.x - e.x, feet.y - e.y)
@@ -4536,8 +4540,10 @@ export class GameEngine {
         }
       }
       if (enemy.ghostMode) {
-        // O cache de colisão do lago é reutilizado: o fantasma ignora sólidos, nunca o lago.
-        this.resolveObstacleCollisions(enemy, CONFIG.enemy.radius, false, this.lakeCollisionCircles);
+        // O fantasma ignora sólidos, mas continua respeitando lago e limites do mapa.
+        pushOutOfLake(this.state.lake, enemy, CONFIG.enemy.radius);
+        enemy.x = this.clamp(enemy.x, CONFIG.map.wall + CONFIG.enemy.radius, this.world - CONFIG.map.wall - CONFIG.enemy.radius);
+        enemy.y = this.clamp(enemy.y, CONFIG.map.wall + CONFIG.enemy.radius, this.world - CONFIG.map.wall - CONFIG.enemy.radius);
       } else {
         this.resolveObstacleCollisions(enemy, CONFIG.enemy.radius, false, undefined, collisionIndex);
         this.resolveRockBoxCollisions(enemy, rockIndex);
