@@ -8164,7 +8164,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             aria-label={'Carvão ×' + state.refinery.charcoalStock + ' de ' + CONFIG.refinery.charcoalCapacity + ', ' + state.refinery.charcoalCharges + ' cargas abertas restantes'}
           >
             {state.refinery.charcoalStock > 0 || state.refinery.charcoalCharges > 0
-              ? <><span className="refinery-slot-icon">{inventoryItemIcon('charcoal')}</span><b>×{state.refinery.charcoalStock}/{CONFIG.refinery.charcoalCapacity}</b><small>{state.refinery.charcoalCharges} cargas</small></>
+              ? <><span className="refinery-slot-icon">{inventoryItemIcon('charcoal')}</span><b>×{state.refinery.charcoalStock}/{CONFIG.refinery.charcoalCapacity}</b>{state.refinery.charcoalCharges > 0 && <small>{state.refinery.charcoalCharges} cargas</small>}</>
               : <span className="quick-slot-empty" aria-hidden="true">·</span>}
           </div>
         </div>
