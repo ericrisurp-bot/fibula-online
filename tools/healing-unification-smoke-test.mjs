@@ -32,6 +32,10 @@ try {
   const soup = new GameEngine(() => {}, { seed: 0x5010, headless: true });
   soup.state.player.maxHp = 1000;
   soup.state.player.hp = 0;
+  soup.phase = 'day';
+  soup.phaseElapsed = 0;
+  soup.state.dayNight = 'day';
+  soup.state.phaseElapsed = 0;
   soup.state.activeMeals = [{ id: 'tomato-test', slot: 'quick', name: 'Sopa de tomate', icon: '🍅', rarity: 'normal', effects: { healingPerSecond: 1, healingCapPerDay: 1000 }, ingredients: [], remainingSeconds: 30 }];
   const originalRate = soup.state.player.maxHp / 100;
   const effectiveRate = originalRate * CONFIG.meals.healRateScale;
@@ -48,6 +52,14 @@ try {
   assert.ok(Math.abs(soupHealing * 2 - originalRate * 10) < 1e-6, 'cura em 10 s deve ser metade da taxa anterior');
   assert.ok(maxStep <= effectiveRate * 0.04 + 1e-9, 'nenhum passo pode aplicar salto acima da taxa por dt');
   soup.stop();
+
+  const cappedHeal = new GameEngine(() => {}, { seed: 0xCA9, headless: true });
+  cappedHeal.state.player.maxHp = 100;
+  cappedHeal.state.player.hp = 99;
+  assert.equal(cappedHeal.healPlayer(5, 'druid-orb'), 1, 'healPlayer deve devolver somente o HP realmente aplicado');
+  assert.equal(cappedHeal.state.player.hp, 100, 'healPlayer nunca ultrapassa maxHp');
+  assert.equal(cappedHeal.state.floatingDamage.at(-1)?.label, '+1');
+  cappedHeal.stop();
 
   const bucket = new GameEngine(() => {}, { seed: 0xBACC, headless: true });
   bucket.state.classId = 'druida';
