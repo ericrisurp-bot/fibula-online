@@ -139,6 +139,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
       setGamepadConnected(current => current === connected ? current : connected);
     };
     const onConnected = (event: GamepadEvent) => {
+      clearGamepadInput();
       gamepadIndexRef.current = event.gamepad.index;
       setConnection(true);
     };
