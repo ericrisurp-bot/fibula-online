@@ -218,6 +218,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
           const aimY = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[3]);
           const flagWheelModifier = !exitModalOpen && isGamepadButtonPressed(gamepad.buttons[GAMEPAD_BUTTON_RIGHT_BUMPER]); // RB / bumper direito
           gamepadCallbacksRef.current.onMove(moveX, moveY);
+          if (exitModalOpen) gamepadCallbacksRef.current.onAimClear();
           if (exitModalOpen && gamepadFlagWheelHeld) {
             gamepadFlagWheelHeld = false;
             gamepadCallbacksRef.current.onWheelAimCancel();
