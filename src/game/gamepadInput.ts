@@ -1,4 +1,6 @@
 export const GAMEPAD_AXIS_DEADZONE = 0.18;
+export const GAMEPAD_MOVE_DEADZONE = 0.18;
+export const GAMEPAD_MOVE_FULL_SPEED = 0.60;
 export const GAMEPAD_BUTTON_BACK = 8;
 export const GAMEPAD_BUTTON_RIGHT_BUMPER = 5;
 export const GAMEPAD_BUTTON_RIGHT_TRIGGER = 7;
@@ -6,6 +8,19 @@ export const GAMEPAD_BUTTON_DPAD_UP = 12;
 export const GAMEPAD_BUTTON_DPAD_DOWN = 13;
 export const GAMEPAD_BUTTON_DPAD_LEFT = 14;
 export const GAMEPAD_BUTTON_DPAD_RIGHT = 15;
+
+export function normalizeGamepadMovement(x: number | undefined, y: number | undefined): { x: number; y: number } {
+  const rawX = Number.isFinite(x) ? Math.max(-1, Math.min(1, x as number)) : 0;
+  const rawY = Number.isFinite(y) ? Math.max(-1, Math.min(1, y as number)) : 0;
+  const magnitude = Math.hypot(rawX, rawY);
+  if (magnitude <= GAMEPAD_MOVE_DEADZONE) return { x: 0, y: 0 };
+
+  const strength = Math.min(1, (magnitude - GAMEPAD_MOVE_DEADZONE) / (GAMEPAD_MOVE_FULL_SPEED - GAMEPAD_MOVE_DEADZONE));
+  return {
+    x: (rawX / magnitude) * strength,
+    y: (rawY / magnitude) * strength,
+  };
+}
 
 export function normalizeGamepadAxis(value: number | undefined, deadzone = GAMEPAD_AXIS_DEADZONE): number {
   if (!Number.isFinite(value)) return 0;
