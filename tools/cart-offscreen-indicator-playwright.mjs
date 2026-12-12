@@ -14,10 +14,10 @@ try {
   await page.goto('http://127.0.0.1:' + address.port + '/');
   const drawState = async (now, moving) => page.evaluate(async ({ now, moving }) => {
     const api = await import('/src/game/cartOffscreenIndicator.ts');
-    const canvas = document.querySelector('canvas') ?? document.createElement('canvas');
+    const canvas = document.createElement('canvas');
     canvas.width = 1280; canvas.height = 720;
     canvas.style.width = '640px'; canvas.style.height = '360px';
-    if (!canvas.isConnected) document.body.replaceChildren(canvas);
+    document.body.replaceChildren(canvas);
     document.body.style.margin = '0';
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D indisponível.');
