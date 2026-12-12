@@ -94,9 +94,13 @@ const server = await createServer({
 
 try {
   const { audioManager } = await server.ssrLoadModule('/src/audio/audioManager.ts');
+  const { audioDiagnostics } = await server.ssrLoadModule('/src/audio/diagnostics.ts');
   const { ambience } = await server.ssrLoadModule('/src/audio/ambience.ts');
   const { playStep } = await server.ssrLoadModule('/src/audio/stepSounds.ts');
 
+  assert.equal(audioDiagnostics.enabled, false, 'Diagnóstico deve iniciar desligado.');
+  assert.doesNotThrow(() => audioManager.play({ type: 'orbHeal' }), 'audioManager.play deve manter seu comportamento com diagnóstico desligado.');
+  assert.equal(audioDiagnostics.getRecent().length, 0, 'Nenhum evento pode ser registrado com diagnóstico desligado.');
   assert.equal(await audioManager.unlock(), true, 'O áudio deve confirmar quando o contexto foi liberado.');
   const context = FakeAudioContext.last;
   context.state = 'suspended';
