@@ -1744,7 +1744,7 @@ try {
     assert.equal(isMatchChestItem(itemId), true, `${itemId} deve ser material permitido.`);
     for (const rarity of testedRarities) assert.equal(isMatchChestItem(`${itemId}:${rarity}`), true, `${itemId}:${rarity} deve ser permitido.`);
   }
-  for (const itemId of ['tomato', 'cabbage', 'herbs', 'jabuticaba', 'feather', 'wolf_meat', 'chicken_meat', 'tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare', 'core:normal:weapon:espada', 'core:rare:armor:capacete', revealedCoreItemId]) {
+  for (const itemId of ['unknown_material', 'tomato', 'cabbage', 'herbs', 'jabuticaba', 'feather', 'wolf_meat', 'chicken_meat', 'tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare', 'core:normal:weapon:espada', 'core:rare:armor:capacete', revealedCoreItemId]) {
     assert.equal(isMatchChestItem(itemId), false, `${itemId} não pode ser material do Baú da partida.`);
   }
   const makeHouseTransferEngine = (seed) => {
