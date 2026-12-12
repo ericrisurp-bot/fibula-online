@@ -211,12 +211,18 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
             gamepadIndexRef.current = gamepad.index;
           }
           setConnection(true);
-          const moveX = normalizeGamepadAxis(gamepad.axes[0]);
-          const moveY = normalizeGamepadAxis(gamepad.axes[1]);
-          const aimX = normalizeGamepadAxis(gamepad.axes[2]);
-          const aimY = normalizeGamepadAxis(gamepad.axes[3]);
-          const flagWheelModifier = isGamepadButtonPressed(gamepad.buttons[GAMEPAD_BUTTON_RIGHT_BUMPER]); // RB / bumper direito
+          const exitModalOpen = gamepadCallbacksRef.current.exitConfirmationOpen;
+          const moveX = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[0]);
+          const moveY = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[1]);
+          const aimX = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[2]);
+          const aimY = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[3]);
+          const flagWheelModifier = !exitModalOpen && isGamepadButtonPressed(gamepad.buttons[GAMEPAD_BUTTON_RIGHT_BUMPER]); // RB / bumper direito
           gamepadCallbacksRef.current.onMove(moveX, moveY);
+          if (exitModalOpen && gamepadFlagWheelHeld) {
+            gamepadFlagWheelHeld = false;
+            gamepadCallbacksRef.current.onWheelAimCancel();
+            lastWheelAim = { x: 0, y: 0 };
+          }
           if (flagWheelModifier) {
             if (!gamepadFlagWheelHeld) {
               gamepadFlagWheelHeld = true;
@@ -236,9 +242,9 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
           }
 
           const buttonActions: Array<[number, () => void]> = [
-            [GAMEPAD_BUTTON_RIGHT_TRIGGER, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryDiscard(); }],
-            [GAMEPAD_BUTTON_DPAD_UP, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('up'); }],
-            [GAMEPAD_BUTTON_DPAD_DOWN, () => { if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('down'); }],
+            [GAMEPAD_BUTTON_RIGHT_TRIGGER, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen && inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryDiscard(); }],
+            [GAMEPAD_BUTTON_DPAD_UP, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen && inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('up'); }],
+            [GAMEPAD_BUTTON_DPAD_DOWN, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen && inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('down'); }],
             [GAMEPAD_BUTTON_DPAD_LEFT, () => {
               if (gamepadCallbacksRef.current.exitConfirmationOpen) gamepadCallbacksRef.current.onExitNavigate('left');
               else if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('left');
@@ -248,15 +254,15 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
               else if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('right');
             }],
             [GAMEPAD_BUTTON_BACK, () => gamepadCallbacksRef.current.onExitRequest()],
-            [9, () => setMenuOpen(value => !value)],
-            [2, () => gamepadCallbacksRef.current.onInventoryToggle()],
+            [9, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen) setMenuOpen(value => !value); }],
+            [2, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen) gamepadCallbacksRef.current.onInventoryToggle(); }],
             [1, () => {
               if (gamepadCallbacksRef.current.exitConfirmationOpen) gamepadCallbacksRef.current.onExitConfirm();
               else if (!gamepadCallbacksRef.current.onInventoryConfirm()) gamepadCallbacksRef.current.runActionB();
             }],
-            [0, () => { if (classOrder.length > 1) gamepadCallbacksRef.current.onClass(gamepadCallbacksRef.current.nextClass); }],
+            [0, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen && classOrder.length > 1) gamepadCallbacksRef.current.onClass(gamepadCallbacksRef.current.nextClass); }],
             [3, () => {
-              if (gamepadCallbacksRef.current.cartActionVisible) gamepadCallbacksRef.current.onCartToggle();
+              if (!gamepadCallbacksRef.current.exitConfirmationOpen && gamepadCallbacksRef.current.cartActionVisible) gamepadCallbacksRef.current.onCartToggle();
             }],
           ];
           for (const [buttonIndex, action] of buttonActions) {
