@@ -3700,7 +3700,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         dayNumber: Math.max(0, s.nightNumber - (dialInput.phase === 'night' ? 1 : 0)),
       });
       // Mantém 25% do brilho durante o dia e sobe suavemente até 100% com a escuridão.
-      const fireGlowFactor = Math.min(1, 0.25 + 0.75 * darkness + (s.campfireProduction ? 0.25 : 0));
+      const fireGlowFactor = 0.25 + 0.75 * darkness;
       const worldDrawables: Array<{ depth: number; draw: () => void }> = [];
       if (s.classId === 'druida') {
         s.healingOrbs.forEach((_, index) => {
@@ -3735,7 +3735,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           worldDrawables.push({ depth: s.campfire.y + slot.dy + 12, draw: () => drawCampSlotGhost(ctx, s.campfire!.x + slot.dx, s.campfire!.y + slot.dy, 'Baú', 38) });
         }
         if (campMenuOpenRef.current && (!s.house.built || !s.refinery.built || !s.tecelaria.built)) worldDrawables.push({ depth: s.campfire.y + 10, draw: () => drawCampfireRange(ctx, s.campfire!) });
-        worldDrawables.push({ depth: s.campfire.y + 12, draw: () => drawCampfire(ctx, s.campfire!, s.elapsed, fireGlowFactor) });
+        worldDrawables.push({ depth: s.campfire.y + 12, draw: () => drawCampfire(ctx, s.campfire!, s.elapsed, s.campfireProduction ? Math.min(1, fireGlowFactor + 0.25) : fireGlowFactor) });
       }
       if (s.house.built && isWorldRectVisible(s.house.x, s.house.y, 300, left, top, viewW, viewH)) worldDrawables.push({ depth: s.house.y + 28, draw: () => drawCampChest(ctx, s.house) });
       if (s.refinery.built && isWorldRectVisible(s.refinery.x, s.refinery.y, 300, left, top, viewW, viewH)) worldDrawables.push({ depth: s.refinery.y + 28, draw: () => drawRefinery(ctx, s.refinery, s.elapsed, fireGlowFactor) });
