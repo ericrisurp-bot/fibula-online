@@ -24,9 +24,9 @@ export function createCartIndicatorMemory(): CartIndicatorMemory {
   return {
     initialized: false,
     stableMoving: false,
-    movingCandidateSinceMs: 0,
-    stationaryCandidateSinceMs: 0,
-    stoppedSinceMs: 0,
+    movingCandidateSinceMs: -1,
+    stationaryCandidateSinceMs: -1,
+    stoppedSinceMs: -1,
     far: false,
     status: 'waiting',
   };
@@ -75,9 +75,9 @@ export function updateCartOffscreenIndicator(
   if (!active) {
     memory.initialized = false;
     memory.stableMoving = false;
-    memory.movingCandidateSinceMs = 0;
-    memory.stationaryCandidateSinceMs = 0;
-    memory.stoppedSinceMs = 0;
+    memory.movingCandidateSinceMs = -1;
+    memory.stationaryCandidateSinceMs = -1;
+    memory.stoppedSinceMs = -1;
     memory.far = false;
     memory.status = 'waiting';
     result.show = false;
@@ -99,25 +99,25 @@ export function updateCartOffscreenIndicator(
     memory.far = distance >= interactRadius + 15;
     memory.status = moving ? 'moving' : 'waiting';
   } else if (moving) {
-    memory.stationaryCandidateSinceMs = 0;
+    memory.stationaryCandidateSinceMs = -1;
     if (!memory.stableMoving) {
-      if (memory.movingCandidateSinceMs === 0) memory.movingCandidateSinceMs = nowMs;
+      if (memory.movingCandidateSinceMs < 0) memory.movingCandidateSinceMs = nowMs;
       if (nowMs - memory.movingCandidateSinceMs >= 120) {
         memory.stableMoving = true;
         memory.stoppedSinceMs = 0;
-        memory.movingCandidateSinceMs = 0;
+        memory.movingCandidateSinceMs = -1;
       }
     }
   } else {
     memory.movingCandidateSinceMs = 0;
     if (memory.stableMoving) {
-      if (memory.stationaryCandidateSinceMs === 0) memory.stationaryCandidateSinceMs = nowMs;
+      if (memory.stationaryCandidateSinceMs < 0) memory.stationaryCandidateSinceMs = nowMs;
       if (nowMs - memory.stationaryCandidateSinceMs >= 180) {
         memory.stableMoving = false;
         memory.stoppedSinceMs = memory.stationaryCandidateSinceMs;
         memory.stationaryCandidateSinceMs = 0;
       }
-    } else if (memory.stoppedSinceMs === 0) {
+    } else if (memory.stoppedSinceMs < 0) {
       memory.stoppedSinceMs = nowMs;
     }
   }
@@ -128,7 +128,7 @@ export function updateCartOffscreenIndicator(
   if (memory.stableMoving) {
     memory.status = 'moving';
   } else {
-    const stoppedFor = memory.stoppedSinceMs > 0 ? nowMs - memory.stoppedSinceMs : 0;
+    const stoppedFor = memory.stoppedSinceMs >= 0 ? nowMs - memory.stoppedSinceMs : 0;
     if (memory.status === 'stuck') {
       if (stoppedFor < 2700 || !memory.far) memory.status = 'waiting';
     } else if (stoppedFor >= 3000 && memory.far) {
