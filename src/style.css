@@ -11808,7 +11808,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
 .match-exit-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 12000;
+  z-index: 2147483646;
   display: flex;
   align-items: center;
   justify-content: center;
