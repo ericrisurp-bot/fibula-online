@@ -99,6 +99,28 @@ try {
   const { playStep } = await server.ssrLoadModule('/src/audio/stepSounds.ts');
 
   assert.equal(audioDiagnostics.enabled, false, 'Diagnóstico deve iniciar desligado.');
+  const originalRecord = audioDiagnostics.record;
+  const originalEntries = Object.entries;
+  let diagnosticRecordCalls = 0;
+  let entriesCalls = 0;
+  audioDiagnostics.record = (...args) => {
+    diagnosticRecordCalls++;
+    return originalRecord.apply(audioDiagnostics, args);
+  };
+  Object.entries = (...args) => {
+    entriesCalls++;
+    return originalEntries(...args);
+  };
+  try {
+    audioManager.play({ type: 'orbHeal' });
+    audioManager.play({ type: 'orbXp' });
+    audioManager.play({ type: 'gather', kind: 'wood', done: false });
+    assert.equal(diagnosticRecordCalls, 0, 'play não deve chamar record com diagnóstico desligado.');
+    assert.equal(entriesCalls, 0, 'play não deve montar a lista de vozes com diagnóstico desligado.');
+  } finally {
+    audioDiagnostics.record = originalRecord;
+    Object.entries = originalEntries;
+  }
   assert.doesNotThrow(() => audioManager.play({ type: 'orbHeal' }), 'audioManager.play deve manter seu comportamento com diagnóstico desligado.');
   assert.equal(audioDiagnostics.getRecent().length, 0, 'Nenhum evento pode ser registrado com diagnóstico desligado.');
   assert.equal(await audioManager.unlock(), true, 'O áudio deve confirmar quando o contexto foi liberado.');
