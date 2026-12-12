@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'vite';
+
+const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+try {
+  const engineSource = await readFile(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
+  const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const haloSource = await readFile(new URL('../src/game/healingHaloCache.ts', import.meta.url), 'utf8');
+  const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
+  const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+
+  assert.equal(CONFIG.meals.healRateScale, 0.5);
+  assert.match(engineSource, /this\.applyHealing\(state\.player\.maxHp \* CONFIG\.druidBlessing\.healPerOrb \* orbCount, 'druid-blessing'\)/);
+  assert.match(engineSource, /this\.healPlayer\(14, 'druid-orb'\)/);
+  assert.match(engineSource, /this\.healPlayer\(CONFIG\.druidHeal\.basicHitAmount, 'druid-basic-hit'\)/);
+  assert.match(engineSource, /this\.healPlayer\(CONFIG\.archerHeal\.amount, 'archer-heal-arrow'\)/);
+  assert.match(engineSource, /this\.healPlayer\(healthGain, 'level-up'\)/);
+  assert.match(engineSource, /this\.healPlayer\(healed, 'healing-orb'\)/);
+  assert.match(engineSource, /this\.healPlayer\(appliedHealing, 'tomato-soup'\)/);
+  assert.match(engineSource, /private healPlayer\(amount: number, source: HealingSource\): number/);
+  assert.match(engineSource, /Math\.min\(amount, Math\.max\(0, player\.maxHp - player\.hp\)\)/);
+  assert.match(engineSource, /MAX_SIMULTANEOUS_HEAL_LABELS = 4/);
+  assert.match(engineSource, /Math\.round\(this\.pendingHealingLabelAmount\) < 1/);
+  assert.match(appSource, /CONFIG\.meals\.healRateScale/);
+  assert.match(appSource, /vida\/s/);
+  assert.match(appSource, /drawHealingHalo\(ctx, s\.player\.x, s\.player\.y, healingHaloAlpha\)/);
+  assert.match(haloSource, /createRadialGradient/);
+  assert.match(haloSource, /HEALING_HALO_DURATION = 0\.35/);
+  assert.doesNotMatch(haloSource, /shadowBlur|\bfilter\s*=/);
+
+  const soup = new GameEngine(() => {}, { seed: 0x5010, headless: true });
+  soup.state.player.maxHp = 1000;
+  soup.state.player.hp = 0;
+  soup.phase = 'day';
+  soup.phaseElapsed = 0;
+  soup.state.dayNight = 'day';
+  soup.state.phaseElapsed = 0;
+  soup.state.activeMeals = [{ id: 'tomato-test', slot: 'quick', name: 'Sopa de tomate', icon: '🍅', rarity: 'normal', effects: { healingPerSecond: 1, healingCapPerDay: 1000 }, ingredients: [], remainingSeconds: 30 }];
+  const originalRate = soup.state.player.maxHp / 100;
+  const effectiveRate = originalRate * CONFIG.meals.healRateScale;
+  let maxStep = 0;
+  for (let index = 0; index < 250; index += 1) {
+    const before = soup.state.player.hp;
+    soup.step(0.04);
+    const delta = soup.state.player.hp - before;
+    maxStep = Math.max(maxStep, delta);
+    assert.ok(delta <= effectiveRate * 0.04 + 1e-9, 'cura contínua excedeu taxa × dt: ' + delta);
+  }
+  const soupHealing = soup.state.player.hp;
+  assert.ok(Math.abs(soupHealing - effectiveRate * 10) < 1e-6, 'cura total em 10 s divergente: ' + soupHealing);
+  assert.ok(Math.abs(soupHealing * 2 - originalRate * 10) < 1e-6, 'cura em 10 s deve ser metade da taxa anterior');
+  assert.ok(maxStep <= effectiveRate * 0.04 + 1e-9, 'nenhum passo pode aplicar salto acima da taxa por dt');
+  soup.stop();
+
+  const cappedHeal = new GameEngine(() => {}, { seed: 0xCA9, headless: true });
+  cappedHeal.state.player.maxHp = 100;
+  cappedHeal.state.player.hp = 99;
+  assert.equal(cappedHeal.healPlayer(5, 'druid-orb'), 1, 'healPlayer deve devolver somente o HP realmente aplicado');
+  assert.equal(cappedHeal.state.player.hp, 100, 'healPlayer nunca ultrapassa maxHp');
+  assert.equal(cappedHeal.state.floatingDamage.at(-1)?.label, '+1');
+  cappedHeal.stop();
+
+  const bucket = new GameEngine(() => {}, { seed: 0xBACC, headless: true });
+  bucket.state.classId = 'druida';
+  bucket.state.player.maxHp = 100;
+  bucket.state.player.hp = 50;
+  let simulatedSeconds = 0;
+  const emitted = [];
+  const originalAddLabel = bucket.addFloatingLabel.bind(bucket);
+  bucket.addFloatingLabel = (x, y, label, color) => {
+    if (color === '#4dff82' && label.startsWith('+')) emitted.push({ label, at: simulatedSeconds });
+    return originalAddLabel(x, y, label, color);
+  };
+  for (let cycle = 0; cycle < 8; cycle += 1) {
+    for (let hit = 0; hit < CONFIG.druidHeal.basicHitsPerHeal; hit += 1) bucket.registerDruidBasicHit();
+  }
+  assert.equal(emitted.length, 0, 'cura frequente não deve emitir rótulo por evento');
+  for (let index = 0; index < 25; index += 1) { bucket.step(0.04); simulatedSeconds += 0.04; }
+  assert.equal(emitted.length, 1, 'o balde deve emitir um único rótulo no primeiro segundo');
+  assert.equal(emitted[0].label, '+16');
+  for (let index = 0; index < 25; index += 1) { bucket.step(0.04); simulatedSeconds += 0.04; }
+  assert.equal(emitted.length, 1, 'sem novas curas, não deve haver outro rótulo no segundo seguinte');
+  bucket.stop();
+
+  const blessing = new GameEngine(() => {}, { seed: 0xD12D, headless: true });
+  blessing.state.classId = 'druida';
+  blessing.state.player.level = 1;
+  blessing.state.player.maxHp = CONFIG.attributes.classStartHealth.druida;
+  blessing.state.player.hp = 50;
+  blessing.state.healingOrbs = [{ id: 77, value: 14 }];
+  blessing.setClass('guerreiro');
+  assert.equal(blessing.state.classId, 'guerreiro');
+  assert.equal(blessing.state.floatingDamage.at(-1)?.label, '+' + Math.round(blessing.state.player.maxHp * CONFIG.druidBlessing.healPerOrb), 'a bênção deve sinalizar o valor realmente curado após a troca para Guerreiro');
+  assert.equal(blessing.state.floatingDamage.at(-1)?.color, '#4dff82');
+  blessing.stop();
+
+  console.log('PASS: fontes unificadas, sopa contínua a 50%, balde de 1 s e bênção do Druida ao trocar para Guerreiro.');
+} finally { await server.close(); }

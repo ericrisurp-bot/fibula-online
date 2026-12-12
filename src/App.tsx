@@ -11,6 +11,7 @@ import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
 import { drawOrbNightGlow, drawOrbSprite, drawOrbTrail } from './game/orbSpriteCache';
+import { drawHealingHalo, HEALING_HALO_DURATION } from './game/healingHaloCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
 import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
@@ -4161,7 +4162,16 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }});
       }
       const playerDepth = s.player.y + ladinoFeetY(CONFIG.player.radius) - CONFIG.player.radius * 0.1;
-      worldDrawables.push({ depth: playerDepth, draw: () => drawPlayer(ctx, s.player.x, s.player.y, s.weapon, s.classId, s.elapsed, s.swordSwingAngle, s.swordSwingTimer, s.player.moving, s.walkPhase, s.cart.carried, s.player.facingX, s.player.facingY, aimAngle, aimTarget != null, s.dayNight === 'night', true, s.fishing, s.fishingProgress) });
+      let healingHaloAlpha = 0;
+      for (const effect of s.floatingDamage) {
+        if (effect.color === '#4dff82' && effect.label?.startsWith('+') && effect.age < HEALING_HALO_DURATION) {
+          healingHaloAlpha = Math.max(healingHaloAlpha, 0.35 * (1 - effect.age / HEALING_HALO_DURATION));
+        }
+      }
+      worldDrawables.push({ depth: playerDepth, draw: () => {
+        if (healingHaloAlpha > 0) drawHealingHalo(ctx, s.player.x, s.player.y, healingHaloAlpha);
+        drawPlayer(ctx, s.player.x, s.player.y, s.weapon, s.classId, s.elapsed, s.swordSwingAngle, s.swordSwingTimer, s.player.moving, s.walkPhase, s.cart.carried, s.player.facingX, s.player.facingY, aimAngle, aimTarget != null, s.dayNight === 'night', true, s.fishing, s.fishingProgress);
+      } });
       const aimIndicator = aimIndicatorRef.current;
       if (manualAim && aimIndicator && aimIndicator.expiresAt > performance.now()
         && isWorldRectVisible(s.player.x, s.player.y, 132, left, top, viewW, viewH)) {
@@ -7576,7 +7586,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               const minutes = Math.floor(remainingSeconds / 60);
               const seconds = remainingSeconds % 60;
               const remainingLabel = `${minutes} minutos e ${seconds} segundos restantes`;
-              return <div className="cooking-active-meal" key={meal.id} title={`${meal.name}, ${remainingLabel}`} aria-label={`${meal.name}, ${remainingLabel}`}>
+              const healingPercentPerSecond = (meal.effects.healingPerSecond ?? 0) * CONFIG.meals.healRateScale;
+              const healingPerSecond = state.player.maxHp * healingPercentPerSecond / 100;
+              const healingTooltip = healingPercentPerSecond > 0
+                ? `; regeneração efetiva ${Number(healingPercentPerSecond.toFixed(1))}%/s da vida máxima (+${Number(healingPerSecond.toFixed(1))} vida/s)`
+                : '';
+              const mealTooltip = `${meal.name}, ${remainingLabel}${healingTooltip}`;
+              return <div className="cooking-active-meal" key={meal.id} title={mealTooltip} aria-label={mealTooltip}>
                 <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Ervas potencializam os efeitos, o teto diário de cura e a duração">✦</i>}</span>
                 <small>{minutes}:{String(seconds).padStart(2, '0')}</small>
               </div>;
