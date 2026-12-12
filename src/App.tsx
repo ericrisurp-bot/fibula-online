@@ -3221,6 +3221,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     let hadFlagIndicators = false;
     let hadCartIndicator = false;
     let lastCartIndicatorA11yLabel = '';
+    let lastCartIndicatorA11yStatus: string | null = null;
+    let lastCartIndicatorA11yDistance = -1;
     const userId = session.user.sub;
     const proficiencyBuffer = createProficiencyBuffer((error: unknown) => {
       if (proficiencyStorageWarningShown) return;
@@ -4389,7 +4391,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const indicatorCtx = canvasNightMode ? ctx : topCtx;
       let hasOffscreenFlags = false;
       let topCanvasCleared = false;
-      if (!canvasNightMode && topCtx && (hadFlagIndicators || hadCartIndicator)) {
+      const hadCartIndicatorLastFrame = hadCartIndicator;
+      hadCartIndicator = false;
+      if (!canvasNightMode && topCtx && (hadFlagIndicators || hadCartIndicatorLastFrame)) {
         topCtx.clearRect(0, 0, w, h);
         topCanvasCleared = true;
       }
@@ -4443,16 +4447,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }
         drawCartOffscreenIndicator(indicatorCtx, cartIndicator);
         hadCartIndicator = !canvasNightMode && !!topCtx;
-        const statusLabel = cartIndicator.status === 'moving' ? 'em movimento'
-          : cartIndicator.status === 'stuck' ? 'possivelmente travada' : 'aguardando';
-        const nextA11yLabel = 'Carroça fora da tela, ' + statusLabel + ', a ' + cartIndicator.roundedDistance + ' unidades.';
-        if (nextA11yLabel !== lastCartIndicatorA11yLabel) {
-          if (cartIndicatorA11yRef.current) cartIndicatorA11yRef.current.textContent = nextA11yLabel;
-          lastCartIndicatorA11yLabel = nextA11yLabel;
+        if (cartIndicator.status !== lastCartIndicatorA11yStatus || cartIndicator.roundedDistance !== lastCartIndicatorA11yDistance) {
+          const statusLabel = cartIndicator.status === 'moving' ? 'em movimento'
+            : cartIndicator.status === 'stuck' ? 'possivelmente travada' : 'aguardando';
+          lastCartIndicatorA11yLabel = 'Carroça fora da tela, ' + statusLabel + ', a ' + cartIndicator.roundedDistance + ' unidades.';
+          if (cartIndicatorA11yRef.current) cartIndicatorA11yRef.current.textContent = lastCartIndicatorA11yLabel;
+          lastCartIndicatorA11yStatus = cartIndicator.status;
+          lastCartIndicatorA11yDistance = cartIndicator.roundedDistance;
         }
       } else if (lastCartIndicatorA11yLabel) {
         if (cartIndicatorA11yRef.current) cartIndicatorA11yRef.current.textContent = '';
         lastCartIndicatorA11yLabel = '';
+        lastCartIndicatorA11yStatus = null;
+        lastCartIndicatorA11yDistance = -1;
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
