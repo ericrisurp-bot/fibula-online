@@ -1267,12 +1267,12 @@ try {
   }];
   mageEngine.state.weapon = 'espada'; // troca após o disparo não pode alterar a proficiência do projétil.
   mageEngine.moveShots(0.05);
-  assert.deepEqual(mageEvents, [{ key: 'cajado', amount: 1 }],
-    'explosão atingindo vários inimigos deve contar somente o alvo principal');
+  assert.deepEqual(mageEvents, [],
+    'explosão não letal não deve creditar proficiência; o crédito ocorre no abate');
   assert.ok(mageEngine.state.enemies.every(enemy => enemy.hp < 1000),
     'o alvo principal e os alvos na área precisam receber dano da explosão');
   mageEngine.stop();
-  passed.push('motor headless: explosão do mago atinge múltiplos alvos e conta um cajado');
+  passed.push('motor headless: explosão do mago atinge múltiplos alvos sem crédito por hit');
 
   const arrowEngine = makeEngine();
   arrowEngine.setClass('arqueiro');
@@ -1302,8 +1302,8 @@ try {
   for (let frame = 0; frame < 12 && arrowEngine.state.shots.length > 0; frame++) {
     arrowEngine.moveShots(0.05);
   }
-  assert.deepEqual(arrowEvents, [{ key: 'arco', amount: 1 }],
-    'uma flecha que atravessa três inimigos deve contar exatamente um ponto de arco');
+  assert.deepEqual(arrowEvents, [],
+    'flecha perfurante não letal não deve creditar proficiência por hit');
   assert.equal(arrowShot.hitEnemyIds.length, 3,
     'a flecha deve atravessar os três alvos antes de encerrar');
   for (let i = 0; i < 3; i++) {
@@ -1312,7 +1312,7 @@ try {
       `alvo ${i + 1} deve receber o dano perfurante atual (${expectedDamage})`);
   }
   arrowEngine.stop();
-  passed.push('motor headless: flecha atravessa três alvos, aplica fatores atuais e conta um arco');
+  passed.push('motor headless: flecha atravessa três alvos e aplica fatores atuais sem crédito por hit');
 
 
   // B2 — bônus de espécie na pesca, limitado ao lago atual e escalado pela vara.
