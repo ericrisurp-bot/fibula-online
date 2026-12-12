@@ -23,6 +23,7 @@ try {
       playMageAttack, playMageExplosiveAttack, playMageExplosion,
     } = await import('/src/audio/combatSounds.ts');
     const { SOUND_LEVELS } = await import('/src/audio/soundLevels.ts');
+    const { playOrbHeal, playOrbXp, resetOrbXpSoundState } = await import('/src/audio/orbSounds.ts');
 
     const sampleRate = 48000;
     const renderSeconds = 1.25;
@@ -92,6 +93,8 @@ try {
       { id: 'mage', target: -0.8, play: playMageAttack },
       { id: 'mageExplosive', target: 0.5, play: playMageExplosiveAttack },
       { id: 'mageExplosion', target: 2.0, play: playMageExplosion },
+      { id: 'orbHeal', target: SOUND_LEVELS.orbHeal.targetDb, play: (context, buses) => playOrbHeal(context, buses) },
+      { id: 'orbXp', target: SOUND_LEVELS.orbXp.targetDb, play: (context, buses) => { resetOrbXpSoundState(); playOrbXp(context, buses); } },
     ];
     const report = {};
     for (let caseIndex = 0; caseIndex < cases.length; caseIndex++) {
@@ -122,7 +125,7 @@ try {
         }
         energyValues.push(energy);
         peaks.push(peak);
-        if (sound.id === 'mageExplosion' || sound.id === 'mageExplosive') {
+        if (sound.id === 'mageExplosion' || sound.id === 'mageExplosive' || sound.id === 'orbHeal') {
           bassRatios.push(fftLowRatio(samples, 120));
         }
       }
@@ -140,8 +143,9 @@ try {
       if (Math.abs(energyDb - sound.target) > 1.5) {
         throw new Error(sound.id + ' fora da tolerância: alvo ' + sound.target + ' dB, medido ' + energyDb.toFixed(2) + ' dB.');
       }
-      if (Math.max(...peaks) >= 0.25) {
-        throw new Error(sound.id + ' excedeu o pico máximo de 0,25: ' + Math.max(...peaks).toFixed(4));
+      const peakLimit = sound.id === 'orbHeal' || sound.id === 'orbXp' ? 0.15 : 0.25;
+      if (Math.max(...peaks) >= peakLimit) {
+        throw new Error(sound.id + ' excedeu o pico máximo de ' + peakLimit + ': ' + Math.max(...peaks).toFixed(4));
       }
     }
     if (report.mageExplosion.bassPercent > 20) {
@@ -149,6 +153,9 @@ try {
     }
     if (report.mageExplosive.bassPercent > 15) {
       throw new Error('Graves do ataque explosivo acima de 15%: ' + report.mageExplosive.bassPercent + '%');
+    }
+    if (report.orbHeal.bassPercent > 10) {
+      throw new Error('Graves do suspiro de cura acima de 10%: ' + report.orbHeal.bassPercent + '%');
     }
     if (report.mage.measuredDb - report.warrior.measuredDb > 6) {
       throw new Error('Mago normal está mais de 6 dB acima do Guerreiro.');
@@ -160,7 +167,7 @@ try {
     console.log(name + ': ' + measured.measuredDb + ' dB (alvo ' + measured.targetDb
       + '), pico ' + measured.peak + ', graves ' + (measured.bassPercent ?? 'n/a') + '%');
   }
-  console.log('audio-level-test: PASS — 12 renders determinísticos por som, níveis, graves e pico dentro dos limites.');
+  console.log('audio-level-test: PASS — 12 renders determinísticos por som, níveis, graves e pico dentro dos limites, incluindo cura e XP.');
 } finally {
   await browser.close();
   await server.close();

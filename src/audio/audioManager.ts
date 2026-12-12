@@ -1,9 +1,9 @@
 import type { SoundEvent, SoundEventOf, SoundType } from './types';
 
 type BusName = 'sfx' | 'ambience';
-export type AudioChannel = 'combate' | 'coleta' | 'passos' | 'ambiente' | 'outros';
+export type AudioChannel = 'combate' | 'coleta' | 'passos' | 'ambiente' | 'itens' | 'outros';
 const VOICE_LIMITS: Record<AudioChannel, number> = {
-  combate: 8, coleta: 8, passos: 3, ambiente: 6, outros: 2,
+  combate: 8, coleta: 8, passos: 3, ambiente: 6, itens: 3, outros: 2,
 };
 type VoiceStats = Record<AudioChannel, { played: number; discarded: number; peak: number }>;
 const emptyStats = (): VoiceStats => ({
@@ -11,6 +11,7 @@ const emptyStats = (): VoiceStats => ({
   coleta: { played: 0, discarded: 0, peak: 0 },
   passos: { played: 0, discarded: 0, peak: 0 },
   ambiente: { played: 0, discarded: 0, peak: 0 },
+  itens: { played: 0, discarded: 0, peak: 0 },
   outros: { played: 0, discarded: 0, peak: 0 },
 });
 type SoundHandler<T extends SoundType> = (
@@ -30,7 +31,7 @@ class AudioManager {
   private noiseBuffer: AudioBuffer | null = null;
   private handlers = new Map<SoundType, SoundHandler<SoundType>>();
   private voices: Record<AudioChannel, number> = {
-    combate: 0, coleta: 0, passos: 0, ambiente: 0, outros: 0,
+    combate: 0, coleta: 0, passos: 0, ambiente: 0, itens: 0, outros: 0,
   };
   private currentChannel: AudioChannel = 'outros';
   private stats = emptyStats();
@@ -125,6 +126,8 @@ class AudioManager {
           : (event.done ? 2 : 1),
     };
     if (event.type === 'step') return { channel: 'passos', cost: 1 };
+    if (event.type === 'orbHeal') return { channel: 'itens', cost: 2 };
+    if (event.type === 'orbXp') return { channel: 'itens', cost: 1 };
     if (event.type === 'dayNight') return { channel: 'ambiente', cost: event.phase === 'day' ? 4 : 0 };
     return { channel: 'outros', cost: 2 };
   }

@@ -5,6 +5,8 @@ export const SOUND_LEVELS = {
   mage: { targetDb: -0.8, baselineDb: 4.9 },
   mageExplosive: { targetDb: 0.5, baselineDb: 6.7 },
   mageExplosion: { targetDb: 2.0, baselineDb: 8.5 },
+  orbHeal: { targetDb: -8, baselineDb: -8 },
+  orbXp: { targetDb: -15, baselineDb: -15 },
 } as const;
 
 export type SoundLevelKey = keyof typeof SOUND_LEVELS;
