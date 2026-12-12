@@ -6346,6 +6346,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setRefineryFeedback(engine.state.refinery.outputInventory.some(item => item.itemId === itemId)
       ? 'Mochila cheia' : '');
   };
+  useEffect(() => {
+    if (!inventoryPanelOpen) {
+      setGamepadUiSelection(null);
+      return;
+    }
+    const targets = getGamepadInventoryTargets();
+    setGamepadUiSelection(current => targets.some(element => element.dataset.gamepadKey === current)
+      ? current : targets[0]?.dataset.gamepadKey ?? null);
+  }, [inventoryPanelOpen, state.inventory, state.cart.inventory, state.house.inventory,
+    state.refinery.outputInventory, state.tecelaria.outputInventory, readyCookingMeals,
+    houseStorageTab, cartAccessible, houseAccessible, refineryAccessible, tecelariaAccessible]);
+
   const storeAllBagToHouse = () => {
     if (!cloudChestLoadedRef.current || lobbyChestStatus !== 'ready' || !houseAccessible) {
       setHouseFeedback('Baú indisponível');
@@ -6423,7 +6435,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const nextOpen = !inventoryPanelOpenRef.current;
     inventoryPanelOpenRef.current = nextOpen;
     setInventoryPanelOpen(nextOpen);
-    if (nextOpen) setGamepadInventorySelection(0);
+    if (nextOpen) setGamepadUiSelection(null);
   };
   const removeFlagAtPlayer = () => {
     const player = engineRef.current?.state.player;
@@ -8177,7 +8189,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     <div className="quick-slot-grid tecelaria-output-slots">
       {Array.from({ length: CONFIG.tecelaria.outputCapacity }, (_, index) => {
         const item = state.tecelaria.outputInventory[index];
-        return <div key={index} className={item ? 'quick-slot filled refinery-mini-slot' : 'quick-slot refinery-mini-slot'}
+        return <div key={index} className={`${item ? 'quick-slot filled refinery-mini-slot' : 'quick-slot refinery-mini-slot'}${gamepadUiSelection===`tecelaria-output-${index}`?' gamepad-selected':''}`}
+          data-gamepad-selectable={Boolean(item)} data-gamepad-key={`tecelaria-output-${index}`}
           aria-label={item ? itemLabel(item.itemId) + ' ×' + item.quantity : 'Espaço de saída ' + (index + 1) + ' vazio'}>
           {item ? <button type="button" className="inventory-transfer-slot refinery-output-transfer"
               onClick={event => { event.stopPropagation(); handleTecelariaOutputClick(item.itemId); }}
