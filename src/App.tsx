@@ -8109,7 +8109,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   <header className="refinery-panel-heading">
     <h3>Refinaria</h3>
     <span className={`refinery-panel-status is-${refineryVisualState}`} role="status">
-      {refineryVisualState === 'empty' ? 'Vazia' : refineryVisualState === 'waiting-stones' ? 'Aguardando 5 pedras' : refineryVisualState === 'waiting-wood' ? 'Sem lenha' : refineryVisualState === 'blocked' ? 'Saída cheia' : 'Refinando'}
+      {refineryVisualState === 'empty' ? 'Vazia' : refineryVisualState === 'waiting-stones' ? 'Aguardando 5 pedras' : refineryVisualState === 'waiting-wood' ? 'Sem combustível' : refineryVisualState === 'blocked' ? 'Saída cheia' : 'Refinando'}
     </span>
   </header>
   <div className="refinery-flow">
@@ -8131,7 +8131,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       </div>
     </div>
     <div className="refinery-furnace-group">
-      <div className="refinery-furnace" aria-label={refineryVisualState === 'empty' ? 'Forno parado' : refineryVisualState === 'waiting-stones' ? 'Forno aguardando cinco pedras' : refineryVisualState === 'waiting-wood' ? 'Forno aguardando lenha' : refineryVisualState === 'blocked' ? 'Saída cheia' : 'Forno refinando'}>
+      <div className="refinery-furnace" aria-label={refineryVisualState === 'empty' ? 'Forno parado' : refineryVisualState === 'waiting-stones' ? 'Forno aguardando cinco pedras' : refineryVisualState === 'waiting-wood' ? 'Forno aguardando combustível' : refineryVisualState === 'blocked' ? 'Saída cheia' : 'Forno refinando'}>
         <span className="refinery-furnace-chimney" />
         <span className="refinery-furnace-body">
           <span className="refinery-furnace-mouth">
