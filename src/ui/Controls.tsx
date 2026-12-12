@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
 import { shouldStartClassSwipePointer, shouldStartMovementPointer } from '../game/aimAssist';
 import type { GamepadNavigationDirection } from '../game/gamepadInput';
-import { GAMEPAD_BUTTON_DPAD_DOWN, GAMEPAD_BUTTON_DPAD_LEFT, GAMEPAD_BUTTON_DPAD_RIGHT, GAMEPAD_BUTTON_DPAD_UP, GAMEPAD_BUTTON_RIGHT_BUMPER, GAMEPAD_BUTTON_RIGHT_TRIGGER, GAMEPAD_BUTTON_BACK, isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
+import { GAMEPAD_BUTTON_DPAD_DOWN, GAMEPAD_BUTTON_DPAD_LEFT, GAMEPAD_BUTTON_DPAD_RIGHT, GAMEPAD_BUTTON_DPAD_UP, GAMEPAD_BUTTON_RIGHT_BUMPER, GAMEPAD_BUTTON_RIGHT_TRIGGER, GAMEPAD_BUTTON_BACK, isGamepadButtonPressed, normalizeGamepadAxis, normalizeGamepadMovement } from '../game/gamepadInput';
 import { getGameZoomLevels } from '../game/devicePreferences';
 
 type Props = {
@@ -213,8 +213,9 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
           }
           setConnection(true);
           const exitModalOpen = gamepadCallbacksRef.current.exitConfirmationOpen;
-          const moveX = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[0]);
-          const moveY = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[1]);
+          const movement = exitModalOpen ? { x: 0, y: 0 } : normalizeGamepadMovement(gamepad.axes[0], gamepad.axes[1]);
+          const moveX = movement.x;
+          const moveY = movement.y;
           const aimX = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[2]);
           const aimY = exitModalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[3]);
           const flagWheelModifier = !exitModalOpen && isGamepadButtonPressed(gamepad.buttons[GAMEPAD_BUTTON_RIGHT_BUMPER]); // RB / bumper direito
