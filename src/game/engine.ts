@@ -110,7 +110,7 @@ type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; charcoalStock: number; charcoalCharges: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
 
-export function normalizeRefineryFuelState<T extends { charcoalStock?: unknown; charcoalCharges?: unknown }>(refinery: T): T & { charcoalStock: number; charcoalCharges: number } {
+export function normalizeRefineryFuelState<T extends { x: number; y: number; charcoalStock?: unknown; charcoalCharges?: unknown }>(refinery: T): T & { charcoalStock: number; charcoalCharges: number } {
   const charcoalStock = typeof refinery.charcoalStock === 'number' && Number.isFinite(refinery.charcoalStock)
     ? Math.max(0, Math.floor(refinery.charcoalStock)) : 0;
   const charcoalCharges = typeof refinery.charcoalCharges === 'number' && Number.isFinite(refinery.charcoalCharges)
@@ -1636,7 +1636,7 @@ export class GameEngine {
     return moved > 0 ? { ok: true, moved } : { ok: false, reason: refinery.woodStock >= CONFIG.refinery.woodCapacity ? 'full' : 'none' };
   }
 
-  loadRefineryCharcoal(amount: number): { ok: true; moved: number } | { ok: false; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
+  loadRefineryCharcoal(amount: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
     const accessError = this.getRefineryAccessError();
     if (accessError) return { ok: false, moved: 0, reason: accessError };
     const refinery = this.state.refinery;
@@ -2907,10 +2907,10 @@ export class GameEngine {
       if (Math.hypot(x - this.state.cart.x, y - this.state.cart.y) < 120) continue;
       if (this.state.trees.some(tree => Math.hypot(x - this.treeBase(tree).x, y - this.treeBase(tree).y) < CONFIG.refinery.treeClearRadius + this.treeFootprintRadius(tree))) continue;
       if (this.state.rocks.some(rock => Math.hypot(x - rock.x, y - rock.y) < CONFIG.refinery.rockClearRadius + this.rockFootprintRadius(rock))) continue;
-      this.state.refinery = { x, y, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
+      this.state.refinery = { x, y, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, charcoalStock: 0, charcoalCharges: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
       return;
     }
-    this.state.refinery = { x: this.world * 0.72, y: this.world * 0.72, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
+    this.state.refinery = { x: this.world * 0.72, y: this.world * 0.72, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, charcoalStock: 0, charcoalCharges: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
   }
 
   private placeTecelaria() {
