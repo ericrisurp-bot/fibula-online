@@ -29,7 +29,11 @@ class FakeNode {
   }
   start() {}
   stop(when) { this.stopAt = when; }
-  finish() { for (const callback of this.listeners.get('ended') ?? []) callback(); }
+  finish() {
+    if (this.finished) return;
+    this.finished = true;
+    for (const callback of this.listeners.get('ended') ?? []) callback();
+  }
 }
 class FakeGainNode extends FakeNode {}
 class FakeAudioContext {
