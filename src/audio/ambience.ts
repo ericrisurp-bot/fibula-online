@@ -273,7 +273,9 @@ function scheduleBirds() {
 }
 
 function fadeMaster(target: number, seconds: number) {
-  audioDiagnostics.record('fadeMaster', 'alvo=' + target + '; duração=' + seconds + 's');
+  if (audioDiagnostics.enabled) {
+    audioDiagnostics.record('fadeMaster', 'alvo=' + target + '; duração=' + seconds + 's');
+  }
   if (audioContext && masterGain) ramp(masterGain.gain, audioContext, target, seconds);
 }
 
@@ -379,7 +381,7 @@ export const ambience = {
   },
 
   setPhase(nextPhase: DayNightPhase) {
-    audioDiagnostics.record('setPhase', nextPhase);
+    if (audioDiagnostics.enabled) audioDiagnostics.record('setPhase', nextPhase);
     const changed = phase !== nextPhase;
     phase = nextPhase;
     if (!active || !audioContext || !masterGain) return;
