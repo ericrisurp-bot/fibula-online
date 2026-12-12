@@ -10,7 +10,7 @@ import { computeDayNightDial } from './game/dayNightDial';
 import { CAMP_SPRITE_URLS, campSpriteImages, CORE_SPRITE_FILES, coreSpriteImages, ITEM_SPRITE_FILES, itemSpriteImages, preloadEssentialAssets } from './game/preloadAssets';
 import { createGrassTile, drawGrassTerrainDetails, drawResourceRarityAura, drawRock, drawTree } from './game/environment';
 import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSpriteCache';
-import { drawOrbSprite, drawOrbTrail } from './game/orbSpriteCache';
+import { drawOrbNightGlow, drawOrbSprite, drawOrbTrail } from './game/orbSpriteCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
 import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
@@ -129,6 +129,9 @@ type RankingEntry = {
 
 let floatingWeaponSide: 1 | -1 = 1;
 let proficiencyStorageWarningShown = false;
+
+type OrbGlowCandidate = { orb: { id: number; kind: 'xp' | 'cura'; x: number; y: number } | null; distanceSquared: number };
+const nearestOrbGlowCandidates: OrbGlowCandidate[] = Array.from({ length: 40 }, () => ({ orb: null, distanceSquared: Infinity }));
 
 // Sprites dos indicadores de borda: a sombra é rasterizada uma única vez por cor/DPR.
 const flagEdgeIndicatorSprites = new Map<string, HTMLCanvasElement>();
@@ -3550,10 +3553,45 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ctx.fillStyle = 'rgba(135,205,179,0.045)'; ctx.fill(); ctx.strokeStyle = 'rgba(135,205,179,0.24)'; ctx.lineWidth = 2; ctx.stroke();
         ctx.restore();
       }
+      // Mesma fonte de escuridão usada pelo NightLayer: noite plena ou transição do amanhecer.
+      const transition = CONFIG.dayNight.transitionDuration;
+      const darkness = s.dayNight === 'night'
+        ? 1
+        : Math.max(0, Math.min(1, (s.phaseElapsed - (CONFIG.dayNight.dayDuration - transition)) / transition));
+      const orbRadius = CONFIG.xp.radius * CONFIG.orbs.orbVisualScale;
+      // Seleciona os 40 orbes mais próximos sem ordenar nem alocar listas por frame.
+      if (darkness > 0) {
+        for (const candidate of nearestOrbGlowCandidates) {
+          candidate.orb = null;
+          candidate.distanceSquared = Infinity;
+        }
+        for (const orb of s.xpOrbs) {
+          const dx = orb.x - s.player.x;
+          const dy = orb.y - s.player.y;
+          const distanceSquared = dx * dx + dy * dy;
+          let insertAt = -1;
+          for (let index = 0; index < nearestOrbGlowCandidates.length; index++) {
+            if (distanceSquared < nearestOrbGlowCandidates[index].distanceSquared) { insertAt = index; break; }
+          }
+          if (insertAt >= 0) {
+            for (let index = nearestOrbGlowCandidates.length - 1; index > insertAt; index--) {
+              nearestOrbGlowCandidates[index].orb = nearestOrbGlowCandidates[index - 1].orb;
+              nearestOrbGlowCandidates[index].distanceSquared = nearestOrbGlowCandidates[index - 1].distanceSquared;
+            }
+            nearestOrbGlowCandidates[insertAt].orb = orb;
+            nearestOrbGlowCandidates[insertAt].distanceSquared = distanceSquared;
+          }
+        }
+        for (const candidate of nearestOrbGlowCandidates) {
+          const orb = candidate.orb;
+          if (orb) drawOrbNightGlow(ctx, orb.kind, orb.x, orb.y, orbRadius, darkness);
+        }
+      }
       // Efeitos de chão/voo ficam em camada própria; entidades sólidas usam ordenação por profundidade Y.
       for (const orb of s.xpOrbs) {
-        drawOrbTrail(ctx, orb, CONFIG.xp.radius);
-        drawOrbSprite(ctx, orb.kind, orb.x, orb.y, CONFIG.xp.radius);
+        const frame = Math.floor(((s.elapsed * 1000 + orb.id * 137) % 900) / 300);
+        drawOrbTrail(ctx, orb, orbRadius);
+        drawOrbSprite(ctx, orb.kind, orb.x, orb.y, orbRadius, frame);
       }
       for (const effect of s.explosions) {
         const progress = effect.age / effect.duration;
@@ -3600,10 +3638,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             ? Math.atan2(aimTarget.y - bowGripY, aimTarget.x - bowGripX)
             : Math.atan2(aimTarget.y - s.player.y, aimTarget.x - s.player.x)
           : s.player.facingX < -0.35 ? Math.PI : 0;
-      const transition = CONFIG.dayNight.transitionDuration;
-      const darkness = s.dayNight === 'night'
-        ? 1
-        : Math.max(0, Math.min(1, (s.phaseElapsed - (CONFIG.dayNight.dayDuration - transition)) / transition));
       const playerScreenX = (s.player.x - left) * scale;
       const playerScreenY = (s.player.y - top) * scale;
       nightLayerRef.current?.update({
