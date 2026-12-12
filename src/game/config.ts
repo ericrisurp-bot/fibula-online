@@ -141,7 +141,7 @@ export const CONFIG = {
     ],
   },
   classSwitch: { healthTransitionSeconds: 5 },
-  orbs: { orbVisualScale: 0.85, healChance: 0.10, healFractionOfMissing: 0.12, healCapPercentMaxHp: 0.08 },
+  orbs: { orbVisualScale: 0.85, healChance: 0.10, healFractionOfMissing: 0.08, healCapPercentMaxHp: 0.06 },
   xp: { perSlime: 1, radius: 7, attractionRadius: 40, attractionSpeed: 300, levelBase: 4, levelGrowth: 2 },
   attributes: {
     classStartHealth: { guerreiro: 150, mago: 90, arqueiro: 100, druida: 110 },
@@ -159,7 +159,7 @@ export const CONFIG = {
     effectPerPointGained: { vida: 8, armadura: 0.4, velocidadeMovimento: 1.5, velocidadeAtaque: 0.045, esquiva: 0.008 },
   },
   mageExplosion: { everyAttack: 3, radius: 120, damageMultiplier: 1.5, maxTargets: 999 },
-  warriorShockwave: { everyAttack: 3, radius: 140, arc: Math.PI, damageMultiplier: 1.5, knockbackMultiplier: 2 },
+  warriorShockwave: { everyAttack: 3, radius: 140, arc: Math.PI, damageMultiplier: 1.5, maxTargets: 15, knockbackMultiplier: 2 },
   druidSlow: { speedMultiplier: 0.7, duration: 2, radius: 100 },
   druidPoison: { duration: 4, tickInterval: 1, damagePerTickFactor: 0.2 },
   druidContagion: { radius: 40, maxPoisoned: 5, checkInterval: 0.25 },
