@@ -19,6 +19,8 @@
     "test:initial-flags": "node --experimental-strip-types tools/initial-flags-smoke-test.mjs",
     "test:donkey-nearby-obstacles": "node tools/donkey-nearby-obstacles-smoke-test.mjs",
     "test:donkey-lake": "node tools/donkey-lake-detour-smoke-test.mjs",
+    "test:cart-indicator": "node --experimental-strip-types tools/cart-offscreen-indicator-smoke-test.mjs",
+    "test:cart-indicator-playwright": "node tools/cart-offscreen-indicator-playwright.mjs",
     "preview": "vite preview",
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
