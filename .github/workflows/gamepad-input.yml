@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/game/gamepadInput.ts'
+      - 'src/App.tsx'
+      - 'src/style.css'
       - 'src/ui/Controls.tsx'
       - 'tools/gamepad-input-smoke-test.mjs'
       - 'package.json'
