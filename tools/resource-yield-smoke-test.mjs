@@ -40,9 +40,10 @@ try {
   ];
 
   for (const resource of resources) {
-    const smallRate = resource.small.amount / resource.small.hits;
-    const mediumRate = resource.medium.amount / resource.medium.hits;
-    const largeAverageAmount = resource.large.amount ?? (resource.large.min + resource.large.max) / 2;
+    const averageAmount = value => value.amount ?? (value.min + value.max) / 2;
+    const smallRate = averageAmount(resource.small) / resource.small.hits;
+    const mediumRate = averageAmount(resource.medium) / resource.medium.hits;
+    const largeAverageAmount = averageAmount(resource.large);
     const largeRate = largeAverageAmount / resource.large.hits;
     const ratio = largeRate / smallRate;
     assert.ok(mediumRate > smallRate, resource.name + ': médio precisa superar pequeno');
