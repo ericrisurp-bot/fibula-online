@@ -118,8 +118,8 @@ function scheduleWindGust() {
   rememberTimer(windTimers, () => {
     if (!active || phase !== 'day' || !windGain || !windBandpass || !windLowpass) return;
     const now = context.currentTime;
-    const duration = audioManager.rand(3, 6);
-    const level = 0.035 * audioManager.rand(0.2, 1);
+    const duration = audioManager.rand(5, 9);
+    const level = 0.018 * audioManager.rand(0.2, 1);
     const center = audioManager.rand(300, 900);
     windGain.gain.cancelScheduledValues(now);
     windGain.gain.setValueAtTime(windGain.gain.value, now);
@@ -129,9 +129,9 @@ function scheduleWindGust() {
     windBandpass.frequency.linearRampToValueAtTime(center, now + duration);
     windLowpass.frequency.cancelScheduledValues(now);
     windLowpass.frequency.setValueAtTime(windLowpass.frequency.value, now);
-    windLowpass.frequency.linearRampToValueAtTime(center + 450, now + duration);
+    windLowpass.frequency.linearRampToValueAtTime(center + 300, now + duration);
     scheduleWindGust();
-  }, audioManager.rand(4000, 10000));
+  }, audioManager.rand(6000, 14000));
 }
 
 function startWind() {
@@ -146,9 +146,9 @@ function startWind() {
   bandpass.Q.value = 0.7;
   const lowpass = context.createBiquadFilter();
   lowpass.type = 'lowpass';
-  lowpass.frequency.value = 1050;
+  lowpass.frequency.value = 800;
   const gain = context.createGain();
-  gain.gain.value = 0.012;
+  gain.gain.value = 0.008;
   windSource = source;
   windBandpass = bandpass;
   windLowpass = lowpass;
@@ -298,7 +298,7 @@ function playPhaseChord(nextPhase: DayNightPhase) {
   const buses = soundBuses;
   if (!context || !buses) return;
 
-  // Quatro vozes no máximo; cada nota é baixa para manter o pico somado abaixo de 0,05.
+  // Quatro vozes no máximo; o acorde usa saída direta no canal de ambiente.
   const notes = nextPhase === 'day'
     ? [261.6, 329.6, 392, 523.2]
     : [329.6, 261.6, 220];
@@ -315,7 +315,7 @@ function playPhaseChord(nextPhase: DayNightPhase) {
     filter.frequency.setValueAtTime(2000, at);
     const gain = context.createGain();
     gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.linearRampToValueAtTime(0.009, at + 0.12);
+    gain.gain.linearRampToValueAtTime(0.022, at + 0.12);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
 
     if (!routeVoice(oscillator, [gain, filter], buses.ambienceBus)) {
@@ -349,7 +349,7 @@ export const ambience = {
       clearTimers(transitionTimers);
       startWind();
       scheduleBirds();
-      fadeMaster(1, 5);
+      fadeMaster(CONFIG.dayNight.dayAmbienceLevel, 5);
     } else {
       fadeMaster(0, 4);
     }
@@ -367,7 +367,7 @@ export const ambience = {
       if (!windSource) startWind();
       else if (windTimers.size === 0) scheduleWindGust();
       if (birdTimers.size === 0) scheduleBirds();
-      fadeMaster(1, 5);
+      fadeMaster(CONFIG.dayNight.dayAmbienceLevel, 5);
     } else if (phase === 'dusk') {
       clearTimers(transitionTimers);
       fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
@@ -388,7 +388,7 @@ export const ambience = {
       if (windSource) scheduleWindGust();
       else startWind();
       if (birdTimers.size === 0) scheduleBirds();
-      fadeMaster(1, 5);
+      fadeMaster(CONFIG.dayNight.dayAmbienceLevel, 5);
       return;
     }
 

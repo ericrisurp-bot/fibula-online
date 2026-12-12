@@ -87,12 +87,12 @@ try {
     // sendo criados e renderizados pelo OfflineAudioContext real do Chromium.
     audioManager.createVoice = () => true;
     const cases = [
-      { id: 'warrior', target: -4.9, play: playWarriorAttack },
-      { id: 'archer', target: -0.8, play: playArcherAttack },
-      { id: 'druid', target: 2.7, play: playDruidAttack },
-      { id: 'mage', target: -0.8, play: playMageAttack },
-      { id: 'mageExplosive', target: 0.5, play: playMageExplosiveAttack },
-      { id: 'mageExplosion', target: 2.0, play: playMageExplosion },
+      { id: 'warrior', target: -10.9, play: playWarriorAttack },
+      { id: 'archer', target: -6.8, play: playArcherAttack },
+      { id: 'druid', target: -3.3, play: playDruidAttack },
+      { id: 'mage', target: -6.8, play: playMageAttack },
+      { id: 'mageExplosive', target: -5.5, play: playMageExplosiveAttack },
+      { id: 'mageExplosion', target: -4.0, play: playMageExplosion },
       { id: 'orbHeal', target: SOUND_LEVELS.orbHeal.targetDb, play: (context, buses) => playOrbHeal(context, buses) },
       { id: 'orbXp', target: SOUND_LEVELS.orbXp.targetDb, play: (context, buses) => { resetOrbXpSoundState(); playOrbXp(context, buses); } },
     ];
@@ -102,6 +102,7 @@ try {
       const energyValues = [];
       const peaks = [];
       const bassRatios = [];
+      const rms50ms = [];
       for (let iteration = 0; iteration < 12; iteration++) {
         await new Promise(resolve => setTimeout(resolve, 50));
         setSeed(0x51f15e + caseIndex * 1009 + iteration * 7919);
@@ -118,6 +119,15 @@ try {
         const samples = rendered.getChannelData(0);
         let energy = 0;
         let peak = 0;
+        const windowSize = Math.round(sampleRate * 0.05);
+        let windowEnergy = 0;
+        for (let i = 0; i < windowSize; i++) windowEnergy += samples[i] * samples[i];
+        let maxWindowRms = Math.sqrt(windowEnergy / windowSize);
+        for (let start = 1; start + windowSize <= samples.length; start++) {
+          windowEnergy += samples[start + windowSize - 1] ** 2 - samples[start - 1] ** 2;
+          maxWindowRms = Math.max(maxWindowRms, Math.sqrt(Math.max(0, windowEnergy) / windowSize));
+        }
+        rms50ms.push(maxWindowRms);
         for (let i = 0; i < samples.length; i++) {
           const value = samples[i];
           energy += value * value;
@@ -135,6 +145,7 @@ try {
         targetDb: sound.target,
         measuredDb: Number(energyDb.toFixed(3)),
         peak: Number(Math.max(...peaks).toFixed(5)),
+        maxRms50msDb: Number((20 * Math.log10(Math.max(...rms50ms))).toFixed(3)),
         bassPercent: bassRatios.length
           ? Number((bassRatios.reduce((sum, value) => sum + value, 0) / bassRatios.length * 100).toFixed(2))
           : null,
@@ -157,6 +168,18 @@ try {
     if (report.orbHeal.bassPercent > 10) {
       throw new Error('Graves do suspiro de cura acima de 10%: ' + report.orbHeal.bassPercent + '%');
     }
+    if (!(report.orbHeal.maxRms50msDb > report.orbXp.maxRms50msDb)) {
+      throw new Error('Hierarquia RMS 50 ms inválida: orbHeal deve superar orbXp.');
+    }
+    const attackIds = ['warrior', 'archer', 'mage', 'mageExplosive', 'mageExplosion'];
+    for (const id of attackIds) {
+      if (report.orbXp.maxRms50msDb < report[id].maxRms50msDb) {
+        throw new Error('Hierarquia RMS 50 ms inválida: orbXp deve ser maior ou igual a ' + id + '.');
+      }
+    }
+    if (report.orbXp.maxRms50msDb < report.druid.maxRms50msDb - 1) {
+      throw new Error('Hierarquia RMS 50 ms inválida: orbXp pode ficar até 1 dB abaixo do Druida.');
+    }
     if (report.mage.measuredDb - report.warrior.measuredDb > 6) {
       throw new Error('Mago normal está mais de 6 dB acima do Guerreiro.');
     }
@@ -165,7 +188,7 @@ try {
 
   for (const [name, measured] of Object.entries(results.report)) {
     console.log(name + ': ' + measured.measuredDb + ' dB (alvo ' + measured.targetDb
-      + '), pico ' + measured.peak + ', graves ' + (measured.bassPercent ?? 'n/a') + '%');
+      + '), RMS máx. 50 ms ' + measured.maxRms50msDb + ' dBFS, pico ' + measured.peak + ', graves ' + (measured.bassPercent ?? 'n/a') + '%');
   }
   console.log('audio-level-test: PASS — 12 renders determinísticos por som, níveis, graves e pico dentro dos limites, incluindo cura e XP.');
 } finally {
