@@ -34,7 +34,7 @@ export function drawOrbSprite(
       ctx.scale(ORB_SPRITE_SCALE, ORB_SPRITE_SCALE);
       const center = logicalSize / 2;
       const colors = ORB_COLORS[kind];
-      ctx.globalAlpha = 0.3 * FRAME_HALO_INTENSITY[normalizedFrame];
+      ctx.globalAlpha = (kind === 'xp' ? 0.3 : 0.5) * FRAME_HALO_INTENSITY[normalizedFrame];
       ctx.fillStyle = colors.halo;
       ctx.beginPath(); ctx.arc(center, center, radius * 1.45, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
