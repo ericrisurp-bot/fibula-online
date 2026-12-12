@@ -1405,6 +1405,22 @@ try {
     refineryCharcoalCapacity.stop();
   }
 
+  const refineryCharcoalCart = makeRefineryEngine(0x3c000025);
+  try {
+    refineryCharcoalCart.state.cart.x = refineryCharcoalCart.state.refinery.x;
+    refineryCharcoalCart.state.cart.y = refineryCharcoalCart.state.refinery.y;
+    refineryCharcoalCart.state.cart.inventory = [{ itemId: 'charcoal:rare', quantity: 2 }];
+    assert.deepEqual(refineryCharcoalCart.loadRefineryCharcoal(2), { ok: true, moved: 2 });
+    assert.equal(refineryCharcoalCart.state.refinery.charcoalStock, 2,
+      'O carvão da carroça deve alimentar o slot próprio da refinaria.');
+    assert.deepEqual(refineryCharcoalCart.state.cart.inventory, []);
+    refineryCharcoalCart.state.dead = true;
+    assert.deepEqual(refineryCharcoalCart.loadRefineryCharcoal(1), { ok: false, moved: 0, reason: 'dead' },
+      'Jogador morto não pode abastecer a refinaria.');
+  } finally {
+    refineryCharcoalCart.stop();
+  }
+
   const refineryNoWood = makeRefineryEngine(0x3c000005);
   try {
     refineryNoWood.random = () => 0;
@@ -1422,13 +1438,14 @@ try {
   const refineryNoFuelAfterCharcoal = makeRefineryEngine(0x3c000024);
   try {
     refineryNoFuelAfterCharcoal.random = () => 0.99;
-    refineryNoFuelAfterCharcoal.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 10 }];
-    refineryNoFuelAfterCharcoal.state.refinery.stoneStock = 10;
+    refineryNoFuelAfterCharcoal.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 25 }];
+    refineryNoFuelAfterCharcoal.state.refinery.stoneStock = 25;
     refineryNoFuelAfterCharcoal.state.refinery.charcoalStock = 1;
     advanceRefinery(refineryNoFuelAfterCharcoal, CONFIG.refinery.batchInterval * 5);
     assert.equal(refineryNoFuelAfterCharcoal.state.refinery.stonesProcessed, 20,
       'Sem madeira, um carvão deve parar a produção após exatamente quatro lotes.');
-    assert.equal(refineryNoFuelAfterCharcoal.state.refinery.stoneStock, 0);
+    assert.equal(refineryNoFuelAfterCharcoal.state.refinery.stoneStock, 5,
+      'O quinto lote deve permanecer sem processar quando não há carvão nem madeira.');
     assert.equal(refineryNoFuelAfterCharcoal.state.refinery.charcoalStock, 0);
     assert.equal(refineryNoFuelAfterCharcoal.state.refinery.charcoalCharges, 0);
     assert.equal(refineryNoFuelAfterCharcoal.state.refinery.woodStock, 0);
