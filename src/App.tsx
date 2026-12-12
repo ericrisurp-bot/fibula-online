@@ -292,7 +292,7 @@ const initial: GameSnapshot = {
   house: { x: 600, y: 600, woodDelivered: 0, built: false, inventory: [] },
   campfire: null,
   campfireProduction: null,
-  refinery: { x: 3000, y: 3000, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 },
+  refinery: { x: 3000, y: 3000, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, charcoalStock: 0, charcoalCharges: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 },
   tecelaria: { x: 1000, y: 3240, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
   lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
   cart: { x: 1800, y: 600, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: 0, everBuilt: false, carried: false, inventory: [] },
@@ -792,7 +792,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     };
   }, [refineryOutputTotal, state.refinery.outputInventory]);
   const refineryHasBatch = state.refinery.stoneBuffer.some(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
-  const refineryHasFuel = state.refinery.woodStock >= CONFIG.refinery.woodPerBatch;
+  const refineryHasFuel = state.refinery.charcoalCharges > 0 || state.refinery.charcoalStock > 0
+    || state.refinery.woodStock >= CONFIG.refinery.woodPerBatch;
   const refineryBatch = state.refinery.stoneBuffer.find(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
   const refineryCanStoreOutput = (itemId: string) => state.refinery.outputInventory.length < CONFIG.refinery.outputCapacity
     || state.refinery.outputInventory.some(stack => stack.itemId === itemId && stack.quantity < CONFIG.inventory.maxPerSlot);
@@ -6277,7 +6278,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const item = state.inventory[index];
     if (!item) return null;
     const base = getBaseItemId(item.itemId);
-    if (refineryAccessible && (base === 'stone' || base === 'wood')) return 'refinery';
+    if (refineryAccessible && (base === 'stone' || base === 'wood' || base === 'charcoal')) return 'refinery';
     if (tecelariaAccessible && (base === 'cotton' || base === 'wolf_hide')) return 'tecelaria';
     const cartAvailable = state.cart.stage === 'built' && cartAccessible;
     if (cartAvailable && (!houseAccessible || cartDistance < houseDistance)) return 'cart';
@@ -6298,9 +6299,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const item = engine?.state.inventory[index];
     if (!item) return false;
     const base = getBaseItemId(item.itemId);
-    if (base !== 'stone' && base !== 'wood') return false;
+    if (base !== 'stone' && base !== 'wood' && base !== 'charcoal') return false;
     if (!engine) return true;
-    const result = base === 'stone' ? engine.loadRefineryStoneFromBag(index) : engine.loadRefineryWoodFromBag(index);
+    const result = base === 'stone' ? engine.loadRefineryStoneFromBag(index)
+      : base === 'wood' ? engine.loadRefineryWoodFromBag(index) : engine.loadRefineryCharcoalFromBag(index);
     if (!result.ok) {
       setRefineryFeedback(result.reason === 'far' ? 'Aproxime-se da refinaria'
         : result.reason === 'full' ? 'Refinaria cheia' : '');
@@ -6309,7 +6311,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const remaining = engine.state.inventory[index];
     const full = base === 'stone'
       ? engine.state.refinery.stoneStock >= CONFIG.refinery.stoneCapacity
-      : engine.state.refinery.woodStock >= CONFIG.refinery.woodCapacity;
+      : base === 'wood' ? engine.state.refinery.woodStock >= CONFIG.refinery.woodCapacity
+        : engine.state.refinery.charcoalStock >= CONFIG.refinery.charcoalCapacity;
     setRefineryFeedback(remaining && full ? 'Refinaria cheia' : '');
     return true;
   };
@@ -8149,6 +8152,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           >
             {state.refinery.woodStock > 0
               ? <><span className="refinery-slot-icon" style={itemRarityGlow('wood')}>{inventoryItemIcon('wood')}</span><b>×{state.refinery.woodStock}/{CONFIG.refinery.woodCapacity}</b></>
+              : <span className="quick-slot-empty" aria-hidden="true">·</span>}
+          </div>
+        </div>
+      </div>
+      <div className="refinery-panel-group refinery-wood-group refinery-charcoal-group">
+        <strong>Carvão</strong>
+        <div className="quick-slot-grid refinery-wood-slots">
+          <div
+            className={`quick-slot refinery-mini-slot refinery-wood-slot ${state.refinery.charcoalStock > 0 ? 'filled' : ''}`}
+            aria-label={'Carvão ×' + state.refinery.charcoalStock + ' de ' + CONFIG.refinery.charcoalCapacity + ', ' + state.refinery.charcoalCharges + ' cargas abertas restantes'}
+          >
+            {state.refinery.charcoalStock > 0 || state.refinery.charcoalCharges > 0
+              ? <><span className="refinery-slot-icon">{inventoryItemIcon('charcoal')}</span><b>×{state.refinery.charcoalStock}/{CONFIG.refinery.charcoalCapacity}</b><small>{state.refinery.charcoalCharges} cargas</small></>
               : <span className="quick-slot-empty" aria-hidden="true">·</span>}
           </div>
         </div>
