@@ -159,8 +159,8 @@ export function updateCartOffscreenIndicator(
   const targetY = (cartY - cameraTop) * cameraScale;
   // Zona segura: preserva o painel de vida no topo e os controles inferiores/laterais.
   const insetX = Math.min(44, screenWidth * 0.15);
-  const insetTop = Math.min(104, screenHeight * 0.22);
-  const insetBottom = Math.min(136, screenHeight * 0.27);
+  const insetTop = Math.max(116, screenHeight * 0.22);
+  const insetBottom = Math.max(170, screenHeight * 0.32);
   const safeLeft = insetX;
   const safeRight = Math.max(safeLeft + 1, screenWidth - insetX);
   const safeTop = insetTop;
