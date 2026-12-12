@@ -2889,7 +2889,10 @@ export class GameEngine {
     for (const [rarity, rule] of rules) {
       if (size === 'medium' && rarity !== 'common' && rarity !== 'uncommon') continue;
       if (this.nightNumber < rule.minNight) continue;
-      roll -= rule.chancePercent / 100 * this.duoRarityChanceMultiplier();
+      const largeResourceMultiplier = size === 'large' && rarity !== 'common'
+        ? CONFIG.gathering.largeRarityBonus
+        : 1;
+      roll -= rule.chancePercent / 100 * this.duoRarityChanceMultiplier() * largeResourceMultiplier;
       if (roll < 0) return rarity;
     }
     return undefined;
@@ -3775,10 +3778,15 @@ export class GameEngine {
     }
   }
 
-  private vegetableRarity() {
+  private vegetableRarity(size: VegetablePlant['size']) {
     const rules = VEGETABLE_RARITY_RULES;
     const eligible = (Object.entries(rules) as [ResourceRarity, { chancePercent: number; minNight: number }][]).filter(([, rule]) => this.state.nightNumber >= rule.minNight);
-    for (const [rarity, rule] of eligible) if (this.random() < rule.chancePercent / 100 * this.duoRarityChanceMultiplier()) return rarity;
+    for (const [rarity, rule] of eligible) {
+      const largeResourceMultiplier = size === 'large' && rarity !== 'common'
+        ? CONFIG.gathering.largeRarityBonus
+        : 1;
+      if (this.random() < rule.chancePercent / 100 * this.duoRarityChanceMultiplier() * largeResourceMultiplier) return rarity;
+    }
     return undefined;
   }
 
@@ -3804,7 +3812,7 @@ export class GameEngine {
         size: sample.size,
         hits: CONFIG.vegetables.hitsToBreak[sample.size],
         grownAt: this.elapsed,
-        rarity: this.vegetableRarity(),
+        rarity: this.vegetableRarity(sample.size),
       }));
       for (const plant of this.state.vegetablePlants) this.scheduleResourceGrowth('vegetable', plant);
       return;
@@ -3842,7 +3850,7 @@ export class GameEngine {
       position = { x, y };
     }
     if (!position) return false;
-    const plant = { id: this.nextId++, ...position, kind, size, hits: CONFIG.vegetables.hitsToBreak[size], grownAt: this.elapsed, rarity: this.vegetableRarity() };
+    const plant = { id: this.nextId++, ...position, kind, size, hits: CONFIG.vegetables.hitsToBreak[size], grownAt: this.elapsed, rarity: this.vegetableRarity(size) };
     this.state.vegetablePlants.push(plant);
     this.scheduleResourceGrowth('vegetable', plant);
     return true;
@@ -3994,7 +4002,12 @@ export class GameEngine {
     this.growthResourceById.delete(id);
     this.invalidateCampSlotObstructions();
     const roll = this.random();
-    const amount = tree.size === 'small' ? 1 : tree.size === 'medium' ? (roll < 0.5 ? 1 : 2) : (roll < 0.2 ? 1 : roll < 0.5 ? 2 : 3);
+    const amounts = CONFIG.trees.dropAmounts;
+    const amount = tree.size === 'small' ? amounts.small
+      : tree.size === 'medium'
+        ? (roll < amounts.mediumLowChance ? amounts.mediumLow : amounts.mediumHigh)
+        : (roll < amounts.largeLowChance ? amounts.largeLow
+          : roll < amounts.largeMiddleChance ? amounts.largeMiddle : amounts.largeHigh);
     const base = this.treeBase(tree);
     this.state.woodDrops.push({ id: this.nextId++, x: base.x, y: base.y, amount, age: 0, rarity: tree.rarity });
   }

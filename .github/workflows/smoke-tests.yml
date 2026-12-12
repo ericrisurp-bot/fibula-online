@@ -50,6 +50,37 @@ jobs:
         if: always()
         run: npm run build
 
+  resource-yield-validation:
+    name: Rendimento, coleta, inventário e raridade dos recursos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Proporção de rendimento e raridade dos recursos grandes
+        run: npm run test:resource-yield
+      - name: Testes existentes de coleta
+        run: npm run test:movement-gathering-fishing
+      - name: Testes existentes de inventário
+        run: npm run test:inventory-movement
+      - name: Testes existentes de raridade e proficiência
+        run: npm run test:proficiency
+      - name: Testes existentes de crescimento dos recursos
+        if: always()
+        run: npm run test:resource-growth-queue
+      - name: Verificação TypeScript
+        if: always()
+        run: npx tsc -b
+      - name: Build
+        if: always()
+        run: npm run build
+
   smoke-tests:
     name: TypeScript, build e smoke tests essenciais
     runs-on: ubuntu-latest
@@ -68,6 +99,9 @@ jobs:
 
       - name: Instalar dependências
         run: npm install
+
+      - name: Vantagem de rendimento e raridade dos recursos grandes
+        run: npm run test:resource-yield
 
       - name: Teste do evento de Natal e transferência pelo Baú
         run: npm run test:christmas

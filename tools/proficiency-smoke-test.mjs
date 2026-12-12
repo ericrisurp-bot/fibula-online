@@ -1100,8 +1100,8 @@ try {
   assert.equal(wildlifeRarityRoll(30, 0.0022), 'legendary',
     'noite 30 deve permitir legendary');
 
-  // Regressão: reproduz literalmente os algoritmos anteriores de recursos e vegetais.
-  const oldResourceRarity = (size, mediumMineral, night, roll) => {
+  // Regressão: pequenos e médios preservam as chances anteriores; somente grandes recebem 1,5x acima de comum.
+  const expectedResourceRarity = (size, mediumMineral, night, roll) => {
     if (size === 'small' || (size === 'medium' && !mediumMineral)) return undefined;
     const rules = [
       ['common', { chancePercent: 0.09, minNight: 1 }],
@@ -1113,12 +1113,13 @@ try {
     for (const [rarity, rule] of rules) {
       if (size === 'medium' && rarity !== 'common' && rarity !== 'uncommon') continue;
       if (night < rule.minNight) continue;
-      remaining -= rule.chancePercent / 100;
+      const largeBonus = size === 'large' && rarity !== 'common' ? CONFIG.gathering.largeRarityBonus : 1;
+      remaining -= rule.chancePercent / 100 * largeBonus;
       if (remaining < 0) return rarity;
     }
     return undefined;
   };
-  const oldVegetableRarity = (night, roll) => {
+  const expectedVegetableRarity = (size, night, roll) => {
     const rules = [
       ['common', { chancePercent: 0.18, minNight: 1 }],
       ['uncommon', { chancePercent: 0.16, minNight: 8 }],
@@ -1126,17 +1127,23 @@ try {
       ['legendary', { chancePercent: 0.12, minNight: 30 }],
     ];
     const eligible = rules.filter(([, rule]) => night >= rule.minNight);
-    for (const [rarity, rule] of eligible) if (roll < rule.chancePercent / 100) return rarity;
+    for (const [rarity, rule] of eligible) {
+      const largeBonus = size === 'large' && rarity !== 'common' ? CONFIG.gathering.largeRarityBonus : 1;
+      if (roll < rule.chancePercent / 100 * largeBonus) return rarity;
+    }
     return undefined;
   };
   for (const [night, roll] of [[1, 0.0005], [8, 0.0015], [15, 0.0018], [30, 0.0022], [30, 0.5]]) {
     wildlifeRarityEngine.nightNumber = night;
     wildlifeRarityEngine.state.nightNumber = night;
     wildlifeRarityEngine.random = () => roll;
-    assert.equal(wildlifeRarityEngine.rollResourceRarity('large'), oldResourceRarity('large', false, night, roll),
-      `rollResourceRarity large mudou na noite ${night}, roll ${roll}`);
-    assert.equal(wildlifeRarityEngine.vegetableRarity(), oldVegetableRarity(night, roll),
-      `vegetableRarity mudou na noite ${night}, roll ${roll}`);
+    for (const size of ['small', 'medium', 'large']) {
+      assert.equal(wildlifeRarityEngine.rollResourceRarity(size, size === 'medium'),
+        expectedResourceRarity(size, size === 'medium', night, roll),
+        `rollResourceRarity ${size} mudou na noite ${night}, roll ${roll}`);
+      assert.equal(wildlifeRarityEngine.vegetableRarity(size), expectedVegetableRarity(size, night, roll),
+        `vegetableRarity ${size} mudou na noite ${night}, roll ${roll}`);
+    }
   }
   wildlifeRarityEngine.stop();
 
@@ -1152,9 +1159,9 @@ try {
   assert.equal(duoLuckEngine.rollResourceRarity('large'), 'common',
     'Duo deve aplicar 1,16x à chance natural de raridade');
   duoLuckEngine.random = soloLuckEngine.random = () => 0.002;
-  assert.equal(soloLuckEngine.vegetableRarity(), undefined,
+  assert.equal(soloLuckEngine.vegetableRarity('small'), undefined,
     'Solo deve preservar a chance natural anterior dos vegetais');
-  assert.equal(duoLuckEngine.vegetableRarity(), 'common',
+  assert.equal(duoLuckEngine.vegetableRarity('small'), 'common',
     'Duo deve aplicar 1,16x à chance natural de raridade dos vegetais');
 
   const duoAxeTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
