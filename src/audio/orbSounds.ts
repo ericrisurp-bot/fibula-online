@@ -42,7 +42,7 @@ export function playOrbHeal(context: AudioContext, buses: OrbBuses) {
   bandpass.frequency.linearRampToValueAtTime(550 * pitch, start + duration);
   const noiseGain = context.createGain();
   noiseGain.gain.setValueAtTime(0.0001, start);
-  noiseGain.gain.linearRampToValueAtTime(applySoundLevel(0.11, 'orbHeal'), start + 0.06);
+  noiseGain.gain.linearRampToValueAtTime(applySoundLevel(0.12, 'orbHeal'), start + 0.06);
   noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   startOrbVoice(noise, [bandpass, noiseGain], buses, start, duration);
 
