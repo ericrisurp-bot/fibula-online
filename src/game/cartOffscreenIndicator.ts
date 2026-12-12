@@ -109,13 +109,13 @@ export function updateCartOffscreenIndicator(
       }
     }
   } else {
-    memory.movingCandidateSinceMs = 0;
+    memory.movingCandidateSinceMs = -1;
     if (memory.stableMoving) {
       if (memory.stationaryCandidateSinceMs < 0) memory.stationaryCandidateSinceMs = nowMs;
       if (nowMs - memory.stationaryCandidateSinceMs >= 180) {
         memory.stableMoving = false;
         memory.stoppedSinceMs = memory.stationaryCandidateSinceMs;
-        memory.stationaryCandidateSinceMs = 0;
+        memory.stationaryCandidateSinceMs = -1;
       }
     } else if (memory.stoppedSinceMs < 0) {
       memory.stoppedSinceMs = nowMs;
