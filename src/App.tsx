@@ -2444,7 +2444,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const campfireDistance = state.campfire ? Math.hypot(feet.x - state.campfire.x, feet.y - state.campfire.y) : Infinity;
   const campHasBuildableStructure = !state.house.built || !state.refinery.built || !state.tecelaria.built;
   const campfireWoodInBag = state.inventory.reduce((total, stack) => total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
-  const campfireReadyForProduction = !campHasBuildableStructure && campfireWoodInBag >= 4;
+  const campfireReadyForProduction = !campHasBuildableStructure && !state.campfireProduction && campfireWoodInBag >= 4;
   const campMenuVisible = !!state.campfire && campfireDistance <= CONFIG.house.interactRadius
     && (campHasBuildableStructure || campfireReadyForProduction);
   useEffect(() => {
