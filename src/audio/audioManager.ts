@@ -137,7 +137,9 @@ class AudioManager {
   play(event: SoundEvent) {
     const handler = this.handlers.get(event.type);
     const { channel, cost } = this.eventBudget(event);
-    audioDiagnostics.record('play', event.type + '; canal=' + channel + '; vozes=' + Object.entries(this.voices).map(([name, count]) => name + ':' + count).join(','));
+    if (audioDiagnostics.enabled) {
+      audioDiagnostics.record('play', event.type + '; canal=' + channel + '; vozes=' + Object.entries(this.voices).map(([name, count]) => name + ':' + count).join(','));
+    }
     if (!handler) return;
     if (this.voices[channel] + cost > VOICE_LIMITS[channel]) {
       this.stats[channel].discarded++;
