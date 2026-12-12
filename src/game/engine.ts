@@ -4643,7 +4643,9 @@ export class GameEngine {
           angle: this.state.swordSwingAngle, arc: shockwaveConfig.arc,
         });
       }
-      for (const enemy of hits) {
+      // A onda empurra todos os alvos no leque, mas limita o dano aos 15 mais próximos.
+      const damageTargets = warriorShockwave ? hits.slice(0, shockwaveConfig.maxTargets) : hits;
+      for (const enemy of damageTargets) {
         const vulnerability = this.getDayNightState().vulnerability;
         const damage = this.getWeaponBaseDamage() * this.getCookingDamageMultiplier() * (1 + vulnerability)
           * (warriorShockwave ? shockwaveConfig.damageMultiplier : 1);
@@ -4652,7 +4654,8 @@ export class GameEngine {
         this.addFloatingDamage(enemy.x, enemy.y - CONFIG.enemy.radius * 1.7, damage, '#ffffff');
         this.registerDruidBasicHit();
       }
-      for (const enemy of hits.filter(e => e.hp <= 0)) this.killEnemy(enemy.id, true, 'player', 'espada');
+      for (const enemy of damageTargets.filter(e => e.hp <= 0)) this.killEnemy(enemy.id, true, 'player', 'espada');
+      // Mantém o empurrão em todos os inimigos sobreviventes dentro do arco, inclusive os sem dano.
       for (const enemy of hits) {
         if (enemy.hp <= 0 || !this.state.enemies.some(alive => alive.id === enemy.id)) continue;
         const dx = enemy.x - p.x;
