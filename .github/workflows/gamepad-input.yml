@@ -1,0 +1,25 @@
+name: Gamepad input validation
+
+on:
+  pull_request:
+    paths:
+      - 'src/game/gamepadInput.ts'
+      - 'src/ui/Controls.tsx'
+      - 'tools/gamepad-input-smoke-test.mjs'
+      - 'package.json'
+      - '.github/workflows/gamepad-input.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Gamepad input smoke test
+        run: npm run test:gamepad-input
+      - name: TypeScript and build
+        run: npm run build

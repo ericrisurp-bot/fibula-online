@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
 import { shouldStartClassSwipePointer, shouldStartMovementPointer } from '../game/aimAssist';
+import { isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
 import { getGameZoomLevels } from '../game/devicePreferences';
 
 type Props = {
@@ -73,6 +74,9 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
   const longPressRef = useRef<{ id: number; clientX: number; clientY: number; timer: number } | null>(null);
   const aimPointerRef = useRef<number | null>(null);
   const [aimStick, setAimStick] = useState({ dx: 0, dy: 0, active: false });
+  const [gamepadConnected, setGamepadConnected] = useState(false);
+  const gamepadIndexRef = useRef<number>(-1);
+  const heldGamepadButtonsRef = useRef(new Set<number>());
   const [menuOpen, setMenuOpen] = useState(false);
   const lastTouchActionAt = useRef(0);
   const runTouchAction = (event: PointerEvent<HTMLElement>, action: () => void) => {
@@ -106,11 +110,127 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
     : storeToCartVisible ? 'Guardar tudo no carrinho'
     : 'Ação B indisponível';
   const runActionB = () => {
+    if (!actionBVisible || actionBDisabled) return;
     if (campMenuVisible) onOpenCampMenu();
     else if (buildCartVisible) onBuildCart();
     else if (storeToHouseVisible) onStoreToHouse();
     else if (storeToCartVisible) onStoreToCart();
   };
+
+  const gamepadCallbacksRef = useRef({
+    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onClass, runActionB,
+    nextClass, cartActionVisible,
+  });
+  gamepadCallbacksRef.current = {
+    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onClass, runActionB,
+    nextClass, cartActionVisible,
+  };
+
+  useEffect(() => {
+    let frame = 0;
+    let disposed = false;
+    let windowFocused = true;
+    const clearGamepadInput = () => {
+      gamepadCallbacksRef.current.onMove(0, 0);
+      gamepadCallbacksRef.current.onAimClear();
+      heldGamepadButtonsRef.current.clear();
+    };
+    const setConnection = (connected: boolean) => {
+      setGamepadConnected(current => current === connected ? current : connected);
+    };
+    const onConnected = (event: GamepadEvent) => {
+      clearGamepadInput();
+      gamepadIndexRef.current = event.gamepad.index;
+      setConnection(true);
+    };
+    const onDisconnected = (event: GamepadEvent) => {
+      if (gamepadIndexRef.current !== event.gamepad.index) return;
+      clearGamepadInput();
+      gamepadIndexRef.current = -1;
+      setConnection(false);
+    };
+    const onFocusLost = () => {
+      windowFocused = false;
+      clearGamepadInput();
+    };
+    const onFocus = () => { windowFocused = true; };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') clearGamepadInput();
+    };
+    const poll = () => {
+      if (disposed) return;
+      if (windowFocused && document.visibilityState !== 'hidden') {
+        let gamepad: Gamepad | null = null;
+        try {
+          const pads = navigator.getGamepads?.();
+          if (pads) {
+            const selected = gamepadIndexRef.current >= 0 ? pads[gamepadIndexRef.current] : null;
+            gamepad = selected?.connected
+              ? selected
+              : Array.from(pads).find((candidate): candidate is Gamepad => !!candidate?.connected) ?? null;
+          }
+        } catch {
+          gamepad = null;
+        }
+
+        if (!gamepad) {
+          if (gamepadIndexRef.current !== -1) {
+            clearGamepadInput();
+            gamepadIndexRef.current = -1;
+          }
+          setConnection(false);
+        } else {
+          if (gamepadIndexRef.current !== gamepad.index) {
+            clearGamepadInput();
+            gamepadIndexRef.current = gamepad.index;
+          }
+          setConnection(true);
+          const moveX = normalizeGamepadAxis(gamepad.axes[0]);
+          const moveY = normalizeGamepadAxis(gamepad.axes[1]);
+          const aimX = normalizeGamepadAxis(gamepad.axes[2]);
+          const aimY = normalizeGamepadAxis(gamepad.axes[3]);
+          gamepadCallbacksRef.current.onMove(moveX, moveY);
+          if (Math.hypot(aimX, aimY) > 0) gamepadCallbacksRef.current.onAimChange(aimX, aimY);
+
+          const buttonActions: Array<[number, () => void]> = [
+            [9, () => setMenuOpen(value => !value)],
+            [2, () => gamepadCallbacksRef.current.onInventoryToggle()],
+            [1, () => gamepadCallbacksRef.current.runActionB()],
+            [0, () => { if (classOrder.length > 1) gamepadCallbacksRef.current.onClass(gamepadCallbacksRef.current.nextClass); }],
+            [3, () => {
+              if (gamepadCallbacksRef.current.cartActionVisible) gamepadCallbacksRef.current.onCartToggle();
+            }],
+          ];
+          for (const [buttonIndex, action] of buttonActions) {
+            const pressed = isGamepadButtonPressed(gamepad.buttons[buttonIndex]);
+            const wasPressed = heldGamepadButtonsRef.current.has(buttonIndex);
+            if (pressed && !wasPressed) action();
+            if (pressed) heldGamepadButtonsRef.current.add(buttonIndex);
+            else heldGamepadButtonsRef.current.delete(buttonIndex);
+          }
+        }
+      }
+      frame = window.requestAnimationFrame(poll);
+    };
+
+    window.addEventListener('gamepadconnected', onConnected);
+    window.addEventListener('gamepaddisconnected', onDisconnected);
+    window.addEventListener('blur', onFocusLost);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    poll();
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('gamepadconnected', onConnected);
+      window.removeEventListener('gamepaddisconnected', onDisconnected);
+      window.removeEventListener('blur', onFocusLost);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      clearGamepadInput();
+      gamepadIndexRef.current = -1;
+    };
+  }, []);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!shouldStartMovementPointer(e.target)) { e.preventDefault(); e.stopPropagation(); return; }
@@ -283,28 +403,28 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
     onPointerMove={onSecondaryPointerMove}
     onPointerUp={onSecondaryPointerEnd}
     onPointerCancel={onSecondaryPointerEnd}>
-    <div className="joystick-touch-area"
+    {!gamepadConnected && <div className="joystick-touch-area"
       aria-label="Toque na parte inferior para movimentar"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={resetStick}
       onPointerCancel={resetStick}
       onLostPointerCapture={resetStick}
-    />
-    <div className={stick.active ? 'joystick-float is-active' : 'joystick-float'} aria-hidden="true" style={{ left: stick.x, top: stick.y }}>
+    />}
+    {!gamepadConnected && <div className={stick.active ? 'joystick-float is-active' : 'joystick-float'} aria-hidden="true" style={{ left: stick.x, top: stick.y }}>
       <span className="joystick-cross horizontal" />
       <span className="joystick-cross vertical" />
       <span className="joystick-knob" style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
       
-    </div>
-    {aimEnabled && <div className={aimStick.active ? 'aim-stick is-active' : 'aim-stick'} data-aim-control="true" aria-label="Analógico de mira"
+    </div>}
+    {!gamepadConnected && aimEnabled && <div className={aimStick.active ? 'aim-stick is-active' : 'aim-stick'} data-aim-control="true" aria-label="Analógico de mira"
       onPointerDown={onAimPointerDown} onPointerMove={onAimPointerMove}
       onPointerUp={onAimPointerEnd} onPointerCancel={onAimPointerEnd} onLostPointerCapture={onAimPointerEnd}>
       <span className="aim-stick-knob" style={{ transform: `translate(${aimStick.dx}px, ${aimStick.dy}px)` }} />
     </div>}
-    <button className="mobile-menu-trigger" type="button" aria-label="Abrir menu de controles" aria-expanded={menuOpen} onPointerDown={event => runTouchAction(event, () => setMenuOpen(value => !value))} onClick={event => runClickAction(event, () => setMenuOpen(value => !value))}>
+    {!gamepadConnected && <button className="mobile-menu-trigger" type="button" aria-label="Abrir menu de controles" aria-expanded={menuOpen} onPointerDown={event => runTouchAction(event, () => setMenuOpen(value => !value))} onClick={event => runClickAction(event, () => setMenuOpen(value => !value))}>
       <span>{menuOpen ? '×' : '☰'}</span>
-    </button>
+    </button>}
     {adventurerGuideEnabled && !menuOpen && (() => {
       const mission = !([adventurerGuideObjectives.cartFound, adventurerGuideObjectives.woodCollected, adventurerGuideObjectives.cartRepaired].every(Boolean)) ? 1
         : !([adventurerGuideObjectives.mission2WoodCollected, adventurerGuideObjectives.mission2StoneCollected, adventurerGuideObjectives.mission2CottonCollected].every(Boolean)) ? 2
@@ -360,7 +480,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
         </div>)}
       </aside>;
     })()}
-    <div className="mobile-quick-buttons" aria-label="Controles de ação">
+    {!gamepadConnected && <div className="mobile-quick-buttons" aria-label="Controles de ação">
       <div className="mobile-action-diamond" aria-label="Ações Y, X, B e A">
         <button type="button" className={cartActionVisible ? 'game-action-button action-y is-active' : 'game-action-button action-y'} disabled={!cartActionVisible} aria-disabled={!cartActionVisible} aria-label={cartNeedsCall ? 'Chamar burrinho' : cartFollowing ? 'Parar burrinho' : 'Chamar burrinho'} title={cartNeedsCall ? 'Chamar burrinho' : cartFollowing ? 'Parar burrinho' : 'Chamar burrinho'} onPointerDown={event => { event.preventDefault(); event.stopPropagation(); if (cartActionVisible) onCartToggle(); }}>
           Y<span className={cartMoving ? 'game-action-status is-moving' : 'game-action-status is-stopped'} aria-hidden="true" />
@@ -371,7 +491,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
         </button>
         <button type="button" className="game-action-button action-a is-active" disabled={classOrder.length < 2} aria-label={`A: trocar classe para ${CLASSES[nextClass].label}`} title={`A: trocar classe para ${CLASSES[nextClass].label}`} onPointerDown={event => { event.preventDefault(); event.stopPropagation(); if (classOrder.length > 1) onClass(nextClass); }}>A</button>
       </div>
-    </div>
+    </div>}
     {menuOpen && <div
       className="mobile-menu-backdrop"
       aria-hidden="true"
