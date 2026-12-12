@@ -7,6 +7,7 @@ import { getGameZoomLevels } from '../game/devicePreferences';
 type Props = {
   onInventoryToggle: () => void;
   onCartToggle: () => void;
+  onExitRequest: () => void;
   cartActionVisible: boolean;
   cartNeedsCall: boolean;
   cartFollowing: boolean;
@@ -66,7 +67,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
+export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, onExitRequest, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
   const [, setNightLayerMenuRevision] = useState(0);
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
@@ -118,11 +119,11 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
   };
 
   const gamepadCallbacksRef = useRef({
-    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onClass, runActionB,
+    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onExitRequest, onClass, runActionB,
     nextClass, cartActionVisible,
   });
   gamepadCallbacksRef.current = {
-    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onClass, runActionB,
+    onMove, onAimChange, onAimClear, onInventoryToggle, onCartToggle, onExitRequest, onClass, runActionB,
     nextClass, cartActionVisible,
   };
 
@@ -137,6 +138,13 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
     };
     const setConnection = (connected: boolean) => {
       setGamepadConnected(current => current === connected ? current : connected);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat || event.isComposing) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      event.preventDefault();
+      gamepadCallbacksRef.current.onExitRequest();
     };
     const onConnected = (event: GamepadEvent) => {
       clearGamepadInput();
@@ -193,6 +201,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
           if (Math.hypot(aimX, aimY) > 0) gamepadCallbacksRef.current.onAimChange(aimX, aimY);
 
           const buttonActions: Array<[number, () => void]> = [
+            [8, () => gamepadCallbacksRef.current.onExitRequest()],
             [9, () => setMenuOpen(value => !value)],
             [2, () => gamepadCallbacksRef.current.onInventoryToggle()],
             [1, () => gamepadCallbacksRef.current.runActionB()],
@@ -213,6 +222,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
       frame = window.requestAnimationFrame(poll);
     };
 
+    window.addEventListener('keydown', onKeyDown);
     window.addEventListener('gamepadconnected', onConnected);
     window.addEventListener('gamepaddisconnected', onDisconnected);
     window.addEventListener('blur', onFocusLost);
@@ -222,6 +232,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, ca
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('gamepadconnected', onConnected);
       window.removeEventListener('gamepaddisconnected', onDisconnected);
       window.removeEventListener('blur', onFocusLost);
