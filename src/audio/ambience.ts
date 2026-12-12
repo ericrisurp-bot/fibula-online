@@ -298,7 +298,7 @@ function playPhaseChord(nextPhase: DayNightPhase) {
   const buses = soundBuses;
   if (!context || !buses) return;
 
-  // Quatro vozes no máximo; cada nota é baixa para manter o pico somado abaixo de 0,05.
+  // Quatro vozes no máximo; o acorde usa saída direta no canal de ambiente.
   const notes = nextPhase === 'day'
     ? [261.6, 329.6, 392, 523.2]
     : [329.6, 261.6, 220];
@@ -367,7 +367,7 @@ export const ambience = {
       if (!windSource) startWind();
       else if (windTimers.size === 0) scheduleWindGust();
       if (birdTimers.size === 0) scheduleBirds();
-      fadeMaster(1, 5);
+      fadeMaster(CONFIG.dayNight.dayAmbienceLevel, 5);
     } else if (phase === 'dusk') {
       clearTimers(transitionTimers);
       fadeMaster(0, CONFIG.dayNight.duskAudioSeconds);
@@ -388,7 +388,7 @@ export const ambience = {
       if (windSource) scheduleWindGust();
       else startWind();
       if (birdTimers.size === 0) scheduleBirds();
-      fadeMaster(1, 5);
+      fadeMaster(CONFIG.dayNight.dayAmbienceLevel, 5);
       return;
     }
 
