@@ -91,7 +91,7 @@ try {
   blessing.state.healingOrbs = [{ id: 77, value: 14 }];
   blessing.setClass('guerreiro');
   assert.equal(blessing.state.classId, 'guerreiro');
-  assert.equal(blessing.state.floatingDamage.at(-1)?.label, '+6', 'a bênção deve sinalizar a cura após a troca para Guerreiro');
+  assert.equal(blessing.state.floatingDamage.at(-1)?.label, '+' + Math.round(blessing.state.player.maxHp * CONFIG.druidBlessing.healPerOrb), 'a bênção deve sinalizar o valor realmente curado após a troca para Guerreiro');
   assert.equal(blessing.state.floatingDamage.at(-1)?.color, '#4dff82');
   blessing.stop();
 
