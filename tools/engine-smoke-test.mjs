@@ -177,8 +177,8 @@ try {
     engine.lakeCollisionCircles = [];
     engine.lakeAvoidanceCircles = [];
     engine.state.rocks = [
-      { id: 8101, x: 1000, y: 960, size: 'large', hits: 22, clusterId: 1 },
-      { id: 8102, x: 1000, y: 1040, size: 'large', hits: 22, clusterId: 2 },
+      { id: 8101, x: 2500, y: 960, size: 'large', hits: 22, clusterId: 1 },
+      { id: 8102, x: 2500, y: 1040, size: 'large', hits: 22, clusterId: 2 },
     ];
     engine.state.cottonPlants = [];
     engine.state.vegetablePlants = [];
@@ -192,7 +192,7 @@ try {
     engine.state.cart.y = 3800;
     engine.state.player.x = playerX;
     engine.state.player.y = 1000 - CONFIG.player.footOffset;
-    const slime = { id: 8103, x: 1100, y: 1000, hp: 30, hitWait: 999, wobble: 0 };
+    const slime = { id: 8103, x: 2600, y: 1000, hp: 30, hitWait: 999, wobble: 0 };
     engine.state.enemies = [slime];
     engine.enemyMovementDirection = (_enemy, targetX, targetY) => {
       const length = Math.hypot(targetX, targetY) || 1;
@@ -212,12 +212,12 @@ try {
     assert.equal(recovered.ghostMode, false, 'O modo fantasma deve terminar após sair dos obstáculos ou entrar na visão.');
   } finally { ghostFar.engine.stop(); }
 
-  const ghostVisible = prepareGhostScenario(0x81000002, 500);
+  const ghostVisible = prepareGhostScenario(0x81000002, 1900);
   try {
     for (let elapsed = 0; elapsed < 8; elapsed += 0.04) ghostVisible.engine.moveEnemies(0.04);
     assert.equal(ghostVisible.engine.ghostSlimeEntriesForTests, 0,
       'Um slime dentro da maior área visível nunca pode entrar no modo fantasma.');
-    assert.ok(ghostVisible.engine.state.enemies[0].x > 1000,
+    assert.ok(ghostVisible.engine.state.enemies[0].x > 2500,
       'Um slime visível não pode atravessar a barreira de obstáculos.');
   } finally { ghostVisible.engine.stop(); }
 
