@@ -3,6 +3,7 @@ import { getBaseItemId } from './inventory';
 const MATCH_CHEST_ITEM_IDS = new Set([
   'wood',
   'stone',
+  'charcoal',
   'tin',
   'bronze',
   'cotton',

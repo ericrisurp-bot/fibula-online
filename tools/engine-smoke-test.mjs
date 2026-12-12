@@ -1736,13 +1736,15 @@ try {
   const { isMatchChestItem } = await server.ssrLoadModule('/src/game/houseMatchItems.ts');
   const { coreToItemId, revealCore } = await server.ssrLoadModule('/src/game/cores.ts');
   const revealedCoreItemId = coreToItemId(revealCore(() => 0.99, 'armor', 'rare', 'r2b-revealed-core'));
-  const allowedMatchMaterials = ['wood', 'stone', 'tin', 'bronze', 'cotton', 'linen', 'wolf_hide', 'refined_leather'];
+  const allowedMatchMaterials = ['wood', 'stone', 'charcoal', 'tin', 'bronze', 'cotton', 'linen', 'wolf_hide', 'refined_leather'];
   const testedRarities = ['common', 'uncommon', 'rare', 'legendary'];
+  assert.equal(isMatchChestItem('charcoal'), true, 'carvão deve ser permitido no Baú da partida.');
+  assert.equal(isMatchChestItem('charcoal:rare'), true, 'carvão com raridade deve ser permitido no Baú da partida.');
   for (const itemId of allowedMatchMaterials) {
     assert.equal(isMatchChestItem(itemId), true, `${itemId} deve ser material permitido.`);
     for (const rarity of testedRarities) assert.equal(isMatchChestItem(`${itemId}:${rarity}`), true, `${itemId}:${rarity} deve ser permitido.`);
   }
-  for (const itemId of ['tomato', 'cabbage', 'herbs', 'jabuticaba', 'feather', 'wolf_meat', 'chicken_meat', 'tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare', 'core:normal:weapon:espada', 'core:rare:armor:capacete', revealedCoreItemId]) {
+  for (const itemId of ['unknown_material', 'tomato', 'cabbage', 'herbs', 'jabuticaba', 'feather', 'wolf_meat', 'chicken_meat', 'tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare', 'core:normal:weapon:espada', 'core:rare:armor:capacete', revealedCoreItemId]) {
     assert.equal(isMatchChestItem(itemId), false, `${itemId} não pode ser material do Baú da partida.`);
   }
   const makeHouseTransferEngine = (seed) => {
