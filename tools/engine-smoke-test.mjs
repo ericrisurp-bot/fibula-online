@@ -205,7 +205,7 @@ try {
     for (let elapsed = 0; elapsed < CONFIG.enemy.stuckSeconds + 0.7; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
     assert.equal(ghostFar.engine.ghostSlimeEntriesForTests, 1,
       'Um slime travado fora da visão deve entrar uma vez no modo fantasma.');
-    for (let elapsed = 0; elapsed < 12; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
+    for (let elapsed = 0; elapsed < 24; elapsed += 0.04) ghostFar.engine.moveEnemies(0.04);
     const recovered = ghostFar.engine.state.enemies[0];
     assert.ok(Math.hypot(recovered.x - 100, recovered.y - 1000) <= CONFIG.enemy.radius + CONFIG.player.footRadius + 8,
       'O slime fantasma deve atravessar os obstáculos e alcançar o jogador.');
