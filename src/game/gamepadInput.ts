@@ -1,4 +1,5 @@
 export const GAMEPAD_AXIS_DEADZONE = 0.18;
+export const GAMEPAD_BUTTON_SELECT = 8;
 
 export function normalizeGamepadAxis(value: number | undefined, deadzone = GAMEPAD_AXIS_DEADZONE): number {
   if (!Number.isFinite(value)) return 0;
