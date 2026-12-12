@@ -108,7 +108,15 @@ type ExplosionEffect = Vec & { id: number; age: number; duration: number; radius
 type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; age: number; duration: number };
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
-type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
+type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; charcoalStock: number; charcoalCharges: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
+
+export function normalizeRefineryFuelState<T extends { x: number; y: number; charcoalStock?: unknown; charcoalCharges?: unknown }>(refinery: T): T & { charcoalStock: number; charcoalCharges: number } {
+  const charcoalStock = typeof refinery.charcoalStock === 'number' && Number.isFinite(refinery.charcoalStock)
+    ? Math.max(0, Math.floor(refinery.charcoalStock)) : 0;
+  const charcoalCharges = typeof refinery.charcoalCharges === 'number' && Number.isFinite(refinery.charcoalCharges)
+    ? Math.min(CONFIG.refinery.charcoalCyclesPerUnit, Math.max(0, Math.floor(refinery.charcoalCharges))) : 0;
+  return { ...refinery, charcoalStock, charcoalCharges };
+}
 type TecelariaState = Vec & { bronzeDelivered: number; woodDelivered: number; cottonDelivered: number; stoneDelivered: number; built: boolean; cottonBuffer: InventoryStack[]; hideBuffer: InventoryStack[]; productionQueue: Array<{ material: 'cotton' | 'hide'; itemId: string }>; outputInventory: InventoryStack[]; cottonProcessed: number; linenProduced: number; hideProcessed: number; refinedLeatherProduced: number };
 export type GameSnapshot = {
   walkPhase: number;
@@ -819,7 +827,7 @@ export class GameEngine {
       house: { x: this.world / 4, y: this.world / 4, woodDelivered: 0, built: false, inventory: [] },
       campfire: null,
       campfireProduction: null,
-      refinery: { x: this.world * 0.7, y: this.world * 0.7, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 },
+      refinery: normalizeRefineryFuelState({ x: this.world * 0.7, y: this.world * 0.7, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 }),
       tecelaria: { x: this.world * 0.25, y: this.world * 0.75, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
       lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
       cart: { x: this.world * 0.75, y: this.world * 0.25, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: CONFIG.cart.maxHealth, everBuilt: false, carried: false, inventory: [] },
@@ -1628,6 +1636,37 @@ export class GameEngine {
     return moved > 0 ? { ok: true, moved } : { ok: false, reason: refinery.woodStock >= CONFIG.refinery.woodCapacity ? 'full' : 'none' };
   }
 
+  loadRefineryCharcoal(amount: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
+    const accessError = this.getRefineryAccessError();
+    if (accessError) return { ok: false, moved: 0, reason: accessError };
+    const refinery = this.state.refinery;
+    const requested = Math.max(0, Math.floor(amount));
+    const capacity = Math.max(0, CONFIG.refinery.charcoalCapacity - refinery.charcoalStock);
+    if (requested <= 0) return { ok: false, moved: 0, reason: 'none' };
+    if (capacity <= 0) return { ok: false, moved: 0, reason: 'full' };
+    if (this.state.inventory.every(stack => getBaseItemId(stack.itemId) !== 'charcoal')
+      && this.state.cart.inventory.every(stack => getBaseItemId(stack.itemId) !== 'charcoal')) {
+      return { ok: false, moved: 0, reason: 'none' };
+    }
+    const cartNear = Math.hypot(this.state.cart.x - refinery.x, this.state.cart.y - refinery.y) <= CONFIG.refinery.interactRadius;
+    const cartCanDeliver = this.state.cart.carried || cartNear;
+    let remaining = Math.min(requested, capacity);
+    let moved = 0;
+    const transfer = (inventory: InventoryStack[]) => inventory.flatMap(stack => {
+      if (getBaseItemId(stack.itemId) !== 'charcoal' || remaining <= 0) return [stack];
+      const used = Math.min(stack.quantity, remaining);
+      remaining -= used;
+      moved += used;
+      const left = stack.quantity - used;
+      return left > 0 ? [{ ...stack, quantity: left }] : [];
+    });
+    this.state.inventory = transfer(this.state.inventory);
+    if (cartCanDeliver && remaining > 0) this.state.cart.inventory = transfer(this.state.cart.inventory);
+    refinery.charcoalStock += moved;
+    if (moved > 0) this.emit();
+    return moved > 0 ? { ok: true, moved } : { ok: false, moved: 0, reason: refinery.charcoalStock >= CONFIG.refinery.charcoalCapacity ? 'full' : 'none' };
+  }
+
   collectRefineryOutput(): { ok: true; moved: number; left: number } | { ok: false; reason: 'notbuilt' | 'far' | 'empty' } {
     const refinery = this.state.refinery;
     if (!refinery.built) return { ok: false, reason: 'notbuilt' };
@@ -1706,6 +1745,23 @@ export class GameEngine {
     return { ok: true, moved };
   }
 
+  loadRefineryCharcoalFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
+    const accessError = this.getRefineryAccessError();
+    if (accessError) return { ok: false, moved: 0, reason: accessError };
+    const refinery = this.state.refinery;
+    const stack = this.state.inventory[bagIndex];
+    if (!stack || getBaseItemId(stack.itemId) !== 'charcoal') return { ok: false, moved: 0, reason: 'none' };
+    const capacity = Math.max(0, CONFIG.refinery.charcoalCapacity - refinery.charcoalStock);
+    if (capacity <= 0) return { ok: false, moved: 0, reason: 'full' };
+    const moved = Math.min(stack.quantity, capacity);
+    const left = stack.quantity - moved;
+    this.state.inventory = this.state.inventory.flatMap((item, index) =>
+      index !== bagIndex ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
+    refinery.charcoalStock += moved;
+    this.emit();
+    return { ok: true, moved };
+  }
+
   takeRefineryOutputStack(itemId: string): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'empty' } {
     const accessError = this.getRefineryAccessError();
     if (accessError) return { ok: false, moved: 0, reason: accessError };
@@ -1726,7 +1782,9 @@ export class GameEngine {
   private processRefinery(dt: number) {
     const refinery = this.state.refinery;
     const stone = refinery.stoneBuffer.find(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
-    if (!refinery.built || !stone || refinery.woodStock < CONFIG.refinery.woodPerBatch) {
+    const hasCharcoalFuel = refinery.charcoalCharges > 0 || refinery.charcoalStock > 0;
+    const hasFuel = hasCharcoalFuel || refinery.woodStock >= CONFIG.refinery.woodPerBatch;
+    if (!refinery.built || !stone || !hasFuel) {
       this.refineryProcessTimer = 0;
       return;
     }
@@ -1770,7 +1828,14 @@ export class GameEngine {
     stone.quantity -= CONFIG.refinery.stonesPerBatch;
     if (stone.quantity <= 0) refinery.stoneBuffer = refinery.stoneBuffer.filter(stack => stack !== stone);
     refinery.stoneStock = refinery.stoneBuffer.reduce((total, stack) => total + stack.quantity, 0);
-    refinery.woodStock -= CONFIG.refinery.woodPerBatch;
+    if (refinery.charcoalCharges > 0) {
+      refinery.charcoalCharges -= 1;
+    } else if (refinery.charcoalStock > 0) {
+      refinery.charcoalStock -= 1;
+      refinery.charcoalCharges = CONFIG.refinery.charcoalCyclesPerUnit - 1;
+    } else {
+      refinery.woodStock -= CONFIG.refinery.woodPerBatch;
+    }
 
     let outputInventory = guaranteedOutputInventory;
     if (superiorStoneItemId) {
@@ -2842,10 +2907,10 @@ export class GameEngine {
       if (Math.hypot(x - this.state.cart.x, y - this.state.cart.y) < 120) continue;
       if (this.state.trees.some(tree => Math.hypot(x - this.treeBase(tree).x, y - this.treeBase(tree).y) < CONFIG.refinery.treeClearRadius + this.treeFootprintRadius(tree))) continue;
       if (this.state.rocks.some(rock => Math.hypot(x - rock.x, y - rock.y) < CONFIG.refinery.rockClearRadius + this.rockFootprintRadius(rock))) continue;
-      this.state.refinery = { x, y, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
+      this.state.refinery = { x, y, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, charcoalStock: 0, charcoalCharges: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
       return;
     }
-    this.state.refinery = { x: this.world * 0.72, y: this.world * 0.72, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
+    this.state.refinery = { x: this.world * 0.72, y: this.world * 0.72, woodDelivered: 0, stoneDelivered: 0, built: false, stoneStock: 0, stoneBuffer: [], woodStock: 0, charcoalStock: 0, charcoalCharges: 0, outputInventory: [], stonesProcessed: 0, tinProduced: 0 };
   }
 
   private placeTecelaria() {
