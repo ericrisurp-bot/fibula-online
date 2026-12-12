@@ -79,12 +79,10 @@ try {
   const { registerCombatSounds } = await server.ssrLoadModule('/src/audio/combatSounds.ts');
   const { registerGatherSounds } = await server.ssrLoadModule('/src/audio/gatherSounds.ts');
   const { registerStepSounds } = await server.ssrLoadModule('/src/audio/stepSounds.ts');
-  const { registerOrbSounds } = await server.ssrLoadModule('/src/audio/orbSounds.ts');
   const { ambience, playBirdPhrase } = await server.ssrLoadModule('/src/audio/ambience.ts');
   registerCombatSounds();
   registerGatherSounds();
   registerStepSounds();
-  registerOrbSounds();
   assert.equal(await audioManager.unlock(), true);
   const context = FakeAudioContext.last;
   const flush = () => {
@@ -170,6 +168,7 @@ try {
 
 
   flush();
+  context.currentTime = 2;
   audioManager.play({ type: 'orbHeal' });
   assert.equal(audioManager.getActiveVoices('itens'), 2, 'Suspiro de cura deve reservar duas vozes.');
   audioManager.play({ type: 'orbXp' });
