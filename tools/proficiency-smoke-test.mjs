@@ -1232,14 +1232,14 @@ try {
   ];
   swordEngine.local.attackTimer = 10;
   swordEngine.autoAttack();
-  assert.deepEqual(swordEvents, [{ key: 'espada', amount: 1 }],
-    'um golpe de espada que atinge vários inimigos deve contar exatamente um ponto');
+  assert.deepEqual(swordEvents, [],
+    'golpes não letais não devem creditar proficiência por acerto; o crédito ocorre no abate');
   assert.ok(swordEngine.state.enemies.every(enemy => enemy.hp < 10000),
     'todos os inimigos atingidos pelo leque devem continuar recebendo dano');
   assert.equal(swordEngine.state.enemies.length, 3,
     'os três alvos de teste devem permanecer disponíveis para verificar o dano');
   swordEngine.stop();
-  passed.push('motor headless: golpe de espada atinge três alvos e conta um ponto');
+  passed.push('motor headless: golpe de espada atinge três alvos sem creditar proficiência por hit');
 
   const mageEngine = makeEngine();
   mageEngine.setClass('mago');
