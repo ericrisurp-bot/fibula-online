@@ -11,7 +11,7 @@ try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const { audioManager } = await server.ssrLoadModule('/src/audio/audioManager.ts');
-  assert.deepEqual(CONFIG.orbs, { orbVisualScale: 0.85, healChance: 0.10, healFractionOfMissing: 0.12, healCapPercentMaxHp: 0.08 });
+  assert.deepEqual(CONFIG.orbs, { orbVisualScale: 0.85, healChance: 0.10, healFractionOfMissing: 0.08, healCapPercentMaxHp: 0.06 });
   assert.equal(CONFIG.xp.radius, 7, 'raio de coleta/atração permanece inalterado');
   assert.match(configSource, /orbs:\s*\{\s*orbVisualScale:\s*0\.85/);
   assert.match(orbSource, /\$\{kind\}:\$\{radius\}:\$\{normalizedFrame\}/, 'cache do sprite usa kind, raio e frame');
@@ -64,13 +64,14 @@ try {
     game.stop();
   };
   healCase(150, 0);
-  healCase(75, 9);
-  healCase(15, 12);
-  healCase(149.5, 0.06);
+  healCase(75, 6);
+  healCase(15, 9);
+  healCase(149.5, 0.04);
   const capped = create(0xC0FFEE);
   capped.state.player.maxHp = 150; capped.state.player.hp = 149;
   capped.state.xpOrbs.push({ id: 999002, x: capped.state.player.x, y: capped.state.player.y, value: 0, age: 0, kind: 'cura' });
   capped.collectXp(0.016, 0);
+  assert.equal(capped.state.player.hp, 150, 'limite de cura de 6% da vida máxima equivale a 9 HP');
   assert.ok(capped.state.player.hp <= capped.state.player.maxHp, 'cura nunca ultrapassa maxHp');
   capped.stop();
 
