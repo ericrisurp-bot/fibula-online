@@ -79,6 +79,7 @@ import { getProfileSwitcherBlockedReason } from './game/profileSwitcherAvailabil
 import { useArenaAuth } from './auth/AuthGate';
 import { fibulaSupabase } from './auth/supabase';
 import { audioManager } from './audio/audioManager';
+import { audioDiagnostics } from './audio/diagnostics';
 import { ambience } from './audio/ambience';
 import { registerCombatSounds } from './audio/combatSounds';
 import { registerGatherSounds } from './audio/gatherSounds';
@@ -2243,6 +2244,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [adventurerGuideEnabled, adventurerGuideComplete, adventurerGuideFinishedHidden]);
   const [audioMuted, setAudioMuted] = useState(() => audioManager.isMuted());
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
+  const [audioDiagnosticsEnabled, setAudioDiagnosticsEnabled] = useState(() => audioDiagnostics.enabled);
+  const [audioDiagnosticEvents, setAudioDiagnosticEvents] = useState(() => audioDiagnostics.getRecent(12));
+  useEffect(() => audioDiagnostics.subscribe(() => setAudioDiagnosticEvents(audioDiagnostics.getRecent(12))), []);
+  useEffect(() => { audioManager.setDiagnosticsEnabled(audioDiagnosticsEnabled); audioDiagnostics.setEnabled(audioDiagnosticsEnabled); }, [audioDiagnosticsEnabled]);
   const [showStart, setShowStart] = useState(true);
   const [lobbyScale, setLobbyScale] = useState(1);
   useEffect(() => {
@@ -3395,6 +3400,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       telemetryStepMs = performance.now() - stepStartedAt;
     };
     engine.onSound = (event) => audioManager.play(event);
+    engine.onDiagnostic = (type, seconds) => audioDiagnostics.record('engine', type, 0, seconds);
     engine.onProficiencyEvent = (event) => {
       try {
         proficiencyBuffer.add(userId, event);
@@ -3511,6 +3517,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const overlayScale = 0.0625;
     const render = (rafNow: number) => {
       const s = engine.state;
+      if (audioDiagnostics.enabled) audioDiagnostics.recordFrame(rafNow, s.elapsed);
       const telemetry = perfTelemetryRef.current;
       let telemetryRecorder: ReturnType<typeof createPerfRecorder> | null = null;
       let telemetryFrameStart = 0;
@@ -7689,6 +7696,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       <canvas ref={canvasRef} className="game-canvas" aria-label="Campo de jogo 2D" onPointerDown={onFlagPointerDown} onPointerMove={onFlagPointerMove} onPointerUp={onFlagPointerUp} onPointerCancel={onFlagPointerUp} onContextMenu={onFlagContextMenu} />
       {!showStart && <NightLayer ref={nightLayerRef} />}
       <canvas ref={topCanvasRef} className="game-canvas-top" aria-hidden="true" />
+      {audioDiagnosticsEnabled && !showStart && <aside className="audio-diagnostics-overlay" aria-label="Diagnóstico de áudio">
+        <strong>Diagnóstico de áudio</strong>
+        <div className="audio-diagnostics-events">{audioDiagnosticEvents.map((event, index) => <div key={index} className={event.type === 'frame' ? 'audio-diagnostics-frame' : ''}><span>{event.seconds.toFixed(1)}s</span> {event.type}: {event.detail}{event.durationMs ? ' (' + event.durationMs.toFixed(1) + ' ms)' : ''}</div>)}</div>
+        <div className="audio-diagnostics-slowest">{audioDiagnostics.getRecent(60).filter(event => event.type === 'frame' && event.seconds >= Math.max(0, (audioDiagnosticEvents.at(-1)?.seconds ?? 0) - 30)).sort((left, right) => right.durationMs - left.durationMs).slice(0, 3).map((event, index) => <div key={index}>#{index + 1} {event.durationMs.toFixed(1)} ms</div>)}</div>
+        <button type="button" onClick={() => { void navigator.clipboard?.writeText(audioDiagnostics.getReport()); }}>Copiar relatório</button>
+      </aside>}
       <div className="hud-top" aria-label="Status da partida">
         <div className="hud-layout-row">
           <div className="hud-left-stack">
@@ -8309,7 +8322,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     {showStart && activeGameRoute.page === 'lobby' && (lobbyTutorialState.status === 'open' || lobbyTutorialState.status === 'warning') && <LobbyTutorialModal key={lobbyTutorialState.role ?? 'closed'} role={lobbyTutorialState.role ?? 'solo'} warning={lobbyTutorialState.status === 'warning'} onConfirm={confirmLobbyTutorial} onCloseWarning={() => transitionTutorial({ type: 'DISMISS_WARNING' })} onPreferenceChange={saveTutorialDismissed} />}
     {showStart && activeGameRoute.page === 'lobby' && <DuoNoticeCenter notices={duoNotices} onDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} />}
     {showStart && activeGameRoute.page === 'lobby' && duoPeer?.status === 'connected' && duoPeer.matchId === null && <DuoChat roomId={duoPeer.roomId} userId={session.user.sub} peerId={duoPeer.friendId} peerName={duoPeer.friendName} />}
-        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} onOpenProfileSwitcher={() => { void openProfileSwitcher(); }} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} onOpenProfileSwitcher={() => { void openProfileSwitcher(); }} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} audioDiagnosticsEnabled={audioDiagnosticsEnabled} onAudioDiagnosticsToggle={() => setAudioDiagnosticsEnabled(value => !value)} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
         <ProfileSwitcherModal
           open={profileSwitcherOpen}
           onClose={() => setProfileSwitcherOpen(false)}
