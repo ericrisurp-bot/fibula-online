@@ -2246,7 +2246,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [audioVolume, setAudioVolume] = useState(() => audioManager.getVolume());
   const [audioDiagnosticsEnabled, setAudioDiagnosticsEnabled] = useState(() => audioDiagnostics.enabled);
   const [audioDiagnosticEvents, setAudioDiagnosticEvents] = useState(() => audioDiagnostics.getRecent(12));
-  useEffect(() => audioDiagnostics.subscribe(() => setAudioDiagnosticEvents(audioDiagnostics.getRecent(12))), []);
+  useEffect(() => { if (!audioDiagnosticsEnabled) return; return audioDiagnostics.subscribe(() => setAudioDiagnosticEvents(audioDiagnostics.getRecent(12))); }, [audioDiagnosticsEnabled]);
   useEffect(() => { audioManager.setDiagnosticsEnabled(audioDiagnosticsEnabled); audioDiagnostics.setEnabled(audioDiagnosticsEnabled); }, [audioDiagnosticsEnabled]);
   const [showStart, setShowStart] = useState(true);
   const [lobbyScale, setLobbyScale] = useState(1);
