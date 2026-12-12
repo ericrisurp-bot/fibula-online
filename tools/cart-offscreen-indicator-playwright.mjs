@@ -41,7 +41,8 @@ try {
       return { status: current.status, show: current.show, roundedDistance: current.roundedDistance };
     };
     const moving = draw(0, true);
-    const waiting = draw(1000, false);
+    draw(1000, false);
+    const waiting = draw(1180, false);
     const stuck = draw(4000, false);
     return { moving, waiting, stuck };
   });
