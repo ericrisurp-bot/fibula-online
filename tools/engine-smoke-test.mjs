@@ -1173,8 +1173,8 @@ try {
 
   assert.equal(CONFIG.refinery.charcoalCapacity, 3);
   assert.equal(CONFIG.refinery.charcoalCyclesPerUnit, 4);
-  assert.deepEqual(normalizeRefineryFuelState({ woodStock: 4 }), {
-    woodStock: 4, charcoalStock: 0, charcoalCharges: 0,
+  assert.deepEqual(normalizeRefineryFuelState({ x: 0, y: 0, woodStock: 4 }), {
+    x: 0, y: 0, woodStock: 4, charcoalStock: 0, charcoalCharges: 0,
   }, 'Estado antigo da refinaria sem os campos de carvão deve carregar ambos como zero.');
   assert.equal(CONFIG.refinery.stonesPerBatch, 5);
   assert.equal(CONFIG.refinery.batchInterval, 10);
