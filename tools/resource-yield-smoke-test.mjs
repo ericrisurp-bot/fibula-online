@@ -65,11 +65,11 @@ try {
     engine.random = () => value;
     return engine.rollResourceRarity(size, mediumMineral);
   };
-  assert.equal(rollResource('large', 0.05), 'common', 'Chance comum do recurso grande não recebe bônus.');
-  assert.equal(rollResource('large', 0.18), 'uncommon', 'Chance de incomum aumenta somente no grande.');
-  assert.equal(rollResource('medium', 0.18, true), undefined, 'Chance do médio mineral permanece original.');
+  assert.equal(rollResource('large', 0.0005), 'common', 'Chance comum do recurso grande não recebe bônus.');
+  assert.equal(rollResource('large', 0.0018), 'uncommon', 'Chance de incomum aumenta somente no grande.');
+  assert.equal(rollResource('medium', 0.0018, true), undefined, 'Chance do médio mineral permanece original.');
   let smallRollCalls = 0;
-  engine.random = () => { smallRollCalls += 1; return 0.18; };
+  engine.random = () => { smallRollCalls += 1; return 0.0018; };
   assert.equal(engine.rollResourceRarity('small'), undefined, 'Pequeno mantém a regra de não sortear raridade.');
   assert.equal(smallRollCalls, 0, 'Pequeno não consome rolagem de raridade.');
 
@@ -77,10 +77,10 @@ try {
     engine.random = () => value;
     return engine.vegetableRarity(size);
   };
-  assert.equal(rollVegetable('small', 0.20), undefined, 'Chance do vegetal pequeno permanece original.');
-  assert.equal(rollVegetable('medium', 0.20), undefined, 'Chance do vegetal médio permanece original.');
-  assert.equal(rollVegetable('large', 0.20), 'uncommon', 'Chance de vegetal incomum aumenta somente no grande.');
-  assert.equal(rollVegetable('large', 0.10), 'common', 'Chance comum de vegetal grande não recebe bônus.');
+  assert.equal(rollVegetable('small', 0.0020), undefined, 'Chance do vegetal pequeno permanece original.');
+  assert.equal(rollVegetable('medium', 0.0020), undefined, 'Chance do vegetal médio permanece original.');
+  assert.equal(rollVegetable('large', 0.0020), 'uncommon', 'Chance de vegetal incomum aumenta somente no grande.');
+  assert.equal(rollVegetable('large', 0.0010), 'common', 'Chance comum de vegetal grande não recebe bônus.');
 
   assert.equal(CONFIG.gathering.largeRarityBonus, 1.5);
   console.log('OK: rendimento por golpe e bônus de raridade exclusivo dos recursos grandes.');
