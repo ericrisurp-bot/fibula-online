@@ -454,8 +454,11 @@ try {
   charcoalEngine.state.player.y = charcoalDrop.y - CONFIG.player.footOffset;
   charcoalEngine.state.inventory = [];
   charcoalEngine.collectCharcoal(0.1);
+  assert.equal(charcoalEngine.state.charcoalDrops[0].quantity, 1,
+    'Se a pilha de inventário atingir o limite, o restante do carvão continua no chão.');
+  charcoalEngine.collectCharcoal(0.1);
   assert.equal(charcoalEngine.state.charcoalDrops.length, 0,
-    'O carvão pode ser recolhido quando o jogador se aproxima.');
+    'O carvão restante pode ser recolhido em seguida.');
   assert.equal(charcoalEngine.state.inventory.reduce((sum, stack) =>
     sum + (stack.itemId === 'charcoal' ? stack.quantity : 0), 0), 6);
   charcoalEngine.stop();
