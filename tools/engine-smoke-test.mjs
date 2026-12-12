@@ -451,7 +451,7 @@ try {
     'O carvão no chão não expira nem é atraído automaticamente.');
   const charcoalDrop = charcoalEngine.state.charcoalDrops[0];
   charcoalEngine.state.player.x = charcoalDrop.x;
-  charcoalEngine.state.player.y = charcoalDrop.y;
+  charcoalEngine.state.player.y = charcoalDrop.y - CONFIG.player.footOffset;
   charcoalEngine.state.inventory = [];
   charcoalEngine.collectCharcoal(0.1);
   assert.equal(charcoalEngine.state.charcoalDrops.length, 0,
