@@ -196,7 +196,7 @@ html,body,#root{width:100%;height:100%;min-height:0;background:#222322}
 .hud-meter .bar{height:8px;min-width:12px;border-radius:99px;overflow:hidden;background:rgba(235,235,235,.2)}
 .hud-meter .bar i{display:block;height:100%;border-radius:99px;transition:width 120ms linear}
 .hud-meter.health-meter .bar i{background:#4dff82!important;box-shadow:0 0 7px rgba(77,255,130,.4)}
-.hud-meter.xp-meter .bar i{background:#d4202c!important;box-shadow:0 0 7px rgba(212,32,44,.4)}
+.hud-meter.xp-meter .bar i{background:#d4202c!important;box-shadow:0 0 7px rgba(255,122,122,.4)}
 .hud-meter>b{font-size:10px;color:#fff}
 .hud-chip{padding:7px 8px;border-color:rgba(230,230,230,.28)}
 .hud-chip span{font-size:8px;color:#dedede}

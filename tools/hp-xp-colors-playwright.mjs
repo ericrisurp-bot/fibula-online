@@ -21,7 +21,7 @@ assert.match(baselineCss, /\.hud-meter\.xp-meter \.bar i\{background:#43d17b!imp
 assert.match(css, /\.bar i\{display:block;height:100%;background:#4dff82/);
 assert.match(css, /\.xp-bar i\{background:#d4202c\}/);
 assert.match(css, /\.hud-meter\.health-meter \.bar i\{background:#4dff82!important;box-shadow:0 0 7px rgba\(77,255,130,/);
-assert.match(css, /\.hud-meter\.xp-meter \.bar i\{background:#d4202c!important;box-shadow:0 0 7px rgba\(212,32,44,/);
+assert.match(css, /\.hud-meter\.xp-meter \.bar i\{background:#d4202c!important;box-shadow:0 0 7px rgba\(255,122,122,/);
 assert.match(css, /\.profile-stat-summary \.stat-health\{border-color:rgba\(77,255,130,/);
 assert.match(css, /\.profile-stat-summary \.stat-health span\{color:#4dff82\}/);
 assert.match(css, /\.profile-stat-summary \.stat-health\{border-color:rgba\(47,207,99,/);
