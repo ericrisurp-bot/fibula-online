@@ -1,4 +1,5 @@
 import type { SoundEvent, SoundEventOf, SoundType } from './types';
+import { audioDiagnostics } from './diagnostics';
 
 type BusName = 'sfx' | 'ambience';
 export type AudioChannel = 'combate' | 'coleta' | 'passos' | 'ambiente' | 'itens' | 'outros';
@@ -73,6 +74,7 @@ class AudioManager {
       masterGain.connect(compressor);
       compressor.connect(context.destination);
       this.context = context;
+      if (audioDiagnostics.enabled) this.attachDiagnostics(context);
       this.sfxBus = sfxBus;
       this.ambienceBus = ambienceBus;
       this.masterGain = masterGain;
@@ -134,8 +136,9 @@ class AudioManager {
 
   play(event: SoundEvent) {
     const handler = this.handlers.get(event.type);
-    if (!handler) return;
     const { channel, cost } = this.eventBudget(event);
+    audioDiagnostics.record('play', event.type + '; canal=' + channel + '; vozes=' + this.voices[channel]);
+    if (!handler) return;
     if (this.voices[channel] + cost > VOICE_LIMITS[channel]) {
       this.stats[channel].discarded++;
       return;
@@ -183,6 +186,16 @@ class AudioManager {
       try { source.disconnect(); } catch { /* Already disconnected. */ }
     }, { once: true });
     return true;
+  }
+
+  private attachDiagnostics(context: AudioContext) {
+    audioDiagnostics.recordContext(context);
+    context.onstatechange = () => audioDiagnostics.record('audio-context-state', context.state);
+  }
+
+  setDiagnosticsEnabled(enabled: boolean) {
+    if (enabled && this.context) this.attachDiagnostics(this.context);
+    else if (this.context) this.context.onstatechange = null;
   }
 
   setMuted(muted: boolean) {
