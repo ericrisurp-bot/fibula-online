@@ -69,6 +69,9 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Vantagem de rendimento e raridade dos recursos grandes
+        run: npm run test:resource-yield
+
       - name: Teste do evento de Natal e transferência pelo Baú
         run: npm run test:christmas
 
