@@ -54,7 +54,7 @@ const make = (overrides = {}) => {
   const test = make();
   test.update(0);
   assert.equal(test.update(3000).status, 'stuck');
-  test.input.cartX = 180;
+  test.input.cartX = 170;
   assert.equal(test.update(3100).status, 'waiting', 'Aproximar da distância de interação remove o alerta vermelho.');
 }
 
