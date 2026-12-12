@@ -52,6 +52,9 @@ jobs:
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
 
+      - name: Teste visual Playwright das cores HP e XP e capturas antes/depois
+        run: npm run test:hp-xp-colors-playwright
+
       - name: Níveis e graves dos efeitos de combate, suspiro de cura e tique XP via OfflineAudioContext
         run: npm run test:audio-levels
       - name: Orçamento de vozes dos canais de áudio, incluindo itens
@@ -103,8 +106,6 @@ jobs:
 
       - name: Teste visual Playwright do HUD e refeições ativas
         run: npm run test:hud-meal-layout
-      - name: Teste visual Playwright das cores HP e XP e capturas antes/depois
-        run: npm run test:hp-xp-colors-playwright
 
       - name: Teste do perfil e alcance da neblina noturna
         run: npm run test:night-fog
