@@ -6643,6 +6643,33 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     setWheel(null);
   };
+  const gamepadWheelPointerId = -2;
+  const onGamepadWheelAimStart = () => {
+    const stage = canvasRef.current?.parentElement;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    openFlagWheelAt(rect.left + rect.width / 2, rect.top + rect.height / 2, gamepadWheelPointerId);
+  };
+  const onGamepadWheelAimChange = (x: number, y: number) => {
+    const wheel = flagWheelRef.current;
+    const stage = canvasRef.current?.parentElement;
+    if (!wheel || wheel.pointerId !== gamepadWheelPointerId || !stage) return;
+    const rect = stage.getBoundingClientRect();
+    updateWheelSelection(rect.left + wheel.screenX + x * 64, rect.top + wheel.screenY + y * 64, gamepadWheelPointerId);
+  };
+  const onGamepadWheelAimEnd = (x: number, y: number) => {
+    if (flagWheelRef.current?.pointerId !== gamepadWheelPointerId) return;
+    if (Math.hypot(x, y) > 0) onGamepadWheelAimChange(x, y);
+    const wheel = flagWheelRef.current;
+    if (!wheel) return;
+    const stage = canvasRef.current?.parentElement;
+    if (!stage) { closeFlagWheel(); return; }
+    const rect = stage.getBoundingClientRect();
+    onWheelEnd(rect.left + wheel.screenX + x * 64, rect.top + wheel.screenY + y * 64, gamepadWheelPointerId);
+  };
+  const onGamepadWheelAimCancel = () => {
+    if (flagWheelRef.current?.pointerId === gamepadWheelPointerId) closeFlagWheel();
+  };
   const onJoystickLongPress = (clientX: number, clientY: number, pointerId: number) => openFlagWheelAt(clientX, clientY, pointerId);
   const onFlagPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     if (flagWheelRef.current) return;
@@ -8156,7 +8183,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationOpen(true); } }} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
+{!showStart && !state.dead && <Controls onInventoryToggle={toggleInventoryPanel} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationOpen(true); } }} onWheelAimStart={onGamepadWheelAimStart} onWheelAimChange={onGamepadWheelAimChange} onWheelAimEnd={onGamepadWheelAimEnd} onWheelAimCancel={onGamepadWheelAimCancel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
     </section>
 
   </main>}
