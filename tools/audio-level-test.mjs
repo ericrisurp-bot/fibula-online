@@ -93,8 +93,8 @@ try {
       { id: 'mage', target: -0.8, play: playMageAttack },
       { id: 'mageExplosive', target: 0.5, play: playMageExplosiveAttack },
       { id: 'mageExplosion', target: 2.0, play: playMageExplosion },
-      { id: 'orbHeal', target: -8, play: (context, buses) => playOrbHeal(context, buses) },
-      { id: 'orbXp', target: -15, play: (context, buses) => { resetOrbXpSoundState(); playOrbXp(context, buses); } },
+      { id: 'orbHeal', target: SOUND_LEVELS.orbHeal.targetDb, play: (context, buses) => playOrbHeal(context, buses) },
+      { id: 'orbXp', target: SOUND_LEVELS.orbXp.targetDb, play: (context, buses) => { resetOrbXpSoundState(); playOrbXp(context, buses); } },
     ];
     const report = {};
     for (let caseIndex = 0; caseIndex < cases.length; caseIndex++) {
