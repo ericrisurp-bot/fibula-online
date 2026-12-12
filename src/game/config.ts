@@ -168,7 +168,11 @@ export const CONFIG = {
   },
   vegetables: {
     max: 30, startCount: 7, spawnInterval: 20, minSpacing: 600, dropChance: 0.07,
-    guaranteedDropAmounts: { small: 1, medium: 2, large: 4 },
+    guaranteedDropAmounts: {
+      small: 1,
+      medium: 2,
+      large: 4,
+    },
     plantSizeWeights: { small: 0.5, medium: 0.32, large: 0.18 },
     hitsToBreak: { small: 5, medium: 8, large: 14 },
   },
