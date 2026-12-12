@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, CLASSES, type ClassId } from '../game/config';
 import { shouldStartClassSwipePointer, shouldStartMovementPointer } from '../game/aimAssist';
-import { isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
+import { GAMEPAD_BUTTON_SELECT, isGamepadButtonPressed, normalizeGamepadAxis } from '../game/gamepadInput';
 import { getGameZoomLevels } from '../game/devicePreferences';
 
 type Props = {
@@ -201,7 +201,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onCartToggle, on
           if (Math.hypot(aimX, aimY) > 0) gamepadCallbacksRef.current.onAimChange(aimX, aimY);
 
           const buttonActions: Array<[number, () => void]> = [
-            [8, () => gamepadCallbacksRef.current.onExitRequest()],
+            [GAMEPAD_BUTTON_SELECT, () => gamepadCallbacksRef.current.onExitRequest()],
             [9, () => setMenuOpen(value => !value)],
             [2, () => gamepadCallbacksRef.current.onInventoryToggle()],
             [1, () => gamepadCallbacksRef.current.runActionB()],
