@@ -32,16 +32,22 @@ jobs:
       - name: Benchmark do sprite de halo de cura
         run: npm run test:healing-halo-benchmark
       - name: Teste existente do motor
+        if: always()
         run: npm run test:engine
       - name: Teste existente de esferas e cura
+        if: always()
         run: npm run test:orbs
       - name: Teste existente de efeitos de refeições
+        if: always()
         run: npm run test:cooking-effects
       - name: Teste existente de proficiência por abate
+        if: always()
         run: npm run test:proficiency-kills
       - name: Verificação TypeScript
+        if: always()
         run: npx tsc -b
       - name: Build
+        if: always()
         run: npm run build
 
   smoke-tests:
