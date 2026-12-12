@@ -1,5 +1,5 @@
 export const GAMEPAD_AXIS_DEADZONE = 0.18;
-export const GAMEPAD_BUTTON_SELECT = 8;
+export const GAMEPAD_BUTTON_BACK = 8;
 export const GAMEPAD_BUTTON_RIGHT_BUMPER = 5;
 export const GAMEPAD_BUTTON_RIGHT_TRIGGER = 7;
 export const GAMEPAD_BUTTON_DPAD_UP = 12;
