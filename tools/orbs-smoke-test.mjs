@@ -5,10 +5,22 @@ import { createServer } from 'vite';
 const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
   const engineSource = await readFile(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
+  const orbSource = await readFile(new URL('../src/game/orbSpriteCache.ts', import.meta.url), 'utf8');
+  const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const configSource = await readFile(new URL('../src/game/config.ts', import.meta.url), 'utf8');
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const { audioManager } = await server.ssrLoadModule('/src/audio/audioManager.ts');
-  assert.deepEqual(CONFIG.orbs, { healChance: 0.10, healFractionOfMissing: 0.12, healCapPercentMaxHp: 0.08 });
+  assert.deepEqual(CONFIG.orbs, { orbVisualScale: 0.85, healChance: 0.10, healFractionOfMissing: 0.12, healCapPercentMaxHp: 0.08 });
+  assert.equal(CONFIG.xp.radius, 7, 'raio de coleta/atração permanece inalterado');
+  assert.match(configSource, /orbs:\s*\{\s*orbVisualScale:\s*0\.85/);
+  assert.match(orbSource, /\$\{kind\}:\$\{radius\}:\$\{normalizedFrame\}/, 'cache do sprite usa kind, raio e frame');
+  assert.match(orbSource, /FRAME_HALO_INTENSITY = \[0\.7, 1, 0\.7\]/);
+  assert.match(orbSource, /if \(darkness <= 0\) return false/, 'halo noturno não desenha sem escuridão');
+  assert.match(appSource, /nearestOrbGlowCandidates: OrbGlowCandidate\[\] = Array\.from\(\{ length: 40 \}/);
+  const orbDrawBlock = appSource.slice(appSource.indexOf('// Seleciona os 40 orbes'), appSource.indexOf('for (const effect of s.explosions)'));
+  assert.doesNotMatch(orbSource + orbDrawBlock, /shadowBlur|\bfilter\s*=/, 'desenho de bolinhas não usa shadowBlur nem filter');
+  assert.match(orbDrawBlock, /if \(darkness > 0\)/, 'halo extra só é selecionado com escuridão ativa');
   assert.match(engineSource, /const orbKind: Orb\['kind'\] = this\.random\(\) < CONFIG\.orbs\.healChance/);
   assert.ok(engineSource.indexOf('this.state.coreDrops.push') < engineSource.indexOf('const orbKind: Orb'));
   assert.match(engineSource, /this\.onSound\?\.\(\{ type: 'orbHeal' \}\)/);
@@ -71,14 +83,14 @@ try {
   xp.stop();
 
   const attraction = create(0xA77A);
-  const attractedOrb = { id: 999004, x: attraction.state.player.x + 100, y: attraction.state.player.y, value: 1, age: 0, kind: 'xp', trail: [] };
+  const attractedOrb = { id: 999004, x: attraction.state.player.x + 300, y: attraction.state.player.y, value: 1, age: 0, kind: 'xp', trail: [] };
   attraction.state.xpOrbs.push(attractedOrb);
   attraction.collectXp(0.5, 0);
-  assert.equal(attractedOrb.x, attraction.state.player.x + 100, 'a pausa original de 1 s deve ser preservada');
+  assert.equal(attractedOrb.x, attraction.state.player.x + 300, 'a pausa original de 1 s deve ser preservada');
   assert.equal(attractedOrb.trail.length, 0, 'bolinha parada não deve ter rastro');
-  for (let index = 0; index < 10; index++) attraction.collectXp(0.1, 0);
+  for (let index = 0; index < 12; index++) attraction.collectXp(0.1, 0);
   assert.equal(attractedOrb.trail.length, 5, 'atração deve guardar no máximo as cinco últimas posições');
-  assert.ok(attractedOrb.x < attraction.state.player.x + 100, 'a atração global deve começar após a pausa');
+  assert.ok(attractedOrb.x < attraction.state.player.x + 300, 'a atração global deve começar após a pausa');
   attraction.stop();
 
   const druid = create(0xD12D); druid.state.classId = 'druida';
