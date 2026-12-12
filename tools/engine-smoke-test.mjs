@@ -1719,17 +1719,17 @@ try {
     tecInterleavedFifo.stop();
   }
 
-  const tecHideBonus = makeTecelariaEngine(0x3c000012);
+  const tecHideRareBonus = makeTecelariaEngine(0x3c000012);
   try {
-    tecHideBonus.random = () => 0;
-    tecHideBonus.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
-    advanceTecelaria(tecHideBonus, CONFIG.tecelaria.hideProcessInterval);
-    assert.equal(tecHideBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
-    assert.ok(tecHideBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'refined_leather:rare'));
-    assert.equal(tecHideBonus.state.tecelaria.hideProcessed, 3);
-    assert.equal(tecHideBonus.state.tecelaria.refinedLeatherProduced, 4);
+    tecHideRareBonus.random = () => 0;
+    tecHideRareBonus.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
+    advanceTecelaria(tecHideRareBonus, CONFIG.tecelaria.hideProcessInterval);
+    assert.equal(tecHideRareBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
+    assert.ok(tecHideRareBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'refined_leather:rare'));
+    assert.equal(tecHideRareBonus.state.tecelaria.hideProcessed, 3);
+    assert.equal(tecHideRareBonus.state.tecelaria.refinedLeatherProduced, 4);
   } finally {
-    tecHideBonus.stop();
+    tecHideRareBonus.stop();
   }
 
   // R2b: allowlist, retirada e depósito por clique no Baú da partida.
