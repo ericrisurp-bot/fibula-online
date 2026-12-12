@@ -11869,6 +11869,18 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
   outline: 3px solid #f2eee5;
   outline-offset: 3px;
 }
+.match-exit-actions button.gamepad-choice-selected {
+  outline: 3px solid #ff9a1f;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(255, 154, 31, .28), 0 0 18px rgba(255, 154, 31, .8);
+  filter: brightness(1.18);
+}
+.match-exit-gamepad-hint {
+  margin-top: 16px !important;
+  color: #f0c58e !important;
+  font-size: 12px !important;
+  letter-spacing: .04em;
+}
 
 .match-exit-error {
   margin-top: 12px !important;
