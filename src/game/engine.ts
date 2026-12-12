@@ -46,8 +46,8 @@ const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
 const HOUSE_STORAGE_SLOTS = 120;
 const MAX_SIMULTANEOUS_HEAL_LABELS = 4;
-// Maior viewport normal (950 × 680) no menor zoom disponível (1.0 em toque).
-const MAX_CAMERA_VIEW_RADIUS = Math.hypot(950 / 2, 680 / 2);
+// Viewport conservador 32:9: a câmera limita a altura-base a 680 e o zoom mínimo é 1.0.
+const MAX_CAMERA_VIEW_RADIUS = Math.hypot((680 * 32 / 9) / 2, 680 / 2);
 type HealingSource = 'druid-blessing' | 'druid-orb' | 'druid-basic-hit' | 'archer-heal-arrow' | 'level-up' | 'healing-orb' | 'tomato-soup';
 
 function separationCellKey(cellX: number, cellY: number): number {
