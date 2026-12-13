@@ -8371,7 +8371,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           <button type="button" className={`match-exit-confirm${gamepadConnected && exitConfirmationSelection === 'abandon' ? ' gamepad-choice-selected' : ''}`} aria-pressed={exitConfirmationSelection === 'abandon'} disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationSelection('abandon'); void confirmExitToLobby(); }}>{exitConfirmationBusy ? <LoadingSpinner size={18} label="Finalizando partida" /> : 'ABANDONAR'}</button>
           <button type="button" className={`match-exit-cancel${gamepadConnected && exitConfirmationSelection === 'continue' ? ' gamepad-choice-selected' : ''}`} aria-pressed={exitConfirmationSelection === 'continue'} disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationSelection('continue'); setExitConfirmationOpen(false); setExitConfirmationError(''); }}>CONTINUAR</button>
         </div>
-        <p className="match-exit-gamepad-hint">← → selecionar · B confirmar</p>
+        {gamepadConnected && <p className="match-exit-gamepad-hint">← → selecionar · B confirmar</p>}
       </section>
     </div>,
       document.fullscreenElement ?? document.body,
