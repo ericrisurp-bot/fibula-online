@@ -102,7 +102,7 @@ export function updateCartOffscreenIndicator(
   screenWidth: number,
   screenHeight: number,
   interactRadius: number,
-  cartVisibleRadius = 48,
+  _cartVisibleRadius = 48,
 ): CartIndicatorResult {
   const active = following && cartBuilt && !carried && !playerDead;
   if (!active) {
