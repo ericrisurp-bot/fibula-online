@@ -1459,6 +1459,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [patchNotesCurrent, setPatchNotesCurrent] = useState<PatchNote | null>(null);
   const [installedPatchVersion, setInstalledPatchVersion] = useState<string | null>(null);
   const [pendingAutomaticPatchNotes, setPendingAutomaticPatchNotes] = useState(false);
+  const patchNotesTriggerRef = useRef<HTMLButtonElement>(null);
   const [profileSwitcherOpen, setProfileSwitcherOpen] = useState(false);
   const [profileSwitcherSlots, setProfileSwitcherSlots] = useState<ProfileSlot[]>([]);
   const [profileSwitcherLoading, setProfileSwitcherLoading] = useState(false);
