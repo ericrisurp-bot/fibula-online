@@ -72,7 +72,7 @@ import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, 
 import { clearProfileEquipmentSelections, findEquipmentOwnerInOtherProfile, getEquipmentIdsEquippedInOtherProfiles } from './game/profileEquipmentOwnership';
 import LobbyMenu from './ui/LobbyMenu';
 import PatchNotesModal from './ui/PatchNotesModal';
-import { PATCH_NOTES, checkPatchNotesOnInstall, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen, type PatchNote } from './data/patchNotes';
+import { PATCH_NOTES, canOpenAutomaticPatchNotes, checkPatchNotesOnInstall, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen, type PatchNote } from './data/patchNotes';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
 import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
@@ -2362,12 +2362,20 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, []);
 
   useEffect(() => {
-    if (!pendingAutomaticPatchNotes || !installedPatchVersion || patchNotesOpen
-      || !showStart || !entryOpeningComplete || showLobbyTransition
-      || activeGameRoute.page !== 'lobby' || updateGateBlocked || lobbyMenuOpen
-      || lobbyTutorialState.status !== 'closed') return;
+    if (!pendingAutomaticPatchNotes || !installedPatchVersion || patchNotesOpen) return;
     const tryOpenWhenLobbyIsFree = () => {
-      if (document.querySelector('[aria-modal="true"]')) return;
+      const canOpen = canOpenAutomaticPatchNotes({
+        lobbyVisible: activeGameRoute.page === 'lobby',
+        matchActive: activeGameRoute.page !== 'lobby',
+        startVisible: showStart,
+        openingComplete: entryOpeningComplete,
+        transitioning: showLobbyTransition,
+        updateGateBlocked,
+        menuOpen: lobbyMenuOpen,
+        tutorialOpen: lobbyTutorialState.status !== 'closed',
+        otherModalOpen: Boolean(document.querySelector('[aria-modal="true"]')),
+      });
+      if (!canOpen) return;
       const note = getPatchNote(installedPatchVersion);
       if (!note) {
         setPendingAutomaticPatchNotes(false);
