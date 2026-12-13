@@ -1,3 +1,5 @@
+assert.match(app, /checkPatchNotesOnInstall\\(version, window\\.localStorage\\)/);
+assert.match(app, /markPatchNotesSeen\\(installedPatchVersion, window\\.localStorage\\)/);
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PATCH_NOTES, PATCH_NOTES_LAST_SEEN_KEY, checkPatchNotesOnInstall, comparePatchVersions, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen } from '../src/data/patchNotes.ts';
@@ -53,12 +55,11 @@ const modal = readFileSync(new URL('../src/ui/PatchNotesModal.tsx', import.meta.
 const menu = readFileSync(new URL('../src/ui/LobbyMenu.tsx', import.meta.url), 'utf8');
 assert.match(app, /CapacitorApp\.getInfo\(\)/);
 assert.match(app, /Capacitor\.isNativePlatform\(\)/);
-assert.match(app, /lastSeen === null/);
-assert.match(app, /lastSeen !== version && getPatchNote\(version\)/);
-assert.match(app, /setItem\(patchNotesLastSeenKey, installedPatchVersion\)/);
 assert.match(app, /activeGameRoute\.page !== 'lobby'/);
 assert.match(app, /updateGateBlocked/);
 assert.match(app, /lobbyTutorialState\.status !== 'closed'/);
+assert.match(app, /document\\.querySelector\\('\\[aria-modal="true"\\]'\\)/);
+assert.match(app, /openPatchNotesManually/);
 assert.match(app, /aria-modal="true"/);
 assert.match(app, /getPatchNotesUpTo\(patchNotesCurrent\.version\)/);
 assert.match(menu, /Novidades/);
