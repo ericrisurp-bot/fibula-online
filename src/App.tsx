@@ -55,6 +55,7 @@ import { cleanItemName, cookingMealArtwork, inventoryItemIcon, itemLabel, itemRa
 
 import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
+import { createCartIndicatorMemory, createCartIndicatorResult, drawCartOffscreenIndicator, updateCartOffscreenIndicator } from './game/cartOffscreenIndicator';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
 import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
@@ -2382,6 +2383,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [gameZoom, setGameZoom] = useState(initialZoom);
   const zoomRef = useRef(initialZoom);
   const cameraTransformRef = useRef({ scale: 1, left: 0, top: 0 });
+  const cartIndicatorMemoryRef = useRef(createCartIndicatorMemory());
+  const cartIndicatorResultRef = useRef(createCartIndicatorResult());
+  const cartIndicatorA11yRef = useRef<HTMLDivElement>(null);
   const flagsRef = useRef<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean }>>([]);
   const createInitialCartFlag = () => {
     const cart = engineRef.current?.state.cart;
@@ -3215,6 +3219,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const topCanvas = topCanvasRef.current;
     const topCtx = topCanvas?.getContext('2d') ?? null;
     let hadFlagIndicators = false;
+    let hadCartIndicator = false;
+    let lastCartIndicatorA11yLabel = '';
+    let lastCartIndicatorA11yStatus: string | null = null;
+    let lastCartIndicatorA11yDistance = -1;
     const userId = session.user.sub;
     const proficiencyBuffer = createProficiencyBuffer((error: unknown) => {
       if (proficiencyStorageWarningShown) return;
@@ -4383,7 +4391,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const indicatorCtx = canvasNightMode ? ctx : topCtx;
       let hasOffscreenFlags = false;
       let topCanvasCleared = false;
-      if (!canvasNightMode && topCtx && hadFlagIndicators) {
+      const hadCartIndicatorLastFrame = hadCartIndicator;
+      hadCartIndicator = false;
+      if (!canvasNightMode && topCtx && (hadFlagIndicators || hadCartIndicatorLastFrame)) {
         topCtx.clearRect(0, 0, w, h);
         topCanvasCleared = true;
       }
@@ -4419,6 +4429,37 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.shadowColor = 'transparent';
         indicatorCtx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
         indicatorCtx.restore();
+      }
+      const cartIndicator = updateCartOffscreenIndicator(
+        cartIndicatorMemoryRef.current,
+        cartIndicatorResultRef.current,
+        s.cart.x, s.cart.y,
+        s.player.x, s.player.y + CONFIG.player.footOffset,
+        left, top, scale, viewW, viewH,
+        s.cart.following, s.cart.moving,
+        s.cart.stage === 'built', s.cart.carried, s.dead,
+        performance.now(), w, h, CONFIG.cart.interactRadius, 48,
+      );
+      if (indicatorCtx && cartIndicator.show) {
+        if (!canvasNightMode && topCtx && !topCanvasCleared) {
+          topCtx.clearRect(0, 0, w, h);
+          topCanvasCleared = true;
+        }
+        drawCartOffscreenIndicator(indicatorCtx, cartIndicator);
+        hadCartIndicator = !canvasNightMode && !!topCtx;
+        if (cartIndicator.status !== lastCartIndicatorA11yStatus || cartIndicator.roundedDistance !== lastCartIndicatorA11yDistance) {
+          const statusLabel = cartIndicator.status === 'moving' ? 'em movimento'
+            : cartIndicator.status === 'stuck' ? 'possivelmente travada' : 'aguardando';
+          lastCartIndicatorA11yLabel = 'Carroça fora da tela, ' + statusLabel + ', a ' + cartIndicator.roundedDistance + ' unidades.';
+          if (cartIndicatorA11yRef.current) cartIndicatorA11yRef.current.textContent = lastCartIndicatorA11yLabel;
+          lastCartIndicatorA11yStatus = cartIndicator.status;
+          lastCartIndicatorA11yDistance = cartIndicator.roundedDistance;
+        }
+      } else if (lastCartIndicatorA11yLabel) {
+        if (cartIndicatorA11yRef.current) cartIndicatorA11yRef.current.textContent = '';
+        lastCartIndicatorA11yLabel = '';
+        lastCartIndicatorA11yStatus = null;
+        lastCartIndicatorA11yDistance = -1;
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
@@ -7699,6 +7740,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       <canvas ref={canvasRef} className="game-canvas" aria-label="Campo de jogo 2D" onPointerDown={onFlagPointerDown} onPointerMove={onFlagPointerMove} onPointerUp={onFlagPointerUp} onPointerCancel={onFlagPointerUp} onContextMenu={onFlagContextMenu} />
       {!showStart && <NightLayer ref={nightLayerRef} />}
       <canvas ref={topCanvasRef} className="game-canvas-top" aria-hidden="true" />
+      <div ref={cartIndicatorA11yRef} className="cart-indicator-sr-only" role="status" aria-live="polite" />
       {audioDiagnosticsEnabled && !showStart && <aside className="audio-diagnostics-overlay" aria-label="Diagnóstico de áudio">
         <strong>Diagnóstico de áudio</strong>
         <div className="audio-diagnostics-events">{audioDiagnosticEvents.map((event, index) => <div key={index} className={event.type === 'frame' ? 'audio-diagnostics-frame' : ''}><span>{event.seconds.toFixed(1)}s</span> {event.type}: {event.detail}{event.durationMs ? ' (' + event.durationMs.toFixed(1) + ' ms)' : ''}</div>)}</div>
