@@ -53,6 +53,30 @@ try {
     assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2, 'caixas de dano e cura não podem se sobrepor');
   }
   await page.screenshot({ path: 'artifacts/floating-damage/damage-and-heal-simultaneous.png' });
+  const delayedAnimationBoxes = await page.evaluate(async () => {
+    const { GameEngine } = await import('/src/game/engine.ts');
+    const game = new GameEngine(() => {}, { seed: 0xD31A, headless: true });
+    game.addFloatingDamage(500, 250, 30, '#ff4545');
+    game.state.floatingDamage[0].age = 0.3;
+    game.addFloatingLabel(500, 250, '+8', '#4dff82');
+    const ctx = document.querySelector('#floating-preview').getContext('2d');
+    ctx.font = '900 25px ui-sans-serif, system-ui, sans-serif';
+    return game.state.floatingDamage.map(item => {
+      const metrics = ctx.measureText(item.label ?? String(item.amount));
+      return { x: item.x, y: item.y, age: item.age, duration: item.duration, scale: item.scale,
+        width: metrics.width, height: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent };
+    });
+  });
+  for (let elapsed = 0; elapsed <= 0.72; elapsed += 0.04) {
+    const boxes = delayedAnimationBoxes.map(item => {
+      const progress = Math.min(1, (item.age + elapsed) / item.duration);
+      const pop = progress < 0.18 ? 0.82 + (progress / 0.18) * 0.3 : 1.12 - Math.min(1, (progress - 0.18) / 0.82) * 0.12;
+      return { x: item.x, y: item.y - progress * 46, width: item.width * item.scale * pop, height: item.height * item.scale * pop };
+    });
+    const a = boxes[0], b = boxes[1];
+    assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2,
+      'caixas de números separados por 0,3 s não podem se sobrepor durante a animação');
+  }
 
   const explosion = await page.evaluate(async () => {
     const { GameEngine } = await import('/src/game/engine.ts');
@@ -85,10 +109,20 @@ try {
       ctx.strokeText(value, 0, 0); ctx.fillStyle = damage.color; ctx.fillText(value, 0, 0); ctx.restore();
     }
     ctx.restore();
-    return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot) };
+    ctx.font = '900 25px ui-sans-serif, system-ui, sans-serif';
+    const boxes = game.state.floatingDamage.map(item => {
+      const metrics = ctx.measureText(String(item.amount));
+      return { x: item.x, y: item.y, width: metrics.width * item.scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * item.scale };
+    });
+    return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot), boxes };
   });
   assert.equal(explosion.count, 40);
   assert.ok(explosion.slots.includes(4) && explosion.slots.includes(5), 'explosão deve exercitar deslocamento horizontal');
+  for (let left = 0; left < explosion.boxes.length; left++) for (let right = left + 1; right < explosion.boxes.length; right++) {
+    const a = explosion.boxes[left], b = explosion.boxes[right];
+    assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2,
+      'caixas dos números da explosão não podem se sobrepor');
+  }
   await page.screenshot({ path: 'artifacts/floating-damage/mage-explosion-many-numbers.png' });
   console.log('PLAYWRIGHT_FLOATING_DAMAGE: capturas simultâneo dano/cura e explosão 40 números geradas.');
 } finally {
