@@ -673,6 +673,7 @@ try {
   nightGhostEngine.stop();
 
   const intentionalStopGhostEngine = prepareCallPhaseEngine('day', true, 800);
+  intentionalStopGhostEngine.donkeyCalled = true;
   intentionalStopGhostEngine.donkeyStalled = true;
   intentionalStopGhostEngine.donkeyStallDistance = 800;
   for (let frame = 0; frame < 100; frame++) intentionalStopGhostEngine.updateDonkeyCart(0.04);
