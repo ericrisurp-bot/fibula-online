@@ -17116,3 +17116,34 @@ body:has(.tailor-page) {
 .arsenal-weapon-comparison { margin-top:12px; padding-top:2px; border-top:1px solid rgba(230,238,227,.15); }
 .arsenal-weapon-comparison-damage { display:flex; justify-content:space-between; gap:10px; padding:8px 0; font-size:12px; }
 .arsenal-weapon-comparison-damage b { text-align:right; font-variant-numeric:tabular-nums; }
+
+/* Modal Novidades: visual claro, leitura confortável e rolagem independente. */
+.patch-notes-backdrop{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:16px;background:rgba(5,12,20,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.patch-notes-dialog{width:min(560px,100%);max-height:min(760px,calc(100dvh - 32px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #7893b5;border-radius:18px;background:#eef5ff;color:#14305f;box-shadow:0 24px 70px rgba(0,0,0,.42);outline:none}
+.patch-notes-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 22px 16px;background:linear-gradient(135deg,#344d77,#5d7fc8);color:#fff;flex-shrink:0}
+.patch-notes-eyebrow{font-size:9px;font-weight:900;letter-spacing:.18em;color:#d7e6ff}
+.patch-notes-header h2{margin:4px 0 3px;font-size:clamp(23px,5vw,30px);line-height:1.1}
+.patch-notes-header p{margin:0;font-size:12px;color:#e0ebff}
+.patch-notes-close{width:34px;height:34px;flex:0 0 34px;border:1px solid #ffffff66;border-radius:10px;background:#ffffff18;color:#fff;font-size:24px;line-height:1}
+.patch-notes-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 22px;scrollbar-color:#8ca8d0 transparent}
+.patch-notes-section{margin:0 0 17px}
+.patch-notes-section h3,.patch-notes-previous-list h4{margin:0 0 8px;color:#344d77;font-size:14px;font-weight:900}
+.patch-notes-section ul,.patch-notes-previous-list ul{margin:0;padding-left:21px}
+.patch-notes-section li,.patch-notes-previous-list li{padding:3px 0;color:#203d68;font-size:13px;line-height:1.5}
+.patch-notes-previous{margin-top:8px;border-top:1px solid #c5d5ec;padding-top:13px}
+.patch-notes-previous summary{cursor:pointer;list-style:none;color:#344d77;font-size:13px;font-weight:900}
+.patch-notes-previous summary::-webkit-details-marker{display:none}
+.patch-notes-previous summary::after{content:'＋';float:right;color:#5d7fc8}
+.patch-notes-previous[open] summary::after{content:'−'}
+.patch-notes-previous-list{display:grid;gap:14px;padding-top:13px}
+.patch-notes-previous-list article{padding:12px;border:1px solid #cfdbed;border-radius:12px;background:#f7faff}
+.patch-notes-previous-list h3{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin:0 0 8px;color:#344d77;font-size:13px}
+.patch-notes-previous-list time{font-size:10px;font-weight:600;color:#60799d}
+.patch-notes-previous-list h4{font-size:12px;margin:8px 0 4px}
+.patch-notes-footer{display:flex;justify-content:flex-end;padding:12px 22px 18px;border-top:1px solid #d2deef;background:#f7faff;flex-shrink:0}
+.patch-notes-primary{min-width:116px;padding:10px 18px;border:1px solid #294777;border-radius:10px;background:#344d77;color:#fff;font-size:12px;font-weight:900}
+.patch-notes-primary:focus-visible,.patch-notes-close:focus-visible,.patch-notes-previous summary:focus-visible{outline:3px solid #f5b82e;outline-offset:3px}
+.lobby-menu-patch-notes{border-color:#9db5d6!important;background:#eaf2ff!important;color:#24446f!important}
+@media(max-width:600px){.patch-notes-backdrop{padding:10px}.patch-notes-dialog{max-height:calc(100dvh - 20px);border-radius:15px}.patch-notes-header{padding:15px 16px 13px}.patch-notes-content{padding:14px 16px}.patch-notes-footer{padding:10px 16px 14px}}
+@media(orientation:landscape) and (max-height:520px){.patch-notes-backdrop{padding:8px}.patch-notes-dialog{width:min(700px,100%);max-height:calc(100dvh - 16px);display:grid;grid-template-rows:auto minmax(0,1fr) auto}.patch-notes-header{padding:10px 16px}.patch-notes-header h2{font-size:21px}.patch-notes-content{padding:10px 16px}.patch-notes-section{margin-bottom:10px}.patch-notes-footer{padding:8px 16px}}
+.patch-notes-empty{margin:0;color:#60799d;font-size:12px;line-height:1.5}

@@ -143,6 +143,7 @@ jobs:
         run: npm run test:cart-indicator
 
       - name: Instalar Chromium para teste visual do lobby
+        if: always()
         run: npx playwright install --with-deps chromium
 
       - name: Capturas Playwright de dano, cura e explosão de números
@@ -203,6 +204,22 @@ jobs:
       - name: Proficiência de armas por abate
         run: npm run test:proficiency-kills
 
+
+      - name: Teste das notas de atualização embutidas
+        if: always()
+        run: npm run test:patch-notes
+
+      - name: Capturas Playwright das notas em retrato e paisagem
+        if: always()
+        run: npm run test:patch-notes-playwright
+
+      - name: Publicar capturas das notas de atualização
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-notes-portrait-landscape
+          path: artifacts/patch-notes/*.png
+          if-no-files-found: error
 
       - name: Verificação TypeScript
         run: npx tsc -b
