@@ -20,15 +20,34 @@ function collectFiles(directory) {
   }
 }
 
+function hasDirectHouseWrite(content) {
+  const fromPattern = /\.from\s*\(\s*(['"])fibula_house_storage\1\s*\)/g;
+  const writePattern = /\.(?:upsert|insert|update|delete)\s*\(/;
+
+  for (const match of content.matchAll(fromPattern)) {
+    const chainStart = match.index + match[0].length;
+    const chain = content.slice(chainStart, chainStart + 400).split(';', 1)[0];
+    if (writePattern.test(chain)) return true;
+  }
+  return false;
+}
+
+// Guard the guard itself: a harmless Map.delete must pass, while a chained
+// write directly after the house table access must be rejected.
+assert.equal(
+  hasDirectHouseWrite("inventory.delete(entry.itemId); client.from('fibula_house_storage').select('inventory');"),
+  false,
+  'A non-chained delete must not be treated as a house storage write.',
+);
+assert.equal(
+  hasDirectHouseWrite("client.from('fibula_house_storage').upsert({a:1});"),
+  true,
+  'A chained upsert on fibula_house_storage must be rejected.',
+);
+
 collectFiles(sourceRoot.pathname);
 
-const tableAccess = /\.from\s*\(\s*(['"])fibula_house_storage\1\s*\)/;
-const directWrite = /\.(?:upsert|insert|update|delete)\s*\(/;
-
-const violations = files.filter(path => {
-  const content = readFileSync(path, 'utf8');
-  return tableAccess.test(content) && directWrite.test(content);
-});
+const violations = files.filter(path => hasDirectHouseWrite(readFileSync(path, 'utf8')));
 
 assert.deepEqual(
   violations,
