@@ -68,11 +68,12 @@ try {
     const canvas = document.querySelector('#floating-preview');
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(2, 2);
     ctx.fillStyle = '#314d3a'; ctx.fillRect(0, 0, 960, 540);
     ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 1;
     for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
     for (let y = 0; y < 540; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(960, y); ctx.stroke(); }
-    ctx.save(); ctx.scale(2, 2);
+    ctx.save();
     for (const damage of game.state.floatingDamage) {
       const progress = Math.min(1, damage.age / damage.duration);
       const pop = progress < 0.18 ? 0.82 + (progress / 0.18) * 0.3 : 1.12 - Math.min(1, (progress - 0.18) / 0.82) * 0.12;
