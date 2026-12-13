@@ -83,7 +83,7 @@ try {
   assert.equal(explosion.state.floatingDamage[4].x, 870, 'quinto número desloca 30 px para a esquerda');
   assert.equal(explosion.state.floatingDamage[5].x, 930, 'sexto número alterna 30 px para a direita');
   assert.ok(explosionBySlot[4].scale < explosionBySlot[3].scale);
-  assert.ok(explosionBySlot[5].scale < explosionBySlot[4].scale);
+  assert.equal(explosionBySlot[5].scale, explosionBySlot[4].scale, 'slots a partir do quinto mantêm a escala mínima de 0,55');
   explosion.stop();
 
   const specialScales = create(0x5CA1E);
