@@ -30,7 +30,7 @@ try {
       await import('/src/style.css');
       const { mountWeaponEstimatePreview } = await import('/tools/weapon-estimate-preview.tsx');
       mountWeaponEstimatePreview(data);
-
+    }, entry);
 
     await page.getByTestId('weapon-info-' + entry.model).waitFor();
     await page.getByText('Dano por golpe (estimado)').waitFor();
