@@ -43,6 +43,11 @@ try {
       const value = damage.label ?? String(damage.amount);
       ctx.strokeText(value, 0, 0); ctx.fillStyle = damage.color; ctx.fillText(value, 0, 0); ctx.restore();
     }
+    const boxes = game.state.floatingDamage.map(item => { const metrics = ctx.measureText(item.label ?? String(item.amount)); const scale = item.scale; return { x: item.x, y: item.y, width: (metrics.width) * scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale }; });
+    for (let left = 0; left < boxes.length; left++) for (let right = left + 1; right < boxes.length; right++) {
+      const a = boxes[left], b = boxes[right];
+      assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2, 'caixas de dano e cura não podem se sobrepor');
+    }
     return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot) };
   });
   assert.equal(first.count, 2);
