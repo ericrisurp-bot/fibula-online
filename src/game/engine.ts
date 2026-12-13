@@ -5544,22 +5544,6 @@ export class GameEngine {
   private layoutFloatingDamageBatch(): void {
     let count = this.floatingDamageBatchCount;
     if (count === 0) return;
-    let hasPlayerText = false;
-    for (let index = 0; index < count; index++) {
-      if (this.floatingDamageBatch[index]!.playerTextKind) { hasPlayerText = true; break; }
-    }
-    if (hasPlayerText) {
-      for (let index = 0; index < this.state.floatingDamage.length && count < CONFIG.floatingText.maxActive; index++) {
-        const active = this.state.floatingDamage[index]!;
-        if (!active.playerTextKind) continue;
-        let alreadyQueued = false;
-        for (let queued = 0; queued < count; queued++) {
-          if (this.floatingDamageBatch[queued] === active) { alreadyQueued = true; break; }
-        }
-        if (!alreadyQueued) this.floatingDamageBatch[count++] = active;
-      }
-      this.floatingDamageBatchCount = count;
-    }
     // Ordenação por inserção estável em buffer pré-alocado: números maiores primeiro;
     // rótulos (amount=0) preservam sua ordem relativa de criação.
     for (let index = 1; index < count; index++) {
@@ -5607,7 +5591,50 @@ export class GameEngine {
       text.y = text.anchorY + assignedSlot * spacing;
       text.scale = text.baseScale * scales[Math.min(assignedSlot, scales.length - 1)]!;
     }
+    this.layoutPlayerFloatingTextStack();
     this.floatingDamageBatchCount = 0;
+  }
+
+  private layoutPlayerFloatingTextStack(): void {
+    let count = 0;
+    for (let index = 0; index < this.state.floatingDamage.length && count < CONFIG.floatingText.maxActive; index++) {
+      const text = this.state.floatingDamage[index]!;
+      if (text.playerTextKind) this.floatingDamageBatch[count++] = text;
+    }
+    if (count < 2) return;
+    for (let index = 1; index < count; index++) {
+      const current = this.floatingDamageBatch[index]!;
+      let previous = index - 1;
+      while (previous >= 0 && this.floatingDamageBatch[previous]!.sortAmount < current.sortAmount) {
+        this.floatingDamageBatch[previous + 1] = this.floatingDamageBatch[previous]!;
+        previous -= 1;
+      }
+      this.floatingDamageBatch[previous + 1] = current;
+    }
+    for (let index = 0; index < count; index++) this.floatingDamageBatch[index]!.slot = -1;
+    const spacing = CONFIG.floatingText.slotSpacing;
+    const minimumSeparation = spacing * 0.85;
+    const scales = FLOATING_TEXT_SLOT_SCALES;
+    for (let index = 0; index < count; index++) {
+      const text = this.floatingDamageBatch[index]!;
+      let slot = 0;
+      for (; slot < CONFIG.floatingText.maxActive; slot++) {
+        const candidateY = (text.offsetY ?? 0) + slot * spacing - (text.age / text.duration) * 46;
+        let occupied = false;
+        for (let activeIndex = 0; activeIndex < count; activeIndex++) {
+          const active = this.floatingDamageBatch[activeIndex]!;
+          if (active === text || active.slot < 0 || active.age >= active.duration) continue;
+          const activeY = (active.offsetY ?? 0) + active.slot * spacing - (active.age / active.duration) * 46;
+          if (Math.abs(activeY - candidateY) < minimumSeparation) { occupied = true; break; }
+        }
+        if (!occupied) break;
+      }
+      const assignedSlot = Math.min(slot, CONFIG.floatingText.maxActive - 1);
+      text.slot = assignedSlot;
+      text.x = text.anchorX;
+      text.y = text.anchorY + assignedSlot * spacing;
+      text.scale = text.baseScale * scales[Math.min(assignedSlot, scales.length - 1)]!;
+    }
   }
 
   private accumulatePlayerFloatingText(kind: 'damage' | 'healing', amount: number): boolean {
