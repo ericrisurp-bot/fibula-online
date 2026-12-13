@@ -27,7 +27,6 @@ try {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D indisponível.');
     ctx.scale(2, 2);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#314d3a'; ctx.fillRect(0, 0, 960, 540);
     ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 1;
     for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
@@ -68,6 +67,7 @@ try {
     game.layoutFloatingDamageBatch();
     const canvas = document.querySelector('#floating-preview');
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#314d3a'; ctx.fillRect(0, 0, 960, 540);
     ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 1;
     for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
