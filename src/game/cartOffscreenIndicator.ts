@@ -1,3 +1,37 @@
+export const EDGE_INDICATOR_WIDTH = 52;
+export const EDGE_INDICATOR_HEIGHT = 48;
+
+export type IndicatorEdgeProjection = { screenX: number; screenY: number; angle: number };
+
+/** Projeta um alvo a partir do centro da tela até o retângulo seguro da borda. Mutação sem alocação. */
+export function projectIndicatorToEdge(
+  targetX: number,
+  targetY: number,
+  screenWidth: number,
+  screenHeight: number,
+  insetLeft: number,
+  insetTop: number,
+  insetRight: number,
+  insetBottom: number,
+  result: IndicatorEdgeProjection,
+): IndicatorEdgeProjection {
+  const centerX = screenWidth / 2;
+  const centerY = screenHeight / 2;
+  const left = Math.min(screenWidth / 2 - 1, Math.max(0, insetLeft));
+  const right = Math.max(centerX + 1, screenWidth - Math.max(0, insetRight));
+  const top = Math.min(screenHeight / 2 - 1, Math.max(0, insetTop));
+  const bottom = Math.max(centerY + 1, screenHeight - Math.max(0, insetBottom));
+  const dx = targetX - centerX;
+  const dy = targetY - centerY;
+  const factorX = Math.abs(dx) > 0.0001 ? (dx > 0 ? right - centerX : centerX - left) / Math.abs(dx) : Infinity;
+  const factorY = Math.abs(dy) > 0.0001 ? (dy > 0 ? bottom - centerY : centerY - top) / Math.abs(dy) : Infinity;
+  const factor = Math.min(factorX, factorY);
+  result.screenX = centerX + dx * factor;
+  result.screenY = centerY + dy * factor;
+  result.angle = Math.atan2(dy, dx);
+  return result;
+}
+
 export type CartIndicatorStatus = 'moving' | 'waiting' | 'stuck';
 
 export type CartIndicatorMemory = {
@@ -60,8 +94,8 @@ export function updateCartOffscreenIndicator(
   cameraLeft: number,
   cameraTop: number,
   cameraScale: number,
-  viewWidth: number,
-  viewHeight: number,
+  _viewWidth: number,
+  _viewHeight: number,
   following: boolean,
   moving: boolean,
   cartBuilt: boolean,
@@ -71,7 +105,7 @@ export function updateCartOffscreenIndicator(
   screenWidth: number,
   screenHeight: number,
   interactRadius: number,
-  cartVisibleRadius = 48,
+  _cartVisibleRadius = 48,
 ): CartIndicatorResult {
   const active = following && cartBuilt && !carried && !playerDead;
   if (!active) {
@@ -146,41 +180,25 @@ export function updateCartOffscreenIndicator(
   }
   result.status = memory.status;
 
-  const cameraRight = cameraLeft + viewWidth;
-  const cameraBottom = cameraTop + viewHeight;
-  const visible = cartX >= cameraLeft - cartVisibleRadius
-    && cartX <= cameraRight + cartVisibleRadius
-    && cartY >= cameraTop - cartVisibleRadius
-    && cartY <= cameraBottom + cartVisibleRadius;
+  const targetX = (cartX - cameraLeft) * cameraScale;
+  const targetY = (cartY - cameraTop) * cameraScale;
+  // A bandeira e a carroça compartilham a mesma projeção do centro da tela até a borda.
+  const visible = targetX >= 0 && targetX <= screenWidth && targetY >= 0 && targetY <= screenHeight;
   result.show = !visible;
   if (visible) return result;
 
-  const targetX = (cartX - cameraLeft) * cameraScale;
-  const targetY = (cartY - cameraTop) * cameraScale;
-  // Zona segura: preserva o painel de vida no topo e os controles inferiores/laterais.
+  // Preserva o HUD superior e os controles inferiores/laterais já considerados no PR #840.
   const insetX = Math.min(44, screenWidth * 0.15);
   const insetTop = Math.max(116, screenHeight * 0.22);
   const insetBottom = Math.max(170, screenHeight * 0.32);
-  const safeLeft = insetX;
-  const safeRight = Math.max(safeLeft + 1, screenWidth - insetX);
-  const safeTop = insetTop;
-  const safeBottom = Math.max(safeTop + 1, screenHeight - insetBottom);
-  const safeCenterX = (safeLeft + safeRight) / 2;
-  const safeCenterY = (safeTop + safeBottom) / 2;
-  const safeHalfWidth = (safeRight - safeLeft) / 2;
-  const safeHalfHeight = (safeBottom - safeTop) / 2;
-  const rayX = targetX - safeCenterX;
-  const rayY = targetY - safeCenterY;
-  const factorX = Math.abs(rayX) > 0.0001 ? safeHalfWidth / Math.abs(rayX) : Infinity;
-  const factorY = Math.abs(rayY) > 0.0001 ? safeHalfHeight / Math.abs(rayY) : Infinity;
-  const factor = Math.min(factorX, factorY);
-  result.screenX = safeCenterX + rayX * factor;
-  result.screenY = safeCenterY + rayY * factor;
-  result.angle = Math.atan2(rayY, rayX);
+  projectIndicatorToEdge(
+    targetX, targetY, screenWidth, screenHeight,
+    insetX, insetTop, insetX, insetBottom, result,
+  );
   return result;
 }
 
-/** Desenho barato no canvas: sem filtros, sombras ou estruturas temporárias. */
+/** Desenho barato no canvas: seta com a mesma caixa lógica da bandeira, sem filtros ou sombras. */
 export function drawCartOffscreenIndicator(
   ctx: CanvasRenderingContext2D,
   result: CartIndicatorResult,
@@ -194,15 +212,17 @@ export function drawCartOffscreenIndicator(
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(result.angle);
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 1.5;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
+  // Mesma dimensão lógica da bandeira (desenho centrado na caixa compartilhada).
+  const centerX = EDGE_INDICATOR_WIDTH / 2;
+  const centerY = EDGE_INDICATOR_HEIGHT / 2;
   ctx.beginPath();
-  ctx.moveTo(14, 0);
-  ctx.lineTo(-9, -8);
-  ctx.lineTo(-6, 0);
-  ctx.lineTo(-9, 8);
+  ctx.moveTo(centerX + 9, centerY);
+  ctx.lineTo(centerX - 5, centerY - 4.5);
+  ctx.lineTo(centerX - 5, centerY + 4.5);
   ctx.closePath();
   if (result.status === 'waiting') {
     ctx.fillStyle = 'rgba(12, 20, 18, 0.88)';
@@ -214,28 +234,38 @@ export function drawCartOffscreenIndicator(
   }
   if (result.status === 'stuck') {
     ctx.fillStyle = '#fff';
-    ctx.fillRect(-1.2, -4.5, 2.4, 6.5);
+    ctx.fillRect(centerX - 1.2, centerY - 4.5, 2.4, 6.5);
     ctx.beginPath();
-    ctx.arc(0, 4.8, 1.35, 0, Math.PI * 2);
+    ctx.arc(centerX, centerY + 4.8, 1.35, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  const labelY = y + 23;
+  // Rótulo horizontal, pequeno e sempre contido na área visível; desloca-se para dentro da borda.
   ctx.save();
-  ctx.font = '700 10px system-ui, sans-serif';
+  ctx.font = '700 11px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(10, 17, 16, 0.92)';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x - 22, labelY - 8, 44, 16, 5);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#f5f8f6';
-  ctx.fillText(result.distanceLabel, x - 3, labelY);
-  ctx.font = '700 8px system-ui, sans-serif';
-  ctx.fillText('u', x + 14, labelY + 0.5);
+  const label = result.distanceLabel + ' u';
+  const labelWidth = ctx.measureText(label).width;
+  const halfWidth = labelWidth / 2 + 2;
+  const halfHeight = 7;
+  const leftDistance = x;
+  const rightDistance = ctx.canvas.width / (ctx.getTransform().a || 1) - x;
+  const topDistance = y;
+  const bottomDistance = ctx.canvas.height / (ctx.getTransform().d || 1) - y;
+  let labelX = x;
+  let labelY = y;
+  const nearest = Math.min(leftDistance, rightDistance, topDistance, bottomDistance);
+  if (nearest === leftDistance) labelX = x + 30 + halfWidth;
+  else if (nearest === rightDistance) labelX = x - 30 - halfWidth;
+  else if (nearest === topDistance) labelY = y + 26;
+  else labelY = y - 26;
+  const logicalWidth = ctx.canvas.width / (ctx.getTransform().a || 1);
+  const logicalHeight = ctx.canvas.height / (ctx.getTransform().d || 1);
+  labelX = Math.max(halfWidth, Math.min(logicalWidth - halfWidth, labelX));
+  labelY = Math.max(halfHeight, Math.min(logicalHeight - halfHeight, labelY));
+  ctx.fillStyle = 'rgba(10, 17, 16, 0.88)';
+  ctx.fillText(label, labelX, labelY);
   ctx.restore();
 }

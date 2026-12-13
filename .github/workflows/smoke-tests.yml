@@ -139,7 +139,7 @@ jobs:
           path: artifacts/floating-damage/*.png
           if-no-files-found: error
 
-      - name: Capturas Playwright dos três estados do indicador da carroça
+      - name: Capturas Playwright da seta da carroça em cinco posições
         run: npm run test:cart-indicator-playwright
 
       - name: Teste visual Playwright das cores HP e XP e capturas antes/depois
@@ -217,9 +217,11 @@ jobs:
         run: npm run test:night-layer-diagnostic
 
       - name: Teste de desvio da carroça no lago
+        if: always()
         run: npm run test:donkey-lake
 
       - name: Teste da carroça e obstáculos próximos
+        if: always()
         run: npm run test:donkey-cart
 
       - name: Teste do bloqueio de atualização
