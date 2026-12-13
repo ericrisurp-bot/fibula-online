@@ -43,7 +43,7 @@ try {
     .slot{width:76px;height:76px;border:2px solid #7890aa;border-radius:8px;display:grid;place-items:center;background:#405675}
     .gamepad-selected{border:3px solid #ff8a00;outline:2px solid white;box-shadow:0 0 0 4px #ff8a0066}
   </style></head><body><h2>Mochila — teste de seleção</h2><p id="status">Controle desconectado</p><div class="slots"><div class="slot" data-key="bag-0">Slot 1</div><div class="slot" data-key="bag-1">Slot 2</div><div class="slot" data-key="bag-2">Slot 3</div></div></body></html>`);
-  const setup = await page.evaluate(() => {
+  await page.evaluate(() => {
     let pads = [];
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => pads });
     const slots = [...document.querySelectorAll('.slot')];
@@ -80,7 +80,7 @@ try {
       paint();
     };
     paint();
-    return { connect, disconnect, dpadRight, read: () => ({ connected, selected, highlights: document.querySelectorAll('.gamepad-selected').length }) };
+    window.__gamepadTest = { connect, disconnect, dpadRight, read: () => ({ connected, selected, highlights: document.querySelectorAll('.gamepad-selected').length }) };
   });
   await page.screenshot({ path: 'artifacts/gamepad-selection-visibility/without-controller.png' });
   assert.deepEqual(await page.evaluate(() => ({ count: document.querySelectorAll('.gamepad-selected').length, status: document.querySelector('#status').textContent })), {
