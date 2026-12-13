@@ -438,6 +438,12 @@ export class GameEngine {
   private donkeyAvoidTimer = 0;
   private donkeyDetourSide: 1 | -1 | null = null;
   private donkeyProgressSamples: Array<{ time: number; progress: number }> = [];
+  private donkeyGhostBestDistance = 0;
+  private donkeyGhostStuckElapsed = 0;
+  private donkeyGhostMode = false;
+  /** Telemetria exclusiva dos testes, fora do snapshot/renderização. */
+  ghostDonkeyEntriesForTests = 0;
+  get donkeyGhostModeForTests() { return this.donkeyGhostMode; }
   private donkeyStalled = false;
   private donkeyStallDistance = 0;
   private donkeyClock = 0;
@@ -2137,6 +2143,9 @@ export class GameEngine {
       return;
     }
     if (!cart.following || dt <= 0) {
+      this.donkeyGhostMode = false;
+      this.donkeyGhostBestDistance = 0;
+      this.donkeyGhostStuckElapsed = 0;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       const feet = playerFeet(this.state.player);
       const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
@@ -2163,6 +2172,9 @@ export class GameEngine {
     const visionRange = CONFIG.donkey.visionRange
       + CONFIG.cartProficiency.visionRangeBonus * (this.cartProficiencyLevel / CONFIG.cartProficiency.maxLevel);
     if (distance <= CONFIG.donkey.playerStopDistance) {
+      this.donkeyGhostMode = false;
+      this.donkeyGhostBestDistance = 0;
+      this.donkeyGhostStuckElapsed = 0;
       this.donkeyCalled = false;
       this.donkeyNeighAt = null;
       this.donkeyDetourSide = null;
@@ -2180,10 +2192,34 @@ export class GameEngine {
       this.donkeyNeighAt = null;
     }
     if (distance > visionRange && !this.donkeyCalled) {
+      this.donkeyGhostMode = false;
+      this.donkeyGhostBestDistance = 0;
+      this.donkeyGhostStuckElapsed = 0;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.donkeyProgressSamples = [];
       this.updateDonkeyMoving(this.donkeyStalled || this.phase === 'night');
       return;
+    }
+
+    // O progresso é medido pela distância da carroça ao jogador, sem depender
+    // de o jogador estar parado. A parada intencional (donkeyStalled) não
+    // alimenta este contador.
+    const cartPlayerDistance = Math.hypot(feet.x - cart.x, feet.y - cart.y);
+    if (this.state.cameraFull) {
+      this.donkeyGhostMode = false;
+      this.donkeyGhostBestDistance = cartPlayerDistance;
+      this.donkeyGhostStuckElapsed = 0;
+    } else if (!this.donkeyStalled && distance > CONFIG.donkey.playerStopDistance) {
+      if (this.donkeyGhostBestDistance <= 0
+        || cartPlayerDistance <= this.donkeyGhostBestDistance - CONFIG.donkey.ghostProgressPx) {
+        this.donkeyGhostBestDistance = cartPlayerDistance;
+        this.donkeyGhostStuckElapsed = 0;
+      } else {
+        this.donkeyGhostStuckElapsed += dt;
+      }
+    } else {
+      this.donkeyGhostBestDistance = cartPlayerDistance;
+      this.donkeyGhostStuckElapsed = 0;
     }
 
     // Um lado é escolhido apenas no início do contorno e mantido até o
@@ -2270,6 +2306,70 @@ export class GameEngine {
       Math.hypot(obstacle.x - donkeyX, obstacle.y - donkeyY) <= nearbyRadius
       || Math.hypot(obstacle.x - cart.x, obstacle.y - cart.y) <= nearbyRadius,
     );
+    const donkeyVisibleRadius = MAX_CAMERA_VIEW_RADIUS + CONFIG.donkey.ghostVisibilityMargin;
+    const cartOutsideView = !this.state.cameraFull && cartPlayerDistance > donkeyVisibleRadius;
+    let overlapsSolidObstacle = false;
+    for (const obstacle of nearbyObstacles) {
+      const donkeyDx = donkeyX - obstacle.x, donkeyDy = donkeyY - obstacle.y;
+      const cartDx = cart.x - obstacle.x, cartDy = cart.y - obstacle.y;
+      const donkeyClearance = CONFIG.donkey.collisionRadius + obstacle.radius + CONFIG.donkey.obstacleClearance;
+      const cartClearance = CONFIG.cart.collisionRadius + obstacle.radius + CONFIG.donkey.obstacleClearance;
+      if (donkeyDx * donkeyDx + donkeyDy * donkeyDy < donkeyClearance * donkeyClearance
+        || cartDx * cartDx + cartDy * cartDy < cartClearance * cartClearance) {
+        overlapsSolidObstacle = true;
+        break;
+      }
+    }
+    if (this.donkeyGhostMode && (!cartOutsideView || !overlapsSolidObstacle)) {
+      this.donkeyGhostMode = false;
+      this.donkeyGhostBestDistance = cartPlayerDistance;
+      this.donkeyGhostStuckElapsed = 0;
+    }
+    if (!this.donkeyGhostMode && cartOutsideView
+      && this.donkeyGhostStuckElapsed >= CONFIG.donkey.ghostStuckSeconds
+      && overlapsSolidObstacle) {
+      this.donkeyGhostMode = true;
+      this.ghostDonkeyEntriesForTests += 1;
+    }
+    if (this.donkeyGhostMode) {
+      // Fantasma ignora somente obstáculos sólidos. Lago e bordas continuam
+      // bloqueando o conjunto; o engate conserva a distância e a rotação suave.
+      const ghostDx = feet.x - donkeyX, ghostDy = feet.y - donkeyY;
+      const ghostDistance = Math.hypot(ghostDx, ghostDy);
+      const ghostTravel = Math.min(ghostDistance, distance - CONFIG.donkey.playerStopDistance, this.donkeySpeed * dt);
+      const ghostDirectionX = ghostDx / (ghostDistance || 1);
+      const ghostDirectionY = ghostDy / (ghostDistance || 1);
+      const ghostDonkeyX = donkeyX + ghostDirectionX * ghostTravel;
+      const ghostDonkeyY = donkeyY + ghostDirectionY * ghostTravel;
+      const ghostAngleTarget = Math.atan2(ghostDirectionY, ghostDirectionX);
+      let ghostAngleDelta = ((ghostAngleTarget - cart.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      ghostAngleDelta = Math.max(-CONFIG.donkey.turnSpeed * dt, Math.min(CONFIG.donkey.turnSpeed * dt, ghostAngleDelta));
+      const ghostAngle = cart.angle + ghostAngleDelta;
+      const ghostCartX = ghostDonkeyX - Math.cos(ghostAngle) * CONFIG.donkey.cartDistance;
+      const ghostCartY = ghostDonkeyY - Math.sin(ghostAngle) * CONFIG.donkey.cartDistance;
+      const ghostMargin = CONFIG.map.wall + CONFIG.cart.wallMargin;
+      const ghostWithinMap = ghostCartX >= ghostMargin && ghostCartY >= ghostMargin
+        && ghostCartX <= this.world - ghostMargin && ghostCartY <= this.world - ghostMargin
+        && ghostDonkeyX >= CONFIG.map.wall + CONFIG.donkey.collisionRadius
+        && ghostDonkeyY >= CONFIG.map.wall + CONFIG.donkey.collisionRadius
+        && ghostDonkeyX <= this.world - CONFIG.map.wall - CONFIG.donkey.collisionRadius
+        && ghostDonkeyY <= this.world - CONFIG.map.wall - CONFIG.donkey.collisionRadius;
+      const ghostOutsideLake = !isInsideLake(this.state.lake, ghostDonkeyX, ghostDonkeyY, CONFIG.donkey.collisionRadius)
+        && !isInsideLake(this.state.lake, ghostCartX, ghostCartY, CONFIG.cart.collisionRadius);
+      if (ghostWithinMap && ghostOutsideLake && ghostTravel > 0) {
+        this.recordCartProficiencyDistance(Math.hypot(ghostCartX - cart.x, ghostCartY - cart.y));
+        cart.x = ghostCartX;
+        cart.y = ghostCartY;
+        cart.angle = ghostAngle;
+        cart.wheelPhase = (cart.wheelPhase + ghostTravel / CONFIG.donkey.wheelRadius) % (Math.PI * 2);
+        cart.moving = true;
+        this.donkeyMovingUntil = this.elapsed + 0.4;
+        return;
+      }
+      this.donkeyGhostMode = false;
+      this.donkeyGhostBestDistance = cartPlayerDistance;
+      this.donkeyGhostStuckElapsed = 0;
+    }
     const playerInsideSoftObstacle = (obstacle: Vec & { radius: number }) =>
       Math.hypot(feet.x - obstacle.x, feet.y - obstacle.y)
         <= obstacle.radius + CONFIG.donkey.collisionRadius + CONFIG.donkey.obstacleClearance;
