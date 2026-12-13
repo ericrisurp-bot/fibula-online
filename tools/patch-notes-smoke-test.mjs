@@ -1,5 +1,3 @@
-assert.match(app, /checkPatchNotesOnInstall\(version, window\.localStorage\)/);
-assert.match(app, /markPatchNotesSeen\(installedPatchVersion, window\.localStorage\)/);
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PATCH_NOTES, PATCH_NOTES_LAST_SEEN_KEY, checkPatchNotesOnInstall, comparePatchVersions, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen } from '../src/data/patchNotes.ts';
@@ -53,6 +51,8 @@ markPatchNotesSeen('0.2.5', brokenStorage);
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const modal = readFileSync(new URL('../src/ui/PatchNotesModal.tsx', import.meta.url), 'utf8');
 const menu = readFileSync(new URL('../src/ui/LobbyMenu.tsx', import.meta.url), 'utf8');
+assert.match(app, /checkPatchNotesOnInstall\\(version, window\\.localStorage\\)/);
+assert.match(app, /markPatchNotesSeen\\(installedPatchVersion, window\\.localStorage\\)/);
 assert.match(app, /CapacitorApp\.getInfo\(\)/);
 assert.match(app, /Capacitor\.isNativePlatform\(\)/);
 assert.match(app, /activeGameRoute\.page !== 'lobby'/);
