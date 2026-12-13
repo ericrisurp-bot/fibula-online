@@ -80,8 +80,8 @@ try {
   const explosionBySlot = [...explosion.state.floatingDamage].sort((a, b) => a.slot - b.slot);
   assert.deepEqual(explosionBySlot.map(item => item.amount), [6, 5, 4, 3, 2, 1]);
   assert.deepEqual(explosionBySlot.map(item => item.slot), [0, 1, 2, 3, 4, 5]);
-  assert.equal(explosion.state.floatingDamage[4].x, 870, 'quinto número desloca 30 px para a esquerda');
-  assert.equal(explosion.state.floatingDamage[5].x, 930, 'sexto número alterna 30 px para a direita');
+  assert.equal(explosionBySlot[4].x, 870, 'quinto número desloca 30 px para a esquerda');
+  assert.equal(explosionBySlot[5].x, 930, 'sexto número alterna 30 px para a direita');
   assert.ok(explosionBySlot[4].scale < explosionBySlot[3].scale);
   assert.equal(explosionBySlot[5].scale, explosionBySlot[4].scale, 'slots a partir do quinto mantêm a escala mínima de 0,55');
   explosion.stop();
