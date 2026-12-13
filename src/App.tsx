@@ -55,7 +55,7 @@ import { cleanItemName, cookingMealArtwork, inventoryItemIcon, itemLabel, itemRa
 
 import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
-import { createCartIndicatorMemory, createCartIndicatorResult, drawCartOffscreenIndicator, projectIndicatorToEdge, updateCartOffscreenIndicator } from './game/cartOffscreenIndicator';
+import { createCartIndicatorMemory, createCartIndicatorResult, drawCartOffscreenIndicator, EDGE_INDICATOR_HEIGHT, EDGE_INDICATOR_WIDTH, projectIndicatorToEdge, updateCartOffscreenIndicator } from './game/cartOffscreenIndicator';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
 import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
@@ -144,8 +144,8 @@ function getFlagEdgeIndicatorSprite(color: string, dpr: number): HTMLCanvasEleme
   const cached = flagEdgeIndicatorSprites.get(key);
   if (cached) return cached;
 
-  const logicalWidth = 52;
-  const logicalHeight = 48;
+  const logicalWidth = EDGE_INDICATOR_WIDTH;
+  const logicalHeight = EDGE_INDICATOR_HEIGHT;
   const sprite = document.createElement('canvas');
   sprite.width = Math.ceil(logicalWidth * dpr);
   sprite.height = Math.ceil(logicalHeight * dpr);
@@ -4423,7 +4423,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.globalAlpha = 1;
         indicatorCtx.shadowBlur = 0;
         indicatorCtx.shadowColor = 'transparent';
-        indicatorCtx.drawImage(flagIndicatorSprite, -26, -24, 52, 48);
+        indicatorCtx.drawImage(flagIndicatorSprite, -EDGE_INDICATOR_WIDTH / 2, -EDGE_INDICATOR_HEIGHT / 2, EDGE_INDICATOR_WIDTH, EDGE_INDICATOR_HEIGHT);
         indicatorCtx.restore();
       }
       const cartIndicator = updateCartOffscreenIndicator(
