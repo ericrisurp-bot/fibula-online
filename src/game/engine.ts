@@ -5542,8 +5542,24 @@ export class GameEngine {
   }
 
   private layoutFloatingDamageBatch(): void {
-    const count = this.floatingDamageBatchCount;
+    let count = this.floatingDamageBatchCount;
     if (count === 0) return;
+    let hasPlayerText = false;
+    for (let index = 0; index < count; index++) {
+      if (this.floatingDamageBatch[index]!.playerTextKind) { hasPlayerText = true; break; }
+    }
+    if (hasPlayerText) {
+      for (let index = 0; index < this.state.floatingDamage.length && count < CONFIG.floatingText.maxActive; index++) {
+        const active = this.state.floatingDamage[index]!;
+        if (!active.playerTextKind) continue;
+        let alreadyQueued = false;
+        for (let queued = 0; queued < count; queued++) {
+          if (this.floatingDamageBatch[queued] === active) { alreadyQueued = true; break; }
+        }
+        if (!alreadyQueued) this.floatingDamageBatch[count++] = active;
+      }
+      this.floatingDamageBatchCount = count;
+    }
     // Ordenação por inserção estável em buffer pré-alocado: números maiores primeiro;
     // rótulos (amount=0) preservam sua ordem relativa de criação.
     for (let index = 1; index < count; index++) {
