@@ -26,7 +26,7 @@ export const PATCH_NOTES: PatchNote[] = [
 
 export function comparePatchVersions(left: string, right: string): number {
   const parse = (value: string) => {
-    const match = /^(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(value);
+    const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
     return match ? match.slice(1).map(Number) : null;
   };
   const a = parse(left);
