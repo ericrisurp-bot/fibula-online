@@ -19,6 +19,14 @@ for (const note of PATCH_NOTES) {
 assert.equal(getPatchNote('0.2.5')?.version, '0.2.5');
 assert.deepEqual(getPatchNotesUpTo('0.2.5').map(note => note.version), versions.filter(v => comparePatchVersions(v, '0.2.5') <= 0));
 assert.deepEqual(getPatchNotesUpTo('0.2.4'), []);
+const originalNoteCount = PATCH_NOTES.length;
+PATCH_NOTES.push(
+  { version: '0.2.4', date: '2026-12-12', sections: [{ title: 'Anterior', items: ['Nota anterior.'] }] },
+  { version: '0.2.6', date: '2026-12-14', sections: [{ title: 'Futura', items: ['Não deve aparecer.'] }] },
+);
+assert.deepEqual(getPatchNotesUpTo('0.2.5').map(note => note.version), ['0.2.5', '0.2.4']);
+PATCH_NOTES.splice(originalNoteCount);
+
 assert.ok(comparePatchVersions('0.10.0', '0.2.9') > 0, 'comparação numérica');
 const lobbyReady = {
   lobbyVisible: true, matchActive: false, startVisible: true, openingComplete: true,
