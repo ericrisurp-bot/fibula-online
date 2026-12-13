@@ -37,6 +37,18 @@ try {
   assert.match(haloSource, /HEALING_HALO_DURATION = 0\.35/);
   simultaneous.stop();
 
+  const numericLabels = create(0xA110);
+  batch(numericLabels, () => {
+    numericLabels.addFloatingLabel(520, 420, '+8', '#4dff82');
+    numericLabels.addFloatingLabel(520, 420, '+30', '#4dff82');
+    numericLabels.addFloatingLabel(520, 420, 'Vem!', '#f5b82e');
+  });
+  assert.equal(numericLabels.state.floatingDamage.find(item => item.slot === 0)?.label, '+30',
+    'rótulos numéricos de cura também ordenam pelo valor exibido');
+  assert.equal(numericLabels.state.floatingDamage.find(item => item.slot === 2)?.label, 'Vem!',
+    'rótulos sem valor preservam a ordem de criação depois dos valores numéricos');
+  numericLabels.stop();
+
   const delayed = create(0xD31A);
   delayed.addFloatingDamage(700, 500, 30, '#ff4545');
   delayed.state.floatingDamage[0].age = 0.3;
