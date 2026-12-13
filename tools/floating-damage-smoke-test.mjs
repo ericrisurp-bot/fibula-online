@@ -8,7 +8,7 @@ try {
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const haloSource = await readFile(new URL('../src/game/healingHaloCache.ts', import.meta.url), 'utf8');
-  assert.deepEqual(CONFIG.floatingText, { groupRadiusX: 44, groupMaxAge: 0.5, slotSpacing: 24, maxActive: 60 });
+  assert.deepEqual(CONFIG.floatingText, { groupRadiusX: 44, groupMaxAge: 0.5, slotSpacing: 24, maxActive: 60, accumulateWindow: 0.4 });
 
   const create = seed => new GameEngine(() => {}, { seed, headless: true });
   const batch = (game, callback) => {
@@ -102,6 +102,65 @@ try {
   assert.equal(healing.state.floatingDamage[0].label, '+8');
   assert.equal(healing.state.floatingDamage[0].color, '#4dff82', 'rótulo verde da cura permanece intacto');
   healing.stop();
+
+  const playerDamage = create(0xD06A6E);
+  const player = playerDamage.state.player;
+  for (let hit = 0; hit < 5; hit += 1) {
+    playerDamage.addFloatingDamage(player.x, player.y - CONFIG.player.radius * 1.8, 7, '#ff4545', 1, true);
+    const accumulated = playerDamage.state.floatingDamage.find(item => item.playerTextKind === 'damage');
+    if (hit < 4) accumulated.age += 0.05;
+  }
+  assert.equal(playerDamage.state.floatingDamage.length, 1, 'cinco golpes em 0,2 s devem virar um único número');
+  const received = playerDamage.state.floatingDamage[0];
+  assert.equal(received.amount, 35, 'o número de dano recebido deve somar os cinco golpes');
+  assert.equal(received.playerTextKind, 'damage');
+  assert.equal(received.offsetX, 0, 'dano do jogador não recebe deslocamento horizontal');
+  assert.equal(received.pulseRemaining, 0.12, 'cada acúmulo reinicia o pulso curto sem criar outro rótulo');
+  player.x += 125;
+  player.y += 80;
+  assert.equal(player.x + received.offsetX, player.x, 'a coordenada horizontal renderizada acompanha o jogador');
+  assert.match(appSource, /damage\.playerTextKind \? s\.player\.x \+ \(damage\.offsetX \?\? 0\) : damage\.x/);
+  assert.match(appSource, /s\.player\.y \+ \(damage\.offsetY \?\? 0\) \+ damage\.slot \* CONFIG\.floatingText\.slotSpacing/);
+  playerDamage.stop();
+
+  const separatedDamage = create(0xD06A6F);
+  const separatedPlayer = separatedDamage.state.player;
+  separatedDamage.addFloatingDamage(separatedPlayer.x, separatedPlayer.y - CONFIG.player.radius * 1.8, 6, '#ff4545', 1, true);
+  separatedDamage.state.floatingDamage[0].age = CONFIG.floatingText.accumulateWindow + 0.001;
+  separatedDamage.addFloatingDamage(separatedPlayer.x, separatedPlayer.y - CONFIG.player.radius * 1.8, 9, '#ff4545', 1, true);
+  assert.equal(separatedDamage.state.floatingDamage.length, 2, 'golpes após 0,4 s devem criar números diferentes');
+  assert.ok(separatedDamage.state.floatingDamage.every(item => item.playerTextKind === 'damage' && item.offsetX === 0));
+  separatedDamage.stop();
+
+  const playerHealing = create(0x0EA1);
+  playerHealing.state.player.maxHp = 1000;
+  playerHealing.state.player.hp = 100;
+  for (let hit = 0; hit < 5; hit += 1) {
+    playerHealing.healPlayer(3, 'druid-orb');
+    const accumulated = playerHealing.state.floatingDamage.find(item => item.playerTextKind === 'healing');
+    if (hit < 4) accumulated.age += 0.05;
+  }
+  assert.equal(playerHealing.state.floatingDamage.length, 1, 'cinco curas exibidas em 0,2 s devem ser somadas');
+  assert.equal(playerHealing.state.floatingDamage[0].amount, 15);
+  assert.equal(playerHealing.state.floatingDamage[0].label, '+15');
+  assert.equal(playerHealing.state.floatingDamage[0].color, '#4dff82');
+  assert.equal(playerHealing.state.floatingDamage[0].offsetX, 0);
+  playerHealing.stop();
+
+  const simultaneousPlayer = create(0xD4EA1);
+  simultaneousPlayer.state.player.maxHp = 100;
+  simultaneousPlayer.state.player.hp = 50;
+  simultaneousPlayer.addFloatingDamage(simultaneousPlayer.state.player.x, simultaneousPlayer.state.player.y - CONFIG.player.radius * 1.8, 30, '#ff4545', 1, true);
+  simultaneousPlayer.healPlayer(40, 'druid-orb');
+  const playerTexts = simultaneousPlayer.state.floatingDamage;
+  assert.equal(playerTexts.length, 2, 'dano e cura simultâneos devem manter dois números');
+  assert.deepEqual(playerTexts.map(item => item.slot).sort(), [0, 1], 'dano e cura do personagem devem usar slots empilhados');
+  assert.equal(playerTexts.find(item => item.slot === 0)?.playerTextKind, 'healing', 'o maior total fica acima, independentemente da ordem de chegada');
+  assert.ok(playerTexts.every(item => item.offsetX === 0), 'nenhum número do jogador pode deslocar-se horizontalmente');
+  const playerTextYs = playerTexts.map(item => item.offsetY + item.slot * CONFIG.floatingText.slotSpacing);
+  assert.ok(Math.abs(playerTextYs[0] - playerTextYs[1]) >= CONFIG.floatingText.slotSpacing * 0.85,
+    'dano e cura do jogador não podem se sobrepor');
+  simultaneousPlayer.stop();
 
   const capped = create(0x60);
   for (let index = 1; index <= 65; index++) capped.addFloatingDamage(1200, 700, index, '#ffffff');
