@@ -53,6 +53,59 @@ try {
     assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2, 'caixas de dano e cura não podem se sobrepor');
   }
   await page.screenshot({ path: 'artifacts/floating-damage/damage-and-heal-simultaneous.png' });
+  const sixSlimes = await page.evaluate(async () => {
+    const { GameEngine } = await import('/src/game/engine.ts');
+    const game = new GameEngine(() => {}, { seed: 0x51A1E, headless: true });
+    game.state.player.x = 480;
+    game.state.player.y = 300;
+    game.state.player.maxHp = 1000;
+    game.state.player.hp = 1000;
+    for (let index = 0; index < 6; index += 1) {
+      game.addFloatingDamage(game.state.player.x, game.state.player.y - 52, 9, '#ff4545', 1, true);
+    }
+    const text = game.state.floatingDamage[0];
+    const canvas = document.querySelector('#floating-preview');
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(2, 2);
+    ctx.fillStyle = '#304d3b'; ctx.fillRect(0, 0, 960, 540);
+    ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 1;
+    for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
+    for (let y = 0; y < 540; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(960, y); ctx.stroke(); }
+    const playerX = game.state.player.x;
+    const playerY = game.state.player.y;
+    const slimePositions = [
+      [playerX - 68, playerY - 18], [playerX - 42, playerY - 65],
+      [playerX + 12, playerY - 76], [playerX + 68, playerY - 28],
+      [playerX + 52, playerY + 48], [playerX - 48, playerY + 55],
+    ];
+    for (const [x, y] of slimePositions) {
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 15, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#71d86d'; ctx.strokeStyle = '#327b45'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, 20, Math.PI, 0); ctx.quadraticCurveTo(x + 21, y + 22, x, y + 18);
+      ctx.quadraticCurveTo(x - 21, y + 22, x - 20, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#173d2b'; ctx.beginPath(); ctx.arc(x - 6, y + 2, 2.5, 0, Math.PI * 2); ctx.arc(x + 6, y + 2, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#c6d5a8'; ctx.beginPath(); ctx.arc(playerX, playerY, 27, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#263c2b'; ctx.beginPath(); ctx.arc(playerX, playerY, 22, 0, Math.PI * 2); ctx.fill();
+    const floatingX = game.state.player.x + (text.offsetX ?? 0);
+    const floatingY = game.state.player.y + (text.offsetY ?? 0) + text.slot * 24;
+    ctx.font = '900 29px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,12,14,.92)';
+    ctx.strokeText(String(Math.round(text.amount)), floatingX, floatingY - (text.age / text.duration) * 46);
+    ctx.fillStyle = text.color;
+    ctx.fillText(String(Math.round(text.amount)), floatingX, floatingY - (text.age / text.duration) * 46);
+    const initialX = floatingX;
+    game.state.player.x += 37;
+    const movedX = game.state.player.x + (text.offsetX ?? 0);
+    return { count: game.state.floatingDamage.length, amount: text.amount, initialX, movedX, playerX: game.state.player.x, offsetX: text.offsetX };
+  });
+  assert.equal(sixSlimes.count, 1, 'seis slimes batendo juntos devem produzir um único número sobre o personagem');
+  assert.equal(sixSlimes.amount, 54, 'o número deve somar o dano dos seis slimes');
+  assert.equal(sixSlimes.offsetX, 0, 'o número não pode ter deslocamento horizontal');
+  assert.equal(sixSlimes.movedX, sixSlimes.playerX, 'o número deve acompanhar o personagem sem se soltar na tela');
+  await page.screenshot({ path: 'artifacts/floating-damage/six-slimes-single-player-damage.png' });
   const delayedAnimationBoxes = await page.evaluate(async () => {
     const { GameEngine } = await import('/src/game/engine.ts');
     const game = new GameEngine(() => {}, { seed: 0xD31A, headless: true });
