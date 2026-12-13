@@ -17,6 +17,7 @@ assert.equal((appSource.match(/gamepadConnected && gamepadUiSelection===/g) ?? [
   'todos os seis grupos de slots do inventário devem condicionar o destaque à conexão');
 assert.match(appSource, /gamepadConnected && exitConfirmationSelection === 'abandon'/);
 assert.match(appSource, /gamepadConnected && exitConfirmationSelection === 'continue'/);
+assert.match(appSource, /gamepadConnected && <p className="match-exit-gamepad-hint">/);
 assert.match(controlsSource, /onInventoryNavigate\('up'\)/);
 assert.match(controlsSource, /onInventoryNavigate\('down'\)/);
 assert.match(controlsSource, /onInventoryNavigate\('left'\)/);
