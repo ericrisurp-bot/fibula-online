@@ -5617,6 +5617,14 @@ export class GameEngine {
       text.sortAmount = text.amount;
       if (kind === 'healing') text.label = `+${Math.round(text.amount)}`;
       text.pulseRemaining = 0.12;
+      let queued = false;
+      for (let index = 0; index < this.floatingDamageBatchCount; index++) {
+        if (this.floatingDamageBatch[index] === text) { queued = true; break; }
+      }
+      if (!queued && this.floatingDamageBatchCount < CONFIG.floatingText.maxActive) {
+        this.floatingDamageBatch[this.floatingDamageBatchCount++] = text;
+      }
+      if (!this.updatingFloatingDamage) this.layoutFloatingDamageBatch();
       return true;
     }
     return false;
