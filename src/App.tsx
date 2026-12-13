@@ -18,7 +18,7 @@ import { findDirectionalGamepadTarget, type GamepadNavigationDirection } from '.
 import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
 import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
 import { isMatchChestItem } from './game/houseMatchItems';
-import { parseCoreItemId, type CoreAttributeKey } from './game/cores';
+import { parseCoreItemId } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
 import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
