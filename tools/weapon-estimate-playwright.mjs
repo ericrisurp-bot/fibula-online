@@ -28,33 +28,15 @@ try {
   for (const entry of models) {
     await page.evaluate(async (data) => {
       await import('/src/style.css');
-      const React = await import('/node_modules/.vite/deps/react.js');
-      const { createRoot } = await import('/node_modules/.vite/deps/react-dom_client.js');
-      const { default: WeaponInfoDialog } = await import('/src/ui/WeaponInfoDialog.tsx');
-      const makeWeapon = (id, damage, attributeValue) => ({
-        id, model: data.model, rarity: 'rare', tier: 1, damage,
-        surp: false, coreSurp: false, coreAffinity: null,
-        attributes: [{ key: data.attribute, value: attributeValue }],
-        craftedBy: null, createdAt: '2026-12-13T00:00:00.000Z',
-      });
-      document.body.style.margin = '0';
-      document.body.style.background = '#111';
-      const host = document.createElement('div');
-      document.body.replaceChildren(host);
-      createRoot(host).render(React.createElement(WeaponInfoDialog, {
-        weapon: makeWeapon('candidate-' + data.model, 13.14, 0.2),
-        comparison: makeWeapon('equipped-' + data.model, 8.14, 0.1),
-        activeClassId: data.classId,
-        playerLevel: 0,
-        pointsPerLevel: 1,
-        accessoryBonuses: {},
-        onClose: () => {},
-      }));
-    }, entry);
+      const { mountWeaponEstimatePreview } = await import('/tools/weapon-estimate-preview.tsx');
+      mountWeaponEstimatePreview(data);
+
 
     await page.getByTestId('weapon-info-' + entry.model).waitFor();
     await page.getByText('Dano por golpe (estimado)').waitFor();
     await page.getByTestId('weapon-damage-comparison').waitFor();
+    const deltaClass = await page.getByTestId('weapon-damage-delta').getAttribute('class');
+    assert.match(deltaClass ?? '', /is-worse/, entry.model + ': a arma equipada deve aparecer como melhor no comparativo');
     const text = await page.locator('[data-testid="weapon-info-' + entry.model + '"]').innerText();
     assert.match(text, /Dano estimado/);
     assert.match(text, /Sem comida e proficiência/);
