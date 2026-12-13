@@ -24,6 +24,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Gamepad input smoke test
         run: npm run test:gamepad-input
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
       - name: Gamepad selection visibility Playwright
         run: npm run test:gamepad-selection-visibility
       - name: TypeScript and build
