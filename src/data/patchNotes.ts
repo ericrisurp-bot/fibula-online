@@ -72,3 +72,27 @@ export function markPatchNotesSeen(version: string, storage: PatchNotesStorage):
   try { storage.setItem(PATCH_NOTES_LAST_SEEN_KEY, version); }
   catch { /* armazenamento opcional */ }
 }
+
+export type PatchNotesLobbyAvailability = {
+  lobbyVisible: boolean;
+  matchActive: boolean;
+  startVisible: boolean;
+  openingComplete: boolean;
+  transitioning: boolean;
+  updateGateBlocked: boolean;
+  menuOpen: boolean;
+  tutorialOpen: boolean;
+  otherModalOpen: boolean;
+};
+
+export function canOpenAutomaticPatchNotes(state: PatchNotesLobbyAvailability): boolean {
+  return state.lobbyVisible
+    && !state.matchActive
+    && state.startVisible
+    && state.openingComplete
+    && !state.transitioning
+    && !state.updateGateBlocked
+    && !state.menuOpen
+    && !state.tutorialOpen
+    && !state.otherModalOpen;
+}
