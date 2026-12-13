@@ -204,7 +204,7 @@ export const CONFIG = {
     stonesPerBatch: 5, outputCapacity: 10,
   },
   // No nível 0, o burrinho usa 60% da velocidade-base do jogador (87 unidades/s para guerreiro).
-  donkey: { visionRange: 300, playerStopDistance: 30, callCooldown: 2, idleSpeedFactor: 0.5, acceleration: 260, deceleration: 400, approachSpeedFactor: 4, approachSpeedFloor: 8, obstacleClearance: 100, cartDistance: 60, collisionRadius: 25, wheelRadius: 17, turnSpeed: 2.6, avoidSideDuration: 0.6, candidateAngleStep: 12, maxCandidateAngle: 96, wallSoftDistance: 60, stallWindow: 1, stallProgressRatio: 0.2, stallResumeDistance: 40 },
+  donkey: { visionRange: 300, playerStopDistance: 30, callCooldown: 2, idleSpeedFactor: 0.5, acceleration: 260, deceleration: 400, approachSpeedFactor: 4, approachSpeedFloor: 8, obstacleClearance: 100, cartDistance: 60, collisionRadius: 25, wheelRadius: 17, turnSpeed: 2.6, avoidSideDuration: 0.6, candidateAngleStep: 12, maxCandidateAngle: 96, wallSoftDistance: 60, stallWindow: 1, stallProgressRatio: 0.2, stallResumeDistance: 40 , ghostProgressPx: 8, ghostStuckSeconds: 3, ghostVisibilityMargin: 120 },
   cart: { maxHealth: 75, interactRadius: 90, collisionRadius: 38, capacitySlots: 10, maxPerSlot: 8, unloadedPullSpeed: 87, followDistance: 62, tetherDistance: 76, followSpeed: 260, wallMargin: 40, minimumHouseDistance: 700, loadSlowdownMin: 0.05, loadSlowdownMax: 0.45 },
   cartProficiency: { baseFactor: 0.60, maxFactor: 1.10, maxLevel: 100, visionRangeBonus: 200 },
   flags: {
