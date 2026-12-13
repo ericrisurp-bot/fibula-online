@@ -5555,6 +5555,9 @@ export class GameEngine {
     const scales = FLOATING_TEXT_SLOT_SCALES;
     const spacing = CONFIG.floatingText.slotSpacing;
     const minimumSeparation = spacing * 0.85;
+    // Marca todos os itens ainda não posicionados para que não ocupem o slot
+    // dos primeiros durante a atribuição ordenada do mesmo passo.
+    for (let index = 0; index < count; index++) this.floatingDamageBatch[index]!.slot = -1;
     for (let index = 0; index < count; index++) {
       const text = this.floatingDamageBatch[index]!;
       let slot = 0;
@@ -5563,7 +5566,7 @@ export class GameEngine {
         let occupied = false;
         for (let activeIndex = 0; activeIndex < this.state.floatingDamage.length; activeIndex++) {
           const active = this.state.floatingDamage[activeIndex]!;
-          if (active === text || active.age >= CONFIG.floatingText.groupMaxAge) continue;
+          if (active === text || active.slot < 0 || active.age >= CONFIG.floatingText.groupMaxAge) continue;
           if (Math.abs(active.anchorX - text.anchorX) >= CONFIG.floatingText.groupRadiusX) continue;
           const activeY = active.y - (active.age / active.duration) * 46;
           if (Math.abs(activeY - candidateY) < minimumSeparation) {
