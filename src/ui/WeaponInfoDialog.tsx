@@ -58,7 +58,7 @@ export default function WeaponInfoDialog({
     });
   } else if (model === 'cajado') {
     specialRows.push({
-      label: 'Explosão (estimada)',
+      label: 'Dano da explosão (estimado)',
       value: damage * CONFIG.mageExplosion.damageMultiplier,
     });
   } else if (model === 'arco') {
@@ -69,7 +69,7 @@ export default function WeaponInfoDialog({
     <section className="arsenal-weapon-info-card" role="dialog" aria-modal="true" aria-label={model} data-testid={`weapon-info-${model}`} onClick={event => event.stopPropagation()}>
       <header><strong>{{ espada: 'Espada', arco: 'Arco', cajado: 'Cajado', bastao: 'Bastão da Natureza' }[model]}</strong><button type="button" onClick={onClose}>Fechar</button></header>
       {weapon.craftedBy && <p className="item-signature-line">{weapon.craftedBy}</p>}
-      {activeClassId !== weaponClass && <p className="arsenal-weapon-estimate-class-note">Arma de outra classe</p>}
+      {activeClassId && activeClassId !== weaponClass && <p className="arsenal-weapon-estimate-class-note">Arma de outra classe</p>}
       <div className="arsenal-weapon-info-damage"><span>Dano</span><b>{weapon.damage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</b></div>
       <div className="arsenal-weapon-estimate-block">
         <div className="arsenal-weapon-info-damage arsenal-weapon-estimate-primary">
