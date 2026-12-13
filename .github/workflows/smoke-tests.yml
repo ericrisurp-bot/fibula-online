@@ -36,6 +36,22 @@ jobs:
       - name: Teste existente do motor
         if: always()
         run: npm run test:engine
+      - name: Regressão da estimativa contra os quatro ataques reais
+        if: always()
+        run: npm run test:weapon-estimate
+      - name: Testes de arsenal, atributos e combate
+        if: always()
+        run: npm run test:equipment-accessory-combat
+      - name: Capturas Playwright das quatro janelas de armas
+        if: always()
+        run: npm run test:weapon-estimate-playwright
+      - name: Publicar capturas das estimativas de dano
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weapon-estimate-playwright-captures
+          path: artifacts/weapon-estimates/*.png
+          if-no-files-found: error
       - name: Teste existente de esferas e cura
         if: always()
         run: npm run test:orbs
