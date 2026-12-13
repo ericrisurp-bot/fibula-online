@@ -517,10 +517,6 @@ function selectedWeaponForClass(weapons: CraftedWeapon[], selections: EquippedWe
   const weapon = weapons.find(item => item.id === id);
   return weapon && WEAPON_CLASS_BY_MODEL[weapon.model] === classId ? weapon : null;
 }
-const weaponAttributeLabels: Record<CoreAttributeKey, string> = {
-  forca: 'Força', inteligencia: 'Inteligência', destreza: 'Destreza', velocidadeAtaque: 'Velocidade de ataque',
-  vida: 'Vida', armadura: 'Armadura', resistenciaMagica: 'Resistência mágica', velocidadeMovimento: 'Velocidade de movimento', esquiva: 'Esquiva',
-};
 const jabuticabaLevelCost = (level: number) => {
   let cost = 4;
   for (let current = 0; current < Math.max(0, Math.floor(level)); current++) cost = Math.ceil(cost * 1.25);
