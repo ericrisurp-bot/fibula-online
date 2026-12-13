@@ -107,7 +107,7 @@ type Orb = Vec & { id: number; value: number; age: number; kind: 'xp' | 'cura'; 
 type HealingOrb = { id: number; value: number };
 type Shot = Vec & { id: number; vx: number; vy: number; damage: number; kind: 'orb' | 'arrow'; life: number; targetId: number; weapon: WeaponId; explosive?: boolean; hitEnemyIds?: number[] };
 type ExplosionEffect = Vec & { id: number; age: number; duration: number; radius?: number; color?: string; angle?: number; arc?: number };
-type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; age: number; duration: number };
+type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; baseScale: number; anchorX: number; anchorY: number; slot: number; sortAmount: number; age: number; duration: number };
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; charcoalStock: number; charcoalCharges: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
@@ -355,6 +355,8 @@ function normalizeSimulationSeed(seed?: number): number {
   return (Math.floor(seed) >>> 0) || 0x6d2b79f5;
 }
 
+const FLOATING_TEXT_SLOT_SCALES = [1, 0.8, 0.68, 0.6, 0.55] as const;
+
 export class GameEngine {
   private authorizedHouseWithdrawals: Record<string, number> = {};
   readonly world = CONFIG.map.size;
@@ -375,6 +377,9 @@ export class GameEngine {
   private christmasTreeHitHandler?: (nightNumber: number) => boolean;
   private christmasMinNight = CHRISTMAS_MIN_NIGHT;
   private nextId = 1;
+  private floatingDamageBatch: FloatingDamage[] = new Array(CONFIG.floatingText.maxActive);
+  private floatingDamageBatchCount = 0;
+  private updatingFloatingDamage = false;
   private hordeTarget = 0;
   private hordeSpawned = 0;
   private hordeScheduled = 0;
@@ -2657,6 +2662,8 @@ export class GameEngine {
   }
 
   private update(dt: number) {
+    this.floatingDamageBatchCount = 0;
+    this.updatingFloatingDamage = true;
     this.state.activeMeals = this.state.activeMeals
       .map(meal => ({ ...meal, remainingSeconds: Math.max(0, meal.remainingSeconds - dt) }))
       .filter(meal => meal.remainingSeconds > 0);
@@ -2861,6 +2868,8 @@ export class GameEngine {
     this.state.nightNumber = this.nightNumber;
     this.updateHealingLabelBucket(dt);
     if (p.hp <= 0) { p.hp = 0; this.state.dead = true; this.donkeyCalled = false; this.donkeyNeighAt = null; }
+    this.updatingFloatingDamage = false;
+    this.layoutFloatingDamageBatch();
   }
 
   private updateFishing(dt: number) {
@@ -3481,11 +3490,7 @@ export class GameEngine {
       tree.inactive = true;
       this.state.christmasTree = null;
       if (result.status === 'limit') {
-        this.state.floatingDamage.push({
-          id: this.nextId++, x: tree.x, y: tree.y - 90, amount: 0,
-          label: 'A árvore já deu o que tinha hoje', color: '#f5b82e',
-          scale: 0.62, age: 0, duration: 3,
-        });
+        this.addFloatingLabel(tree.x, tree.y - 90, 'A árvore já deu o que tinha hoje', '#f5b82e', 0.62, 3);
       }
     }
     // Erros temporários e noites bloqueadas não desativam a árvore para o restante da partida.
@@ -5511,12 +5516,89 @@ export class GameEngine {
     if (this.emitHealingLabel(pending)) this.pendingHealingLabelAmount = 0;
   }
 
-  private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1) {
-    this.state.floatingDamage.push({ id: this.nextId++, x, y, amount, color, scale, age: 0, duration: 0.72 });
+  private enqueueFloatingDamage(text: FloatingDamage): void {
+    while (this.state.floatingDamage.length >= CONFIG.floatingText.maxActive) {
+      const oldest = this.state.floatingDamage.shift();
+      if (oldest) {
+        for (let index = 0; index < this.floatingDamageBatchCount; index++) {
+          if (this.floatingDamageBatch[index] !== oldest) continue;
+          this.floatingDamageBatch.copyWithin(index, index + 1, this.floatingDamageBatchCount);
+          this.floatingDamageBatch[--this.floatingDamageBatchCount] = undefined as unknown as FloatingDamage;
+          break;
+        }
+      }
+    }
+    this.state.floatingDamage.push(text);
+    if (this.floatingDamageBatchCount >= CONFIG.floatingText.maxActive) {
+      this.floatingDamageBatch.copyWithin(0, 1, this.floatingDamageBatchCount);
+      this.floatingDamageBatchCount -= 1;
+    }
+    this.floatingDamageBatch[this.floatingDamageBatchCount++] = text;
+    if (!this.updatingFloatingDamage) this.layoutFloatingDamageBatch();
   }
 
-  private addFloatingLabel(x: number, y: number, label: string, color: FloatingDamage['color']) {
-    this.state.floatingDamage.push({ id: this.nextId++, x, y, amount: 0, label, color, scale: 1, age: 0, duration: 0.72 });
+  private layoutFloatingDamageBatch(): void {
+    const count = this.floatingDamageBatchCount;
+    if (count === 0) return;
+    // Ordenação por inserção estável em buffer pré-alocado: números maiores primeiro;
+    // rótulos (amount=0) preservam sua ordem relativa de criação.
+    for (let index = 1; index < count; index++) {
+      const current = this.floatingDamageBatch[index]!;
+      let previous = index - 1;
+      while (previous >= 0 && this.floatingDamageBatch[previous]!.sortAmount < current.sortAmount) {
+        this.floatingDamageBatch[previous + 1] = this.floatingDamageBatch[previous]!;
+        previous -= 1;
+      }
+      this.floatingDamageBatch[previous + 1] = current;
+    }
+
+    const scales = FLOATING_TEXT_SLOT_SCALES;
+    const spacing = CONFIG.floatingText.slotSpacing;
+    const minimumSeparation = spacing * 0.85;
+    // Marca todos os itens ainda não posicionados para que não ocupem o slot
+    // dos primeiros durante a atribuição ordenada do mesmo passo.
+    for (let index = 0; index < count; index++) this.floatingDamageBatch[index]!.slot = -1;
+    for (let index = 0; index < count; index++) {
+      const text = this.floatingDamageBatch[index]!;
+      let slot = 0;
+      for (; slot < CONFIG.floatingText.maxActive; slot++) {
+        const candidateY = text.anchorY + slot * spacing - (text.age / text.duration) * 46;
+        let occupied = false;
+        for (let activeIndex = 0; activeIndex < this.state.floatingDamage.length; activeIndex++) {
+          const active = this.state.floatingDamage[activeIndex]!;
+          if (active === text || active.slot < 0 || active.age >= CONFIG.floatingText.groupMaxAge) continue;
+          if (Math.abs(active.anchorX - text.anchorX) >= CONFIG.floatingText.groupRadiusX) continue;
+          const activeY = active.y - (active.age / active.duration) * 46;
+          if (Math.abs(activeY - candidateY) < minimumSeparation) {
+            occupied = true;
+            break;
+          }
+        }
+        if (!occupied) break;
+      }
+      const assignedSlot = Math.min(slot, CONFIG.floatingText.maxActive - 1);
+      text.slot = assignedSlot;
+      text.x = text.anchorX + (assignedSlot >= 4 ? (assignedSlot % 2 === 0 ? -30 : 30) : 0);
+      text.y = text.anchorY + assignedSlot * spacing;
+      text.scale = text.baseScale * scales[Math.min(assignedSlot, scales.length - 1)]!;
+    }
+    this.floatingDamageBatchCount = 0;
+  }
+
+  private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1) {
+    this.enqueueFloatingDamage({
+      id: this.nextId++, x, y, anchorX: x, anchorY: y, slot: 0,
+      amount, color, scale, baseScale: scale, sortAmount: amount, age: 0, duration: 0.72,
+    });
+  }
+
+  private addFloatingLabel(x: number, y: number, label: string, color: FloatingDamage['color'], scale = 1, duration = 0.72) {
+    const labelAmount = label.startsWith('+') ? Number(label.slice(1)) : 0;
+    this.enqueueFloatingDamage({
+      id: this.nextId++, x, y, anchorX: x, anchorY: y, slot: 0,
+      amount: 0, label, color, scale, baseScale: scale,
+      sortAmount: Number.isFinite(labelAmount) ? labelAmount : 0, age: 0, duration,
+    });
   }
 
   private collectXp(dt: number, playerSpeed: number) {

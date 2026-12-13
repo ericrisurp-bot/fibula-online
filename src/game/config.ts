@@ -44,6 +44,7 @@ export const CONFIG_PROFICIENCY_RARITY_BONUS = {
 } as const;
 
 export const CONFIG = {
+  floatingText: { groupRadiusX: 44, groupMaxAge: 0.5, slotSpacing: 24, maxActive: 60 },
   meals: { healRateScale: 0.5 },
   growth: { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 },
   rulesV2: { enabled: true, armorCraftingEnabled: true, armorPercentPerPoint: 1, armorMaxReduction: 0.6 },

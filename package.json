@@ -81,6 +81,8 @@
     "test:orbs-playwright": "node tools/orbs-playwright.mjs",
     "test:hp-xp-colors-playwright": "node tools/hp-xp-colors-playwright.mjs",
     "test:healing-unification": "node --experimental-strip-types tools/healing-unification-smoke-test.mjs",
+    "test:floating-damage": "node --experimental-strip-types tools/floating-damage-smoke-test.mjs",
+    "test:floating-damage-playwright": "node tools/floating-damage-playwright.mjs",
     "test:healing-halo-benchmark": "node tools/healing-halo-benchmark.mjs"
   },
   "dependencies": {
