@@ -5576,7 +5576,6 @@ export class GameEngine {
           if (!(active.playerTextKind && text.playerTextKind)
             && Math.abs(active.anchorX - text.anchorX) >= CONFIG.floatingText.groupRadiusX) continue;
           const activeBaseY = active.playerTextKind ? (active.offsetY ?? 0) + active.slot * spacing : active.y;
-          const candidateBaseY = text.playerTextKind ? (text.offsetY ?? 0) + slot * spacing : text.anchorY + slot * spacing;
           const activeY = activeBaseY - (active.age / active.duration) * 46;
           if (Math.abs(activeY - candidateY) < minimumSeparation) {
             occupied = true;
