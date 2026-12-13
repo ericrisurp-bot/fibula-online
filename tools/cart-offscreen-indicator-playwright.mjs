@@ -22,6 +22,9 @@ try {
       document.body.style.margin = '0';
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas 2D indisponível.');
+      const labelDraws = [];
+      const originalFillText = ctx.fillText.bind(ctx);
+      ctx.fillText = (text, x, y) => { labelDraws.push({ text: String(text), x, y, width: ctx.measureText(String(text)).width }); originalFillText(text, x, y); };
       const memory = api.createCartIndicatorMemory();
       const output = api.createCartIndicatorResult();
       const current = api.updateCartOffscreenIndicator(
@@ -33,12 +36,16 @@ try {
       ctx.fillStyle = '#314b43'; ctx.fillRect(0, 0, 640, 360);
       ctx.strokeStyle = '#58766a'; ctx.lineWidth = 1; ctx.strokeRect(20, 20, 600, 320);
       api.drawCartOffscreenIndicator(ctx, current);
-      return { show: current.show, x: current.screenX, y: current.screenY, angle: current.angle, status: current.status };
+      return { show: current.show, x: current.screenX, y: current.screenY, angle: current.angle, status: current.status, label: labelDraws[0] ?? null };
     }, { cartX, cartY, moving });
     assert.equal(result.show, true, name + ': seta deve estar visível fora da tela.');
     const edgeX = Math.min(Math.abs(result.x - 44), Math.abs(result.x - 596));
     const edgeY = Math.min(Math.abs(result.y - 116), Math.abs(result.y - 190));
     assert.ok(edgeX < 0.01 || edgeY < 0.01, name + ': seta deve estar projetada na borda segura.');
+    assert.ok(result.label, name + ': rótulo de distância deve ser desenhado.');
+    assert.ok(result.label.x - result.label.width / 2 >= 0, name + ': rótulo não pode sair pela esquerda.');
+    assert.ok(result.label.x + result.label.width / 2 <= 640, name + ': rótulo não pode sair pela direita.');
+    assert.ok(result.label.y >= 0 && result.label.y <= 360, name + ': rótulo deve permanecer dentro da tela.');
     await page.screenshot({ path: 'artifacts/cart-indicator/' + name + '.png' });
     return result;
   };
