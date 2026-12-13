@@ -5571,7 +5571,8 @@ export class GameEngine {
         let occupied = false;
         for (let activeIndex = 0; activeIndex < this.state.floatingDamage.length; activeIndex++) {
           const active = this.state.floatingDamage[activeIndex]!;
-          if (active === text || active.slot < 0 || active.age >= CONFIG.floatingText.groupMaxAge) continue;
+          if (active === text || active.slot < 0
+            || (active.age >= CONFIG.floatingText.groupMaxAge && !(active.playerTextKind && text.playerTextKind))) continue;
           if (!(active.playerTextKind && text.playerTextKind)
             && Math.abs(active.anchorX - text.anchorX) >= CONFIG.floatingText.groupRadiusX) continue;
           const activeBaseY = active.playerTextKind ? (active.offsetY ?? 0) + active.slot * spacing : active.y;
