@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type MouseEvent, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import { playerFeet } from './game/ground';
 import { isWorldRectVisible } from './game/viewportCulling';
 import { computeRenderBudget } from './game/renderBudget';
@@ -70,6 +71,8 @@ import ProfileSwitcherModal from './components/ProfileSwitcherModal';
 import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, switchProfile, type ProfileSlot, type ProfileSlotId } from './game/profiles';
 import { clearProfileEquipmentSelections, findEquipmentOwnerInOtherProfile, getEquipmentIdsEquippedInOtherProfiles } from './game/profileEquipmentOwnership';
 import LobbyMenu from './ui/LobbyMenu';
+import PatchNotesModal from './ui/PatchNotesModal';
+import { PATCH_NOTES, getPatchNote, getPatchNotesUpTo, type PatchNote } from './data/patchNotes';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
 import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
@@ -1452,6 +1455,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [playerProfileOpen, setPlayerProfileOpen] = useState(false);
   const [lobbyMenuOpen, setLobbyMenuOpen] = useState(false);
+  const [patchNotesOpen, setPatchNotesOpen] = useState(false);
+  const [patchNotesCurrent, setPatchNotesCurrent] = useState<PatchNote | null>(null);
+  const [installedPatchVersion, setInstalledPatchVersion] = useState<string | null>(null);
+  const [pendingAutomaticPatchNotes, setPendingAutomaticPatchNotes] = useState(false);
+  const patchNotesLastSeenKey = 'fibula.patchNotes.lastSeenVersion';
   const [profileSwitcherOpen, setProfileSwitcherOpen] = useState(false);
   const [profileSwitcherSlots, setProfileSwitcherSlots] = useState<ProfileSlot[]>([]);
   const [profileSwitcherLoading, setProfileSwitcherLoading] = useState(false);
@@ -2334,6 +2342,67 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [duoPeer?.roomId, duoPeer?.friendName, duoPeer?.status, duoPeer?.matchId, duoTradeOpen, showStart, activeGameRoute.page, session.user.sub]);
   const [showLobbyTransition, setShowLobbyTransition] = useState(false);
   const [entryOpeningComplete, setEntryOpeningComplete] = useState(false);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    void CapacitorApp.getInfo().then(info => {
+      if (!active || !info.version) return;
+      const version = info.version;
+      setInstalledPatchVersion(version);
+      let lastSeen: string | null = null;
+      try { lastSeen = window.localStorage.getItem(patchNotesLastSeenKey); }
+      catch { return; }
+      if (lastSeen === null) {
+        try { window.localStorage.setItem(patchNotesLastSeenKey, version); } catch { /* Sem armazenamento: não interrompe o lobby. */ }
+        return;
+      }
+      if (lastSeen !== version && getPatchNote(version)) setPendingAutomaticPatchNotes(true);
+    }).catch(() => {
+      // Sem plugin nativo disponível, não há aviso automático.
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!pendingAutomaticPatchNotes || !installedPatchVersion || patchNotesOpen
+      || !showStart || !entryOpeningComplete || showLobbyTransition
+      || activeGameRoute.page !== 'lobby' || updateGateBlocked || lobbyMenuOpen
+      || lobbyTutorialState.status !== 'closed') return;
+    const tryOpenWhenLobbyIsFree = () => {
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const note = getPatchNote(installedPatchVersion);
+      if (!note) {
+        setPendingAutomaticPatchNotes(false);
+        return;
+      }
+      setPatchNotesCurrent(note);
+      setPatchNotesOpen(true);
+      setPendingAutomaticPatchNotes(false);
+    };
+    tryOpenWhenLobbyIsFree();
+    const observer = new MutationObserver(tryOpenWhenLobbyIsFree);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [pendingAutomaticPatchNotes, installedPatchVersion, patchNotesOpen, showStart,
+    entryOpeningComplete, showLobbyTransition, activeGameRoute.page, updateGateBlocked,
+    lobbyMenuOpen, lobbyTutorialState.status]);
+
+  const openPatchNotesManually = () => {
+    const note = (installedPatchVersion ? getPatchNote(installedPatchVersion) : null) ?? PATCH_NOTES[0] ?? null;
+    if (!note) return;
+    setPatchNotesCurrent(note);
+    setLobbyMenuOpen(false);
+    setPatchNotesOpen(true);
+  };
+
+  const closePatchNotes = () => {
+    setPatchNotesOpen(false);
+    if (installedPatchVersion) {
+      try { window.localStorage.setItem(patchNotesLastSeenKey, installedPatchVersion); }
+      catch { /* O modal continua funcional sem persistência local. */ }
+    }
+  };
   useEffect(() => {
     if (!entryOpeningComplete || !showStart || classChoice !== 'chosen' || classChoiceUserId !== session.user.sub
       || activeGameRoute.page !== 'lobby' || profileAutoOpenedUserRef.current === session.user.sub || !fibulaSupabase) return;
@@ -8381,7 +8450,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     {showStart && activeGameRoute.page === 'lobby' && (lobbyTutorialState.status === 'open' || lobbyTutorialState.status === 'warning') && <LobbyTutorialModal key={lobbyTutorialState.role ?? 'closed'} role={lobbyTutorialState.role ?? 'solo'} warning={lobbyTutorialState.status === 'warning'} onConfirm={confirmLobbyTutorial} onCloseWarning={() => transitionTutorial({ type: 'DISMISS_WARNING' })} onPreferenceChange={saveTutorialDismissed} />}
     {showStart && activeGameRoute.page === 'lobby' && <DuoNoticeCenter notices={duoNotices} onDismiss={id => setDuoNotices(current => current.filter(notice => notice.id !== id))} />}
     {showStart && activeGameRoute.page === 'lobby' && duoPeer?.status === 'connected' && duoPeer.matchId === null && <DuoChat roomId={duoPeer.roomId} userId={session.user.sub} peerId={duoPeer.friendId} peerName={duoPeer.friendName} />}
-        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} onOpenProfileSwitcher={() => { void openProfileSwitcher(); }} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} audioDiagnosticsEnabled={audioDiagnosticsEnabled} onAudioDiagnosticsToggle={() => setAudioDiagnosticsEnabled(value => !value)} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+        {showStart && activeGameRoute.page === 'lobby' && <LobbyMenu open={lobbyMenuOpen} onOpenPatchNotes={openPatchNotesManually} onClose={() => setLobbyMenuOpen(false)} onOpenProfile={openOwnProfile} onOpenProfileSwitcher={() => { void openProfileSwitcher(); }} classId={avatarCharacter} audioVolume={audioVolume} onAudioVolumeChange={volume => { setAudioVolume(volume); audioManager.setVolume(volume); }} audioDiagnosticsEnabled={audioDiagnosticsEnabled} onAudioDiagnosticsToggle={() => setAudioDiagnosticsEnabled(value => !value)} adventurerGuideEnabled={adventurerGuideEnabled} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} zoom={zoomRef.current} onZoomChange={zoom => { const maxZoom = window.matchMedia('(pointer: coarse)').matches ? 1.75 : 1.45; const safeZoom = Math.max(0.8, Math.min(maxZoom, zoom)); zoomRef.current = safeZoom; writeGameZoom(safeZoom); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} onToggleLandscape={() => { void toggleLandscapeMode(); }} />}
+        {patchNotesOpen && patchNotesCurrent && <PatchNotesModal note={patchNotesCurrent} previousNotes={getPatchNotesUpTo(patchNotesCurrent.version).filter(item => item.version !== patchNotesCurrent.version)} onClose={closePatchNotes} />}
         <ProfileSwitcherModal
           open={profileSwitcherOpen}
           onClose={() => setProfileSwitcherOpen(false)}
