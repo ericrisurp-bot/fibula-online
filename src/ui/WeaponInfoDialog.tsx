@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { CONFIG, type ClassId } from '../game/config';
 import type { AttributeBaseBonuses } from '../game/attributes';
 import {
