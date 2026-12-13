@@ -4282,17 +4282,27 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           : 1.12 - Math.min(1, (progress - 0.18) / 0.82) * 0.12;
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - progress);
-        ctx.translate(damage.x, damage.y - progress * 46);
-        ctx.scale(pop * damage.scale, pop * damage.scale);
+        const floatingX = damage.playerTextKind ? s.player.x + (damage.offsetX ?? 0) : damage.x;
+        const floatingY = damage.playerTextKind
+          ? s.player.y + (damage.offsetY ?? 0) + damage.slot * CONFIG.floatingText.slotSpacing
+          : damage.y;
+        const pulseProgress = damage.pulseRemaining && damage.pulseRemaining > 0
+          ? (0.12 - damage.pulseRemaining) / 0.12 : 1;
+        const pulseScale = damage.pulseRemaining && damage.pulseRemaining > 0
+          ? 1 + 0.15 * (pulseProgress < 0.5 ? pulseProgress * 2 : (1 - pulseProgress) * 2) : 1;
+        const floatingValue = damage.label ?? (damage.playerTextKind ? String(Math.round(damage.amount))
+          : Number.isInteger(damage.amount) ? String(damage.amount) : damage.amount.toFixed(1));
+        ctx.translate(floatingX, floatingY - progress * 46);
+        ctx.scale(pop * damage.scale * pulseScale, pop * damage.scale * pulseScale);
         ctx.font = '900 25px ui-sans-serif, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 4.5;
         ctx.strokeStyle = 'rgba(8, 12, 14, 0.92)';
-        ctx.strokeText(damage.label ?? (Number.isInteger(damage.amount) ? String(damage.amount) : damage.amount.toFixed(1)), 0, 0);
+        ctx.strokeText(floatingValue, 0, 0);
         ctx.fillStyle = damage.color;
-        ctx.fillText(damage.label ?? (Number.isInteger(damage.amount) ? String(damage.amount) : damage.amount.toFixed(1)), 0, 0);
+        ctx.fillText(floatingValue, 0, 0);
         ctx.restore();
       }
       ctx.restore();
