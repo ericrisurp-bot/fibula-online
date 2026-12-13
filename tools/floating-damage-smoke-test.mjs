@@ -132,7 +132,7 @@ try {
   assert.ok(separatedDamage.state.floatingDamage.every(item => item.playerTextKind === 'damage' && item.offsetX === 0));
   separatedDamage.stop();
 
-  const playerHealing = create(0xHEA1);
+  const playerHealing = create(0x0EA1);
   playerHealing.state.player.maxHp = 1000;
   playerHealing.state.player.hp = 100;
   for (let hit = 0; hit < 5; hit += 1) {
@@ -151,10 +151,11 @@ try {
   simultaneousPlayer.state.player.maxHp = 100;
   simultaneousPlayer.state.player.hp = 50;
   simultaneousPlayer.addFloatingDamage(simultaneousPlayer.state.player.x, simultaneousPlayer.state.player.y - CONFIG.player.radius * 1.8, 30, '#ff4545', 1, true);
-  simultaneousPlayer.healPlayer(8, 'druid-orb');
+  simultaneousPlayer.healPlayer(40, 'druid-orb');
   const playerTexts = simultaneousPlayer.state.floatingDamage;
   assert.equal(playerTexts.length, 2, 'dano e cura simultâneos devem manter dois números');
   assert.deepEqual(playerTexts.map(item => item.slot).sort(), [0, 1], 'dano e cura do personagem devem usar slots empilhados');
+  assert.equal(playerTexts.find(item => item.slot === 0)?.playerTextKind, 'healing', 'o maior total fica acima, independentemente da ordem de chegada');
   assert.ok(playerTexts.every(item => item.offsetX === 0), 'nenhum número do jogador pode deslocar-se horizontalmente');
   const playerTextYs = playerTexts.map(item => item.offsetY + item.slot * CONFIG.floatingText.slotSpacing);
   assert.ok(Math.abs(playerTextYs[0] - playerTextYs[1]) >= CONFIG.floatingText.slotSpacing * 0.85,
