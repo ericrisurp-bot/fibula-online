@@ -1,3 +1,6 @@
+export const EDGE_INDICATOR_WIDTH = 52;
+export const EDGE_INDICATOR_HEIGHT = 48;
+
 export type IndicatorEdgeProjection = { screenX: number; screenY: number; angle: number };
 
 /** Projeta um alvo a partir do centro da tela até o retângulo seguro da borda. Mutação sem alocação. */
@@ -213,11 +216,13 @@ export function drawCartOffscreenIndicator(
   ctx.lineJoin = 'round';
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  // Mesma dimensão lógica 52x48 da seta de bandeira (desenho centrado em 26,24).
+  // Mesma dimensão lógica da bandeira (desenho centrado na caixa compartilhada).
+  const centerX = EDGE_INDICATOR_WIDTH / 2;
+  const centerY = EDGE_INDICATOR_HEIGHT / 2;
   ctx.beginPath();
-  ctx.moveTo(35, 24);
-  ctx.lineTo(21, 19.5);
-  ctx.lineTo(21, 28.5);
+  ctx.moveTo(centerX + 9, centerY);
+  ctx.lineTo(centerX - 5, centerY - 4.5);
+  ctx.lineTo(centerX - 5, centerY + 4.5);
   ctx.closePath();
   if (result.status === 'waiting') {
     ctx.fillStyle = 'rgba(12, 20, 18, 0.88)';
@@ -229,9 +234,9 @@ export function drawCartOffscreenIndicator(
   }
   if (result.status === 'stuck') {
     ctx.fillStyle = '#fff';
-    ctx.fillRect(26 - 1.2, 24 - 4.5, 2.4, 6.5);
+    ctx.fillRect(centerX - 1.2, centerY - 4.5, 2.4, 6.5);
     ctx.beginPath();
-    ctx.arc(26, 24 + 4.8, 1.35, 0, Math.PI * 2);
+    ctx.arc(centerX, centerY + 4.8, 1.35, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
