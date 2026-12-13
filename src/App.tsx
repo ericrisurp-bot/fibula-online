@@ -72,7 +72,7 @@ import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, 
 import { clearProfileEquipmentSelections, findEquipmentOwnerInOtherProfile, getEquipmentIdsEquippedInOtherProfiles } from './game/profileEquipmentOwnership';
 import LobbyMenu from './ui/LobbyMenu';
 import PatchNotesModal from './ui/PatchNotesModal';
-import { PATCH_NOTES, getPatchNote, getPatchNotesUpTo, type PatchNote } from './data/patchNotes';
+import { PATCH_NOTES, checkPatchNotesOnInstall, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen, type PatchNote } from './data/patchNotes';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
 import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
@@ -1459,7 +1459,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [patchNotesCurrent, setPatchNotesCurrent] = useState<PatchNote | null>(null);
   const [installedPatchVersion, setInstalledPatchVersion] = useState<string | null>(null);
   const [pendingAutomaticPatchNotes, setPendingAutomaticPatchNotes] = useState(false);
-  const patchNotesLastSeenKey = 'fibula.patchNotes.lastSeenVersion';
   const [profileSwitcherOpen, setProfileSwitcherOpen] = useState(false);
   const [profileSwitcherSlots, setProfileSwitcherSlots] = useState<ProfileSlot[]>([]);
   const [profileSwitcherLoading, setProfileSwitcherLoading] = useState(false);
@@ -2350,14 +2349,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (!active || !info.version) return;
       const version = info.version;
       setInstalledPatchVersion(version);
-      let lastSeen: string | null = null;
-      try { lastSeen = window.localStorage.getItem(patchNotesLastSeenKey); }
-      catch { return; }
-      if (lastSeen === null) {
-        try { window.localStorage.setItem(patchNotesLastSeenKey, version); } catch { /* Sem armazenamento: não interrompe o lobby. */ }
-        return;
+      const note = checkPatchNotesOnInstall(version, window.localStorage);
+      if (note) {
+        setPatchNotesCurrent(note);
+        setPendingAutomaticPatchNotes(true);
       }
-      if (lastSeen !== version && getPatchNote(version)) setPendingAutomaticPatchNotes(true);
     }).catch(() => {
       // Sem plugin nativo disponível, não há aviso automático.
     });
@@ -2389,7 +2385,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     lobbyMenuOpen, lobbyTutorialState.status]);
 
   const openPatchNotesManually = () => {
-    const note = (installedPatchVersion ? getPatchNote(installedPatchVersion) : null) ?? PATCH_NOTES[0] ?? null;
+    const note = installedPatchVersion
+      ? getPatchNote(installedPatchVersion) ?? getPatchNotesUpTo(installedPatchVersion)[0] ?? null
+      : PATCH_NOTES[0] ?? null;
     if (!note) return;
     setPatchNotesCurrent(note);
     setLobbyMenuOpen(false);
@@ -2399,8 +2397,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const closePatchNotes = () => {
     setPatchNotesOpen(false);
     if (installedPatchVersion) {
-      try { window.localStorage.setItem(patchNotesLastSeenKey, installedPatchVersion); }
-      catch { /* O modal continua funcional sem persistência local. */ }
+      markPatchNotesSeen(installedPatchVersion, window.localStorage)
     }
   };
   useEffect(() => {
