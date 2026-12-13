@@ -10,6 +10,7 @@ function collectFiles(directory) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
+      if (/^(?:__tests__|tests?)$/i.test(entry.name)) continue;
       collectFiles(path);
       continue;
     }
