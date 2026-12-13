@@ -2136,6 +2136,9 @@ export class GameEngine {
       this.donkeyNeighAt = null;
     }
     if (this.state.dead || cart.stage !== 'built' || cart.carried) {
+      this.donkeyGhostMode = false;
+      this.donkeyGhostBestDistance = 0;
+      this.donkeyGhostStuckElapsed = 0;
       this.donkeyCalled = false;
       this.donkeyNeighAt = null;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
