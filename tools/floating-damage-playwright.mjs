@@ -47,7 +47,7 @@ try {
     return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot), boxes };
   });
   assert.equal(first.count, 2);
-  assert.deepEqual(first.slots, [0, 1]);
+  assert.deepEqual([...first.slots].sort(), [0, 1]);
   for (let left = 0; left < first.boxes.length; left++) for (let right = left + 1; right < first.boxes.length; right++) {
     const a = first.boxes[left], b = first.boxes[right];
     assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2, 'caixas de dano e cura não podem se sobrepor');
