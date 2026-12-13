@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { PatchNote } from '../data/patchNotes';
 
@@ -17,13 +17,15 @@ function formatDate(value: string): string {
 }
 
 export default function PatchNotesModal({ note, previousNotes, onClose, triggerRef }: Props) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     const dialog = document.querySelector<HTMLElement>('.patch-notes-dialog');
     dialog?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !dialog) return;
@@ -50,12 +52,12 @@ export default function PatchNotesModal({ note, previousNotes, onClose, triggerR
       document.removeEventListener('keydown', handleKeyDown);
       triggerRef?.current?.focus();
     };
-  }, [onClose, triggerRef]);
+  }, [triggerRef]);
 
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div className="patch-notes-backdrop" role="presentation" onMouseDown={event => {
-      if (event.target === event.currentTarget) onClose();
+      if (event.target === event.currentTarget) onCloseRef.current();
     }}>
       <section className="patch-notes-dialog" role="dialog" aria-modal="true"
         aria-labelledby="patch-notes-title" tabIndex={-1}>
