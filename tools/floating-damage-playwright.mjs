@@ -27,6 +27,7 @@ try {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D indisponível.');
     ctx.scale(2, 2);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#314d3a'; ctx.fillRect(0, 0, 960, 540);
     ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 1;
     for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
@@ -43,15 +44,15 @@ try {
       const value = damage.label ?? String(damage.amount);
       ctx.strokeText(value, 0, 0); ctx.fillStyle = damage.color; ctx.fillText(value, 0, 0); ctx.restore();
     }
-    const boxes = game.state.floatingDamage.map(item => { const metrics = ctx.measureText(item.label ?? String(item.amount)); const scale = item.scale; return { x: item.x, y: item.y, width: (metrics.width) * scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale }; });
-    for (let left = 0; left < boxes.length; left++) for (let right = left + 1; right < boxes.length; right++) {
-      const a = boxes[left], b = boxes[right];
-      assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2, 'caixas de dano e cura não podem se sobrepor');
-    }
-    return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot) };
+    const boxes = game.state.floatingDamage.map(item => { const metrics = ctx.measureText(item.label ?? String(item.amount)); const scale = item.scale; return { x: item.x, y: item.y, width: metrics.width * scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale }; });
+    return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot), boxes };
   });
   assert.equal(first.count, 2);
   assert.deepEqual(first.slots, [0, 1]);
+  for (let left = 0; left < first.boxes.length; left++) for (let right = left + 1; right < first.boxes.length; right++) {
+    const a = first.boxes[left], b = first.boxes[right];
+    assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2, 'caixas de dano e cura não podem se sobrepor');
+  }
   await page.screenshot({ path: 'artifacts/floating-damage/damage-and-heal-simultaneous.png' });
 
   const explosion = await page.evaluate(async () => {
@@ -59,9 +60,9 @@ try {
     const game = new GameEngine(() => {}, { seed: 0x4040, headless: true });
     game.updatingFloatingDamage = true;
     for (let index = 0; index < 40; index++) {
-      const cluster = Math.floor(index / 5);
-      const within = index % 5;
-      game.addFloatingDamage(170 + cluster % 4 * 205 + within * 5, 150 + Math.floor(cluster / 4) * 220, 40 - index, '#9c8be8', 2 / 3);
+      const cluster = Math.floor(index / 8);
+      const within = index % 8;
+      game.addFloatingDamage(170 + cluster * 160 + within * 4, 250, 40 - index, '#9c8be8', 2 / 3);
     }
     game.updatingFloatingDamage = false;
     game.layoutFloatingDamageBatch();
