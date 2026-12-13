@@ -107,7 +107,7 @@ type Orb = Vec & { id: number; value: number; age: number; kind: 'xp' | 'cura'; 
 type HealingOrb = { id: number; value: number };
 type Shot = Vec & { id: number; vx: number; vy: number; damage: number; kind: 'orb' | 'arrow'; life: number; targetId: number; weapon: WeaponId; explosive?: boolean; hitEnemyIds?: number[] };
 type ExplosionEffect = Vec & { id: number; age: number; duration: number; radius?: number; color?: string; angle?: number; arc?: number };
-type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; baseScale: number; anchorX: number; anchorY: number; slot: number; sortAmount: number; age: number; duration: number };
+type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; baseScale: number; anchorX: number; anchorY: number; slot: number; sortAmount: number; age: number; duration: number; playerTextKind?: 'damage' | 'healing'; offsetX?: number; offsetY?: number; pulseRemaining?: number };
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; charcoalStock: number; charcoalCharges: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
@@ -2719,6 +2719,9 @@ export class GameEngine {
     for (let read = 0; read < this.state.floatingDamage.length; read++) {
       const text = this.state.floatingDamage[read]!;
       text.age += dt;
+      if (text.pulseRemaining !== undefined && text.pulseRemaining > 0) {
+        text.pulseRemaining = Math.max(0, text.pulseRemaining - dt);
+      }
       if (text.age < text.duration) this.state.floatingDamage[floatingDamageWrite++] = text;
     }
     this.state.floatingDamage.length = floatingDamageWrite;
@@ -3954,7 +3957,7 @@ export class GameEngine {
             this.recordProficiency('golpes_recebidos');
           }
           this.state.player.hp -= damage;
-          this.addFloatingDamage(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, damage, '#ff4545');
+          this.addFloatingDamage(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, damage, '#ff4545', 1, true);
         }
       }
     }
@@ -4620,7 +4623,7 @@ export class GameEngine {
             this.recordProficiency('golpes_recebidos');
           }
           p.hp -= damage;
-          this.addFloatingDamage(p.x, p.y - CONFIG.player.radius * 1.8, damage, '#ff4545');
+          this.addFloatingDamage(p.x, p.y - CONFIG.player.radius * 1.8, damage, '#ff4545', 1, true);
         }
       } else if (cartContact && e.hitWait <= 0) {
         // Cada contato com a carroça remove exatamente 1 ponto, independentemente do dano da onda.
@@ -5499,7 +5502,8 @@ export class GameEngine {
       this.pendingHealingLabelAmount += amount;
       return false;
     }
-    this.addFloatingLabel(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, `+${rounded}`, '#4dff82');
+    if (this.accumulatePlayerFloatingText('healing', amount)) return true;
+    this.addFloatingLabel(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, `+${rounded}`, '#4dff82', 1, 0.72, amount);
     return true;
   }
 
@@ -5578,26 +5582,46 @@ export class GameEngine {
       }
       const assignedSlot = Math.min(slot, CONFIG.floatingText.maxActive - 1);
       text.slot = assignedSlot;
-      text.x = text.anchorX + (assignedSlot >= 4 ? (assignedSlot % 2 === 0 ? -30 : 30) : 0);
+      text.x = text.playerTextKind ? text.anchorX : text.anchorX + (assignedSlot >= 4 ? (assignedSlot % 2 === 0 ? -30 : 30) : 0);
       text.y = text.anchorY + assignedSlot * spacing;
       text.scale = text.baseScale * scales[Math.min(assignedSlot, scales.length - 1)]!;
     }
     this.floatingDamageBatchCount = 0;
   }
 
-  private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1) {
+  private accumulatePlayerFloatingText(kind: 'damage' | 'healing', amount: number): boolean {
+    for (const text of this.state.floatingDamage) {
+      if (text.playerTextKind !== kind || text.age >= CONFIG.floatingText.accumulateWindow || text.age >= text.duration) continue;
+      text.amount += amount;
+      text.sortAmount = text.amount;
+      if (kind === 'healing') text.label = `+${Math.round(text.amount)}`;
+      text.pulseRemaining = 0.12;
+      return true;
+    }
+    return false;
+  }
+
+  private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1, playerAnchored = false) {
+    if (playerAnchored && this.accumulatePlayerFloatingText('damage', amount)) return;
+    const player = this.state.player;
+    const offsetY = y - player.y;
     this.enqueueFloatingDamage({
       id: this.nextId++, x, y, anchorX: x, anchorY: y, slot: 0,
       amount, color, scale, baseScale: scale, sortAmount: amount, age: 0, duration: 0.72,
+      ...(playerAnchored ? { playerTextKind: 'damage' as const, offsetX: 0, offsetY, pulseRemaining: 0 } : {}),
     });
   }
 
-  private addFloatingLabel(x: number, y: number, label: string, color: FloatingDamage['color'], scale = 1, duration = 0.72) {
+  private addFloatingLabel(x: number, y: number, label: string, color: FloatingDamage['color'], scale = 1, duration = 0.72, playerHealingAmount?: number) {
     const labelAmount = label.startsWith('+') ? Number(label.slice(1)) : 0;
+    const playerAnchored = playerHealingAmount !== undefined;
+    const player = this.state.player;
+    const offsetY = y - player.y;
     this.enqueueFloatingDamage({
       id: this.nextId++, x, y, anchorX: x, anchorY: y, slot: 0,
-      amount: 0, label, color, scale, baseScale: scale,
-      sortAmount: Number.isFinite(labelAmount) ? labelAmount : 0, age: 0, duration,
+      amount: playerHealingAmount ?? 0, label, color, scale, baseScale: scale,
+      sortAmount: playerHealingAmount ?? (Number.isFinite(labelAmount) ? labelAmount : 0), age: 0, duration,
+      ...(playerAnchored ? { playerTextKind: 'healing' as const, offsetX: 0, offsetY, pulseRemaining: 0 } : {}),
     });
   }
 
