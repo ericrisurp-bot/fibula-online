@@ -3,6 +3,7 @@ import {
   createCartIndicatorMemory,
   createCartIndicatorResult,
   updateCartOffscreenIndicator,
+  projectIndicatorToEdge,
 } from '../src/game/cartOffscreenIndicator.ts';
 
 const make = (overrides = {}) => {
@@ -31,8 +32,8 @@ const make = (overrides = {}) => {
   assert.equal(result.show, true, 'Carroça fora da câmera deve mostrar seta.');
   assert.equal(result.status, 'waiting', 'Parada há menos de 3 s deve ficar amarela.');
   assert.equal(result.roundedDistance, 550, 'Distância deve arredondar para dezenas.');
-  assert.ok(result.screenX >= 0 && result.screenX <= 400);
-  assert.ok(result.screenY >= 0 && result.screenY <= 280);
+  assert.equal(result.screenX, 356, 'Seta deve ficar na borda segura direita, a 44 px.');
+  assert.equal(result.screenY, 140, 'Direção horizontal deve preservar o centro vertical.');
 }
 
 {
@@ -79,3 +80,26 @@ for (const overrides of [
 }
 
 console.log('cart-offscreen-indicator: PASS — visibilidade, estados, histerese, distância, câmera/zoom e casos de borda.');
+
+{
+  const width = 640, height = 360, inset = 20;
+  const projected = { screenX: 0, screenY: 0, angle: 0 };
+  const cases = [
+    { name: 'direita', x: 1200, y: 180, expected: [620, 180] },
+    { name: 'esquerda', x: -500, y: 180, expected: [20, 180] },
+    { name: 'baixo', x: 320, y: 900, expected: [320, 340] },
+    { name: 'cima', x: 320, y: -500, expected: [320, 20] },
+    { name: 'canto superior direito', x: 1200, y: -500, expected: [620, 20] },
+    { name: 'canto inferior esquerdo', x: -500, y: 900, expected: [20, 340] },
+  ];
+  for (const item of cases) {
+    projectIndicatorToEdge(item.x, item.y, width, height, inset, inset, inset, inset, projected);
+    assert.ok(Math.abs(projected.screenX - item.expected[0]) < 0.001, item.name + ': X deve estar exatamente na borda segura.');
+    assert.ok(Math.abs(projected.screenY - item.expected[1]) < 0.001, item.name + ': Y deve estar exatamente na borda segura.');
+  }
+}
+{
+  const test = make({ cartX: 250, cartY: 140, cartVisibleRadius: 48 });
+  assert.equal(test.update().show, false, 'A seta some assim que a carroça entra no campo de visão da bandeira.');
+}
+console.log('cart-offscreen-indicator-edge: PASS — quatro direções, cantos, visibilidade e borda compartilhada com bandeiras.');

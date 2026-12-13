@@ -55,7 +55,7 @@ import { cleanItemName, cookingMealArtwork, inventoryItemIcon, itemLabel, itemRa
 
 import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
-import { createCartIndicatorMemory, createCartIndicatorResult, drawCartOffscreenIndicator, updateCartOffscreenIndicator } from './game/cartOffscreenIndicator';
+import { createCartIndicatorMemory, createCartIndicatorResult, drawCartOffscreenIndicator, projectIndicatorToEdge, updateCartOffscreenIndicator } from './game/cartOffscreenIndicator';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
 import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
@@ -3219,6 +3219,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const topCanvas = topCanvasRef.current;
     const topCtx = topCanvas?.getContext('2d') ?? null;
     let hadFlagIndicators = false;
+    const flagEdgeProjection = { screenX: 0, screenY: 0, angle: 0 };
     let hadCartIndicator = false;
     let lastCartIndicatorA11yLabel = '';
     let lastCartIndicatorA11yStatus: string | null = null;
@@ -4408,15 +4409,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           topCtx.clearRect(0, 0, w, h);
           topCanvasCleared = true;
         }
-        const dx = targetX - w / 2;
-        const dy = targetY - h / 2;
-        const inset = 20;
-        const halfW = Math.max(1, w / 2 - inset);
-        const halfH = Math.max(1, h / 2 - inset);
-        const factor = Math.min(halfW / Math.max(0.0001, Math.abs(dx)), halfH / Math.max(0.0001, Math.abs(dy)));
-        const x = w / 2 + dx * factor;
-        const y = h / 2 + dy * factor;
-        const angle = Math.atan2(dy, dx);
+        projectIndicatorToEdge(targetX, targetY, w, h, 20, 20, 20, 20, flagEdgeProjection);
+        const x = flagEdgeProjection.screenX;
+        const y = flagEdgeProjection.screenY;
+        const angle = flagEdgeProjection.angle;
         const flagIndicatorDpr = window.devicePixelRatio || 1;
         const flagIndicatorSprite = getFlagEdgeIndicatorSprite(flag.color, flagIndicatorDpr);
         if (!flagIndicatorSprite) continue;
