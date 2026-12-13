@@ -1,5 +1,5 @@
-assert.match(app, /checkPatchNotesOnInstall\\(version, window\\.localStorage\\)/);
-assert.match(app, /markPatchNotesSeen\\(installedPatchVersion, window\\.localStorage\\)/);
+assert.match(app, /checkPatchNotesOnInstall\(version, window\.localStorage\)/);
+assert.match(app, /markPatchNotesSeen\(installedPatchVersion, window\.localStorage\)/);
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PATCH_NOTES, PATCH_NOTES_LAST_SEEN_KEY, checkPatchNotesOnInstall, comparePatchVersions, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen } from '../src/data/patchNotes.ts';
@@ -58,7 +58,7 @@ assert.match(app, /Capacitor\.isNativePlatform\(\)/);
 assert.match(app, /activeGameRoute\.page !== 'lobby'/);
 assert.match(app, /updateGateBlocked/);
 assert.match(app, /lobbyTutorialState\.status !== 'closed'/);
-assert.match(app, /document\\.querySelector\\('\\[aria-modal="true"\\]'\\)/);
+assert.match(app, /document\.querySelector\('\[aria-modal="true"\]'\)/);
 assert.match(app, /openPatchNotesManually/);
 assert.match(app, /aria-modal="true"/);
 assert.match(app, /getPatchNotesUpTo\(patchNotesCurrent\.version\)/);
