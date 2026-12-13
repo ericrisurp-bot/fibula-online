@@ -5498,11 +5498,11 @@ export class GameEngine {
   private emitHealingLabel(amount: number): boolean {
     const rounded = Math.round(amount);
     if (rounded < 1) return true;
+    if (this.accumulatePlayerFloatingText('healing', amount)) return true;
     if (this.activeHealingLabelCount() >= MAX_SIMULTANEOUS_HEAL_LABELS) {
       this.pendingHealingLabelAmount += amount;
       return false;
     }
-    if (this.accumulatePlayerFloatingText('healing', amount)) return true;
     this.addFloatingLabel(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, `+${rounded}`, '#4dff82', 1, 0.72, amount);
     return true;
   }
@@ -5566,13 +5566,17 @@ export class GameEngine {
       const text = this.floatingDamageBatch[index]!;
       let slot = 0;
       for (; slot < CONFIG.floatingText.maxActive; slot++) {
-        const candidateY = text.anchorY + slot * spacing - (text.age / text.duration) * 46;
+        const candidateBaseY = text.playerTextKind ? (text.offsetY ?? 0) + slot * spacing : text.anchorY + slot * spacing;
+        const candidateY = candidateBaseY - (text.age / text.duration) * 46;
         let occupied = false;
         for (let activeIndex = 0; activeIndex < this.state.floatingDamage.length; activeIndex++) {
           const active = this.state.floatingDamage[activeIndex]!;
           if (active === text || active.slot < 0 || active.age >= CONFIG.floatingText.groupMaxAge) continue;
-          if (Math.abs(active.anchorX - text.anchorX) >= CONFIG.floatingText.groupRadiusX) continue;
-          const activeY = active.y - (active.age / active.duration) * 46;
+          if (!(active.playerTextKind && text.playerTextKind)
+            && Math.abs(active.anchorX - text.anchorX) >= CONFIG.floatingText.groupRadiusX) continue;
+          const activeBaseY = active.playerTextKind ? (active.offsetY ?? 0) + active.slot * spacing : active.y;
+          const candidateBaseY = text.playerTextKind ? (text.offsetY ?? 0) + slot * spacing : text.anchorY + slot * spacing;
+          const activeY = activeBaseY - (active.age / active.duration) * 46;
           if (Math.abs(activeY - candidateY) < minimumSeparation) {
             occupied = true;
             break;
