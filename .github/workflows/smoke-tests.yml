@@ -29,6 +29,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Cura unificada e sopa gradual
         run: npm run test:healing-unification
+      - name: Agrupamento e separação de números flutuantes
+        run: npm run test:floating-damage
       - name: Benchmark do sprite de halo de cura
         run: npm run test:healing-halo-benchmark
       - name: Teste existente do motor
@@ -126,6 +128,9 @@ jobs:
 
       - name: Instalar Chromium para teste visual do lobby
         run: npx playwright install --with-deps chromium
+
+      - name: Capturas Playwright de dano, cura e explosão de números
+        run: npm run test:floating-damage-playwright
 
       - name: Capturas Playwright dos três estados do indicador da carroça
         run: npm run test:cart-indicator-playwright
