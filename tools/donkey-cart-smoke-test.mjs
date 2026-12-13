@@ -621,6 +621,87 @@ try {
   assert.equal(arrivedStoppedEngine.state.cart.moving, false, 'proximidade do jogador deve prevalecer sobre a histerese mesmo com following desligado');
   arrivedStoppedEngine.stop();
 
+  assert.equal(CONFIG.donkey.ghostProgressPx, 8);
+  assert.equal(CONFIG.donkey.ghostStuckSeconds, 3);
+  assert.equal(CONFIG.donkey.ghostVisibilityMargin, 120);
+
+  const ghostEngine = prepareCallPhaseEngine('day', true, 1900);
+  ghostEngine.donkeyCalled = true;
+  ghostEngine.state.player.x = 3000;
+  ghostEngine.state.player.y = 1900;
+  ghostEngine.state.cart.x = 1040;
+  ghostEngine.state.cart.y = 1940;
+  ghostEngine.state.cart.angle = 0;
+  ghostEngine.state.house.x = 1500;
+  ghostEngine.state.house.y = 1940;
+  ghostEngine.state.house.built = true;
+  ghostEngine.state.player.moving = true;
+  for (let frame = 0; frame < 90; frame++) {
+    ghostEngine.state.player.x += 87 * 0.04;
+    ghostEngine.updateDonkeyCart(0.04);
+  }
+  assert.ok(ghostEngine.ghostDonkeyEntriesForTests > 0, 'carroça sem progresso por 3 s fora da visão deve entrar em modo fantasma mesmo com jogador andando');
+  assert.equal(ghostEngine.state.cart.moving, true, 'modo fantasma deve manter indicador da carroça em movimento/verde');
+  for (let frame = 0; frame < 700; frame++) ghostEngine.updateDonkeyCart(0.04);
+  const ghostArrivalDonkeyX = ghostEngine.state.cart.x + Math.cos(ghostEngine.state.cart.angle) * CONFIG.donkey.cartDistance;
+  const ghostArrivalDonkeyY = ghostEngine.state.cart.y + Math.sin(ghostEngine.state.cart.angle) * CONFIG.donkey.cartDistance;
+  assert.ok(Math.hypot(ghostEngine.state.player.x - ghostArrivalDonkeyX, ghostEngine.state.player.y + CONFIG.player.footOffset - ghostArrivalDonkeyY)
+    <= CONFIG.donkey.playerStopDistance + 5, 'após destravar, carroça deve alcançar o jogador dentro do tempo de travessia');
+  ghostEngine.stop();
+
+  const visibleGhostEngine = prepareCallPhaseEngine('day', true, 500);
+  visibleGhostEngine.donkeyCalled = true;
+  visibleGhostEngine.state.player.x = 2600;
+  visibleGhostEngine.state.player.y = 1900;
+  visibleGhostEngine.state.cart.x = 2040;
+  visibleGhostEngine.state.cart.y = 1940;
+  visibleGhostEngine.state.cart.angle = 0;
+  visibleGhostEngine.state.house.x = 2300;
+  visibleGhostEngine.state.house.y = 1940;
+  visibleGhostEngine.state.house.built = true;
+  visibleGhostEngine.state.player.moving = true;
+  for (let frame = 0; frame < 100; frame++) visibleGhostEngine.updateDonkeyCart(0.04);
+  assert.equal(visibleGhostEngine.ghostDonkeyEntriesForTests, 0, 'carroça dentro da área visível nunca deve entrar em modo fantasma');
+  assert.equal(visibleGhostEngine.donkeyGhostModeForTests, false);
+  visibleGhostEngine.stop();
+
+  const nightGhostEngine = prepareCallPhaseEngine('night', true, CONFIG.donkey.visionRange + 50);
+  nightGhostEngine.donkeySpeed = 0;
+  for (let frame = 0; frame < 100; frame++) nightGhostEngine.updateDonkeyCart(0.04);
+  assert.equal(nightGhostEngine.ghostDonkeyEntriesForTests, 0, 'parada noturna além da visionRange não pode ativar modo fantasma');
+  assert.equal(nightGhostEngine.donkeyGhostModeForTests, false);
+  nightGhostEngine.stop();
+
+  const intentionalStopGhostEngine = prepareCallPhaseEngine('day', true, 800);
+  intentionalStopGhostEngine.donkeyStalled = true;
+  intentionalStopGhostEngine.donkeyStallDistance = 800;
+  for (let frame = 0; frame < 100; frame++) intentionalStopGhostEngine.updateDonkeyCart(0.04);
+  assert.equal(intentionalStopGhostEngine.ghostDonkeyEntriesForTests, 0, 'parada intencional já existente não pode ativar modo fantasma');
+  intentionalStopGhostEngine.stop();
+
+  const exitGhostEngine = prepareCallPhaseEngine('day', true, 1900);
+  exitGhostEngine.donkeyCalled = true;
+  exitGhostEngine.state.player.x = 3000;
+  exitGhostEngine.state.player.y = 1900;
+  exitGhostEngine.state.cart.x = 1040;
+  exitGhostEngine.state.cart.y = 1940;
+  exitGhostEngine.state.cart.angle = 0;
+  exitGhostEngine.state.house.x = 1500;
+  exitGhostEngine.state.house.y = 1940;
+  exitGhostEngine.state.house.built = true;
+  exitGhostEngine.state.player.moving = true;
+  for (let frame = 0; frame < 90; frame++) {
+    exitGhostEngine.state.player.x += 87 * 0.04;
+    exitGhostEngine.updateDonkeyCart(0.04);
+  }
+  assert.equal(exitGhostEngine.donkeyGhostModeForTests, true, 'fixture deve entrar no modo fantasma antes de testar a saída');
+  exitGhostEngine.state.cart.x = exitGhostEngine.state.player.x - CONFIG.donkey.cartDistance - 100;
+  exitGhostEngine.state.cart.y = exitGhostEngine.state.player.y + CONFIG.player.footOffset;
+  exitGhostEngine.state.cart.angle = 0;
+  exitGhostEngine.updateDonkeyCart(0.04);
+  assert.equal(exitGhostEngine.donkeyGhostModeForTests, false, 'ao entrar na área visível deve sair imediatamente do modo fantasma');
+  exitGhostEngine.stop();
+
   const controlsSourceForMoving = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
   const appSourceForMoving = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const styleSourceForMoving = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
