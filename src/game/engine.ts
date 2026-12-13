@@ -16,6 +16,7 @@ import { constructDonkeyCart, damageDonkeyCart, type DonkeyCartState } from './d
 import { getDrawnMuzzle, markArrowReleased, rangedMuzzle } from './rangedWeapons';
 import { distanceToLakeEdge, isInsideLake, lakeColliderCircles, lakeSteeringCircles, lakeSlideDirection, lakeDetourWaypoint, pushOutOfLake, type Lake, type LakeCircle } from './lake';
 import { WEAPON_ACTIVE_ATTRIBUTES, WEAPON_CLASS_BY_MODEL, WEAPON_CORE_POINTS_PER_VALUE, type EquippedWeapon, type WeaponModel } from './weapons';
+import { getWeaponBaseDamage as estimateWeaponBaseDamage, getWeaponDamageMultiplier } from './weaponEstimate';
 import type { MatchClassUsage } from './classUsage';
 import type { ArmorPiece } from './armor';
 import type { CraftedArmor } from './armorCrafting';
@@ -668,7 +669,7 @@ export class GameEngine {
   }
 
   private getWeaponBaseDamage(): number {
-    return CONFIG.weapons[this.state.weapon].damage + (this.getActiveEquippedWeapon()?.damage ?? 0);
+    return estimateWeaponBaseDamage(this.state.weapon, this.getActiveEquippedWeapon());
   }
 
   private getAccessoryAttributeBonuses(classId: ClassId = this.state.classId): AttributeBaseBonuses {
@@ -719,7 +720,14 @@ export class GameEngine {
     const bonuses = this.cookingBaseBonuses();
     const baseDamageBonus = (['forca', 'inteligencia', 'destreza'] as const)
       .reduce((sum, attribute) => sum + ATTRIBUTE_USAGE[this.state.classId][attribute] * bonuses[attribute], 0);
-    return getDamageMultiplier(this.state.classId, this.state.player.level, this.pointsPerLevel(), this.getWeaponAttributeBonuses())
+    const weaponMultiplier = getWeaponDamageMultiplier(
+      this.state.weapon,
+      this.getActiveEquippedWeapon(),
+      this.state.player.level,
+      this.pointsPerLevel(),
+      this.getAccessoryAttributeBonuses(),
+    );
+    return weaponMultiplier
       * (1 + baseDamageBonus / 100)
       * this.getCombatDamageProficiencyMultiplier();
   }
