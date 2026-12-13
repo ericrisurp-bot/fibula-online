@@ -107,7 +107,7 @@ type Orb = Vec & { id: number; value: number; age: number; kind: 'xp' | 'cura'; 
 type HealingOrb = { id: number; value: number };
 type Shot = Vec & { id: number; vx: number; vy: number; damage: number; kind: 'orb' | 'arrow'; life: number; targetId: number; weapon: WeaponId; explosive?: boolean; hitEnemyIds?: number[] };
 type ExplosionEffect = Vec & { id: number; age: number; duration: number; radius?: number; color?: string; angle?: number; arc?: number };
-type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; baseScale: number; anchorX: number; anchorY: number; slot: number; age: number; duration: number };
+type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; baseScale: number; anchorX: number; anchorY: number; slot: number; sortAmount: number; age: number; duration: number };
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; charcoalStock: number; charcoalCharges: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
@@ -5545,7 +5545,7 @@ export class GameEngine {
     for (let index = 1; index < count; index++) {
       const current = this.floatingDamageBatch[index]!;
       let previous = index - 1;
-      while (previous >= 0 && this.floatingDamageBatch[previous]!.amount < current.amount) {
+      while (previous >= 0 && this.floatingDamageBatch[previous]!.sortAmount < current.sortAmount) {
         this.floatingDamageBatch[previous + 1] = this.floatingDamageBatch[previous]!;
         previous -= 1;
       }
@@ -5588,14 +5588,16 @@ export class GameEngine {
   private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1) {
     this.enqueueFloatingDamage({
       id: this.nextId++, x, y, anchorX: x, anchorY: y, slot: 0,
-      amount, color, scale, baseScale: scale, age: 0, duration: 0.72,
+      amount, color, scale, baseScale: scale, sortAmount: amount, age: 0, duration: 0.72,
     });
   }
 
   private addFloatingLabel(x: number, y: number, label: string, color: FloatingDamage['color'], scale = 1, duration = 0.72) {
+    const labelAmount = label.startsWith('+') ? Number(label.slice(1)) : 0;
     this.enqueueFloatingDamage({
       id: this.nextId++, x, y, anchorX: x, anchorY: y, slot: 0,
-      amount: 0, label, color, scale, baseScale: scale, age: 0, duration,
+      amount: 0, label, color, scale, baseScale: scale,
+      sortAmount: Number.isFinite(labelAmount) ? labelAmount : 0, age: 0, duration,
     });
   }
 
