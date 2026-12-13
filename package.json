@@ -55,6 +55,7 @@
     "test:resource-yield": "node tools/resource-yield-smoke-test.mjs",
     "test:aim-assist": "node tools/aim-assist-smoke-test.mjs",
     "test:gamepad-input": "node tools/gamepad-input-smoke-test.mjs",
+    "test:gamepad-selection-visibility": "node tools/gamepad-selection-visibility-playwright.mjs",
     "test:profiles": "node --experimental-strip-types tools/profiles-logic-smoke-test.mjs",
     "test:profile-switcher": "node --experimental-strip-types tools/profile-switcher-smoke-test.mjs",
     "test:profile-switcher-availability": "node --experimental-strip-types tools/profile-switcher-availability-smoke-test.mjs",

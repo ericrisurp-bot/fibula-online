@@ -6,6 +6,7 @@ import { GAMEPAD_BUTTON_DPAD_DOWN, GAMEPAD_BUTTON_DPAD_LEFT, GAMEPAD_BUTTON_DPAD
 import { getGameZoomLevels } from '../game/devicePreferences';
 
 type Props = {
+  onGamepadConnectionChange: (connected: boolean) => void;
   onInventoryToggle: () => void;
   onInventoryNavigate: (direction: GamepadNavigationDirection) => void;
   onInventoryConfirm: () => boolean;
@@ -79,7 +80,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavigate, onInventoryConfirm, onInventoryDiscard, onCartToggle, onExitRequest, exitConfirmationOpen, onExitNavigate, onExitConfirm, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, campMenuActionLabel, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
+export default function Controls({ onGamepadConnectionChange, gameZoom, onInventoryToggle, onInventoryNavigate, onInventoryConfirm, onInventoryDiscard, onCartToggle, onExitRequest, exitConfirmationOpen, onExitNavigate, onExitConfirm, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, campMenuActionLabel, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
   const [, setNightLayerMenuRevision] = useState(0);
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
@@ -88,6 +89,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
   const aimPointerRef = useRef<number | null>(null);
   const [aimStick, setAimStick] = useState({ dx: 0, dy: 0, active: false });
   const [gamepadConnected, setGamepadConnected] = useState(false);
+  const gamepadConnectionRef = useRef(false);
   const inventoryPanelOpenRef = useRef(inventoryPanelOpen);
   inventoryPanelOpenRef.current = inventoryPanelOpen;
   const gamepadIndexRef = useRef<number>(-1);
@@ -156,7 +158,10 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
       heldGamepadButtonsRef.current.clear();
     };
     const setConnection = (connected: boolean) => {
-      setGamepadConnected(current => current === connected ? current : connected);
+      if (gamepadConnectionRef.current === connected) return;
+      gamepadConnectionRef.current = connected;
+      setGamepadConnected(connected);
+      onGamepadConnectionChange(connected);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.repeat || event.isComposing) return;
@@ -286,6 +291,7 @@ export default function Controls({ gameZoom, onInventoryToggle, onInventoryNavig
     window.addEventListener('blur', onFocusLost);
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibilityChange);
+    onGamepadConnectionChange(false);
     poll();
     return () => {
       disposed = true;
