@@ -219,7 +219,7 @@ jobs:
         with:
           name: patch-notes-portrait-landscape
           path: artifacts/patch-notes/*.png
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Verificação TypeScript
         run: npx tsc -b
