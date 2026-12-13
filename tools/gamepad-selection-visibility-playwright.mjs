@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { createServer } from 'vite';
 
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const controlsSource = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
@@ -23,20 +22,10 @@ assert.match(controlsSource, /onInventoryNavigate\('down'\)/);
 assert.match(controlsSource, /onInventoryNavigate\('left'\)/);
 assert.match(controlsSource, /onInventoryNavigate\('right'\)/);
 
-const server = await createServer({
-  configFile: './vite.config.ts',
-  server: { host: '127.0.0.1', port: 0 },
-  appType: 'spa',
-  logLevel: 'error',
-});
-await server.listen();
-const address = server.httpServer.address();
-if (!address || typeof address === 'string') throw new Error('Servidor Vite sem endereço TCP.');
 const browser = await chromium.launch({ headless: true });
 try {
   await mkdir('artifacts/gamepad-selection-visibility', { recursive: true });
   const page = await browser.newPage({ viewport: { width: 720, height: 420 } });
-  await page.goto('http://127.0.0.1:' + address.port + '/');
   await page.setContent(`<!doctype html><html><head><style>
     body{font:16px sans-serif;background:#26364c;color:white;padding:24px}
     .slots{display:flex;gap:12px;margin-top:18px}
@@ -106,5 +95,4 @@ try {
   console.log('gamepad-selection-visibility: PASS — sem controle, conexão, D-pad, desconexão e reconexão; capturas geradas.');
 } finally {
   await browser.close();
-  await server.close();
 }
