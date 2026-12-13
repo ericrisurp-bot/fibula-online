@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PATCH_NOTES, comparePatchVersions, getPatchNote, getPatchNotesUpTo } from '../src/data/patchNotes.ts';
+import { PATCH_NOTES, PATCH_NOTES_LAST_SEEN_KEY, checkPatchNotesOnInstall, comparePatchVersions, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen } from '../src/data/patchNotes.ts';
 
 const versions = PATCH_NOTES.map(note => note.version);
 assert.deepEqual(versions, [...versions].sort((a, b) => comparePatchVersions(b, a)), 'notas em ordem decrescente');
@@ -20,6 +20,33 @@ assert.equal(getPatchNote('0.2.5')?.version, '0.2.5');
 assert.deepEqual(getPatchNotesUpTo('0.2.5').map(note => note.version), versions.filter(v => comparePatchVersions(v, '0.2.5') <= 0));
 assert.deepEqual(getPatchNotesUpTo('0.2.4'), []);
 assert.ok(comparePatchVersions('0.10.0', '0.2.9') > 0, 'comparação numérica');
+
+const memoryStorage = () => {
+  const values = new Map();
+  return {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value),
+  };
+};
+// Primeira instalação: grava silenciosamente e não abre.
+const firstInstallStorage = memoryStorage();
+assert.equal(checkPatchNotesOnInstall('0.2.5', firstInstallStorage), null);
+assert.equal(firstInstallStorage.getItem(PATCH_NOTES_LAST_SEEN_KEY), '0.2.5');
+// Atualização: abre exatamente a nota da versão instalada.
+const upgradeStorage = memoryStorage();
+upgradeStorage.setItem(PATCH_NOTES_LAST_SEEN_KEY, '0.2.4');
+assert.equal(checkPatchNotesOnInstall('0.2.5', upgradeStorage)?.version, '0.2.5');
+// Fechar marca a versão; no próximo carregamento não abre novamente.
+markPatchNotesSeen('0.2.5', upgradeStorage);
+assert.equal(checkPatchNotesOnInstall('0.2.5', upgradeStorage), null);
+// Versão sem nota não abre e não altera o último registro visto.
+upgradeStorage.setItem(PATCH_NOTES_LAST_SEEN_KEY, '0.2.4');
+assert.equal(checkPatchNotesOnInstall('0.2.6', upgradeStorage), null);
+assert.equal(upgradeStorage.getItem(PATCH_NOTES_LAST_SEEN_KEY), '0.2.4');
+// Falhas de localStorage são toleradas.
+const brokenStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+assert.equal(checkPatchNotesOnInstall('0.2.5', brokenStorage), null);
+markPatchNotesSeen('0.2.5', brokenStorage);
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const modal = readFileSync(new URL('../src/ui/PatchNotesModal.tsx', import.meta.url), 'utf8');
