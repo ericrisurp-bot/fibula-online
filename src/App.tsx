@@ -49,6 +49,7 @@ import { armorMaterialItemIds, craftArmor, deleteArmor, listMyArmors, type Craft
 import { ARMOR_CORE_EQUIPMENT_TO_PIECE, type ArmorLining } from './game/armor';
 import { craftAccessory, deleteAccessory, listMyAccessories, type AccessoryType, type CraftedAccessory } from './game/accessoryCrafting';
 import { computeAccessoryAttributeBonuses, equipAccessoryForClass, readEquippedAccessorySelections, removeAccessoryFromSelections, resolveEquippedAccessories, sanitizeEquippedAccessorySelections, unequipAccessoryForClass, writeEquippedAccessorySelections, type EquippedAccessorySelections } from './game/accessoryEquipment';
+import WeaponInfoDialog from './ui/WeaponInfoDialog';
 import { ARMOR_PIECE_ORDER, computeArmorBonuses, equipArmorForClass, readEquippedArmorSelections, removeArmorFromSelections, resolveEquippedArmors, sanitizeEquippedArmorSelections, unequipArmorForClass, writeEquippedArmorSelections, type EquippedArmorSelections } from './game/armorEquipment';
 import type { ArmorPiece } from './game/armor';
 import { cleanItemName, cookingMealArtwork, inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey, rarityGlowStyle } from './game/itemPresentation';
@@ -6130,9 +6131,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (action.kind === 'accessory') {
       setAccessoryDetails(action.accessory);
     } else if (action.kind === 'weapon') {
-      const comparison = action.equipped
-        ? null
-        : selectedWeaponForClass(craftedWeapons, equippedWeaponIds, WEAPON_CLASS_BY_MODEL[action.weapon.model]);
+      const comparison = selectedWeaponForClass(craftedWeapons, equippedWeaponIds, WEAPON_CLASS_BY_MODEL[action.weapon.model]);
       setWeaponInfoComparison(comparison);
       setWeaponInfoModal({ kind: 'weapon', weapon: action.weapon });
     } else {
@@ -7939,36 +7938,24 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             </div>
           </section>
         </div>}
-        {weaponInfoModal && <div className="arsenal-weapon-info-backdrop" role="presentation" onClick={() => { setWeaponInfoModal(null); setWeaponInfoComparison(null); }}>
-          <section className="arsenal-weapon-info-card" role="dialog" aria-modal="true" aria-label={weaponInfoModal.kind === 'weapon' ? arsenalWeaponLabels[weaponInfoModal.weapon.model] : cleanItemName(weaponInfoModal.item.name)} onClick={event => event.stopPropagation()}>
-            <header><strong>{weaponInfoModal.kind === 'weapon' ? arsenalWeaponLabels[weaponInfoModal.weapon.model] : cleanItemName(weaponInfoModal.item.name)}</strong><button type="button" onClick={() => { setWeaponInfoModal(null); setWeaponInfoComparison(null); }}>Fechar</button></header>
-            {weaponInfoModal.kind === 'weapon' && weaponInfoModal.weapon.craftedBy && <p className="item-signature-line">{weaponInfoModal.weapon.craftedBy}</p>}
-            {weaponInfoModal.kind === 'weapon' ? <>
-              <div className="arsenal-weapon-info-damage"><span>Dano</span><b>{weaponInfoModal.weapon.damage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</b></div>
-              <h3>Núcleo de {weaponInfoModal.weapon.model === 'bastao' ? 'cajado' : weaponInfoModal.weapon.model}</h3>
-              <ul>{weaponInfoModal.weapon.attributes.map((attribute, index) => <li key={attribute.key + '-' + index}><span>{weaponAttributeLabels[attribute.key]}</span><b>+{(attribute.value * WEAPON_CORE_POINTS_PER_VALUE).toFixed(1).replace('.', ',')}</b></li>)}</ul>
-              {weaponInfoComparison && <section className="arsenal-weapon-comparison">
-                <h3>Comparado com a equipada</h3>
-                <div className="arsenal-weapon-comparison-damage">
-                  <span>Dano {weaponInfoModal.weapon.damage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</span>
-                  {(() => { const delta = weaponInfoModal.weapon.damage - weaponInfoComparison.damage; return <b className={delta > 0 ? 'is-better' : delta < 0 ? 'is-worse' : 'is-equal'}>{delta > 0 ? '+' + delta.toFixed(1).replace('.', ',') + ' ▲' : delta < 0 ? '−' + Math.abs(delta).toFixed(1).replace('.', ',') + ' ▼' : 'igual'}</b>; })()}
-                </div>
-                <ul>
-                  {weaponInfoModal.weapon.attributes.map((attribute, index) => {
-                    const equippedAttribute = weaponInfoComparison.attributes.find(item => item.key === attribute.key);
-                    const points = attribute.value * WEAPON_CORE_POINTS_PER_VALUE;
-                    if (!equippedAttribute) return <li key={'new-' + attribute.key + '-' + index}><span>{weaponAttributeLabels[attribute.key]}</span><b className="is-better">(novo) ▲</b></li>;
-                    const delta = points - equippedAttribute.value * WEAPON_CORE_POINTS_PER_VALUE;
-                    return <li key={'compare-' + attribute.key + '-' + index}><span>{weaponAttributeLabels[attribute.key]}</span><b className={delta > 0 ? 'is-better' : delta < 0 ? 'is-worse' : 'is-equal'}>{delta > 0 ? '+' + delta.toFixed(1).replace('.', ',') + ' ▲' : delta < 0 ? '−' + Math.abs(delta).toFixed(1).replace('.', ',') + ' ▼' : 'igual'}</b></li>;
-                  })}
-                  {weaponInfoComparison.attributes.filter(attribute => !weaponInfoModal.weapon.attributes.some(viewed => viewed.key === attribute.key)).map((attribute, index) => <li key={'lost-' + attribute.key + '-' + index}><span>{weaponAttributeLabels[attribute.key]}</span><b className="is-worse">(perde) ▼</b></li>)}
-                </ul>
-              </section>}
-              <div className="arsenal-weapon-info-stars" aria-label="Cinco estrelas vazias"><i>☆</i><i>☆</i><i>☆</i><i>☆</i><i>☆</i></div>
-            </> : <div className="arsenal-item-info-details">
+        {weaponInfoModal?.kind === 'weapon' && <WeaponInfoDialog
+          weapon={weaponInfoModal.weapon}
+          comparison={weaponInfoComparison}
+          activeClassId={activeArsenalClassId}
+          playerLevel={state.player.level}
+          pointsPerLevel={getAccountPointsPerLevel(accountLevel)}
+          accessoryBonuses={computeAccessoryAttributeBonuses(
+            equippedAccessorySets[WEAPON_CLASS_BY_MODEL[weaponInfoModal.weapon.model]] ?? {},
+          )}
+          onClose={() => { setWeaponInfoModal(null); setWeaponInfoComparison(null); }}
+        />}
+        {weaponInfoModal?.kind === 'equipment' && <div className="arsenal-weapon-info-backdrop" role="presentation" onClick={() => { setWeaponInfoModal(null); setWeaponInfoComparison(null); }}>
+          <section className="arsenal-weapon-info-card" role="dialog" aria-modal="true" aria-label={cleanItemName(weaponInfoModal.item.name)} onClick={event => event.stopPropagation()}>
+            <header><strong>{cleanItemName(weaponInfoModal.item.name)}</strong><button type="button" onClick={() => { setWeaponInfoModal(null); setWeaponInfoComparison(null); }}>Fechar</button></header>
+            <div className="arsenal-item-info-details">
               <div><span>Slot</span><b>{ARSENAL_SLOT_INFO[weaponInfoModal.item.slot].label}</b></div>
               <div><span>Raridade</span><b>{(({ normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' } as Record<string, string>)[weaponInfoModal.item.rarity ?? 'normal'] ?? weaponInfoModal.item.rarity ?? 'Normal')}</b></div>
-            </div>}
+            </div>
           </section>
         </div>}
         {chestOpen && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page bau-side">
