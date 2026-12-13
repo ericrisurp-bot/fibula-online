@@ -132,6 +132,13 @@ jobs:
       - name: Capturas Playwright de dano, cura e explosão de números
         run: npm run test:floating-damage-playwright
 
+      - name: Publicar capturas Playwright dos números flutuantes
+        uses: actions/upload-artifact@v4
+        with:
+          name: floating-damage-playwright-captures
+          path: artifacts/floating-damage/*.png
+          if-no-files-found: error
+
       - name: Capturas Playwright dos três estados do indicador da carroça
         run: npm run test:cart-indicator-playwright
 
