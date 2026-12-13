@@ -45,7 +45,7 @@ try {
     assert.ok(result.label, name + ': rótulo de distância deve ser desenhado.');
     assert.ok(result.label.x - result.label.width / 2 >= 0, name + ': rótulo não pode sair pela esquerda.');
     assert.ok(result.label.x + result.label.width / 2 <= 640, name + ': rótulo não pode sair pela direita.');
-    assert.ok(result.label.y >= 0 && result.label.y <= 360, name + ': rótulo deve permanecer dentro da tela.');
+    assert.ok(result.label.y - 7 >= 0 && result.label.y + 7 <= 360, name + ': altura completa do rótulo deve permanecer dentro da tela.');
     await page.screenshot({ path: 'artifacts/cart-indicator/' + name + '.png' });
     return result;
   };
