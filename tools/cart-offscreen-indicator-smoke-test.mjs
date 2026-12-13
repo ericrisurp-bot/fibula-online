@@ -4,6 +4,8 @@ import {
   createCartIndicatorResult,
   updateCartOffscreenIndicator,
   projectIndicatorToEdge,
+  EDGE_INDICATOR_WIDTH,
+  EDGE_INDICATOR_HEIGHT,
 } from '../src/game/cartOffscreenIndicator.ts';
 
 const make = (overrides = {}) => {
@@ -103,3 +105,6 @@ console.log('cart-offscreen-indicator: PASS — visibilidade, estados, histerese
   assert.equal(test.update().show, false, 'A seta some assim que a carroça entra no campo de visão da bandeira.');
 }
 console.log('cart-offscreen-indicator-edge: PASS — quatro direções, cantos, visibilidade e borda compartilhada com bandeiras.');
+
+assert.equal(EDGE_INDICATOR_WIDTH, 52, 'A seta usa a mesma largura lógica da bandeira.');
+assert.equal(EDGE_INDICATOR_HEIGHT, 48, 'A seta usa a mesma altura lógica da bandeira.');
