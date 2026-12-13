@@ -74,18 +74,20 @@ export default function PatchNotesModal({ note, previousNotes, onClose, triggerR
               <ul>{section.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>
             </section>
           ))}
-          {previousNotes.length > 0 && <details className="patch-notes-previous">
+          <details className="patch-notes-previous">
             <summary>Versões anteriores</summary>
             <div className="patch-notes-previous-list">
-              {previousNotes.map(previous => <article key={previous.version}>
-                <h3>Versão {previous.version} <time dateTime={previous.date}>{formatDate(previous.date)}</time></h3>
-                {previous.sections.map((section, index) => <section key={section.title + index}>
-                  <h4>{section.title}</h4>
-                  <ul>{section.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>
-                </section>)}
-              </article>)}
+              {previousNotes.length === 0
+                ? <p className="patch-notes-empty">Ainda não há versões anteriores.</p>
+                : previousNotes.map(previous => <article key={previous.version}>
+                  <h3>Versão {previous.version} <time dateTime={previous.date}>{formatDate(previous.date)}</time></h3>
+                  {previous.sections.map((section, index) => <section key={section.title + index}>
+                    <h4>{section.title}</h4>
+                    <ul>{section.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>
+                  </section>)}
+                </article>)}
             </div>
-          </details>}
+          </details>
         </div>
         <footer className="patch-notes-footer"><button type="button" className="patch-notes-primary" onClick={onClose}>Fechar</button></footer>
       </section>
