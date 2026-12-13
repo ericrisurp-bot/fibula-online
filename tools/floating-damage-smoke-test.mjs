@@ -23,7 +23,8 @@ try {
     simultaneous.addFloatingLabel(500, 400, '+8', '#4dff82');
     simultaneous.addFloatingDamage(500, 400, 30, '#ff4545');
   });
-  const [largest, smaller] = simultaneous.state.floatingDamage;
+  const largest = simultaneous.state.floatingDamage.find(item => item.slot === 0);
+  const smaller = simultaneous.state.floatingDamage.find(item => item.slot === 1);
   assert.equal(largest.amount, 30, 'maior dano deve ser ordenado primeiro mesmo criado depois do rótulo de cura');
   assert.equal(largest.slot, 0);
   assert.equal(largest.scale, 1, 'slot 0 preserva a escala cheia');
@@ -64,13 +65,23 @@ try {
   batch(explosion, () => {
     for (let amount = 1; amount <= 6; amount++) explosion.addFloatingDamage(900, 600, amount, '#9c8be8');
   });
-  assert.deepEqual(explosion.state.floatingDamage.map(item => item.amount), [6, 5, 4, 3, 2, 1]);
-  assert.deepEqual(explosion.state.floatingDamage.map(item => item.slot), [0, 1, 2, 3, 4, 5]);
+  const explosionBySlot = [...explosion.state.floatingDamage].sort((a, b) => a.slot - b.slot);
+  assert.deepEqual(explosionBySlot.map(item => item.amount), [6, 5, 4, 3, 2, 1]);
+  assert.deepEqual(explosionBySlot.map(item => item.slot), [0, 1, 2, 3, 4, 5]);
   assert.equal(explosion.state.floatingDamage[4].x, 870, 'quinto número desloca 30 px para a esquerda');
   assert.equal(explosion.state.floatingDamage[5].x, 930, 'sexto número alterna 30 px para a direita');
-  assert.ok(explosion.state.floatingDamage[4].scale < explosion.state.floatingDamage[3].scale);
-  assert.ok(explosion.state.floatingDamage[5].scale < explosion.state.floatingDamage[4].scale);
+  assert.ok(explosionBySlot[4].scale < explosionBySlot[3].scale);
+  assert.ok(explosionBySlot[5].scale < explosionBySlot[4].scale);
   explosion.stop();
+
+  const specialScales = create(0x5CA1E);
+  specialScales.addFloatingDamage(1300, 700, 12, '#d7b66e', 2 / 3);
+  assert.equal(specialScales.state.floatingDamage[0].scale, 2 / 3, 'escala 2/3 existente permanece intacta no slot 0');
+  specialScales.addFloatingLabel(1500, 700, 'rótulo', '#f5b82e', 0.62, 3);
+  const treeLabel = specialScales.state.floatingDamage[1];
+  assert.equal(treeLabel.scale, 0.62, 'escala especial 0,62 permanece intacta');
+  assert.equal(treeLabel.duration, 3, 'duração longa do rótulo permanece intacta');
+  specialScales.stop();
 
   const healing = create(0xAEA1);
   healing.state.player.maxHp = 100;
