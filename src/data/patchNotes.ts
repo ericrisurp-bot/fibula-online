@@ -47,3 +47,28 @@ export function getPatchNotesUpTo(version: string): PatchNote[] {
     .filter(note => comparePatchVersions(note.version, version) <= 0)
     .sort((a, b) => comparePatchVersions(b.version, a.version));
 }
+
+export const PATCH_NOTES_LAST_SEEN_KEY = 'fibula.patchNotes.lastSeenVersion';
+
+type PatchNotesStorage = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+/** Primeira instalação é silenciosa; versões novas só abrem se houver nota embutida. */
+export function checkPatchNotesOnInstall(version: string, storage: PatchNotesStorage): PatchNote | null {
+  let lastSeen: string | null;
+  try { lastSeen = storage.getItem(PATCH_NOTES_LAST_SEEN_KEY); }
+  catch { return null; }
+  if (lastSeen === null) {
+    try { storage.setItem(PATCH_NOTES_LAST_SEEN_KEY, version); } catch { /* armazenamento opcional */ }
+    return null;
+  }
+  return lastSeen !== version ? getPatchNote(version) ?? null : null;
+}
+
+/** A versão só é marcada como vista quando o jogador fecha o modal. */
+export function markPatchNotesSeen(version: string, storage: PatchNotesStorage): void {
+  try { storage.setItem(PATCH_NOTES_LAST_SEEN_KEY, version); }
+  catch { /* armazenamento opcional */ }
+}
