@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PATCH_NOTES, PATCH_NOTES_LAST_SEEN_KEY, checkPatchNotesOnInstall, comparePatchVersions, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen } from '../src/data/patchNotes.ts';
+import { PATCH_NOTES, PATCH_NOTES_LAST_SEEN_KEY, canOpenAutomaticPatchNotes, checkPatchNotesOnInstall, comparePatchVersions, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen } from '../src/data/patchNotes.ts';
 
 const versions = PATCH_NOTES.map(note => note.version);
 assert.deepEqual(versions, [...versions].sort((a, b) => comparePatchVersions(b, a)), 'notas em ordem decrescente');
@@ -20,6 +20,17 @@ assert.equal(getPatchNote('0.2.5')?.version, '0.2.5');
 assert.deepEqual(getPatchNotesUpTo('0.2.5').map(note => note.version), versions.filter(v => comparePatchVersions(v, '0.2.5') <= 0));
 assert.deepEqual(getPatchNotesUpTo('0.2.4'), []);
 assert.ok(comparePatchVersions('0.10.0', '0.2.9') > 0, 'comparação numérica');
+const lobbyReady = {
+  lobbyVisible: true, matchActive: false, startVisible: true, openingComplete: true,
+  transitioning: false, updateGateBlocked: false, menuOpen: false,
+  tutorialOpen: false, otherModalOpen: false,
+};
+assert.equal(canOpenAutomaticPatchNotes(lobbyReady), true);
+assert.equal(canOpenAutomaticPatchNotes({ ...lobbyReady, matchActive: true, lobbyVisible: false }), false, 'não abrir durante a partida');
+assert.equal(canOpenAutomaticPatchNotes({ ...lobbyReady, otherModalOpen: true }), false, 'não sobrepor outro modal');
+assert.equal(canOpenAutomaticPatchNotes({ ...lobbyReady, updateGateBlocked: true }), false, 'aguardar UpdateGate');
+assert.equal(canOpenAutomaticPatchNotes({ ...lobbyReady, tutorialOpen: true }), false, 'aguardar tutorial');
+
 
 const memoryStorage = () => {
   const values = new Map();
