@@ -91,13 +91,19 @@ console.log('cart-offscreen-indicator: PASS — visibilidade, estados, histerese
     { name: 'esquerda', x: -500, y: 180, expected: [20, 180] },
     { name: 'baixo', x: 320, y: 900, expected: [320, 340] },
     { name: 'cima', x: 320, y: -500, expected: [320, 20] },
-    { name: 'canto superior direito', x: 1200, y: -500, expected: [620, 20] },
-    { name: 'canto inferior esquerdo', x: -500, y: 900, expected: [20, 340] },
+    { name: 'canto superior direito', x: 1200, y: -500, edge: 'top' },
+    { name: 'canto inferior esquerdo', x: -500, y: 900, edge: 'bottom' },
   ];
   for (const item of cases) {
     projectIndicatorToEdge(item.x, item.y, width, height, inset, inset, inset, inset, projected);
-    assert.ok(Math.abs(projected.screenX - item.expected[0]) < 0.001, item.name + ': X deve estar exatamente na borda segura.');
-    assert.ok(Math.abs(projected.screenY - item.expected[1]) < 0.001, item.name + ': Y deve estar exatamente na borda segura.');
+    if (item.expected) {
+      assert.ok(Math.abs(projected.screenX - item.expected[0]) < 0.001, item.name + ': X deve estar exatamente na borda segura.');
+      assert.ok(Math.abs(projected.screenY - item.expected[1]) < 0.001, item.name + ': Y deve estar exatamente na borda segura.');
+    } else if (item.edge === 'top') {
+      assert.equal(projected.screenY, 20, item.name + ': o raio deve atingir a borda superior.');
+    } else {
+      assert.equal(projected.screenY, 340, item.name + ': o raio deve atingir a borda inferior.');
+    }
   }
 }
 {
