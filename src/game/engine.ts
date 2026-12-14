@@ -3807,7 +3807,7 @@ export class GameEngine {
   private removeVegetablePlant(id: number) {
     this.state.vegetablePlants = this.state.vegetablePlants.filter(plant => plant.id !== id);
     this.growthResourceById.delete(id);
-    this.resourceGrowthQueue.remove(id);
+    this.resourceGrowthQueue?.remove(id);
   }
 
   private moveWildlife(
