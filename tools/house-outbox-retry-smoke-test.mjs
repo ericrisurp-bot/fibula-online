@@ -9,13 +9,14 @@ import {
 import { nextHouseOutboxRetryDelay } from '../src/game/houseOutboxRetry.ts';
 
 const storage = new Map();
+let nextId = 0;
 globalThis.window = {
   localStorage: {
     getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, String(value)),
     removeItem: key => storage.delete(key),
   },
-  crypto: { randomUUID: () => 'test-op-0001' },
+  crypto: { randomUUID: () => 'test-op-' + String(++nextId).padStart(4, '0') },
 };
 
 const delta = [{ itemId: 'wood', quantity: 3 }];
@@ -52,5 +53,7 @@ const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const networkBranch = app.slice(app.indexOf("if (result.kind === 'network')"), app.indexOf("if (result.kind === 'rejected')"));
 assert.match(networkBranch, /return 'network'/);
 assert.doesNotMatch(networkBranch, /removeHouseOutboxOperation|refreshLobbyChestFromCloud|applyCookingInventory/);
+const rejectedBranch = app.slice(app.indexOf("if (result.kind === 'rejected')"), app.indexOf("removeHouseOutboxOperation(operation.opId);", app.indexOf("if (result.kind === 'rejected')") + 1));
+assert.match(rejectedBranch, /removeHouseOutboxOperation\(operation\.opId\)/);
 assert.match(app, /O salvamento do Baú está pendente\. Seus itens estão guardados neste aparelho e serão enviados quando o servidor responder\./);
 console.log('House outbox retry: classificação, retenção, opId, cache local e backoff passaram.');
