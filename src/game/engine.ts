@@ -3186,7 +3186,7 @@ export class GameEngine {
     return undefined;
   }
 
-  private rollProficiencyRarityBonus(key: ProficiencyKey, targetRarity?: ResourceRarity): ResourceRarity | undefined {
+  rollProficiencyRarityBonus(key: ProficiencyKey, targetRarity?: ResourceRarity): ResourceRarity | undefined {
     const total = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
     const level = getProficiencyProgression(key, total, this.proficiencyBaselines[key]).level;
     if (level <= 0) return undefined;
