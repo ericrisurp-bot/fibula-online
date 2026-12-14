@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import ts from 'typescript';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const ts = require('typescript');
 
 const source = await readFile(new URL('../src/game/persistence.ts', import.meta.url), 'utf8');
 const stubCores = 'data:text/javascript;base64,' + Buffer.from(
@@ -8,7 +10,8 @@ const stubCores = 'data:text/javascript;base64,' + Buffer.from(
 ).toString('base64');
 const transpiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText.replace(/from ["']\.\/cores["']/, `from '${stubCores}'`);
+}).outputText.replace(/from\\s+["']\\.\\/cores["']/, `from '${stubCores}'`);
+assert.ok(!/from ["']\\.\\/cores["']/.test(transpiled), 'stub da dependência cores foi aplicado');
 const persistenceUrl = 'data:text/javascript;base64,' + Buffer.from(transpiled).toString('base64');
 const persistence = await import(persistenceUrl);
 
