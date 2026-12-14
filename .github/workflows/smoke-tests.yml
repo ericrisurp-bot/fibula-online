@@ -132,6 +132,8 @@ jobs:
         run: npm run test:house-no-direct-write
       - name: Auditoria do ID da partida nas operações do Baú
         run: npm run test:house-session-id
+      - name: Aguarda sincronização do Baú antes de voltar ao lobby após a morte
+        run: npm run test:house-death-lobby-sync
       - name: Testes existentes de raridade e proficiência
         run: npm run test:proficiency
       - name: Testes existentes de crescimento dos recursos
