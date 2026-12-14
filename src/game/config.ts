@@ -37,6 +37,7 @@ export const RESOURCE_RARITY_RULES = {
 } as const;
 
 export const CONFIG_PROFICIENCY_RARITY_BONUS = {
+  sameRarityMaxChance: 0.15,
   maxChance: 0.07,
   knifeMaxChance: 0.14,
   maxLevel: 100,
@@ -188,6 +189,7 @@ export const CONFIG = {
   },
   gathering: {
     baseInterval: 0.9,
+    proficiencySpeedMaxBonus: 0.25,
     toolAnimationDuration: 0.55,
     rangeAspect: 1.4,
     largeRarityBonus: 1.5,

@@ -988,7 +988,7 @@ try {
   cottonBonusEngine.state.cottonPlants = [{ id: 95103, x: 1000, y: 1000, hits: 1, size: 'small' }];
   cottonBonusEngine.cottonFootprintRadius = () => 10;
   let cottonRollIndex = 0;
-  cottonBonusEngine.random = () => [0, 0, 0.999][cottonRollIndex++] ?? 0.999;
+  cottonBonusEngine.random = () => [0, 0.999, 0.999][cottonRollIndex++] ?? 0.999;
   cottonBonusEngine.recordProficiency('foice_mao');
   cottonBonusEngine.hitCottonPlant(95103);
   assert.equal(cottonBonusEngine.state.cottonDrops.length, 2, 'algodão deve manter o bônus de proficiência e garantir uma unidade ao concluir a coleta');
@@ -999,7 +999,7 @@ try {
   vegetableBonusEngine.state.vegetablePlants = [{ id: 95104, x: 1000, y: 1000, hits: 1, size: 'small', kind: 'tomato' }];
   vegetableBonusEngine.vegetableFootprintRadius = () => 10;
   let vegetableRollIndex = 0;
-  vegetableBonusEngine.random = () => [0, 0, 0.999][vegetableRollIndex++] ?? 0.999;
+  vegetableBonusEngine.random = () => [0, 0.999, 0.999][vegetableRollIndex++] ?? 0.999;
   vegetableBonusEngine.recordProficiency('foice_mao');
   vegetableBonusEngine.hitVegetable(95104);
   assert.deepEqual(vegetableBonusEngine.state.vegetableDrops.map(drop => ({ kind: drop.kind, rarity: drop.rarity })),
@@ -1176,6 +1176,51 @@ try {
     'Solo deve preservar o teto atual de 7% da proficiência');
   assert.equal(duoLuckEngine.rollProficiencyRarityBonus('machado_madeira'), 'common',
     'Duo deve aplicar 1,16x à chance de bônus da proficiência sem remover o drop extra');
+
+  // Bônus de coleta: chances separadas e mutuamente exclusivas; a faca não recebe velocidade.
+  const survivalBonusEngine = makeEngine();
+  const axeTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
+    .find(table => table.key === 'machado_madeira').milestones.find(item => item.level === 100).totalRequired;
+  const knifeTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
+    .find(table => table.key === 'faca_esfolar').milestones.find(item => item.level === 100).totalRequired;
+  survivalBonusEngine.setProficiencyTotal('machado_madeira', axeTotal100);
+  survivalBonusEngine.setProficiencyTotal('faca_esfolar', knifeTotal100);
+  survivalBonusEngine.nightNumber = 30;
+  survivalBonusEngine.state.nightNumber = 30;
+  const dropRoll = values => {
+    let index = 0;
+    survivalBonusEngine.random = () => values[index++] ?? 0.999999;
+  };
+  dropRoll([0.149999]);
+  assert.deepEqual(
+    survivalBonusEngine.rollProficiencyDropBonus('machado_madeira', 'rare'),
+    { kind: 'same', rarity: 'rare' },
+    'machado no nível máximo deve ter 15% de chance de material extra da mesma raridade',
+  );
+  dropRoll([0.15, 0]);
+  assert.deepEqual(
+    survivalBonusEngine.rollProficiencyDropBonus('machado_madeira', undefined),
+    { kind: 'superior', rarity: 'common' },
+    'a faixa seguinte deve escolher somente o bônus de raridade superior',
+  );
+  dropRoll([0.22]);
+  assert.equal(survivalBonusEngine.rollProficiencyDropBonus('machado_madeira'), undefined,
+    'depois de 15% + 7%, o golpe não recebe bônus');
+  dropRoll([0.15, 0]);
+  assert.deepEqual(survivalBonusEngine.rollProficiencyDropBonus('faca_esfolar'),
+    { kind: 'superior', rarity: 'common' },
+    'a faca deve manter a chance superior de 14% separada da chance de 15% da mesma raridade');
+  dropRoll([0.29]);
+  assert.equal(survivalBonusEngine.rollProficiencyDropBonus('faca_esfolar'), undefined,
+    'a faca não pode conceder os dois bônus no mesmo golpe nem ultrapassar 29% de chance total no Solo');
+  assert.ok(Math.abs(
+    survivalBonusEngine.getCookingGatheringInterval('machado_madeira') - CONFIG.gathering.baseInterval / 1.25,
+  ) < 1e-9, 'nível 100 deve aumentar a frequência de golpes em 25% sem mexer nos golpes necessários');
+  survivalBonusEngine.setProficiencyTotal('machado_madeira', 0);
+  assert.equal(survivalBonusEngine.getCookingGatheringInterval('machado_madeira'), CONFIG.gathering.baseInterval,
+    'nível 0 não pode acelerar a coleta');
+  survivalBonusEngine.stop();
+  passed.push('bônus de sobrevivência: drop exclusivo, chances de faca e velocidade de ferramentas');
 
   const duoFishingTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
     .find(table => table.key === 'vara_pesca').milestones

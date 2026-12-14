@@ -9,6 +9,22 @@ export type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.6',
+    date: '2026-12-14',
+    sections: [
+      {
+        title: 'Proficiências de sobrevivência',
+        items: [
+          'Machado, picareta e foice: no nível máximo, os golpes de coleta acontecem 25% mais rápido, sem reduzir a quantidade de golpes necessária para cada recurso.',
+          'Essas ferramentas também ganham 15% de chance de material extra da mesma raridade e 7% de chance de material de raridade superior por golpe.',
+          'Faca de esfolar: 15% de chance de recompensa extra da mesma raridade e 14% de chance de recompensa de raridade superior no nível máximo. A velocidade e os golpes necessários contra os animais não mudam.',
+          'No Duo, as chances de recompensa recebem o multiplicador de sorte já usado pelo modo cooperativo.',
+          'Os bônus de material extra da mesma raridade e de raridade superior são exclusivos: não saem juntos no mesmo golpe.',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.5',
     date: '2026-12-13',
     sections: [
