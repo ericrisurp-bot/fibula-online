@@ -2711,7 +2711,7 @@ export class GameEngine {
   }
 
   private loop = (now: number) => {
-    if (this.state.dead) return;
+    if (this.state.dead || this.paused) return;
     const dt = Math.min((now - this.lastTime) / 1000, 0.04); this.lastTime = now;
     this.step(dt);
     if (this.state.dead) { this.stop(); return; }
