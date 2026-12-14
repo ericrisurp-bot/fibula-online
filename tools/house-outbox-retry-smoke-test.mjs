@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  addHouseOutboxOperation,
+  applyHouseDelta,
+  readHouseOutbox,
+  removeHouseOutboxOperation,
+} from '../src/game/persistence.ts';
+import { nextHouseOutboxRetryDelay } from '../src/game/houseOutboxRetry.ts';
+
+const storage = new Map();
+globalThis.window = {
+  localStorage: {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, String(value)),
+    removeItem: key => storage.delete(key),
+  },
+  crypto: { randomUUID: () => 'test-op-0001' },
+};
+globalThis.navigator = { onLine: true };
+
+const delta = [{ itemId: 'wood', quantity: 3 }];
+const operation = addHouseOutboxOperation(delta);
+assert.equal(operation?.opId, 'test-op-0001');
+
+const clientFor = code => ({
+  rpc: async () => ({ data: null, error: { code, message: 'fake server error' } }),
+});
+const rejected = await applyHouseDelta(clientFor('P0001'), operation.opId, delta);
+assert.equal(rejected.kind, 'rejected');
+removeHouseOutboxOperation(operation.opId);
+assert.equal(readHouseOutbox().length, 0, 'P0001 permits removal');
+
+for (const code of ['PGRST202', '500', '42501', undefined]) {
+  const queued = addHouseOutboxOperation(delta);
+  const result = await applyHouseDelta(clientFor(code), queued.opId, delta);
+  assert.equal(result.kind, 'network', String(code));
+  assert.equal(readHouseOutbox().some(item => item.opId === queued.opId), true, 'non-whitelisted errors stay queued');
+
+  const retried = await applyHouseDelta(clientFor(code), queued.opId, delta);
+  assert.equal(retried.kind, 'network');
+  assert.equal(readHouseOutbox()[0]?.opId, queued.opId, 'retry preserves the same opId');
+}
+assert.deepEqual([0, 1, 2, 3, 4].map(nextHouseOutboxRetryDelay), [5000, 15000, 60000, 300000, 300000]);
+
+const localBefore = JSON.stringify([{ itemId: 'wood', quantity: 3 }]);
+storage.set('fibula-house-storage', localBefore);
+const failed = await applyHouseDelta(clientFor('PGRST202'), 'same-op', delta);
+assert.equal(failed.kind, 'network');
+assert.equal(storage.get('fibula-house-storage'), localBefore, 'failed RPC does not overwrite local chest state');
+
+const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const networkBranch = app.slice(app.indexOf("if (result.kind === 'network')"), app.indexOf("if (result.kind === 'rejected')"));
+assert.match(networkBranch, /return 'network'/);
+assert.doesNotMatch(networkBranch, /removeHouseOutboxOperation|refreshLobbyChestFromCloud|applyCookingInventory/);
+assert.match(app, /O salvamento do Baú está pendente\. Seus itens estão guardados neste aparelho e serão enviados quando o servidor responder\./);
+console.log('House outbox retry: classificação, retenção, opId, cache local e backoff passaram.');
