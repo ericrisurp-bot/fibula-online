@@ -9,6 +9,7 @@
     "test:release-version": "node --experimental-strip-types tools/release-version-smoke-test.mjs",
     "test:update-gate": "node --experimental-strip-types tools/update-gate-smoke-test.mjs",
     "test:engine": "node tools/engine-smoke-test.mjs",
+    "test:solo-pause": "node --experimental-strip-types tools/solo-pause-smoke-test.mjs",
     "test:audio": "node tools/audio-smoke-test.mjs",
     "test:audio-voice-budget": "node tools/audio-voice-budget-test.mjs",
     "test:audio-levels": "node tools/audio-level-test.mjs",
