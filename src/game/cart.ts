@@ -1,4 +1,4 @@
-import { CART_LEVEL, getCartLimits } from './config';
+import { CART_LEVEL, CONFIG, getCartLimits } from './config';
 
 /**
  * Carrinho low-poly. Origem = centro do carrinho (cart.x, cart.y), chão em y = +20.
