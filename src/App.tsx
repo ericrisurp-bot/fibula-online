@@ -41,6 +41,7 @@ import { nextHouseOutboxRetryDelay } from './game/houseOutboxRetry';
 import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, type PdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
 import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
+import { waitForHouseDeathSync } from './game/houseDeathLobbySync';
 import { readMatchHistory, recordMatch, type MatchHistoryEntry } from './game/matchHistory';
 import { readAdventurerGuideEnabled, readGameZoom, readLandscapeMode, stepGameZoom, writeAdventurerGuideEnabled, writeGameZoom, writeLandscapeMode } from './game/devicePreferences';
 import { isNativeLockAvailable, lockLandscape, lockPortrait } from './game/screenOrientation';
@@ -6680,6 +6681,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (matchSessionIdRef.current) {
       const queued = await submitSoloMatchResult(engine.state);
       if (!queued) return;
+    }
+    if (state.dead) {
+      // A tela de morte inicia a sincronização em segundo plano; aguarde sua confirmação
+      // antes de reiniciar o motor e desmontar a partida.
+      const chestSynced = await waitForHouseDeathSync(
+        () => houseDeathFinalizeRef.current ?? finalizeHouseAtMatchEnd(15_000),
+        () => readHouseOutbox().length > 0,
+      );
+      setCookingFeedback(chestSynced
+        ? 'Baú salvo e sincronizado.'
+        : 'Baú pendente: as alterações continuam guardadas neste dispositivo e serão reenviadas quando houver conexão.');
+      if (!chestSynced) houseNeedsReconcileRef.current = true;
     }
     finishPerfTelemetry(engine);
     gameStartedRef.current = false;
