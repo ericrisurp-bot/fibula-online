@@ -37,6 +37,7 @@ import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIE
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { startSoloMatchHeartbeat } from './game/SoloMatchHeartbeat';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
+import { nextHouseOutboxRetryDelay } from './game/houseOutboxRetry';
 import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, type PdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
 import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
@@ -760,6 +761,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const pendingCloudHouseInventoryRef = useRef<Array<{ itemId: string; quantity: number }> | null>(null);
   const pendingHouseInventoryRef = useRef<string | null>(null);
   const houseSyncInFlightRef = useRef<Promise<'done' | 'network' | 'closed'> | null>(null);
+  const houseOutboxRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const houseOutboxRetryAttemptRef = useRef(0);
+  const housePendingWarningShownRef = useRef(false);
   const houseOutboxDrainRef = useRef<(allowClosed?: boolean) => Promise<'done' | 'network' | 'closed'>>(async () => 'done');
   const houseOutboxStartupReadyRef = useRef(false);
   const houseNeedsReconcileRef = useRef(false);
@@ -4900,7 +4904,21 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const expectedInventory = applyHouseDeltaLocally(beforeInventory, operation.delta);
         const result = await applyHouseDelta(fibulaSupabase, operation.opId, operation.delta, operation.sessionId);
 
-        if (result.kind === 'network') return 'network';
+        if (result.kind === 'network') {
+          if (result.warning && !housePendingWarningShownRef.current) {
+            housePendingWarningShownRef.current = true;
+            setCookingFeedback('O salvamento do Baú está pendente. Seus itens estão guardados neste aparelho e serão enviados quando o servidor responder.');
+          }
+          if (houseOutboxRetryTimerRef.current === null) {
+            const delay = nextHouseOutboxRetryDelay(houseOutboxRetryAttemptRef.current);
+            houseOutboxRetryAttemptRef.current += 1;
+            houseOutboxRetryTimerRef.current = setTimeout(() => {
+              houseOutboxRetryTimerRef.current = null;
+              void houseOutboxDrainRef.current();
+            }, delay);
+          }
+          return 'network';
+        }
         if (result.kind === 'rejected') {
           removeHouseOutboxOperation(operation.opId);
           setCookingFeedback(result.message);
@@ -4916,6 +4934,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
         removeHouseOutboxOperation(operation.opId);
         if (readHouseOutbox()[0]?.opId === operation.opId) return 'network';
+        houseOutboxRetryAttemptRef.current = 0;
         lastServerInventory = result.inventory;
         const serverSnapshot = JSON.stringify(result.inventory);
         const expectedSnapshot = JSON.stringify(expectedInventory);

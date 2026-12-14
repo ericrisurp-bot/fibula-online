@@ -93,7 +93,8 @@
     "test:house-session-id": "node tools/house-session-id-smoke-test.mjs",
     "test:wolf-drops": "node --experimental-strip-types tools/wolf-drops-smoke-test.mjs",
     "test:chicken-herb-eating": "node --experimental-strip-types tools/chicken-herb-eating-smoke-test.mjs",
-    "test:house-death-lobby-sync": "node --experimental-strip-types tools/house-death-lobby-sync-smoke-test.mjs"
+    "test:house-death-lobby-sync": "node --experimental-strip-types tools/house-death-lobby-sync-smoke-test.mjs",
+    "test:house-outbox-retry": "node tools/house-outbox-retry-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
