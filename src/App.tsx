@@ -3638,6 +3638,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     let vignetteTextureKey = '';
     const overlayScale = 0.0625;
     const render = (rafNow: number) => {
+      if (engine.isPaused) { frame = requestAnimationFrame(render); return; }
       const s = engine.state;
       if (audioDiagnostics.enabled) audioDiagnostics.recordFrame(rafNow, s.elapsed);
       const telemetry = perfTelemetryRef.current;
