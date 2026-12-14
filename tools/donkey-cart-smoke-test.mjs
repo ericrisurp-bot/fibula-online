@@ -377,7 +377,7 @@ try {
   transferEngine.state.cart.inventory = oldCartStacks;
   transferEngine.transferCartToBag(0);
   assert.deepEqual(transferEngine.state.cart.inventory, [
-    { itemId: 'wood', quantity: 24 - CONFIG.inventory.maxPerSlot }, { itemId: 'wood:rare', quantity: 8 },
+    { itemId: 'wood', quantity: 24 - CONFIG.inventory.maxSlots * CONFIG.inventory.maxPerSlot }, { itemId: 'wood:rare', quantity: 8 },
   ], 'primeira retirada também normaliza stacks antigos antes de acessar os slots');
   transferEngine.state.inventory = [];
   transferEngine.state.cart.inventory = [{ itemId: 'stone', quantity: 3 }];
