@@ -85,6 +85,7 @@ try {
   const ambience = await readFile(new URL('../src/audio/ambience.ts', import.meta.url), 'utf8');
 
   assert.match(app, /engine\.pause\(\)/, 'a interface pausa o motor');
+  assert.match(app, /if \(engine\.isPaused\) \{ frame = requestAnimationFrame\(render\); return; \}/, 'a renderização do mundo também congela durante a pausa');
   assert.match(app, /engine\.resume\(\)/, 'Continuar retoma o motor');
   assert.match(app, /pauseAvailable=\{!engineRef\.current\?\.isCooperative\}/, 'a disponibilidade depende de cooperativeOptions');
   assert.match(app, /setExitConfirmationOpen\(true\)/, 'Abandonar abre a confirmação existente');
