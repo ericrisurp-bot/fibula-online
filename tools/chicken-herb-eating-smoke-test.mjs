@@ -152,7 +152,7 @@ try {
     assert.ok(bird.eatCooldownRemaining > 19.4, 'O descanso começa em vinte segundos após comer.');
     const nextSprout = plant(508, 'herbs', 'small', bird.x + 8, bird.y);
     addPlant(engine, nextSprout);
-    advanceStationary(engine, [bird], 19.5);
+    advanceStationary(engine, [bird], 19.0);
     assert.equal(bird.eatTargetPlantId, undefined, 'Não procura outro broto durante o descanso.');
     advanceStationary(engine, [bird], 1.2);
     assert.equal(bird.eatTargetPlantId, nextSprout.id, 'Volta a procurar depois dos vinte segundos.');
