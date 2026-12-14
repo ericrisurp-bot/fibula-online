@@ -366,9 +366,13 @@ try {
   transferEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 200 }];
   transferEngine.state.inventory = [];
   transferEngine.transferCartToBag(0);
-  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'wood', quantity: CONFIG.inventory.maxPerSlot }],
-    'retirada parcial de stack grande respeita o limite da mochila');
-  assert.deepEqual(transferEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 200 - CONFIG.inventory.maxPerSlot }]);
+  assert.deepEqual(transferEngine.state.inventory, Array.from(
+    { length: CONFIG.inventory.maxSlots },
+    () => ({ itemId: 'wood', quantity: CONFIG.inventory.maxPerSlot }),
+  ), 'retirada parcial de stack grande preenche os slots disponíveis da mochila');
+  assert.deepEqual(transferEngine.state.cart.inventory, [{
+    itemId: 'wood', quantity: 200 - CONFIG.inventory.maxSlots * CONFIG.inventory.maxPerSlot,
+  }], 'a retirada deixa na carroça somente o excedente que não coube na mochila');
   transferEngine.state.inventory = [];
   transferEngine.state.cart.inventory = oldCartStacks;
   transferEngine.transferCartToBag(0);
