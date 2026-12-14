@@ -2460,7 +2460,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const confirmPauseSelection = () => {
     if (pauseSelection === 'continue') continueMatch();
     else {
-      setPauseOpen(false);
       setExitConfirmationError('');
       setExitConfirmationSelection('abandon');
       setExitConfirmationOpen(true);
@@ -2475,6 +2474,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (exitConfirmationSelection === 'abandon') void confirmExitToLobby();
     else {
       setExitConfirmationOpen(false);
+      setPauseOpen(engineRef.current?.isPaused ?? false);
       setExitConfirmationError('');
     }
   };
@@ -8521,7 +8521,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         {exitConfirmationError && <p className="match-exit-error" role="alert">{exitConfirmationError}</p>}
         <div className="match-exit-actions">
           <button type="button" className={`match-exit-confirm${gamepadConnected && exitConfirmationSelection === 'abandon' ? ' gamepad-choice-selected' : ''}`} aria-pressed={exitConfirmationSelection === 'abandon'} disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationSelection('abandon'); void confirmExitToLobby(); }}>{exitConfirmationBusy ? <LoadingSpinner size={18} label="Finalizando partida" /> : 'ABANDONAR'}</button>
-          <button type="button" className={`match-exit-cancel${gamepadConnected && exitConfirmationSelection === 'continue' ? ' gamepad-choice-selected' : ''}`} aria-pressed={exitConfirmationSelection === 'continue'} disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationSelection('continue'); setExitConfirmationOpen(false); setExitConfirmationError(''); }}>CONTINUAR</button>
+          <button type="button" className={`match-exit-cancel${gamepadConnected && exitConfirmationSelection === 'continue' ? ' gamepad-choice-selected' : ''}`} aria-pressed={exitConfirmationSelection === 'continue'} disabled={exitConfirmationBusy} onClick={() => { setExitConfirmationSelection('continue'); setExitConfirmationOpen(false); setPauseOpen(engineRef.current?.isPaused ?? false); setExitConfirmationError(''); }}>CONTINUAR</button>
         </div>
         {gamepadConnected && <p className="match-exit-gamepad-hint">← → selecionar · B confirmar</p>}
       </section>
