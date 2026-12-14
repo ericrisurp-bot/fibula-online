@@ -4,6 +4,7 @@ export const BALANCE_VERSION = '2026-11-c';
 
 export const CART_REPAIR_WOOD = 10;
 export const CAMP_CHEST_WOOD = 15;
+export const CART_LEVEL = 1;
 export const KILL_PROFICIENCY_POINTS = 1.1;
 
 export function clampGuideWoodRemaining(value: unknown, total: number): number {
@@ -207,7 +208,12 @@ export const CONFIG = {
   },
   // No nível 0, o burrinho usa 60% da velocidade-base do jogador (87 unidades/s para guerreiro).
   donkey: { visionRange: 300, playerStopDistance: 30, callCooldown: 2, idleSpeedFactor: 0.5, acceleration: 260, deceleration: 400, approachSpeedFactor: 4, approachSpeedFloor: 8, obstacleClearance: 100, cartDistance: 60, collisionRadius: 25, wheelRadius: 17, turnSpeed: 2.6, avoidSideDuration: 0.6, candidateAngleStep: 12, maxCandidateAngle: 96, wallSoftDistance: 60, stallWindow: 1, stallProgressRatio: 0.2, stallResumeDistance: 40 , ghostProgressPx: 8, ghostStuckSeconds: 3, ghostVisibilityMargin: 120 },
-  cart: { maxHealth: 75, interactRadius: 90, collisionRadius: 38, capacitySlots: 10, maxPerSlot: 8, unloadedPullSpeed: 87, followDistance: 62, tetherDistance: 76, followSpeed: 260, wallMargin: 40, minimumHouseDistance: 700, loadSlowdownMin: 0.05, loadSlowdownMax: 0.45 },
+  cart: {
+    // Progressão planejada: +5 slots e +200 unidades por nível (2: 10/500, 3: 15/700, 4: 20/900).
+    // Somente o nível 1 está cadastrado nesta etapa; upgrades não são implementados aqui.
+    levels: { 1: { slots: 5, capacity: 300 } },
+    maxHealth: 75, interactRadius: 90, collisionRadius: 38, unloadedPullSpeed: 87, followDistance: 62, tetherDistance: 76, followSpeed: 260, wallMargin: 40, minimumHouseDistance: 700, loadSlowdownMin: 0.05, loadSlowdownMax: 0.45,
+  },
   cartProficiency: { baseFactor: 0.60, maxFactor: 1.10, maxLevel: 100, visionRangeBonus: 200 },
   flags: {
     colors: [
@@ -258,3 +264,9 @@ export const CLASSES = {
 } as const;
 
 export type ClassId = keyof typeof CLASSES;
+/** Limites de capacidade da carroça para o nível solicitado. */
+export function getCartLimits(level: number): { slots: number; capacity: number } {
+  const limits = CONFIG.cart.levels[level as keyof typeof CONFIG.cart.levels];
+  if (!limits) throw new RangeError(`Nível de carroça não configurado: ${level}`);
+  return limits;
+}
