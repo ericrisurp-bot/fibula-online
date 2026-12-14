@@ -1,14 +1,14 @@
 import { SpatialIndex } from './spatialIndex';
 import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind } from './resourceGrowthQueue';
 import { nearestWildlifeTarget } from './wildlife';
-import { CONFIG, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
+import { CART_LEVEL, CONFIG, getCartLimits, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { calculateCampfireWoodProduction } from './charcoalProduction';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
 import type { SoundEvent } from '../audio/types';
 import { ATTRIBUTE_USAGE, applyArmorToDamage, getAccountPointsPerLevel, getAttributeBaseValueEffect, getAttributeBonus, getAttributeEffectPerLevel, getDerivedArmor, type AttributeBaseBonuses } from './attributes';
 import { COOKING_DURATION_SECONDS, normalizeCookingMealEffects, type ActiveCookingMeal, type CookingMeal } from './cooking';
-import { addToInventory, getBaseItemId, getItemRarity, getRarityItemId, type InventoryStack } from './inventory';
+import { addToCartInventory, addToInventory, getBaseItemId, getItemRarity, getRarityItemId, normalizeCartInventory, type InventoryStack } from './inventory';
 import { normalizeHouseInventory } from './persistence';
 import { isMatchChestItem } from './houseMatchItems';
 import { CORE_DROP_APPEARANCE_CHANCE, CORE_DROP_CHANCE, addClosedCoreToInventory, closedCoreItemId, createClosedCore, parseCoreItemId, type CoreDrop } from './cores';
@@ -555,6 +555,7 @@ export class GameEngine {
   }
 
   private recordCartProficiencyDistance(distance: number): void {
+    this.normalizeCartInventoryState();
     const cartLoad = this.state.cart.inventory.reduce((total, stack) => total + stack.quantity, 0);
     if (cartLoad <= 0) {
       this.cartProficiencyDistanceRemainder = 0;
@@ -919,7 +920,16 @@ export class GameEngine {
     // Revalida o modelo equipado para a classe que acabou de ser selecionada.
     this.getActiveEquippedWeapon();
   }
+  private normalizeCartInventoryState(): void {
+    const normalized = normalizeCartInventory(this.state.cart.inventory);
+    const current = this.state.cart.inventory;
+    if (normalized.length !== current.length || normalized.some((stack, index) => stack.itemId !== current[index]?.itemId || stack.quantity !== current[index]?.quantity)) {
+      this.state.cart.inventory = normalized;
+    }
+  }
+
   private getAvailableResourceCount(itemId: string): number {
+    this.normalizeCartInventoryState();
     let cache = this.inventoryResourceTotalsCache;
     if (!cache || cache.bag !== this.state.inventory || cache.cart !== this.state.cart.inventory) {
       const totals = new Map<string, number>();
@@ -1962,12 +1972,13 @@ export class GameEngine {
   storeAllBagToCart() {
     if (this.state.dead || this.state.cart.stage !== 'built' || !this.isCartAccessible()) return;
     const cart = this.state.cart;
-    let cartInventory = cart.inventory;
+    const limits = getCartLimits(CART_LEVEL);
+    let cartInventory = normalizeCartInventory(cart.inventory);
     const remainingInventory: InventoryStack[] = [];
     for (const stack of this.state.inventory) {
-      const result = addToInventory(cartInventory, stack.itemId, stack.quantity, {
-        maxSlots: CONFIG.cart.capacitySlots,
-        maxPerSlot: CONFIG.cart.maxPerSlot,
+      const result = addToCartInventory(cartInventory, stack.itemId, stack.quantity, {
+        maxSlots: limits.slots,
+        maxTotal: limits.capacity,
       });
       cartInventory = result.inventory;
       const remaining = stack.quantity - result.added;
@@ -1996,9 +2007,11 @@ export class GameEngine {
   }
   transferBagToCart(index: number) {
     if (this.state.cart.stage !== 'built' || !this.isCartAccessible()) return;
+    this.normalizeCartInventoryState();
     const stack = this.state.inventory[index];
     if (!stack) return;
-    const result = addToInventory(this.state.cart.inventory, stack.itemId, stack.quantity, { maxSlots: CONFIG.cart.capacitySlots, maxPerSlot: CONFIG.cart.maxPerSlot });
+    const limits = getCartLimits(CART_LEVEL);
+    const result = addToCartInventory(this.state.cart.inventory, stack.itemId, stack.quantity, { maxSlots: limits.slots, maxTotal: limits.capacity });
     if (result.added <= 0) return;
     this.state.cart.inventory = result.inventory;
     const remaining = stack.quantity - result.added;
@@ -2007,6 +2020,7 @@ export class GameEngine {
   }
   storeAllBagToHouse() {
     if (this.state.dead || !this.state.house.built) return;
+    this.normalizeCartInventoryState();
     const house = this.state.house;
     if (Math.hypot(playerFeet(this.state.player).x - house.x, playerFeet(this.state.player).y - house.y) > CONFIG.house.interactRadius) return;
     const cartNearHouse = Math.hypot(this.state.cart.x - house.x, this.state.cart.y - house.y) <= CONFIG.house.cartDeliveryRadius;
@@ -2116,6 +2130,7 @@ export class GameEngine {
   }
   transferCartToBag(index: number) {
     if (!this.isCartAccessible()) return;
+    this.normalizeCartInventoryState();
     const stack = this.state.cart.inventory[index];
     if (!stack) return;
     const result = addToInventory(this.state.inventory, stack.itemId, stack.quantity, CONFIG.inventory);
@@ -2644,7 +2659,7 @@ export class GameEngine {
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
-  private emit() { this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, campfireProduction: this.state.campfireProduction ? { ...this.state.campfireProduction } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, christmasTree: this.state.christmasTree ? { ...this.state.christmasTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], charcoalDrops: this.state.charcoalDrops.map(drop => ({ ...drop })), stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
+  private emit() { this.normalizeCartInventoryState(); this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, campfireProduction: this.state.campfireProduction ? { ...this.state.campfireProduction } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, christmasTree: this.state.christmasTree ? { ...this.state.christmasTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], charcoalDrops: this.state.charcoalDrops.map(drop => ({ ...drop })), stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
 
   // Só valores apresentados na interface participam da comparação; posições e animações ficam no Canvas.
   private visibleStateKey() {
