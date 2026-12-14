@@ -116,6 +116,7 @@ class AudioManager {
   }
 
   async unlock(): Promise<boolean> {
+    if (this.manuallyPaused) return false;
     const context = this.ensureContext();
     if (!context) return false;
     if (context.state !== 'running') {
