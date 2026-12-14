@@ -1177,6 +1177,47 @@ try {
   assert.equal(duoLuckEngine.rollProficiencyRarityBonus('machado_madeira'), 'common',
     'Duo deve aplicar 1,16x à chance de bônus da proficiência sem remover o drop extra');
 
+  // Bônus de coleta: chances separadas e mutuamente exclusivas; a faca não recebe velocidade.
+  const survivalBonusEngine = makeEngine();
+  const axeTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
+    .find(table => table.key === 'machado_madeira').milestones.find(item => item.level === 100).totalRequired;
+  const knifeTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
+    .find(table => table.key === 'faca_esfolar').milestones.find(item => item.level === 100).totalRequired;
+  survivalBonusEngine.setProficiencyTotal('machado_madeira', axeTotal100);
+  survivalBonusEngine.setProficiencyTotal('faca_esfolar', knifeTotal100);
+  survivalBonusEngine.nightNumber = 30;
+  survivalBonusEngine.state.nightNumber = 30;
+  const dropRoll = values => {
+    let index = 0;
+    survivalBonusEngine.random = () => values[index++] ?? 0.999999;
+  };
+  dropRoll([0.149999]);
+  assert.deepEqual(
+    survivalBonusEngine.rollProficiencyDropBonus('machado_madeira', 'rare'),
+    { kind: 'same', rarity: 'rare' },
+    'machado no nível máximo deve ter 15% de chance de material extra da mesma raridade',
+  );
+  dropRoll([0.15, 0]);
+  assert.deepEqual(
+    survivalBonusEngine.rollProficiencyDropBonus('machado_madeira', undefined),
+    { kind: 'superior', rarity: 'common' },
+    'a faixa seguinte deve escolher somente o bônus de raridade superior',
+  );
+  dropRoll([0.22]);
+  assert.equal(survivalBonusEngine.rollProficiencyDropBonus('machado_madeira'), undefined,
+    'depois de 15% + 7%, o golpe não recebe bônus');
+  dropRoll([0.28]);
+  assert.equal(survivalBonusEngine.rollProficiencyDropBonus('faca_esfolar'), undefined,
+    'a faca mantém 14% de chance superior e 15% de chance da mesma raridade, sem acumular');
+  assert.ok(Math.abs(
+    survivalBonusEngine.getCookingGatheringInterval('machado_madeira') - CONFIG.gathering.baseInterval / 1.25,
+  ) < 1e-9, 'nível 100 deve aumentar a frequência de golpes em 25% sem mexer nos golpes necessários');
+  survivalBonusEngine.setProficiencyTotal('machado_madeira', 0);
+  assert.equal(survivalBonusEngine.getCookingGatheringInterval('machado_madeira'), CONFIG.gathering.baseInterval,
+    'nível 0 não pode acelerar a coleta');
+  survivalBonusEngine.stop();
+  passed.push('bônus de sobrevivência: drop exclusivo, chances de faca e velocidade de ferramentas');
+
   const duoFishingTotal100 = proficiencyLevels.PROFICIENCY_PROGRESSION_TABLES
     .find(table => table.key === 'vara_pesca').milestones
     .find(milestone => milestone.level === 100).totalRequired;
