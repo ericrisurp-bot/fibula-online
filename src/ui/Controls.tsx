@@ -275,7 +275,7 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
               else if (gamepadCallbacksRef.current.pauseOpen) gamepadCallbacksRef.current.onPauseNavigate('right');
               else if (inventoryPanelOpenRef.current) gamepadCallbacksRef.current.onInventoryNavigate('right');
             }],
-            [GAMEPAD_BUTTON_BACK, () => { if (gamepadCallbacksRef.current.pauseOpen) return; if (gamepadCallbacksRef.current.pauseAvailable) gamepadCallbacksRef.current.onPauseRequest(); else gamepadCallbacksRef.current.onExitRequest(); }],
+            [GAMEPAD_BUTTON_BACK, () => { if (gamepadCallbacksRef.current.exitConfirmationOpen || gamepadCallbacksRef.current.pauseOpen) return; if (gamepadCallbacksRef.current.pauseAvailable) gamepadCallbacksRef.current.onPauseRequest(); else gamepadCallbacksRef.current.onExitRequest(); }],
             [9, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen && !gamepadCallbacksRef.current.pauseOpen) setMenuOpen(value => !value); }],
             [2, () => { if (!gamepadCallbacksRef.current.exitConfirmationOpen && !gamepadCallbacksRef.current.pauseOpen) gamepadCallbacksRef.current.onInventoryToggle(); }],
             [1, () => {
