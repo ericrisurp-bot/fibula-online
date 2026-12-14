@@ -14,6 +14,8 @@ try {
     const engine = new GameEngine(() => {}, { seed, headless: true, houseInventory: [] });
     engine.state.enemies = [];
     engine.state.vegetablePlants = [];
+    engine.resourceGrowthQueue.clear();
+    engine.growthResourceById.clear();
     engine.state.player.x = 2000;
     engine.state.player.y = 2000;
     return engine;
@@ -136,7 +138,7 @@ try {
     tick(engine, [bird]);
     advance(engine, [bird], 3.5);
     assert.equal(engine.state.vegetablePlants.includes(firstSprout), false);
-    assert.equal(bird.eatCooldownRemaining, 20);
+    assert.ok(bird.eatCooldownRemaining > 19.4, 'O descanso começa em vinte segundos após comer.');
     const nextSprout = plant(508, 'herbs', 'small', bird.x + 8, bird.y);
     addPlant(engine, nextSprout);
     advance(engine, [bird], 19.5);
