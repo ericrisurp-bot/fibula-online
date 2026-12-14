@@ -23,6 +23,23 @@ try {
   const makeEngine = () => new GameEngine(() => {}, { seed: 0xA8501, headless: true });
 
   try {
+    const levelZeroSwap = makeEngine();
+    levelZeroSwap.state.player.level = 0;
+    levelZeroSwap.state.classId = 'guerreiro';
+    levelZeroSwap.state.player.maxHp = CONFIG.attributes.classStartHealth.guerreiro;
+    levelZeroSwap.state.player.hp = levelZeroSwap.state.player.maxHp * 0.4;
+    levelZeroSwap.absoluteHealingCredit = 12;
+    levelZeroSwap.local.healthTransitionRemaining = -7;
+    levelZeroSwap.local.healthTransitionRate = -2;
+    levelZeroSwap.primaryPlayer.setClass('druida');
+    assert.equal(levelZeroSwap.state.player.maxHp, CONFIG.attributes.classStartHealth.druida);
+    assert.equal(levelZeroSwap.state.player.hp, CONFIG.attributes.classStartHealth.druida,
+      'no nível 0, trocar de classe restaura a vida cheia como na main');
+    assert.equal(levelZeroSwap.local.healthTransitionRemaining, 0);
+    assert.equal(levelZeroSwap.local.healthTransitionRate, 0);
+    assert.equal(levelZeroSwap.absoluteHealingCredit, 0);
+    levelZeroSwap.stop();
+
     const cappedHeal = makeEngine();
     cappedHeal.state.classId = 'druida';
     cappedHeal.state.player.maxHp = 280;
