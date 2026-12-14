@@ -199,6 +199,23 @@ try {
   assert.equal(houseBuildEngine.state.cart.inventory[0].quantity, CONFIG.house.buildCost, 'materiais fora do alcance devem permanecer na carroça');
   houseBuildEngine.stop();
 
+  const storeAllEngine = new GameEngine(() => {}, { headless: true, seed: 20261213 });
+  storeAllEngine.state.cart.stage = 'built';
+  storeAllEngine.state.cart.x = storeAllEngine.state.player.x;
+  storeAllEngine.state.cart.y = storeAllEngine.state.player.y + CONFIG.player.footOffset;
+  storeAllEngine.state.inventory = [
+    { itemId: 'wood', quantity: 200 },
+    { itemId: 'stone', quantity: 100 },
+    { itemId: 'cotton', quantity: 50 },
+  ];
+  storeAllEngine.storeAllBagToCart();
+  assert.deepEqual(storeAllEngine.state.cart.inventory, [
+    { itemId: 'wood', quantity: 200 }, { itemId: 'stone', quantity: 100 },
+  ], 'guardar tudo agrupa tipos e respeita as 300 unidades totais');
+  assert.deepEqual(storeAllEngine.state.inventory, [{ itemId: 'cotton', quantity: 50 }],
+    'o excedente do guardar tudo permanece na mochila');
+  storeAllEngine.stop();
+
   const chestDeliveryEngine = new GameEngine(() => {}, { headless: true, seed: 20261214 });
   chestDeliveryEngine.state.house.built = true;
   chestDeliveryEngine.state.house.x = chestDeliveryEngine.state.player.x;
