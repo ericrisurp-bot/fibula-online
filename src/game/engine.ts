@@ -3959,7 +3959,7 @@ export class GameEngine {
           animal.eatSearchTimer = searchTimer;
           if (searchTimer <= 0) {
             let nearest: VegetablePlant | undefined;
-            let nearestDistance = chickenRules.eatSightRange;
+            let nearestDistance: number = chickenRules.eatSightRange;
             for (const plant of this.state.vegetablePlants) {
               if (plant.kind !== 'herbs' || plant.size !== 'small'
                 || (plant.reservedByChickenId !== undefined && plant.reservedByChickenId !== animal.id)) continue;
