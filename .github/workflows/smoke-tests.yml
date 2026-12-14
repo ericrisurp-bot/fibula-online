@@ -397,3 +397,33 @@ jobs:
           name: lobby-scale-screenshots
           path: artifacts/lobby-scale/*.png
           if-no-files-found: ignore
+
+  class-switch-health-validation:
+    name: Troca de classe, vida e regressões de cura
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Propriedade de vida em 300 sementes
+        run: npm run test:class-switch-health
+      - name: Crédito absoluto de cura entre classes
+        run: npm run test:absolute-healing-credit
+      - name: Cura unificada
+        run: npm run test:healing-unification
+      - name: Orbes de XP e cura
+        run: npm run test:orbs
+      - name: Efeitos de cozinha e cura do tomate
+        run: npm run test:cooking-effects
+      - name: Verificação TypeScript
+        if: always()
+        run: npx tsc -b
+      - name: Build
+        if: always()
+        run: npm run build
