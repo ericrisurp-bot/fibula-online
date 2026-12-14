@@ -491,7 +491,7 @@ const bauMealEffects = (meal: CookingMeal) => {
   const percentage = Number(value.toFixed(1)) + '%';
   if (key === 'healingCapPerDay') return null;
   return key==='healingPerSecond'
-   ? 'Regeneração: '+percentage+'/s da vida máxima, até '+Number((currentMeal.effects.healingCapPerDay??0).toFixed(1))+' de vida por dia (durante o dia)'
+   ? 'Regeneração: +'+Number(value.toFixed(2))+' vida/s, até '+Number((currentMeal.effects.healingCapPerDay??0).toFixed(1))+' HP por dia (durante o dia)'
    : (labels[key]??key)+': +'+percentage;
  }).filter((effect): effect is string => effect !== null);
 };
@@ -7885,10 +7885,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               const minutes = Math.floor(remainingSeconds / 60);
               const seconds = remainingSeconds % 60;
               const remainingLabel = `${minutes} minutos e ${seconds} segundos restantes`;
-              const healingPercentPerSecond = (meal.effects.healingPerSecond ?? 0) * CONFIG.meals.healRateScale;
-              const healingPerSecond = state.player.maxHp * healingPercentPerSecond / 100;
-              const healingTooltip = healingPercentPerSecond > 0
-                ? `; regeneração efetiva ${Number(healingPercentPerSecond.toFixed(1))}%/s da vida máxima (+${Number(healingPerSecond.toFixed(1))} vida/s)`
+              const healingPerSecond = meal.effects.healingPerSecond ?? 0;
+              const healingTooltip = healingPerSecond > 0
+                ? `; regeneração efetiva +${Number(healingPerSecond.toFixed(2))} vida/s (até ${Number((meal.effects.healingCapPerDay ?? 0).toFixed(1))} HP no dia)`
                 : '';
               const mealTooltip = `${meal.name}, ${remainingLabel}${healingTooltip}`;
               return <div className="cooking-active-meal" key={meal.id} title={mealTooltip} aria-label={mealTooltip}>
