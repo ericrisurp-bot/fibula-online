@@ -1179,6 +1179,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       matchSummaryHandledRef.current = false;
       return;
     }
+    setPauseOpen(false);
     if (matchSummaryHandledRef.current) return;
     matchSummaryHandledRef.current = true;
 
