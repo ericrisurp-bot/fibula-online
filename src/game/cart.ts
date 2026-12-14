@@ -1,4 +1,4 @@
-import { CONFIG } from './config';
+import { CART_LEVEL, getCartLimits } from './config';
 
 /**
  * Carrinho low-poly. Origem = centro do carrinho (cart.x, cart.y), chão em y = +20.
@@ -17,10 +17,13 @@ export const CART_SCALE = 1.05;
 let lastWheel: number | null = null;
 let moveAmt = 0;
 
+export function getCartLoadFraction(inventory: ReadonlyArray<{ quantity: number }>, level = CART_LEVEL): number {
+  const total = inventory.reduce((sum, stack) => sum + stack.quantity, 0);
+  return Math.min(1, total / getCartLimits(level).capacity);
+}
+
 function loadFraction(c: CartDrawState): number {
-  if (!c.inventory) return 0;
-  const total = c.inventory.reduce((t, s) => t + s.quantity, 0);
-  return Math.min(1, total / (CONFIG.cart.capacitySlots * CONFIG.cart.maxPerSlot));
+  return c.inventory ? getCartLoadFraction(c.inventory) : 0;
 }
 
 type Vec3 = [number, number, number];
