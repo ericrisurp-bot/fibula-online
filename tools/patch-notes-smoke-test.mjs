@@ -5,6 +5,23 @@ import { PATCH_NOTES, PATCH_NOTES_LAST_SEEN_KEY, canOpenAutomaticPatchNotes, che
 const versions = PATCH_NOTES.map(note => note.version);
 assert.deepEqual(versions, [...versions].sort((a, b) => comparePatchVersions(b, a)), 'notas em ordem decrescente');
 assert.equal(new Set(versions).size, versions.length, 'versões duplicadas');
+
+const hasExamplePatchNotes = () => PATCH_NOTES.some(note =>
+  note.sections.some(section =>
+    section.title === 'Exemplo de novidades'
+    || section.items.some(item => item.includes('[EXEMPLO]')),
+  ),
+);
+assert.equal(hasExamplePatchNotes(), false, 'notas não podem conter itens ou títulos de exemplo');
+// Prova negativa: a guarda detecta um item de exemplo e volta a passar após removê-lo.
+PATCH_NOTES.push({
+  version: '0.0.0-test',
+  date: '2026-12-13',
+  sections: [{ title: 'Novidades', items: ['[EXEMPLO] item temporário de teste.'] }],
+});
+assert.equal(hasExamplePatchNotes(), true, 'detectar item [EXEMPLO] em qualquer versão');
+PATCH_NOTES.pop();
+assert.equal(hasExamplePatchNotes(), false, 'nenhum item temporário permanece');
 for (const note of PATCH_NOTES) {
   assert.match(note.version, /^\d+\.\d+\.\d+$/, 'versão major.minor.patch');
   assert.match(note.date, /^\d{4}-\d{2}-\d{2}$/, 'data AAAA-MM-DD');
