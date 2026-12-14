@@ -27,9 +27,20 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: TypeScript e build
         run: npm run build
+      - name: Pausa Solo
+        run: npm run test:solo-pause
       - name: Testes de comportamento da carroça
         run: npm run test:donkey-cart
       - name: Equivalência dos obstáculos
         run: npm run test:donkey-nearby-obstacles
       - name: Desvio do lago e benchmark headless
         run: npm run test:donkey-lake
+      - name: Movimento do inventário e gamepad
+        run: |
+          npm run test:inventory-movement
+          npm run test:gamepad-input
+      - name: Cura e cozinha
+        run: |
+          npm run test:healing-unification
+          npm run test:absolute-healing-credit
+          npm run test:cooking-effects
