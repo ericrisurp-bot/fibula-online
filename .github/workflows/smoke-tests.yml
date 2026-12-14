@@ -12,6 +12,43 @@ permissions:
   contents: read
 
 jobs:
+  all-test-scripts:
+    name: Todos os test:* exceto test:engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Instalar Chromium para testes Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Executar todos os scripts test:* sem interromper no primeiro erro
+        shell: bash
+        run: |
+          failed=0
+          while IFS= read -r test_script; do
+            echo "::group::npm run ${test_script}"
+            if npm run "${test_script}"; then
+              echo "PASS: ${test_script}"
+            else
+              echo "::error::FAIL: ${test_script}"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done < <(node -e "for (const name of Object.keys(require('./package.json').scripts).filter(name => name.startsWith('test:') && name !== 'test:engine')) console.log(name)")
+          exit "${failed}"
+      - name: Verificação TypeScript
+        if: always()
+        run: npx tsc -b
+      - name: Build
+        if: always()
+        run: npm run build
+
   healing-validation:
     name: Validação focada de cura, orbes, proficiência e build
     runs-on: ubuntu-latest
