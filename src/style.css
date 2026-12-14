@@ -74,7 +74,7 @@
 .mobile-menu-panel button{font:inherit;cursor:pointer}
 .menu-class-grid button{min-width:0;padding:9px 7px;border:1px solid rgba(137,171,151,.25);border-radius:9px;background:rgba(35,55,44,.72);color:#d0e1d6;font-size:11px;font-weight:750}
 .menu-class-grid button.selected,.menu-action-list button.selected{border-color:#83d8b8;background:rgba(45,91,66,.7);color:#a8f0cd}
-.menu-action-list{display:flex;flex-direction:column;gap:6px}
+.menu-action-list{display:flex;flex-direction:column;gap:6px}.menu-pause-unavailable{margin:7px 0;padding:9px 10px;border:1px solid rgba(137,171,151,.2);border-radius:9px;color:#a8b8ae;font-size:10px}
 .menu-action-list>button,.menu-zoom-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid rgba(137,171,151,.25);border-radius:9px;background:rgba(35,55,44,.72);color:#d0e1d6;font-size:11px}
 .menu-action-list>button b{font-size:9px;letter-spacing:.1em;color:#9fe4c8}
 .menu-zoom-row>div{display:flex;align-items:center;gap:6px}
