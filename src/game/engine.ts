@@ -256,20 +256,25 @@ class PrimaryPlayerView implements PlayerEntity {
       this.setAppliedEquipmentHealth(equipmentHealth);
       const previousMaxHp = Math.max(1, player.maxHp);
       const pendingHealth = this.runtime.healthTransitionRemaining;
-      const effectiveHp = Math.max(0, Math.min(previousMaxHp, player.hp + pendingHealth));
-      const healingCredit = Math.min(this.getAbsoluteHealingCredit(), effectiveHp);
-      const proportionalHp = effectiveHp - healingCredit;
-      const proportionalTarget = proportionalHp / previousMaxHp * classMaxHp;
-      const targetHp = Math.min(classMaxHp, proportionalTarget + healingCredit);
-      const nextHealingCredit = Math.min(healingCredit, targetHp);
       this.runtime.healthTransitionRemaining = 0;
       this.runtime.healthTransitionRate = 0;
       player.maxHp = classMaxHp;
-      const initialHp = Math.max(0, Math.min(player.hp, classMaxHp));
-      player.hp = initialHp;
-      this.runtime.healthTransitionRemaining = targetHp - initialHp;
-      this.runtime.healthTransitionRate = this.runtime.healthTransitionRemaining / CONFIG.classSwitch.healthTransitionSeconds;
-      this.setAbsoluteHealingCredit(nextHealingCredit);
+      if (player.level === 0) {
+        player.hp = classMaxHp;
+        this.setAbsoluteHealingCredit(0);
+      } else {
+        const effectiveHp = Math.max(0, Math.min(previousMaxHp, player.hp + pendingHealth));
+        const healingCredit = Math.min(this.getAbsoluteHealingCredit(), effectiveHp);
+        const proportionalHp = effectiveHp - healingCredit;
+        const proportionalTarget = proportionalHp / previousMaxHp * classMaxHp;
+        const targetHp = Math.min(classMaxHp, proportionalTarget + healingCredit);
+        const nextHealingCredit = Math.min(healingCredit, targetHp);
+        const initialHp = Math.max(0, Math.min(player.hp, classMaxHp));
+        player.hp = initialHp;
+        this.runtime.healthTransitionRemaining = targetHp - initialHp;
+        this.runtime.healthTransitionRate = this.runtime.healthTransitionRemaining / CONFIG.classSwitch.healthTransitionSeconds;
+        this.setAbsoluteHealingCredit(nextHealingCredit);
+      }
     }
     if (changed && classId === 'druida') {
       // Voltar ao Druida encerra qualquer bênção ainda ativa.
