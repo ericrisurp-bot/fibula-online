@@ -144,6 +144,7 @@ jobs:
           }
           echo "$output"
           echo "$output" | grep -q "AssertionError"
+          echo "$output" | grep -q "PGRST202"
           echo "Controle negativo passou: o teste detectou PGRST202 na lista de recusas."
       - name: Testes existentes de raridade e proficiência
         run: npm run test:proficiency
