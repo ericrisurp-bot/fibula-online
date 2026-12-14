@@ -182,7 +182,7 @@ export const CONFIG = {
   },
   jabuticaba: { spawnChancePercent: 0.04, hitsToHarvest: 7, guaranteedDropAmount: 1, dropChancePercent: RESOURCE_RARITY_RULES.legendary.chancePercent },
   wildlife: {
-    chickens: { initial: 2, max: 5, groupSize: 5, spawnInterval: 40, speed: 26, radius: 13, wanderInterval: 2.8, fleeFromWolfRange: 220, fleeFromPlayerRange: 160, fleeSpeedFactor: 2.2, fleeMinDuration: 0.8 },
+    chickens: { initial: 2, max: 5, groupSize: 5, spawnInterval: 40, speed: 26, radius: 13, wanderInterval: 2.8, fleeFromWolfRange: 220, fleeFromPlayerRange: 160, fleeSpeedFactor: 2.2, fleeMinDuration: 0.8, eatSightRange: 220, eatDuration: 3, eatCooldown: 20 },
     wolves: { initial: 1, max: 3, groupSize: 3, spawnInterval: 40, speed: 66, radius: 16, wanderInterval: 4.2, visionRange: 760, playerVisionRange: 520, contactDamage: 4, contactCooldown: 1.2, recoilDuration: 0.4, recoilSpeedFactor: 0.6, hideDropMax: 3 },
     groupRadius: 82, speciesSeparation: 260, playerClearRadius: 360, spawnAttempts: 900,
   },
