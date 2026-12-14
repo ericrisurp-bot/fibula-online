@@ -702,10 +702,6 @@ export class GameEngine {
     return bonuses;
   }
 
-  private getProficiencyLevel(key: ProficiencyKey): number {
-    return getProficiencyProgression(key, this.proficiencyTotals[key] ?? 0, this.proficiencyBaselines[key]).level;
-  }
-
   private getCombatDamageProficiencyMultiplier(): number {
     const proficiencyByClass: Record<ClassId, ProficiencyKey> = {
       guerreiro: 'espada',
