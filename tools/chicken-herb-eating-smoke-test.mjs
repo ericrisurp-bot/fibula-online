@@ -35,6 +35,17 @@ try {
     for (let i = 0; i < steps; i++) tick(engine, birds, wolves, Math.min(dt, seconds - i * dt));
   };
   const addChicken = (engine, bird) => engine.state.enemies.push(bird);
+  const advanceStationary = (engine, birds, seconds, dt = 0.1) => {
+    const positions = birds.map(bird => ({ x: bird.x, y: bird.y }));
+    const steps = Math.ceil(seconds / dt);
+    for (let i = 0; i < steps; i++) {
+      tick(engine, birds, [], Math.min(dt, seconds - i * dt));
+      for (let j = 0; j < birds.length; j++) {
+        birds[j].x = positions[j].x;
+        birds[j].y = positions[j].y;
+      }
+    }
+  };
   const addPlant = (engine, sprout) => {
     engine.state.vegetablePlants.push(sprout);
     engine.scheduleResourceGrowth('vegetable', sprout);
@@ -141,9 +152,9 @@ try {
     assert.ok(bird.eatCooldownRemaining > 19.4, 'O descanso começa em vinte segundos após comer.');
     const nextSprout = plant(508, 'herbs', 'small', bird.x + 8, bird.y);
     addPlant(engine, nextSprout);
-    advance(engine, [bird], 19.5);
+    advanceStationary(engine, [bird], 19.5);
     assert.equal(bird.eatTargetPlantId, undefined, 'Não procura outro broto durante o descanso.');
-    advance(engine, [bird], 1.2);
+    advanceStationary(engine, [bird], 1.2);
     assert.equal(bird.eatTargetPlantId, nextSprout.id, 'Volta a procurar depois dos vinte segundos.');
     engine.stop();
   }
