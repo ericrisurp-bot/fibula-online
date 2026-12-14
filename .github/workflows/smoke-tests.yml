@@ -33,6 +33,8 @@ jobs:
         run: npm run test:floating-damage
       - name: Benchmark do sprite de halo de cura
         run: npm run test:healing-halo-benchmark
+      - name: Teste determinístico dos drops de carne e couro dos lobos
+        run: npm run test:wolf-drops
       - name: Teste existente do motor
         if: always()
         run: npm run test:engine
