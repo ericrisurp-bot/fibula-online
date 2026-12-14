@@ -988,7 +988,7 @@ try {
   cottonBonusEngine.state.cottonPlants = [{ id: 95103, x: 1000, y: 1000, hits: 1, size: 'small' }];
   cottonBonusEngine.cottonFootprintRadius = () => 10;
   let cottonRollIndex = 0;
-  cottonBonusEngine.random = () => [0, 0, 0.999][cottonRollIndex++] ?? 0.999;
+  cottonBonusEngine.random = () => [0, 0.999, 0.999][cottonRollIndex++] ?? 0.999;
   cottonBonusEngine.recordProficiency('foice_mao');
   cottonBonusEngine.hitCottonPlant(95103);
   assert.equal(cottonBonusEngine.state.cottonDrops.length, 2, 'algodão deve manter o bônus de proficiência e garantir uma unidade ao concluir a coleta');
@@ -999,7 +999,7 @@ try {
   vegetableBonusEngine.state.vegetablePlants = [{ id: 95104, x: 1000, y: 1000, hits: 1, size: 'small', kind: 'tomato' }];
   vegetableBonusEngine.vegetableFootprintRadius = () => 10;
   let vegetableRollIndex = 0;
-  vegetableBonusEngine.random = () => [0, 0, 0.999][vegetableRollIndex++] ?? 0.999;
+  vegetableBonusEngine.random = () => [0, 0.999, 0.999][vegetableRollIndex++] ?? 0.999;
   vegetableBonusEngine.recordProficiency('foice_mao');
   vegetableBonusEngine.hitVegetable(95104);
   assert.deepEqual(vegetableBonusEngine.state.vegetableDrops.map(drop => ({ kind: drop.kind, rarity: drop.rarity })),
