@@ -10,7 +10,8 @@ try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
 
-  assert.equal(CONFIG.meals.healRateScale, 0.5);
+  const healingWindowSeconds = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
+  assert.ok(healingWindowSeconds > 0, 'a janela de cura do dia deve ser positiva');
   assert.match(engineSource, /this\.applyHealing\(state\.player\.maxHp \* CONFIG\.druidBlessing\.healPerOrb \* orbCount, 'druid-blessing'\)/);
   assert.match(engineSource, /this\.healPlayer\(14, 'druid-orb'\)/);
   assert.match(engineSource, /this\.healPlayer\(CONFIG\.druidHeal\.basicHitAmount, 'druid-basic-hit'\)/);
@@ -22,7 +23,7 @@ try {
   assert.match(engineSource, /Math\.min\(amount, Math\.max\(0, player\.maxHp - player\.hp\)\)/);
   assert.match(engineSource, /MAX_SIMULTANEOUS_HEAL_LABELS = 4/);
   assert.match(engineSource, /Math\.round\(this\.pendingHealingLabelAmount\) < 1/);
-  assert.match(appSource, /CONFIG\.meals\.healRateScale/);
+  assert.doesNotMatch(appSource, /CONFIG\.meals\.healRateScale/);
   assert.match(appSource, /vida\/s/);
   assert.match(appSource, /drawHealingHalo\(ctx, s\.player\.x, s\.player\.y, healingHaloAlpha\)/);
   assert.match(haloSource, /createRadialGradient/);
@@ -36,9 +37,8 @@ try {
   soup.phaseElapsed = 0;
   soup.state.dayNight = 'day';
   soup.state.phaseElapsed = 0;
-  soup.state.activeMeals = [{ id: 'tomato-test', slot: 'quick', name: 'Sopa de tomate', icon: '🍅', rarity: 'normal', effects: { healingPerSecond: 1, healingCapPerDay: 1000 }, ingredients: [], remainingSeconds: 30 }];
-  const originalRate = soup.state.player.maxHp / 100;
-  const effectiveRate = originalRate * CONFIG.meals.healRateScale;
+  soup.state.activeMeals = [{ id: 'tomato-test', slot: 'quick', name: 'Sopa de tomate', icon: '🍅', rarity: 'normal', effects: { healingPerSecond: 1000 / healingWindowSeconds, healingCapPerDay: 1000 }, ingredients: [], remainingSeconds: 60 }];
+  const effectiveRate = 1000 / healingWindowSeconds;
   let maxStep = 0;
   for (let index = 0; index < 250; index += 1) {
     const before = soup.state.player.hp;
@@ -49,7 +49,7 @@ try {
   }
   const soupHealing = soup.state.player.hp;
   assert.ok(Math.abs(soupHealing - effectiveRate * 10) < 1e-6, 'cura total em 10 s divergente: ' + soupHealing);
-  assert.ok(Math.abs(soupHealing * 2 - originalRate * 10) < 1e-6, 'cura em 10 s deve ser metade da taxa anterior');
+  assert.ok(Math.abs(soupHealing - effectiveRate * 10) < 1e-6, 'a cura usa HP fixos por segundo, sem depender da vida máxima');
   assert.ok(maxStep <= effectiveRate * 0.04 + 1e-9, 'nenhum passo pode aplicar salto acima da taxa por dt');
   soup.stop();
 
@@ -95,5 +95,5 @@ try {
   assert.equal(blessing.state.floatingDamage.at(-1)?.color, '#4dff82');
   blessing.stop();
 
-  console.log('PASS: fontes unificadas, sopa contínua a 50%, balde de 1 s e bênção do Druida ao trocar para Guerreiro.');
+  console.log('PASS: fontes unificadas, sopa distribuída pelo dia, balde de 1 s e bênção do Druida ao trocar para Guerreiro.');
 } finally { await server.close(); }
