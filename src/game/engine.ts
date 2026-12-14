@@ -3936,12 +3936,12 @@ export class GameEngine {
         }
       }
 
+      const cooldown = Math.max(0, (animal.eatCooldownRemaining ?? 0) - dt);
+      animal.eatCooldownRemaining = cooldown;
       if (fleeing) {
         this.releaseChickenHerbTarget(animal);
         animal.eatSearchTimer = 0;
       } else {
-        const cooldown = Math.max(0, (animal.eatCooldownRemaining ?? 0) - dt);
-        animal.eatCooldownRemaining = cooldown;
         let targetPlant: VegetablePlant | undefined;
         if (animal.eatTargetPlantId !== undefined) {
           const reservedResource = this.growthResourceById.get(animal.eatTargetPlantId);
