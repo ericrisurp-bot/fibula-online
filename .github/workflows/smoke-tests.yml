@@ -64,6 +64,8 @@ jobs:
         run: npm install
       - name: Instalar Chromium para benchmark do halo
         run: npx playwright install --with-deps chromium
+      - name: Crédito absoluto de cura compartilhado entre classes
+        run: npm run test:absolute-healing-credit
       - name: Cura unificada e sopa gradual
         run: npm run test:healing-unification
       - name: Agrupamento e separação de números flutuantes
