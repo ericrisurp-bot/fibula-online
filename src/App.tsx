@@ -4619,6 +4619,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const down = (e: KeyboardEvent) => {
       if (!gameStartedRef.current) return;
       const k = e.key.toLowerCase();
+      if (engine.isPaused) { if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); return; }
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { closeFlagMenu(); closeCampMenu(); }
       if (k === 'escape') {
@@ -6732,6 +6733,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     // Persiste os eventos pendentes antes que o perfil do lobby leia os contadores.
     await proficiencyBufferRef.current?.flush();
     setExitConfirmationOpen(false);
+    setPauseOpen(false);
     setExitConfirmationError('');
     adventurerGuideObjectivesRef.current = createNewMatchGuideObjectives(campProgressRef.current.objectives, campProgressRef.current.completedMissions);
     setAdventurerGuideObjectives(adventurerGuideObjectivesRef.current);
@@ -8506,7 +8508,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           <p id="match-pause-description">O tempo e todas as atividades do jogo estão congelados.</p>
           <div className="match-exit-actions">
             <button type="button" autoFocus className={`match-exit-cancel${gamepadConnected && pauseSelection === 'continue' ? ' gamepad-choice-selected' : ''}`} onClick={continueMatch}>CONTINUAR</button>
-            <button type="button" className={`match-exit-confirm${gamepadConnected && pauseSelection === 'abandon' ? ' gamepad-choice-selected' : ''}`} onClick={() => { setPauseOpen(false); setExitConfirmationError(''); setExitConfirmationSelection('abandon'); setExitConfirmationOpen(true); }}>ABANDONAR PARTIDA</button>
+            <button type="button" className={`match-exit-confirm${gamepadConnected && pauseSelection === 'abandon' ? ' gamepad-choice-selected' : ''}`} onClick={() => { setExitConfirmationError(''); setExitConfirmationSelection('abandon'); setExitConfirmationOpen(true); }}>ABANDONAR PARTIDA</button>
           </div>
           {gamepadConnected && <p className="match-exit-gamepad-hint">← → selecionar · B confirmar</p>}
         </section>
