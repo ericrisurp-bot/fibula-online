@@ -25,7 +25,7 @@ try {
 
   engine.state.elapsed = 12;
   engine.state.phaseElapsed = 8;
-  engine.state.activeMeals = [{ slot: 'quick', remainingSeconds: 30, effects: {} }];
+  engine.state.activeMeals = [{ id: 'pause-test-meal', name: 'Refeição de teste', slot: 'quick', remainingSeconds: 30, effects: {}, ingredients: [] }];
   engine.local.keys.add('w');
   engine.local.input = { x: 1, y: 0 };
   engine.pause();
