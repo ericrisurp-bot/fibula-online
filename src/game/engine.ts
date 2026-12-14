@@ -3993,6 +3993,7 @@ export class GameEngine {
               this.removeVegetablePlant(targetPlant.id);
               this.releaseChickenHerbTarget(animal);
               animal.eatCooldownRemaining = chickenRules.eatCooldown;
+              animal.eatSearchTimer = 0;
             }
           } else {
             targetX = dx;
