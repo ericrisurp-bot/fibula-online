@@ -658,7 +658,9 @@ export class GameEngine {
       forca: 0, destreza: 0, inteligencia: 0, velocidadeAtaque: 0, velocidadeMovimento: 0, velocidadeColeta: 0,
     };
     for (const meal of this.state.activeMeals) {
-      for (const key of Object.keys(bonuses) as Array<keyof typeof bonuses>) bonuses[key] += meal.effects[key] ?? 0;
+      for (const key of Object.keys(bonuses) as Array<keyof typeof bonuses>) {
+        bonuses[key] = Math.max(bonuses[key], meal.effects[key] ?? 0);
+      }
     }
     return bonuses;
   }
@@ -2671,13 +2673,19 @@ export class GameEngine {
     this.state.activeMeals = this.state.activeMeals
       .map(meal => ({ ...meal, remainingSeconds: Math.max(0, meal.remainingSeconds - dt) }))
       .filter(meal => meal.remainingSeconds > 0);
-    if (this.phase === 'day' && this.phaseElapsed + dt < CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration) {
-      const healingPercentPerSecond = this.state.activeMeals.reduce((sum, meal) => sum + (meal.effects.healingPerSecond ?? 0), 0);
-      const healingPerSecond = this.state.player.maxHp * healingPercentPerSecond / 100 * CONFIG.meals.healRateScale;
-      const dailyHealingCap = this.state.activeMeals.reduce((sum, meal) => sum + (meal.effects.healingCapPerDay ?? 0), 0);
+    const healingWindowSeconds = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
+    const healingSeconds = this.phase === 'day'
+      ? Math.min(dt, Math.max(0, healingWindowSeconds - this.phaseElapsed))
+      : 0;
+    if (healingSeconds > 0 && healingWindowSeconds > 0) {
+      const dailyHealingCap = this.state.activeMeals.reduce(
+        (maximum, meal) => Math.max(maximum, meal.effects.healingCapPerDay ?? 0),
+        0,
+      );
+      const healingPerSecond = dailyHealingCap / healingWindowSeconds;
       const remainingDailyCap = Math.max(0, dailyHealingCap - this.local.dailyMealHealed);
       const missingHealth = Math.max(0, this.state.player.maxHp - this.state.player.hp);
-      const appliedHealing = Math.min(healingPerSecond * dt, remainingDailyCap, missingHealth);
+      const appliedHealing = Math.min(healingPerSecond * healingSeconds, remainingDailyCap, missingHealth);
       if (appliedHealing > 0) {
         const actualHealing = this.healPlayer(appliedHealing, 'tomato-soup');
         this.local.dailyMealHealed += actualHealing;
