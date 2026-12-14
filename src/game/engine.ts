@@ -267,12 +267,12 @@ class PrimaryPlayerView implements PlayerEntity {
         const healingCredit = Math.min(this.getAbsoluteHealingCredit(), effectiveHp);
         const proportionalHp = effectiveHp - healingCredit;
         const proportionalTarget = proportionalHp / previousMaxHp * classMaxHp;
-        const targetHp = Math.min(classMaxHp, proportionalTarget + healingCredit);
+        const targetHp = Math.max(0, Math.min(classMaxHp, proportionalTarget + healingCredit));
         const nextHealingCredit = Math.min(healingCredit, targetHp);
-        const initialHp = Math.max(0, Math.min(player.hp, classMaxHp));
-        player.hp = initialHp;
-        this.runtime.healthTransitionRemaining = targetHp - initialHp;
-        this.runtime.healthTransitionRate = this.runtime.healthTransitionRemaining / CONFIG.classSwitch.healthTransitionSeconds;
+        // A troca aplica o HP calculado imediatamente; vida pendente não participa mais do fluxo normal.
+        player.hp = targetHp;
+        this.runtime.healthTransitionRemaining = 0;
+        this.runtime.healthTransitionRate = 0;
         this.setAbsoluteHealingCredit(nextHealingCredit);
       }
     }
@@ -775,17 +775,15 @@ export class GameEngine {
   private adjustEquipmentHealthMaximum(healthDelta: number): void {
     if (!Number.isFinite(healthDelta) || healthDelta === 0) return;
     const player = this.state.player;
-    const effectiveHp = player.hp + this.local.healthTransitionRemaining;
     player.maxHp = Math.max(1, player.maxHp + healthDelta);
     if (healthDelta > 0) {
       player.hp = Math.min(player.maxHp, player.hp + healthDelta);
     } else {
-      player.hp = Math.min(player.hp, player.maxHp);
-      const clampedEffectiveHp = Math.max(0, Math.min(player.maxHp, effectiveHp));
-      this.local.healthTransitionRemaining = clampedEffectiveHp - player.hp;
-      if (this.local.healthTransitionRemaining === 0) this.local.healthTransitionRate = 0;
-      this.absoluteHealingCredit = Math.min(this.absoluteHealingCredit, clampedEffectiveHp);
+      player.hp = Math.max(0, Math.min(player.hp, player.maxHp));
+      this.absoluteHealingCredit = Math.min(this.absoluteHealingCredit, player.hp);
     }
+    this.local.healthTransitionRemaining = 0;
+    this.local.healthTransitionRate = 0;
   }
 
   setEquippedArmors(armors: Partial<Record<ArmorPiece, CraftedArmor>>): void {
@@ -2811,16 +2809,10 @@ export class GameEngine {
       this.local.druidBlessingDamageReduction = 0;
     }
     const p = this.state.player;
+    // A vida pendente foi eliminada das trocas; este passo fica sem efeito por segurança.
     if (this.local.healthTransitionRemaining !== 0) {
-      const transitionStep = Math.sign(this.local.healthTransitionRemaining) * Math.min(Math.abs(this.local.healthTransitionRemaining), Math.abs(this.local.healthTransitionRate) * dt);
-      p.hp = this.local.healthTransitionRemaining > 0
-        ? Math.min(p.maxHp, p.hp + transitionStep)
-        : Math.max(1, Math.min(p.maxHp, p.hp + transitionStep));
-      this.local.healthTransitionRemaining -= transitionStep;
-      if (Math.abs(this.local.healthTransitionRemaining) < 1e-9) {
-        this.local.healthTransitionRemaining = 0;
-        this.local.healthTransitionRate = 0;
-      }
+      this.local.healthTransitionRemaining = 0;
+      this.local.healthTransitionRate = 0;
     }
     const previousPlayerPosition = { x: p.x, y: p.y };
     let dx = this.local.input.x, dy = this.local.input.y;
@@ -2933,7 +2925,15 @@ export class GameEngine {
     this.state.phaseElapsed = this.getDayNightState().phaseElapsed;
     this.state.nightNumber = this.nightNumber;
     this.updateHealingLabelBucket(dt);
-    if (p.hp <= 0) { p.hp = 0; this.state.dead = true; this.donkeyCalled = false; this.donkeyNeighAt = null; }
+    // Compatibilidade defensiva: nunca declarar morte enquanto ainda houver HP pendente.
+    if (p.hp + this.local.healthTransitionRemaining <= 0) {
+      p.hp = 0;
+      this.local.healthTransitionRemaining = 0;
+      this.local.healthTransitionRate = 0;
+      this.state.dead = true;
+      this.donkeyCalled = false;
+      this.donkeyNeighAt = null;
+    }
     this.updatingFloatingDamage = false;
     this.layoutFloatingDamageBatch();
   }
@@ -5709,31 +5709,21 @@ export class GameEngine {
   private applyPlayerDamage(amount: number): void {
     if (!Number.isFinite(amount) || amount <= 0) return;
     const player = this.state.player;
-    const effectiveHp = Math.max(0, Math.min(player.maxHp, player.hp + this.local.healthTransitionRemaining));
+    const effectiveHp = Math.max(0, Math.min(player.maxHp, player.hp));
     const damageFraction = effectiveHp > 0 ? Math.max(0, Math.min(1, amount / effectiveHp)) : 1;
     this.absoluteHealingCredit *= 1 - damageFraction;
-    // O HP visível recebe o dano normal; a transição pendente continua representando
-    // a diferença até o alvo, e entra no denominador da fração aplicada ao crédito.
     player.hp -= amount;
   }
 
   private healPlayer(amount: number, source: HealingSource): number {
     if (!Number.isFinite(amount) || amount <= 0 || this.state.dead) return 0;
     const player = this.state.player;
-    const effectiveHp = Math.max(0, Math.min(player.maxHp, player.hp + this.local.healthTransitionRemaining));
+    const effectiveHp = Math.max(0, Math.min(player.maxHp, player.hp));
     const healed = Math.min(amount, Math.max(0, player.maxHp - effectiveHp));
     if (healed <= 0) return 0;
-    if (this.local.healthTransitionRemaining !== 0) {
-      this.local.healthTransitionRemaining += healed;
-      if (Math.abs(this.local.healthTransitionRemaining) < 1e-9) {
-        this.local.healthTransitionRemaining = 0;
-        this.local.healthTransitionRate = 0;
-      } else if (this.local.healthTransitionRate === 0) {
-        this.local.healthTransitionRate = this.local.healthTransitionRemaining / CONFIG.classSwitch.healthTransitionSeconds;
-      }
-    } else {
-      player.hp += healed;
-    }
+    player.hp = Math.min(player.maxHp, player.hp + healed);
+    this.local.healthTransitionRemaining = 0;
+    this.local.healthTransitionRate = 0;
     // Ganho de máximo por nível não é cura compartilhável entre classes.
     if (source !== 'level-up') this.absoluteHealingCredit += healed;
     if (source === 'druid-basic-hit' || source === 'archer-heal-arrow' || source === 'tomato-soup') {
