@@ -50,7 +50,7 @@ export type HouseOutboxOperation = { opId: string; delta: HouseDeltaEntry[]; ses
 export type HouseDeltaApplyResult =
   | { kind: 'ok'; inventory: PersistedHouseStack[]; applied: boolean; overflow: HouseDeltaEntry[]; shortfall: HouseDeltaEntry[] }
   | { kind: 'rejected'; message: string }
-  | { kind: 'network' };
+  | { kind: 'network'; warning?: boolean };
 
 const HOUSE_OUTBOX_KEY = 'fibula-house-outbox';
 
@@ -167,9 +167,11 @@ export async function applyHouseDelta(
     });
     if (resetGeneration !== persistenceResetGeneration) return { kind: 'network' };
     if (error) {
-      return typeof error.code === 'string' && error.code.length > 0
-        ? { kind: 'rejected', message: error.message || 'O servidor recusou a alteração do Baú.' }
-        : { kind: 'network' };
+      const rejectedCodes = new Set(['P0001', '22P02', '22003', '23514']);
+      if (typeof error.code === 'string' && rejectedCodes.has(error.code)) {
+        return { kind: 'rejected', message: error.message || 'O servidor recusou a alteração do Baú.' };
+      }
+      return { kind: 'network', ...(typeof error.code === 'string' && error.code ? { warning: true } : {}) };
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return { kind: 'network' };
     const result = data as Record<string, unknown>;
