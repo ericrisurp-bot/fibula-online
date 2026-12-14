@@ -153,6 +153,7 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
     let disposed = false;
     let windowFocused = true;
     let gamepadFlagWheelHeld = false;
+    let requireNeutralGamepadMovement = false;
     let lastWheelAim = { x: 0, y: 0 };
     const clearGamepadInput = () => {
       gamepadCallbacksRef.current.onMove(0, 0);
@@ -169,6 +170,7 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
       onGamepadConnectionChange(connected);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (gamepadCallbacksRef.current.pauseOpen) { if (event.key === 'Escape') event.preventDefault(); return; }
       if (event.key !== 'Escape' || event.repeat || event.isComposing) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
@@ -225,7 +227,10 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
           const exitModalOpen = gamepadCallbacksRef.current.exitConfirmationOpen;
           const pauseModalOpen = gamepadCallbacksRef.current.pauseOpen;
           const modalOpen = exitModalOpen || pauseModalOpen;
-          const movement = modalOpen ? { x: 0, y: 0 } : normalizeGamepadMovement(gamepad.axes[0], gamepad.axes[1]);
+          const rawMovement = normalizeGamepadMovement(gamepad.axes[0], gamepad.axes[1]);
+          if (pauseModalOpen) requireNeutralGamepadMovement = true;
+          else if (requireNeutralGamepadMovement && Math.hypot(rawMovement.x, rawMovement.y) <= 0.12) requireNeutralGamepadMovement = false;
+          const movement = modalOpen || requireNeutralGamepadMovement ? { x: 0, y: 0 } : rawMovement;
           const moveX = movement.x;
           const moveY = movement.y;
           const aimX = modalOpen ? 0 : normalizeGamepadAxis(gamepad.axes[2]);
@@ -397,13 +402,14 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') handleBlur();
     };
+    if (pauseOpen) handleBlur();
     window.addEventListener('blur', handleBlur);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       window.removeEventListener('blur', handleBlur);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [onMove, onAimClear]);
+  }, [onMove, onAimClear, pauseOpen]);
 
   useEffect(() => {
     if (!aimEnabled || menuOpen || flagWheelOpen) resetAim();
@@ -585,7 +591,7 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
     />}
     {menuOpen && <div className="mobile-menu-panel" role="dialog" aria-label="Menu de jogo">
       <div className="mobile-menu-heading"><span>MENU</span><button type="button" aria-label="Fechar menu" onPointerDown={event => runTouchAction(event, () => setMenuOpen(false))} onClick={event => runClickAction(event, () => setMenuOpen(false))}>×</button></div>
-      {pauseAvailable ? <div className="menu-action-list menu-pause-action"><button type="button" onPointerDown={event => runTouchAction(event, onPauseRequest)} onClick={event => runClickAction(event, onPauseRequest)}><span>Pausar</span><b>Ⅱ</b></button></div> : <p className="menu-pause-unavailable">Pausa indisponível no modo Duo</p>}
+      {pauseAvailable ? <div className="menu-action-list menu-pause-action"><button type="button" onPointerDown={event => runTouchAction(event, () => { setMenuOpen(false); onPauseRequest(); })} onClick={event => runClickAction(event, () => { setMenuOpen(false); onPauseRequest(); })}><span>Pausar</span><b>Ⅱ</b></button></div> : <p className="menu-pause-unavailable">Pausa indisponível no modo Duo</p>}
       <div className="menu-section-label">ÁUDIO</div>
       <div className="menu-audio-volume">
         <label htmlFor="game-master-volume">Volume geral <strong>{Math.round(audioVolume * 100)}%</strong></label>
