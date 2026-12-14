@@ -7,7 +7,7 @@ const mutationPlugin = {
   name: 'house-outbox-retry-negative-control',
   enforce: 'pre',
   transform(source, id) {
-    if (!mutationEnabled || !id.replaceAll('\\\\', '/').endsWith('/src/game/persistence.ts')) return null;
+    if (!mutationEnabled || !id.endsWith('/src/game/persistence.ts')) return null;
     return source.replace(
       "new Set(['P0001', '22P02', '22003', '23514'])",
       "new Set(['P0001', '22P02', '22003', '23514', 'PGRST202'])",
