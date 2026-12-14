@@ -1,4 +1,4 @@
-import { getBaseItemId, type InventoryStack } from './inventory';
+import { getBaseItemId, normalizeCartInventory, type InventoryStack } from './inventory';
 import { CART_REPAIR_WOOD } from './config';
 
 /** O burrinho e a carroça formam uma única entidade do mundo. */
@@ -61,7 +61,7 @@ export function createDonkeyCartState(
     maxHealth,
     everBuilt: false,
     carried: false,
-    inventory: inventory.map(stack => ({ ...stack })),
+    inventory: normalizeCartInventory(inventory),
   };
 }
 
