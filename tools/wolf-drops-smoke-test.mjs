@@ -15,8 +15,9 @@ try {
 
   for (let seed = 1; seed <= 256; seed++) {
     const game = new GameEngine(() => {}, { seed, headless: true });
+    const enemyId = 1_000_000 + seed;
     game.state.enemies.push({
-      id: seed,
+      id: enemyId,
       x: 500,
       y: 500,
       hp: 0,
@@ -25,7 +26,7 @@ try {
       animalKind: 'wolf',
     });
 
-    game.killEnemy(seed, false, 'player');
+    game.killEnemy(enemyId, false, 'player');
 
     const drops = game.state.wildlifeDrops;
     const meat = drops.find(drop => drop.kind === 'wolf_meat');
