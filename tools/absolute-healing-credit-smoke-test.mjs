@@ -27,7 +27,8 @@ try {
     cappedHeal.state.classId = 'druida';
     cappedHeal.state.player.maxHp = 280;
     cappedHeal.state.player.hp = 224;
-    assert.equal(cappedHeal.healPlayer(60, 'druid-orb'), 56);
+    cappedHeal.local.dailyMealHealed = 17;
+    assert.equal(cappedHeal.healPlayer(60, 'tomato-soup'), 56);
     assert.equal(cappedHeal.absoluteHealingCredit, 56);
     assert.equal(effectiveHp(cappedHeal), 280);
 
@@ -45,6 +46,7 @@ try {
     assert.equal(cappedHeal.absoluteHealingCredit, 56);
     cappedHeal.primaryPlayer.setClass('guerreiro');
     assert.equal(effectiveHp(cappedHeal), 336, 'trocas repetidas não duplicam o crédito');
+    assert.equal(cappedHeal.local.dailyMealHealed, 17, 'trocar de classe não reinicia o limite diário do tomate');
     cappedHeal.stop();
 
     const damaged = makeEngine();
@@ -68,9 +70,11 @@ try {
     positiveTransition.primaryPlayer.setClass('guerreiro');
     assert.equal(positiveTransition.state.player.hp, 280);
     assert.equal(positiveTransition.local.healthTransitionRemaining, 56);
+    positiveTransition.applyPlayerDamage(56);
+    assert.ok(Math.abs(effectiveHp(positiveTransition) - 280) < 1e-9);
+    assert.ok(Math.abs(positiveTransition.absoluteHealingCredit - (56 * 5 / 6)) < 1e-9);
     positiveTransition.primaryPlayer.setClass('druida');
-    assert.equal(effectiveHp(positiveTransition), 280);
-    assert.equal(positiveTransition.absoluteHealingCredit, 56);
+    assert.ok(Math.abs(effectiveHp(positiveTransition) - (280 * 5 / 6)) < 1e-9);
     positiveTransition.stop();
 
     const negativeTransition = makeEngine();
@@ -80,9 +84,12 @@ try {
     negativeTransition.absoluteHealingCredit = 56;
     negativeTransition.primaryPlayer.setClass('druida');
     assert.ok(Math.abs(negativeTransition.local.healthTransitionRemaining - (-28.8)) < 1e-9);
+    negativeTransition.applyPlayerDamage(50.24);
+    assert.ok(Math.abs(effectiveHp(negativeTransition) - 200.96) < 1e-9);
+    assert.ok(Math.abs(negativeTransition.absoluteHealingCredit - 44.8) < 1e-9);
     negativeTransition.primaryPlayer.setClass('guerreiro');
-    assert.ok(Math.abs(effectiveHp(negativeTransition) - 300) < 1e-9);
-    assert.equal(negativeTransition.absoluteHealingCredit, 56);
+    assert.ok(Math.abs(effectiveHp(negativeTransition) - 240) < 1e-9);
+    assert.ok(Math.abs(negativeTransition.absoluteHealingCredit - 44.8) < 1e-9);
     negativeTransition.stop();
 
     const maxHealthGain = makeEngine();
@@ -93,6 +100,9 @@ try {
     assert.equal(maxHealthGain.absoluteHealingCredit, 0);
     maxHealthGain.adjustEquipmentHealthMaximum(20);
     assert.equal(maxHealthGain.absoluteHealingCredit, 0);
+    maxHealthGain.absoluteHealingCredit = 90;
+    maxHealthGain.adjustEquipmentHealthMaximum(-80);
+    assert.equal(maxHealthGain.absoluteHealingCredit, 50, 'reduzir o máximo limita crédito existente sem criar crédito');
     maxHealthGain.restart();
     assert.equal(maxHealthGain.absoluteHealingCredit, 0, 'nova partida reinicia o crédito');
     maxHealthGain.stop();

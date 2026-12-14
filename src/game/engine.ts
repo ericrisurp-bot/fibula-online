@@ -5692,7 +5692,10 @@ export class GameEngine {
     if (healed <= 0) return 0;
     if (this.local.healthTransitionRemaining !== 0) {
       this.local.healthTransitionRemaining += healed;
-      if (this.local.healthTransitionRate === 0) {
+      if (Math.abs(this.local.healthTransitionRemaining) < 1e-9) {
+        this.local.healthTransitionRemaining = 0;
+        this.local.healthTransitionRate = 0;
+      } else if (this.local.healthTransitionRate === 0) {
         this.local.healthTransitionRate = this.local.healthTransitionRemaining / CONFIG.classSwitch.healthTransitionSeconds;
       }
     } else {
