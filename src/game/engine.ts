@@ -5452,7 +5452,7 @@ export class GameEngine {
       }
       if (e.animalKind === 'wolf') {
         drop('wolf_meat', 1 + Math.floor(this.random() * 2));
-        drop('wolf_hide', 1);
+        drop('wolf_hide', 1 + Math.floor(this.random() * CONFIG.wildlife.wolves.hideDropMax));
       } else {
         if (killer === 'player') drop('chicken_meat', 1);
         drop('feather', 1 + Math.floor(this.random() * 3));
