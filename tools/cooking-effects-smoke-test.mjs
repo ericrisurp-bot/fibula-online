@@ -333,7 +333,7 @@ try {
   const mealStackEngine = createEngine();
   const baseMoveSpeed = mealStackEngine.getPlayerMoveSpeed();
   const baseDamageMultiplier = mealStackEngine.getCookingDamageMultiplier();
-  const baseGatheringInterval = mealStackEngine.getCookingGatheringInterval();
+  const baseMealStackGatheringInterval = mealStackEngine.getCookingGatheringInterval();
   mealStackEngine.activateStartingMeals([
     meal('quick-chicken', { velocidadeColeta: 2, forca: 2 }, 'quick'),
     meal('pan-chicken-mix', { velocidadeColeta: 1, forca: 4, velocidadeMovimento: 3 }, 'pan'),
@@ -343,7 +343,7 @@ try {
   assert.ok(Math.abs(mealStackEngine.getCookingDamageMultiplier() / baseDamageMultiplier
     - (1 + ATTRIBUTE_USAGE[mealStackEngine.state.classId].forca * 4 / 100)) < 1e-8,
     'força usa o maior bônus (4%), sem somar os 2% do grelhado');
-  assert.ok(Math.abs(mealStackEngine.getCookingGatheringInterval() - baseGatheringInterval / 1.02) < 1e-10,
+  assert.ok(Math.abs(mealStackEngine.getCookingGatheringInterval() - baseMealStackGatheringInterval / 1.02) < 1e-10,
     'velocidade de coleta usa o maior bônus (2%), sem somar');
   mealStackEngine.stop();
 
