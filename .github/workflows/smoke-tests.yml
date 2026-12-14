@@ -134,7 +134,7 @@ jobs:
         run: npm run test:house-session-id
       - name: Retenção e reenvio seguro da outbox do Baú
         run: npm run test:house-outbox-retry
-      - name: Controle negativo: teste deve detectar PGRST202 como recusa indevida
+      - name: 'Controle negativo: teste deve detectar PGRST202 como recusa indevida'
         shell: bash
         run: |
           output=$(HOUSE_OUTBOX_TEST_MUTATE_PGRST202=1 npm run test:house-outbox-retry 2>&1) && {
