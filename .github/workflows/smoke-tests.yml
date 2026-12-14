@@ -87,6 +87,8 @@ jobs:
         run: npm run test:movement-gathering-fishing
       - name: Testes existentes de inventário
         run: npm run test:inventory-movement
+      - name: Bloqueio de escrita direta no Baú
+        run: npm run test:house-no-direct-write
       - name: Testes existentes de raridade e proficiência
         run: npm run test:proficiency
       - name: Testes existentes de crescimento dos recursos
