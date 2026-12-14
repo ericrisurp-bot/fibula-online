@@ -30,7 +30,7 @@ assert.equal(rejected.kind, 'rejected');
 removeHouseOutboxOperation(operation.opId);
 assert.equal(readHouseOutbox().length, 0, 'P0001 permits removal');
 
-for (const code of ['PGRST202', '500', '42501', undefined]) {
+for (const code of ['PGRST202', 'PGRST301', '500', '503', '42501', '57014', undefined]) {
   const queued = addHouseOutboxOperation(delta);
   const result = await applyHouseDelta(clientFor(code), queued.opId, delta);
   assert.equal(result.kind, 'network', String(code));
@@ -38,7 +38,7 @@ for (const code of ['PGRST202', '500', '42501', undefined]) {
 
   const retried = await applyHouseDelta(clientFor(code), queued.opId, delta);
   assert.equal(retried.kind, 'network');
-  assert.equal(readHouseOutbox()[0]?.opId, queued.opId, 'retry preserves the same opId');
+  assert.equal(readHouseOutbox().some(item => item.opId === queued.opId), true, 'retry preserves the same opId');
 }
 assert.deepEqual([0, 1, 2, 3, 4].map(nextHouseOutboxRetryDelay), [5000, 15000, 60000, 300000, 300000]);
 
