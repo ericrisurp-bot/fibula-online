@@ -12,6 +12,7 @@ const server = await createServer({
 try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const healingDaySeconds = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
   const { ATTRIBUTE_USAGE } = await server.ssrLoadModule('/src/game/attributes.ts');
   const { getQuickRecipe, getPanMeal, getPanMealError, normalizeCookingMealEffects, COOKING_DURATION_SECONDS, MAX_COOKING_EFFECT_PERCENT, HEAL_DAILY_CAP } = await server.ssrLoadModule('/src/game/cooking.ts');
 
@@ -22,7 +23,7 @@ try {
   });
   const meal = (id, effects, slot = 'quick') => ({
     id, slot, name: 'Refeição de teste', icon: '🍲', rarity: 'common',
-    effects, effectVersion: 5, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
+    effects, effectVersion: 6, ingredients: [{ itemId: 'wolf_meat', quantity: 10 }], durationSeconds: 60,
   });
 
   // Refeições são aplicadas no motor antes de a reinicialização iniciar o mundo.
@@ -62,11 +63,11 @@ try {
   const healingEngine = createEngine();
   healingEngine.state.player.maxHp = 200;
   healingEngine.state.player.hp = 50;
-  healingEngine.state.activeMeals = [{ ...meal('healing', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 60 }];
+  healingEngine.state.activeMeals = [{ ...meal('healing', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 60 }];
   healingEngine.phase = 'day';
   healingEngine.step(0.04);
-  assert.ok(Math.abs(healingEngine.state.player.hp - 50.08) < 1e-8,
-    '2% armazenados com escala 0,5 devem regenerar 2 pontos por segundo durante o dia');
+  assert.ok(Math.abs(healingEngine.state.player.hp - (50 + 250 / healingDaySeconds * 0.04)) < 1e-8,
+    'o teto de 250 HP deve ser distribuído uniformemente pela janela de cura do dia');
   for (const phase of ['night', 'dawn']) {
     healingEngine.phase = phase;
     healingEngine.state.player.hp = 50;
@@ -75,6 +76,17 @@ try {
       'regeneração de refeição não deve ocorrer fora da fase diurna: ' + phase);
   }
   healingEngine.stop();
+
+  const dayDistributionEngine = createEngine();
+  dayDistributionEngine.state.player.maxHp = 1000; dayDistributionEngine.state.player.hp = 0;
+  dayDistributionEngine.state.activeMeals = [{ ...meal('full-day-tomato', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+  dayDistributionEngine.phase = 'day'; dayDistributionEngine.phaseElapsed = 0;
+  for (let i = 0; i < healingDaySeconds / 0.04; i++) dayDistributionEngine.step(0.04);
+  assert.ok(Math.abs(dayDistributionEngine.local.dailyMealHealed - 250) < 1e-7,
+    '10 tomates entregam até 250 HP ao longo de toda a janela de cura do dia');
+  assert.ok(Math.abs(dayDistributionEngine.state.player.hp - 250) < 1e-7,
+    'a cura do dia é gradual e totaliza o teto calculado, sem salto instantâneo');
+  dayDistributionEngine.stop();
 
   // Velocidade de ataque usa o percentual direto para reduzir o intervalo real.
   for (const [index, classId] of ['guerreiro', 'mago', 'arqueiro', 'druida'].entries()) {
@@ -113,27 +125,28 @@ try {
   assert.deepEqual(getQuickRecipe('lambari', 10).effects, { velocidadeAtaque: 9 });
   assert.deepEqual(getQuickRecipe('tucunare', 10).effects, { velocidadeAtaque: 12 });
   assert.deepEqual(getQuickRecipe('cabbage', 10).effects, { velocidadeMovimento: 2 });
-  assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 2, healingCapPerDay: 250 });
-  assert.equal(getQuickRecipe('tomato', 10).effectVersion, 5);
+  assert.deepEqual(getQuickRecipe('tomato', 10).effects, { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 });
+  assert.equal(getQuickRecipe('tomato', 10).effectVersion, 6);
   for (const [rarity, cap] of [['normal',250],['common',500],['uncommon',750],['rare',1000],['legendary',1250]]) {
     const itemId = rarity === 'normal' ? 'tomato' : 'tomato:' + rarity;
     assert.equal(getQuickRecipe(itemId, 10).effects.healingCapPerDay, cap, 'teto diário da raridade ' + rarity);
   }
   assert.deepEqual(HEAL_DAILY_CAP, { normal:250, common:500, uncommon:750, rare:1000, legendary:1250 });
   assert.equal(getQuickRecipe('tomato', 5).effects.healingCapPerDay, 125);
+  assert.ok(Math.abs(getQuickRecipe('tomato', 5).effects.healingPerSecond - 125 / healingDaySeconds) < 1e-10);
   assert.equal(getQuickRecipe('tomato', 20).effects.healingCapPerDay, 500);
 
-  // Ervas potencializam cada efeito em pontos percentuais, sem dividir o bônus entre principais.
+  // Ervas ficam fora do divisor dos ingredientes principais e continuam potencializando a receita.
   const pan = (ingredients) => getPanMeal(ingredients);
-  assert.equal(pan([{ itemId: 'tomato', quantity: 10 }]).effectVersion, 5);
+  assert.equal(pan([{ itemId: 'tomato', quantity: 10 }]).effectVersion, 6);
   const tomato = 'tomato';
   const herbsNormal = 'herbs';
   const herbsLegendary = 'herbs:legendary';
-  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).effects.healingPerSecond, 12);
-  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 5 }]).effects.healingPerSecond, 7);
-  assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 1 }]).effects.healingPerSecond, 2.2);
+  assert.ok(Math.abs(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]).effects.healingPerSecond - 275 / healingDaySeconds) < 1e-10);
+  assert.ok(Math.abs(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 5 }]).effects.healingPerSecond - 262.5 / healingDaySeconds) < 1e-10);
+  assert.ok(Math.abs(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 1 }]).effects.healingPerSecond - 250.5 / healingDaySeconds) < 1e-10);
   const normalHerbTomato = pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 10 }]);
-  assert.equal(normalHerbTomato.effects.healingPerSecond, 4);
+  assert.ok(Math.abs(normalHerbTomato.effects.healingPerSecond - 255 / healingDaySeconds) < 1e-10);
   assert.equal(normalHerbTomato.effects.healingCapPerDay, 255);
   assert.equal(normalHerbTomato.durationSeconds, 1836);
   const legendaryHerbTomato = pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]);
@@ -143,34 +156,36 @@ try {
   assert.deepEqual([legendaryMeat.effects.forca, legendaryMeat.effects.destreza, legendaryMeat.effects.inteligencia], [20, 20, 20]);
   assert.equal(MAX_COOKING_EFFECT_PERCENT, 20);
 
-  // Dois ingredientes principais dividem apenas o efeito principal; o bônus de ervas é integral.
+  // Todos os efeitos principais, inclusive o teto de cura, são divididos pela variedade; ervas ficam fora.
   const mixed = pan([
     { itemId: 'tomato', quantity: 10 },
     { itemId: 'cabbage', quantity: 10 },
     { itemId: herbsLegendary, quantity: 10 },
   ]);
-  assert.equal(mixed.effects.healingPerSecond, 11);
+  assert.ok(Math.abs(mixed.effects.healingPerSecond - 137.5 / healingDaySeconds) < 1e-10);
+  assert.equal(mixed.effects.healingCapPerDay, 137.5);
   assert.equal(mixed.effects.velocidadeMovimento, 11);
   const mixedCap = pan([{ itemId: tomato, quantity: 10 }, { itemId: 'cabbage', quantity: 10 }]);
-  assert.equal(mixedCap.effects.healingCapPerDay, 250, 'o teto do tomate não é dividido pelos ingredientes principais');
+  assert.equal(mixedCap.effects.healingCapPerDay, 125, '10 tomates com um segundo ingrediente dividem o teto por dois');
+  assert.ok(Math.abs(mixedCap.effects.healingPerSecond - 125 / healingDaySeconds) < 1e-10);
   const threeMainCap = pan([
     { itemId: tomato, quantity: 10 }, { itemId: 'cabbage', quantity: 10 }, { itemId: 'wolf_meat', quantity: 10 },
   ]);
-  assert.equal(threeMainCap.effects.healingPerSecond, 2 / 3);
-  assert.equal(threeMainCap.effects.healingCapPerDay, 250,
-    'o teto permanece integral com três ingredientes principais');
-  const partialTomatoCap = pan([{ itemId: tomato, quantity: 15 }, { itemId: 'cabbage', quantity: 5 }]);
-  assert.equal(partialTomatoCap.effects.healingPerSecond, 1.5);
-  assert.equal(partialTomatoCap.effects.healingCapPerDay, 375,
-    'o teto acompanha a quantidade de tomate sem divisão');
+  assert.ok(Math.abs(threeMainCap.effects.healingPerSecond - (250 / 3) / healingDaySeconds) < 1e-10);
+  assert.ok(Math.abs(threeMainCap.effects.healingCapPerDay - 250 / 3) < 1e-10,
+    'o teto é dividido pelos três ingredientes principais diferentes');
+  const partialTomatoCap = pan([{ itemId: tomato, quantity: 5 }, { itemId: 'cabbage', quantity: 5 }]);
+  assert.equal(partialTomatoCap.effects.healingCapPerDay, 62.5,
+    '5 tomates valem 125 HP antes da divisão pelos dois ingredientes');
+  assert.ok(Math.abs(partialTomatoCap.effects.healingPerSecond - 62.5 / healingDaySeconds) < 1e-10);
   const rareMixedCap = pan([{ itemId: 'tomato:rare', quantity: 10 }, { itemId: 'cabbage:rare', quantity: 10 }]);
-  assert.equal(rareMixedCap.effects.healingCapPerDay, 1000,
-    'a raridade define o teto integral na receita mista');
+  assert.equal(rareMixedCap.effects.healingCapPerDay, 500,
+    'a raridade define o teto base e a mistura divide por dois');
   const herbMixedCap = pan([
     { itemId: tomato, quantity: 10 }, { itemId: 'cabbage', quantity: 10 }, { itemId: herbsLegendary, quantity: 10 },
   ]);
-  assert.equal(herbMixedCap.effects.healingCapPerDay, 275,
-    'ervas multiplicam o teto integral sem divisão');
+  assert.equal(herbMixedCap.effects.healingCapPerDay, 137.5,
+    'ervas potencializam o teto já dividido, sem entrar no divisor');
 
   // Ervas primeiro na lista não definem a raridade dos ingredientes principais.
   const herbsFirst = pan([
@@ -178,7 +193,8 @@ try {
     { itemId: 'tomato', quantity: 10 },
   ]);
   assert.equal(herbsFirst.rarity, 'normal');
-  assert.equal(herbsFirst.effects.healingPerSecond, 12);
+  assert.equal(herbsFirst.effects.healingCapPerDay, 275);
+  assert.ok(Math.abs(herbsFirst.effects.healingPerSecond - 275 / healingDaySeconds) < 1e-10);
 
   // A duração base é 30 minutos; ervas multiplicam proporcionalmente.
   assert.equal(pan([{ itemId: tomato, quantity: 10 }]).durationSeconds, COOKING_DURATION_SECONDS);
@@ -193,10 +209,11 @@ try {
   };
   legacyHerbMeal.effectVersion = 4;
   const normalizedLegacy = normalizeCookingMealEffects(legacyHerbMeal);
-  assert.equal(normalizedLegacy.effects.healingPerSecond, 12);
+  assert.equal(normalizedLegacy.effects.healingCapPerDay, 275);
+  assert.ok(Math.abs(normalizedLegacy.effects.healingPerSecond - 275 / healingDaySeconds) < 1e-10);
   assert.equal(normalizedLegacy.durationSeconds, 86400);
   assert.equal(normalizedLegacy.customStoredField, 'preservar');
-  assert.equal(normalizedLegacy.effectVersion, 5);
+  assert.equal(normalizedLegacy.effectVersion, 6);
 
   // Se a receita antiga não puder ser recalculada, zera efeitos sem perder a duração.
   const invalidLegacy = {
@@ -229,12 +246,12 @@ try {
   assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
     { forca: 2, destreza: 2, inteligencia: 2 });
   assert.equal(normalizeCookingMealEffects(legacyMeal).durationSeconds, 60);
-  assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 5);
+  assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 6);
 
   // Teto diário: vida cheia não consome o orçamento e a cura nunca ultrapassa o cap.
   const cappedEngine = createEngine();
   cappedEngine.state.player.maxHp = 200; cappedEngine.state.player.hp = 200;
-  cappedEngine.state.activeMeals = [{ ...meal('capped-tomato', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+  cappedEngine.state.activeMeals = [{ ...meal('capped-tomato', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 }];
   cappedEngine.phase = 'day'; cappedEngine.step(1);
   assert.equal(cappedEngine.local.dailyMealHealed, 0, 'vida cheia não consome o teto');
   let healed = 0;
@@ -250,7 +267,7 @@ try {
 
   // Fases sem regeneração e renovação ao entrar no novo dia.
   const phaseEngine = createEngine(); phaseEngine.state.player.maxHp = 200; phaseEngine.state.player.hp = 50;
-  phaseEngine.state.activeMeals = [{ ...meal('phase-meal', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+  phaseEngine.state.activeMeals = [{ ...meal('phase-meal', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 }];
   for (const phase of ['dawn','night']) {
     phaseEngine.phase = phase; phaseEngine.phaseElapsed = 0; phaseEngine.state.player.hp = 50; phaseEngine.step(0.04);
     assert.equal(phaseEngine.state.player.hp, 50, 'não deve curar na fase ' + phase);
@@ -267,32 +284,34 @@ try {
 
   // Dano no fim do dia consome somente o teto restante.
   const lateDayEngine = createEngine(); lateDayEngine.state.player.maxHp = 200; lateDayEngine.state.player.hp = 50;
-  lateDayEngine.state.activeMeals = [{ ...meal('late-day', { healingPerSecond: 4, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+  lateDayEngine.state.activeMeals = [{ ...meal('late-day', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 }];
   lateDayEngine.local.dailyMealHealed = 249.9; lateDayEngine.phase = 'day'; lateDayEngine.phaseElapsed = 0; lateDayEngine.step(0.04);
   assert.ok(Math.abs(lateDayEngine.state.player.hp - 50.1) < 1e-8); assert.equal(lateDayEngine.local.dailyMealHealed, 250); lateDayEngine.stop();
 
-  // Velocidade proporcional à vida máxima entre Guerreiro e Druida.
+  // Cura de tomate usa HP fixos por segundo, independentemente da vida máxima da classe.
   const classHealing = [];
   for (const classId of ['guerreiro','druida']) {
     const classEngine = createEngine(); classEngine.setClass(classId); classEngine.state.player.hp = classEngine.state.player.maxHp / 2;
     const maxHp = classEngine.state.player.maxHp;
-    classEngine.state.activeMeals = [{ ...meal('class-' + classId, { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 }];
+    classEngine.state.activeMeals = [{ ...meal('class-' + classId, { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 }];
     classEngine.phase = 'day'; classEngine.phaseElapsed = 0; const before = classEngine.state.player.hp; classEngine.step(0.04);
     classHealing.push({ maxHp, healed: classEngine.state.player.hp - before }); classEngine.stop();
   }
   assert.ok(classHealing[0].maxHp > classHealing[1].maxHp, 'Guerreiro deve ter mais vida máxima que Druida');
-  assert.ok(Math.abs(classHealing[0].healed / classHealing[1].healed - classHealing[0].maxHp / classHealing[1].maxHp) < 1e-8);
+  assert.ok(Math.abs(classHealing[0].healed - classHealing[1].healed) < 1e-8,
+    'o mesmo teto de tomate cura a mesma quantidade fixa de HP em qualquer classe');
 
-  // Duas refeições ativas somam velocidade e teto.
+  // Refeições com o mesmo efeito não somam: prevalece o maior teto de cura.
   const stackedEngine = createEngine(); stackedEngine.state.player.maxHp = 200; stackedEngine.state.player.hp = 50;
   stackedEngine.state.activeMeals = [
-    { ...meal('stack-a', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 },
-    { ...meal('stack-b', { healingPerSecond: 2, healingCapPerDay: 250 }), remainingSeconds: 500 },
+    { ...meal('stack-a', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 },
+    { ...meal('stack-b', { healingPerSecond: 125 / healingDaySeconds, healingCapPerDay: 125 }, 'pan'), remainingSeconds: 500 },
   ];
   stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0; const stackBefore = stackedEngine.state.player.hp; stackedEngine.step(0.04);
-  assert.ok(Math.abs(stackedEngine.state.player.hp - stackBefore - 0.16) < 1e-8);
+  assert.ok(Math.abs(stackedEngine.state.player.hp - stackBefore - (250 / healingDaySeconds * 0.04)) < 1e-8,
+    'duas refeições simultâneas devem manter apenas o maior teto, sem somar cura');
   stackedEngine.local.dailyMealHealed = 250; stackedEngine.state.player.hp = 50; stackedEngine.phase = 'day'; stackedEngine.phaseElapsed = 0;
-  stackedEngine.step(0.04); assert.ok(Math.abs(stackedEngine.local.dailyMealHealed - 250.16) < 1e-8, 'os tetos das duas refeições devem somar 500 HP'); stackedEngine.stop();
+  stackedEngine.step(0.04); assert.equal(stackedEngine.local.dailyMealHealed, 250, 'a segunda refeição não cria um segundo teto'); stackedEngine.stop();
 
   // Reiniciar a partida também zera o contador diário local.
   const resetMealEngine = createEngine(); resetMealEngine.local.dailyMealHealed = 123;
@@ -307,6 +326,26 @@ try {
   assert.ok(Math.abs(gatheringEngine.getCookingGatheringInterval() - baseGatheringInterval / 1.02) < 1e-10,
     '2% de velocidade de coleta deve reduzir o intervalo em 1/1,02');
   gatheringEngine.stop();
+
+
+
+  // Grelhados e panela: efeitos iguais usam o maior valor; atributos diferentes continuam combinados.
+  const mealStackEngine = createEngine();
+  const baseMoveSpeed = mealStackEngine.getPlayerMoveSpeed();
+  const baseDamageMultiplier = mealStackEngine.getCookingDamageMultiplier();
+  const baseMealStackGatheringInterval = mealStackEngine.getCookingGatheringInterval();
+  mealStackEngine.activateStartingMeals([
+    meal('quick-chicken', { velocidadeColeta: 2, forca: 2 }, 'quick'),
+    meal('pan-chicken-mix', { velocidadeColeta: 1, forca: 4, velocidadeMovimento: 3 }, 'pan'),
+  ]);
+  assert.ok(Math.abs(mealStackEngine.getPlayerMoveSpeed() - baseMoveSpeed * 1.03) < 1e-10,
+    'bônus diferente de movimento continua ativo');
+  assert.ok(Math.abs(mealStackEngine.getCookingDamageMultiplier() / baseDamageMultiplier
+    - (1 + ATTRIBUTE_USAGE[mealStackEngine.state.classId].forca * 4 / 100)) < 1e-8,
+    'força usa o maior bônus (4%), sem somar os 2% do grelhado');
+  assert.ok(Math.abs(mealStackEngine.getCookingGatheringInterval() - baseMealStackGatheringInterval / 1.02) < 1e-10,
+    'velocidade de coleta usa o maior bônus (2%), sem somar');
+  mealStackEngine.stop();
 
   // Proteção estática: falha ao buscar refeições não pode permitir que o jogo comece sem elas.
   const appSource = await readFile('src/App.tsx', 'utf8');
