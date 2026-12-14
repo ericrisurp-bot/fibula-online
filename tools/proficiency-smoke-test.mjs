@@ -1206,9 +1206,13 @@ try {
   dropRoll([0.22]);
   assert.equal(survivalBonusEngine.rollProficiencyDropBonus('machado_madeira'), undefined,
     'depois de 15% + 7%, o golpe não recebe bônus');
-  dropRoll([0.28]);
+  dropRoll([0.15, 0]);
+  assert.deepEqual(survivalBonusEngine.rollProficiencyDropBonus('faca_esfolar'),
+    { kind: 'superior', rarity: 'common' },
+    'a faca deve manter a chance superior de 14% separada da chance de 15% da mesma raridade');
+  dropRoll([0.29]);
   assert.equal(survivalBonusEngine.rollProficiencyDropBonus('faca_esfolar'), undefined,
-    'a faca mantém 14% de chance superior e 15% de chance da mesma raridade, sem acumular');
+    'a faca não pode conceder os dois bônus no mesmo golpe nem ultrapassar 29% de chance total no Solo');
   assert.ok(Math.abs(
     survivalBonusEngine.getCookingGatheringInterval('machado_madeira') - CONFIG.gathering.baseInterval / 1.25,
   ) < 1e-9, 'nível 100 deve aumentar a frequência de golpes em 25% sem mexer nos golpes necessários');
