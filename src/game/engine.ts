@@ -3138,6 +3138,54 @@ export class GameEngine {
     return eligible[eligible.length - 1]?.itemId;
   }
 
+  private getProficiencyLevel(key: ProficiencyKey): number {
+    const total = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
+    return getProficiencyProgression(key, total, this.proficiencyBaselines[key]).level;
+  }
+
+  private rollProficiencyDropBonus(
+    key: ProficiencyKey,
+    targetRarity?: ResourceRarity,
+  ): { kind: 'same' | 'superior'; rarity?: ResourceRarity } | undefined {
+    const level = this.getProficiencyLevel(key);
+    if (level <= 0) return undefined;
+
+    const scale = level / CONFIG.proficiencyRarityBonus.maxLevel * this.duoRarityChanceMultiplier();
+    const sameRarityChance = CONFIG.proficiencyRarityBonus.sameRarityMaxChance * scale;
+    const superiorMaxChance = key === 'faca_esfolar'
+      ? CONFIG.proficiencyRarityBonus.knifeMaxChance
+      : CONFIG.proficiencyRarityBonus.maxChance;
+    const superiorChance = superiorMaxChance * scale;
+    const roll = this.random();
+
+    // Uma única rolagem escolhe entre os dois bônus; eles nunca são concedidos juntos.
+    if (roll < sameRarityChance) return { kind: 'same', rarity: targetRarity };
+    if (roll >= sameRarityChance + superiorChance) return undefined;
+
+    const targetRank = targetRarity
+      ? (['common', 'uncommon', 'rare', 'legendary'] as const).indexOf(targetRarity)
+      : -1;
+    const weights = CONFIG.proficiencyRarityBonus.weights;
+    const bands = [
+      { rarity: 'common' as const, weight: weights.common },
+      { rarity: 'uncommon' as const, weight: weights.uncommon },
+      { rarity: 'rare' as const, weight: weights.rare },
+      { rarity: 'legendary' as const, weight: weights.legendary },
+    ];
+    const rarityRoll = this.random() * 100;
+    let start = 0;
+    for (const band of bands) {
+      const end = start + band.weight;
+      const rank = (['common', 'uncommon', 'rare', 'legendary'] as const).indexOf(band.rarity);
+      const eligible = rank > targetRank && this.nightNumber >= RESOURCE_RARITY_RULES[band.rarity].minNight;
+      if (eligible && rarityRoll >= start && rarityRoll < end) {
+        return { kind: 'superior', rarity: band.rarity };
+      }
+      start = end;
+    }
+    return undefined;
+  }
+
   private rollProficiencyRarityBonus(key: ProficiencyKey, targetRarity?: ResourceRarity): ResourceRarity | undefined {
     const total = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
     const level = getProficiencyProgression(key, total, this.proficiencyBaselines[key]).level;
@@ -3667,10 +3715,12 @@ export class GameEngine {
     const rock = this.state.rocks.find(value => value.id === id);
     if (!rock || rock.hits <= 0) return;
     rock.hits -= 1;
-    const bonusRarity = this.rollProficiencyRarityBonus('picareta', rock.rarity);
-    if (bonusRarity) {
+    const bonus = this.rollProficiencyDropBonus('picareta', rock.rarity);
+    if (bonus) {
       const bonusDistance = this.rockFootprintRadius(rock) + 5;
-      this.state.stoneDrops.push({ id: this.nextId++, x: rock.x + bonusDistance, y: rock.y, amount: 1, age: 0, rarity: bonusRarity });
+      this.state.stoneDrops.push({
+        id: this.nextId++, x: rock.x + bonusDistance, y: rock.y, amount: 1, age: 0, rarity: bonus.rarity,
+      });
     }
     if (rock.hits > 0) return;
     const [minAmount, maxAmount] = CONFIG.rocks.dropAmounts[rock.size];
@@ -3684,10 +3734,12 @@ export class GameEngine {
     const plant = this.state.cottonPlants.find(value => value.id === id);
     if (!plant) return;
     plant.hits -= 1;
-    const bonusRarity = this.rollProficiencyRarityBonus('foice_mao', plant.rarity);
-    if (bonusRarity) {
+    const bonus = this.rollProficiencyDropBonus('foice_mao', plant.rarity);
+    if (bonus) {
       const bonusDistance = this.cottonFootprintRadius(plant) + 5;
-      this.state.cottonDrops.push({ id: this.nextId++, x: plant.x + bonusDistance, y: plant.y, age: 0, rarity: bonusRarity });
+      this.state.cottonDrops.push({
+        id: this.nextId++, x: plant.x + bonusDistance, y: plant.y, age: 0, rarity: bonus.rarity,
+      });
     }
     if (this.random() < CONFIG.cotton.dropChance) {
       const angle = this.random() * Math.PI * 2;
@@ -4170,10 +4222,12 @@ export class GameEngine {
     const plant = this.state.vegetablePlants.find(value => value.id === id);
     if (!plant) return;
     plant.hits -= 1;
-    const bonusRarity = this.rollProficiencyRarityBonus('foice_mao', plant.rarity);
-    if (bonusRarity) {
+    const bonus = this.rollProficiencyDropBonus('foice_mao', plant.rarity);
+    if (bonus) {
       const bonusDistance = this.vegetableFootprintRadius(plant) + 5;
-      this.state.vegetableDrops.push({ id: this.nextId++, kind: plant.kind, x: plant.x + bonusDistance, y: plant.y, age: 0, rarity: bonusRarity });
+      this.state.vegetableDrops.push({
+        id: this.nextId++, kind: plant.kind, x: plant.x + bonusDistance, y: plant.y, age: 0, rarity: bonus.rarity,
+      });
     }
     if (this.random() < CONFIG.vegetables.dropChance) {
       const angle = this.random() * Math.PI * 2;
@@ -5185,12 +5239,15 @@ export class GameEngine {
     if (!target) return;
     this.local.knifeHitTimer = CONFIG.knife.hitInterval;
     this.recordProficiency('faca_esfolar');
-    const bonusRarity = this.rollProficiencyRarityBonus('faca_esfolar', target.enemy.rarity);
-    if (bonusRarity) {
+    const bonus = this.rollProficiencyDropBonus('faca_esfolar', target.enemy.rarity);
+    if (bonus) {
       const bonusKind: WildlifeDropKind = target.enemy.animalKind === 'wolf'
         ? (this.random() < 0.5 ? 'wolf_hide' : 'wolf_meat')
         : (this.random() < 0.5 ? 'feather' : 'chicken_meat');
-      this.state.wildlifeDrops.push({ id: this.nextId++, kind: bonusKind, amount: 1, x: target.enemy.x, y: target.enemy.y, age: 0, rarity: bonusRarity });
+      this.state.wildlifeDrops.push({
+        id: this.nextId++, kind: bonusKind, amount: 1,
+        x: target.enemy.x, y: target.enemy.y, age: 0, rarity: bonus.rarity,
+      });
     }
     this.state.knifeSwingAngle = this.anchorGatherTool(target.enemy.x, target.enemy.y, target.enemy.y + target.radius + 2);
     this.state.knifeSwingTimer = CONFIG.gathering.toolAnimationDuration;
@@ -5210,8 +5267,12 @@ export class GameEngine {
     return this.state.player.x <= tx ? 0 : Math.PI;
   }
 
-  private getCookingGatheringInterval(): number {
-    return CONFIG.gathering.baseInterval / (1 + this.cookingBaseBonuses().velocidadeColeta / 100);
+  private getCookingGatheringInterval(key?: 'machado_madeira' | 'picareta' | 'foice_mao'): number {
+    const proficiencyLevel = key ? this.getProficiencyLevel(key) : 0;
+    const proficiencySpeedBonus = CONFIG.gathering.proficiencySpeedMaxBonus
+      * proficiencyLevel / CONFIG.proficiencyRarityBonus.maxLevel;
+    return CONFIG.gathering.baseInterval
+      / (1 + this.cookingBaseBonuses().velocidadeColeta / 100 + proficiencySpeedBonus);
   }
 
   private autoGather() {
@@ -5221,8 +5282,6 @@ export class GameEngine {
     const p = this.state.player;
     // Combate tem prioridade, mas sua velocidade não determina a cadência de coleta.
     if (this.state.enemies.some(enemy => !enemy.animalKind && Math.hypot(enemy.x - p.x, enemy.y - p.y) <= weapon.range)) return;
-    if (this.local.gatheringTimer < this.getCookingGatheringInterval()) return;
-
     const christmasTarget = this.state.christmasTree && !this.state.christmasTree.inactive && canHitChristmasTree(this.phase, this.nightNumber, this.christmasMinNight) && this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) <= CONFIG.trees.cutRange * 1.3
       ? { tree: this.state.christmasTree, d: this.gatherDist(this.state.christmasTree.x, this.state.christmasTree.y + 112) }
       : undefined;
@@ -5243,6 +5302,27 @@ export class GameEngine {
       .map(plant => ({ plant, d: this.gatherDist(plant.x, plant.y) }))
       .sort((a, b) => a.d - b.d)[0];
     if (!treeTarget && !jabuticabaTarget && !christmasTarget && !rockTarget && !cottonTarget && !vegetableTarget) return;
+
+    const selectedProficiencyKey = christmasTarget
+      ? undefined
+      : jabuticabaTarget
+        && (!treeTarget || jabuticabaTarget.d <= treeTarget.d)
+        && (!rockTarget || jabuticabaTarget.d <= rockTarget.d)
+        && (!cottonTarget || jabuticabaTarget.d <= cottonTarget.d)
+        && (!vegetableTarget || jabuticabaTarget.d <= vegetableTarget.d)
+        ? 'machado_madeira'
+        : treeTarget
+          && (!rockTarget || treeTarget.d <= rockTarget.d)
+          && (!cottonTarget || treeTarget.d <= cottonTarget.d)
+          && (!vegetableTarget || treeTarget.d <= vegetableTarget.d)
+          ? 'machado_madeira'
+          : rockTarget && (!cottonTarget || rockTarget.d <= cottonTarget.d)
+            && (!vegetableTarget || rockTarget.d <= vegetableTarget.d)
+            ? 'picareta'
+            : cottonTarget && (!vegetableTarget || cottonTarget.d <= vegetableTarget.d)
+              ? 'foice_mao'
+              : vegetableTarget ? 'foice_mao' : undefined;
+    if (this.local.gatheringTimer < this.getCookingGatheringInterval(selectedProficiencyKey)) return;
 
     this.local.gatheringTimer = 0;
     if (christmasTarget) {
@@ -5273,10 +5353,12 @@ export class GameEngine {
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
       this.recordProficiency('machado_madeira');
       targetTree.hits -= 1;
-      const bonusRarity = this.rollProficiencyRarityBonus('machado_madeira', targetTree.rarity);
-      if (bonusRarity) {
+      const bonus = this.rollProficiencyDropBonus('machado_madeira', targetTree.rarity);
+      if (bonus) {
         const base = this.treeBase(targetTree);
-        this.state.woodDrops.push({ id: this.nextId++, x: base.x, y: base.y, amount: 1, age: 0, rarity: bonusRarity });
+        this.state.woodDrops.push({
+          id: this.nextId++, x: base.x, y: base.y, amount: 1, age: 0, rarity: bonus.rarity,
+        });
       }
       this.onSound?.({ type: 'gather', kind: 'wood', done: targetTree.hits <= 0 });
       if (targetTree.hits <= 0) this.cutTree(targetTree.id);
