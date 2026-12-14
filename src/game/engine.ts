@@ -3987,8 +3987,8 @@ export class GameEngine {
             targetX = 0;
             targetY = 0;
             movementSpeed = 0;
-            animal.eatPeckRemaining = animal.eatPeckRemaining ?? chickenRules.eatDuration;
-            animal.eatPeckRemaining = Math.max(0, animal.eatPeckRemaining - dt);
+            const peckRemaining = animal.eatPeckRemaining ?? chickenRules.eatDuration;
+            animal.eatPeckRemaining = Math.max(0, peckRemaining - dt);
             if (animal.eatPeckRemaining <= 0) {
               this.removeVegetablePlant(targetPlant.id);
               this.releaseChickenHerbTarget(animal);
