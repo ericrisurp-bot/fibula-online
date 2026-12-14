@@ -148,6 +148,20 @@ try {
     engine.stop();
   }
 
+  // Morrer também libera a reserva do broto.
+  {
+    const engine = makeWorld(650);
+    const bird = chicken(10);
+    const sprout = plant(610);
+    addChicken(engine, bird);
+    addPlant(engine, sprout);
+    tick(engine, [bird]);
+    assert.equal(sprout.reservedByChickenId, bird.id);
+    engine.killEnemy(bird.id, false, 'player');
+    assert.equal(sprout.reservedByChickenId, undefined);
+    engine.stop();
+  }
+
   // Se o jogador colher durante a bicada, a reserva é liberada sem erro.
   {
     const engine = makeWorld(601);
@@ -158,6 +172,8 @@ try {
     addPlant(engine, sprout);
     tick(engine, [bird]);
     assert.equal(bird.eatTargetPlantId, sprout.id);
+    advance(engine, [bird], 0.3);
+    assert.ok((bird.eatPeckRemaining ?? 0) > 0, 'A galinha já está bicando antes da colheita.');
     engine.hitVegetable(sprout.id);
     assert.equal(engine.state.vegetablePlants.includes(sprout), false);
     assert.doesNotThrow(() => tick(engine, [bird]));
