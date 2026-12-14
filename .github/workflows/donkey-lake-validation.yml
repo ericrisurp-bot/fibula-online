@@ -27,7 +27,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: TypeScript e build
         run: npm run build
-      - name: Pausa Solo
+      - name: Pausa Solo — motor, entrada e áudio
         run: npm run test:solo-pause
       - name: Testes de comportamento da carroça
         run: npm run test:donkey-cart
