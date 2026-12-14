@@ -46,6 +46,10 @@ try {
       nextMaxHp,
       ((previousEffectiveHp - credit) / previousMaxHp) * nextMaxHp + credit,
     );
+    assert.ok(Math.abs(engine.state.player.hp - expectedHp) < 1e-9,
+      `vida aplicada imediatamente após trocar para ${classId}`);
+    assert.equal(engine.local.healthTransitionRemaining, 0, 'troca não deixa vida positiva ou negativa pendente');
+    assert.equal(engine.local.healthTransitionRate, 0, 'troca não agenda transição gradual');
     assert.ok(Math.abs(effectiveHp(engine) - expectedHp) < 1e-9,
       `vida efetiva proporcional após trocar para ${classId}`);
     assert.ok(Math.abs(engine.absoluteHealingCredit - Math.min(credit, expectedHp)) < 1e-9,
@@ -108,8 +112,9 @@ try {
     const positiveWarriorMaxHp = positiveTransition.state.player.maxHp;
     const positiveTarget = ((positiveBeforeSwap - 56) / positiveDruidMaxHp) * positiveWarriorMaxHp + 56;
     assert.ok(Math.abs(effectiveHp(positiveTransition) - positiveTarget) < 1e-9);
-    assert.ok(Math.abs(positiveTransition.local.healthTransitionRemaining
-      - (positiveTarget - positiveTransition.state.player.hp)) < 1e-9);
+    assert.ok(Math.abs(positiveTransition.state.player.hp - positiveTarget) < 1e-9);
+    assert.equal(positiveTransition.local.healthTransitionRemaining, 0);
+    assert.equal(positiveTransition.local.healthTransitionRate, 0);
     positiveTransition.applyPlayerDamage(56);
     const positiveCreditAfterDamage = 56 * (1 - 56 / positiveTarget);
     assert.ok(Math.abs(effectiveHp(positiveTransition) - (positiveTarget - 56)) < 1e-9);
@@ -125,8 +130,9 @@ try {
     const druidMaxAfterSwap = negativeTransition.state.player.maxHp;
     const negativeTarget = ((warriorHpBeforeSwap - 56) / warriorMaxHp) * druidMaxAfterSwap + 56;
     assert.ok(Math.abs(effectiveHp(negativeTransition) - negativeTarget) < 1e-9);
-    assert.ok(Math.abs(negativeTransition.local.healthTransitionRemaining
-      - (negativeTarget - negativeTransition.state.player.hp)) < 1e-9);
+    assert.ok(Math.abs(negativeTransition.state.player.hp - negativeTarget) < 1e-9);
+    assert.equal(negativeTransition.local.healthTransitionRemaining, 0);
+    assert.equal(negativeTransition.local.healthTransitionRate, 0);
     const damageAfterTransition = negativeTarget * 0.2;
     negativeTransition.applyPlayerDamage(damageAfterTransition);
     const negativeCreditAfterDamage = 56 * 0.8;
@@ -154,7 +160,7 @@ try {
     Object.assign(CONFIG.attributes.classStartHealth, originalHealth);
   }
 
-  console.log('PASS: crédito absoluto, cura limitada, trocas repetidas, dano proporcional e transições positiva/negativa.');
+  console.log('PASS: crédito absoluto, cura limitada, trocas repetidas, dano proporcional e HP imediato sem transição.');
 } finally {
   await server.close();
 }
