@@ -1014,7 +1014,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const queuedDelta: HouseDeltaEntry[] = [];
       for (let index = 0; index < delta.length; index += 100) {
         const batch = delta.slice(index, index + 100);
-        if (!addHouseOutboxOperation(batch)) {
+        if (!addHouseOutboxOperation(batch, matchSessionIdRef.current)) {
           if (queuedDelta.length > 0) {
             engineRef.current?.acknowledgeHouseWithdrawals(queuedDelta);
             houseSyncBaselineRef.current = JSON.stringify(applyHouseDeltaLocally(baseline, queuedDelta));
@@ -4897,7 +4897,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           beforeInventory = JSON.parse(lastSyncedHouseInventoryRef.current || '[]') as HouseStorageStack[];
         } catch { /* O inventário confirmado será reconciliado pela resposta do servidor. */ }
         const expectedInventory = applyHouseDeltaLocally(beforeInventory, operation.delta);
-        const result = await applyHouseDelta(fibulaSupabase, operation.opId, operation.delta);
+        const result = await applyHouseDelta(fibulaSupabase, operation.opId, operation.delta, operation.sessionId);
 
         if (result.kind === 'network') return 'network';
         if (result.kind === 'rejected') {
