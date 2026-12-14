@@ -17,7 +17,6 @@ globalThis.window = {
   },
   crypto: { randomUUID: () => 'test-op-0001' },
 };
-globalThis.navigator = { onLine: true };
 
 const delta = [{ itemId: 'wood', quantity: 3 }];
 const operation = addHouseOutboxOperation(delta);
