@@ -2809,11 +2809,6 @@ export class GameEngine {
       this.local.druidBlessingDamageReduction = 0;
     }
     const p = this.state.player;
-    // A vida pendente foi eliminada das trocas; este passo fica sem efeito por segurança.
-    if (this.local.healthTransitionRemaining !== 0) {
-      this.local.healthTransitionRemaining = 0;
-      this.local.healthTransitionRate = 0;
-    }
     const previousPlayerPosition = { x: p.x, y: p.y };
     let dx = this.local.input.x, dy = this.local.input.y;
     if (this.local.keys.has('a') || this.local.keys.has('arrowleft')) dx -= 1;
@@ -2925,7 +2920,7 @@ export class GameEngine {
     this.state.phaseElapsed = this.getDayNightState().phaseElapsed;
     this.state.nightNumber = this.nightNumber;
     this.updateHealingLabelBucket(dt);
-    // Compatibilidade defensiva: nunca declarar morte enquanto ainda houver HP pendente.
+    // Trocas não criam mais HP pendente; a soma permanece como proteção defensiva.
     if (p.hp + this.local.healthTransitionRemaining <= 0) {
       p.hp = 0;
       this.local.healthTransitionRemaining = 0;
