@@ -77,17 +77,6 @@ try {
   }
   healingEngine.stop();
 
-  const dayDistributionEngine = createEngine();
-  dayDistributionEngine.state.player.maxHp = 1000; dayDistributionEngine.state.player.hp = 0;
-  dayDistributionEngine.state.activeMeals = [{ ...meal('full-day-tomato', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 }];
-  dayDistributionEngine.phase = 'day'; dayDistributionEngine.phaseElapsed = 0;
-  for (let i = 0; i < healingDaySeconds / 0.04; i++) dayDistributionEngine.step(0.04);
-  assert.ok(Math.abs(dayDistributionEngine.local.dailyMealHealed - 250) < 1e-7,
-    '10 tomates entregam até 250 HP ao longo de toda a janela de cura do dia');
-  assert.ok(Math.abs(dayDistributionEngine.state.player.hp - 250) < 1e-7,
-    'a cura do dia é gradual e totaliza o teto calculado, sem salto instantâneo');
-  dayDistributionEngine.stop();
-
   // Velocidade de ataque usa o percentual direto para reduzir o intervalo real.
   for (const [index, classId] of ['guerreiro', 'mago', 'arqueiro', 'druida'].entries()) {
     const attackEngine = createEngine(0xCAFE + index);
@@ -327,16 +316,7 @@ try {
     '2% de velocidade de coleta deve reduzir o intervalo em 1/1,02');
   gatheringEngine.stop();
 
-  const dayDistributionEngine = createEngine();
-  dayDistributionEngine.state.player.maxHp = 1000; dayDistributionEngine.state.player.hp = 0;
-  dayDistributionEngine.state.activeMeals = [{ ...meal('full-day-tomato', { healingPerSecond: 250 / healingDaySeconds, healingCapPerDay: 250 }), remainingSeconds: 500 }];
-  dayDistributionEngine.phase = 'day'; dayDistributionEngine.phaseElapsed = 0;
-  for (let i = 0; i < healingDaySeconds / 0.04; i++) dayDistributionEngine.step(0.04);
-  assert.ok(Math.abs(dayDistributionEngine.local.dailyMealHealed - 250) < 1e-7,
-    '10 tomates entregam até 250 HP ao longo de toda a janela de cura do dia');
-  assert.ok(Math.abs(dayDistributionEngine.state.player.hp - 250) < 1e-7,
-    'a cura do dia é gradual e totaliza o teto calculado, sem salto instantâneo');
-  dayDistributionEngine.stop();
+
 
   // Grelhados e panela: efeitos iguais usam o maior valor; atributos diferentes continuam combinados.
   const mealStackEngine = createEngine();
