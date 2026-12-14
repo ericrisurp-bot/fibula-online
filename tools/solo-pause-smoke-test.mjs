@@ -23,6 +23,8 @@ try {
   engine.start();
   assert.equal(rafCallbacks.length, 1, 'start agenda o loop do motor');
 
+  engine.elapsed = 12;
+  engine.phaseElapsed = 8;
   engine.state.elapsed = 12;
   engine.state.phaseElapsed = 8;
   engine.state.activeMeals = [{ id: 'pause-test-meal', name: 'Refeição de teste', slot: 'quick', remainingSeconds: 30, effects: {}, ingredients: [] }];
