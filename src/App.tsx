@@ -21,7 +21,7 @@ import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from '.
 import { isMatchChestItem } from './game/houseMatchItems';
 import { parseCoreItemId } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
-import { CAMP_CHEST_WOOD, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, type ClassId, type WeaponId } from './game/config';
+import { CAMP_CHEST_WOOD, CART_LEVEL, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, getCartLimits, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
@@ -2524,6 +2524,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const feet = playerFeet(state.player);
   const cartDistance = Math.hypot(feet.x - state.cart.x, feet.y - state.cart.y);
   const cartAccessible = cartDistance <= CONFIG.cart.interactRadius;
+  const cartLimits = getCartLimits(CART_LEVEL);
+  const cartUnitsUsed = state.cart.inventory.reduce((total, stack) => total + stack.quantity, 0);
   const cartCanStore = state.cart.stage === 'built' && cartAccessible;
   const houseDistance = Math.hypot(feet.x - state.house.x, feet.y - state.house.y);
   const houseAccessible = state.house.built && houseDistance <= CONFIG.house.interactRadius;
@@ -8247,8 +8249,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 {Array.from({ length: CONFIG.inventory.maxSlots }, (_, index) => {const item=state.inventory[index];const destination=getBagSlotDestination(index);const destinationTitle=destination==='cart'?'Enviar para o carrinho':destination==='house'?'Enviar para o Baú':destination==='refinery'?'Enviar para a refinaria':destination==='tecelaria'?'Enviar para a tecelaria':undefined;return <div key={index} className={`${item?'quick-slot filled':'quick-slot'}${gamepadConnected && gamepadUiSelection===`bag-${index}`?' gamepad-selected':''}`} data-gamepad-selectable={Boolean(item)} data-gamepad-key={`bag-${index}`} data-gamepad-activate="self" style={{position:'relative',cursor:item&&destination?'pointer':undefined}} onClick={()=>handleBagSlotClick(index)} aria-label={item?`${item.itemId} x${item.quantity}${destinationTitle?' — '+destinationTitle:''}`:`Espaço ${index+1} vazio`} title={destinationTitle}>
 {item?<><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b><button type="button" className="bag-discard-button" style={{position:'absolute',top:2,right:2,width:18,height:18,padding:0,lineHeight:'16px',borderRadius:999,background:'#632f35',color:'#fff',border:'1px solid #d98b8b',fontSize:14}} onPointerDown={event=>{event.preventDefault();event.stopPropagation();discardBagItem(index);}} onClick={event=>{event.stopPropagation();if(event.detail===0)discardBagItem(index);}} aria-label={`Descartar ${item.itemId} x${item.quantity} da mochila`} title="Descartar item">×</button></>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
 </div></section>
-{state.cart.stage==='built'&&cartAccessible&&<section><h3>Carrinho <small>{state.cart.inventory.length}/{CONFIG.cart.capacitySlots}</small></h3><div className="quick-slot-grid cart">
-{Array.from({length:CONFIG.cart.capacitySlots},(_,index)=>{const item=state.cart.inventory[index];return <div key={index} className={`${item?'quick-slot filled':'quick-slot'}${gamepadConnected && gamepadUiSelection===`cart-${index}`?' gamepad-selected':''}`} data-gamepad-selectable={Boolean(item && cartAccessible)} data-gamepad-key={`cart-${index}`} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
+{state.cart.stage==='built'&&cartAccessible&&<section><h3>Carrinho <small>{state.cart.inventory.length}/{cartLimits.slots} · {cartUnitsUsed}/{cartLimits.capacity}</small></h3><div className="quick-slot-grid cart">
+{Array.from({length:cartLimits.slots},(_,index)=>{const item=state.cart.inventory[index];return <div key={index} className={`${item?'quick-slot filled':'quick-slot'}${gamepadConnected && gamepadUiSelection===`cart-${index}`?' gamepad-selected':''}`} data-gamepad-selectable={Boolean(item && cartAccessible)} data-gamepad-key={`cart-${index}`} aria-label={item?`${item.itemId} x${item.quantity}`:`Espaço ${index+1} vazio`}>
 {item?<button type="button" className="inventory-transfer-slot" disabled={!cartAccessible} onClick={event=>{event.stopPropagation();transferCartToBag(index);}} aria-label={`Retirar ${item.itemId} x${item.quantity} do carrinho para a mochila`} title="Retirar para a mochila"><span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><small>{itemLabel(item.itemId)}</small><b>×{item.quantity}</b></button>:<span className="quick-slot-empty">{index+1}</span>}</div>;})}
 </div></section>}
 {refineryAccessible&&<section
