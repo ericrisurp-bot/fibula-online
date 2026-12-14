@@ -24,10 +24,6 @@ globalThis.window = {
     removeItem: key => storage.delete(key),
   },
 };
-Object.defineProperty(globalThis, 'navigator', {
-  configurable: true,
-  value: { onLine: true },
-});
 
 const validSessionId = '123e4567-e89b-42d3-a456-426614174000';
 const delta = [{ itemId: 'wood', quantity: 2 }];
