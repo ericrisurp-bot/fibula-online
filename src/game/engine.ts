@@ -3944,7 +3944,10 @@ export class GameEngine {
         animal.eatCooldownRemaining = cooldown;
         let targetPlant: VegetablePlant | undefined;
         if (animal.eatTargetPlantId !== undefined) {
-          targetPlant = this.state.vegetablePlants.find(plant => plant.id === animal.eatTargetPlantId);
+          const reservedResource = this.growthResourceById.get(animal.eatTargetPlantId);
+          targetPlant = reservedResource && 'kind' in reservedResource
+            ? reservedResource as VegetablePlant
+            : undefined;
           if (!targetPlant || targetPlant.kind !== 'herbs' || targetPlant.size !== 'small'
             || targetPlant.reservedByChickenId !== animal.id) {
             this.releaseChickenHerbTarget(animal);
