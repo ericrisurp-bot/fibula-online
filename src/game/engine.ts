@@ -921,11 +921,24 @@ export class GameEngine {
     this.getActiveEquippedWeapon();
   }
   private normalizeCartInventoryState(): void {
-    const normalized = normalizeCartInventory(this.state.cart.inventory);
     const current = this.state.cart.inventory;
-    if (normalized.length !== current.length || normalized.some((stack, index) => stack.itemId !== current[index]?.itemId || stack.quantity !== current[index]?.quantity)) {
-      this.state.cart.inventory = normalized;
+    let needsNormalization = false;
+    for (let index = 0; index < current.length && !needsNormalization; index += 1) {
+      const stack = current[index];
+      if (!stack || typeof stack.itemId !== 'string' || !stack.itemId
+        || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0) {
+        needsNormalization = true;
+        break;
+      }
+      for (let previous = 0; previous < index; previous += 1) {
+        if (current[previous].itemId === stack.itemId) {
+          needsNormalization = true;
+          break;
+        }
+      }
     }
+    // O caminho normal (até cinco tipos únicos) não aloca Map/arrays no loop do jogo.
+    if (needsNormalization) this.state.cart.inventory = normalizeCartInventory(current);
   }
 
   private getAvailableResourceCount(itemId: string): number {
