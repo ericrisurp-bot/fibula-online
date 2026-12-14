@@ -38,14 +38,15 @@ try {
     cappedHeal.primaryPlayer.setClass('druida');
     assert.equal(effectiveHp(cappedHeal), 280);
     assert.equal(cappedHeal.absoluteHealingCredit, 56);
-    cappedHeal.primaryPlayer.setClass('mago');
-    assert.equal(effectiveHp(cappedHeal), 200);
-    assert.equal(cappedHeal.absoluteHealingCredit, 56);
-    cappedHeal.primaryPlayer.setClass('arqueiro');
-    assert.equal(effectiveHp(cappedHeal), 250);
-    assert.equal(cappedHeal.absoluteHealingCredit, 56);
+    for (let swap = 0; swap < 3; swap += 1) {
+      cappedHeal.primaryPlayer.setClass('guerreiro');
+      assert.equal(effectiveHp(cappedHeal), 336);
+      cappedHeal.primaryPlayer.setClass('druida');
+      assert.equal(effectiveHp(cappedHeal), 280);
+      assert.equal(cappedHeal.absoluteHealingCredit, 56, 'trocas repetidas não duplicam o crédito');
+    }
     cappedHeal.primaryPlayer.setClass('guerreiro');
-    assert.equal(effectiveHp(cappedHeal), 336, 'trocas repetidas não duplicam o crédito');
+    assert.equal(effectiveHp(cappedHeal), 336);
     assert.equal(cappedHeal.local.dailyMealHealed, 17, 'trocar de classe não reinicia o limite diário do tomate');
     cappedHeal.stop();
 
