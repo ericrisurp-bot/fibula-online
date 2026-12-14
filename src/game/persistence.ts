@@ -46,13 +46,18 @@ export function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
 }
 
 export type HouseDeltaEntry = { itemId: string; quantity: number };
-export type HouseOutboxOperation = { opId: string; delta: HouseDeltaEntry[] };
+export type HouseOutboxOperation = { opId: string; delta: HouseDeltaEntry[]; sessionId?: string };
 export type HouseDeltaApplyResult =
   | { kind: 'ok'; inventory: PersistedHouseStack[]; applied: boolean; overflow: HouseDeltaEntry[]; shortfall: HouseDeltaEntry[] }
   | { kind: 'rejected'; message: string }
   | { kind: 'network' };
 
 const HOUSE_OUTBOX_KEY = 'fibula-house-outbox';
+
+function isValidHouseSessionId(value: unknown): value is string {
+  return typeof value === 'string'
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
 let persistenceResetGeneration = 0;
 
 /** Invalida respostas de outboxes iniciadas antes da limpeza de época. */
@@ -107,20 +112,26 @@ export function readHouseOutbox(): HouseOutboxOperation[] {
     return stored.flatMap((entry): HouseOutboxOperation[] => {
       if (!entry || typeof entry.opId !== 'string' || !entry.opId) return [];
       const delta = normalizeHouseDelta(entry.delta);
-      return delta.length > 0 && delta.length <= 100 ? [{ opId: entry.opId, delta }] : [];
+      return delta.length > 0 && delta.length <= 100
+        ? [{ opId: entry.opId, delta, ...(isValidHouseSessionId(entry.sessionId) ? { sessionId: entry.sessionId } : {}) }]
+        : [];
     });
   } catch {
     return [];
   }
 }
 
-export function addHouseOutboxOperation(delta: HouseDeltaEntry[]): HouseOutboxOperation | null {
+export function addHouseOutboxOperation(delta: HouseDeltaEntry[], sessionId?: string | null): HouseOutboxOperation | null {
   if (typeof window === 'undefined' || delta.length < 1 || delta.length > 100
     || delta.some(entry => !entry || typeof entry.itemId !== 'string' || entry.itemId.length < 1
       || entry.itemId.length > 1000 || !Number.isSafeInteger(entry.quantity)
       || entry.quantity === 0 || Math.abs(entry.quantity) > 999999)) return null;
   try {
-    const operation: HouseOutboxOperation = { opId: window.crypto.randomUUID(), delta: delta.map(entry => ({ ...entry })) };
+    const operation: HouseOutboxOperation = {
+      opId: window.crypto.randomUUID(),
+      delta: delta.map(entry => ({ ...entry })),
+      ...(isValidHouseSessionId(sessionId) ? { sessionId } : {}),
+    };
     const outbox = readHouseOutbox();
     outbox.push(operation);
     window.localStorage.setItem(HOUSE_OUTBOX_KEY, JSON.stringify(outbox));
@@ -144,6 +155,7 @@ export async function applyHouseDelta(
   client: SupabaseClient,
   opId: string,
   delta: HouseDeltaEntry[],
+  sessionId?: string,
 ): Promise<HouseDeltaApplyResult> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { kind: 'network' };
   const resetGeneration = persistenceResetGeneration;
@@ -151,6 +163,7 @@ export async function applyHouseDelta(
     const { data, error } = await client.rpc('fibula_house_apply_delta', {
       p_op_id: opId,
       p_delta: delta,
+      ...(sessionId ? { p_session_id: sessionId } : {}),
     });
     if (resetGeneration !== persistenceResetGeneration) return { kind: 'network' };
     if (error) {
