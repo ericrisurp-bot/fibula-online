@@ -7,17 +7,19 @@ export type PatchNote = {
   sections: { title: string; items: string[] }[];
 };
 
-// EXEMPLO DE ESTRUTURA: substitua estes itens por mudanças confirmadas no APK 0.2.5.
 export const PATCH_NOTES: PatchNote[] = [
   {
     version: '0.2.5',
     date: '2026-12-13',
     sections: [
       {
-        title: 'Exemplo de novidades',
+        title: 'Novidades',
         items: [
-          '[EXEMPLO] Ajustes gerais de apresentação.',
-          '[EXEMPLO] Melhorias de estabilidade e navegação.',
+          'Seta da carroça na borda da tela, igual à da bandeira, com a distância. Ela some quando a carroça está visível.',
+          'Dano e cura sobre o personagem agora são somados em um número só, em vez de vários números empilhados.',
+          'A janela de informações das armas no Arsenal mostra o dano estimado, para todas as classes.',
+          'O alvo do controle só aparece quando há um controle conectado.',
+          'Novo botão Novidades no menu do lobby. O aviso abre sozinho uma vez a cada versão.',
         ],
       },
     ],
