@@ -284,6 +284,9 @@ jobs:
           path: artifacts/patch-notes/*.png
           if-no-files-found: error
 
+      - name: Teste de pausa em partida Solo
+        run: npm run test:solo-pause
+
       - name: Verificação TypeScript
         run: npx tsc -b
 

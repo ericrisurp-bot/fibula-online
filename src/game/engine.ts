@@ -425,6 +425,7 @@ export class GameEngine {
   private inventoryResourceTotalsCache: { bag: InventoryStack[]; cart: InventoryStack[]; totals: Map<string, number> } | null = null;
   private lastTime = 0;
   private animation = 0;
+  private paused = false;
   private refineryProcessTimer = 0;
   private tecelariaProcessTimer = 0;
   private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
@@ -883,10 +884,27 @@ export class GameEngine {
 
   start() {
     this.authorizedHouseWithdrawals = {};
-    if (this.state.dead || this.headless) return;
+    if (this.state.dead || this.headless || this.paused) return;
     this.lastTime = performance.now();
     this.animation = requestAnimationFrame(this.loop);
   }
+  pause(): void {
+    if (this.paused || this.state.dead || this.headless) return;
+    this.paused = true;
+    this.stop();
+  }
+  resume(): void {
+    if (!this.paused || this.state.dead || this.headless) return;
+    this.paused = false;
+    this.local.keys.clear();
+    this.local.input = { x: 0, y: 0 };
+    this.aim = null;
+    this.state.player.moving = false;
+    this.lastTime = performance.now();
+    this.animation = requestAnimationFrame(this.loop);
+  }
+  get isPaused(): boolean { return this.paused; }
+  get isCooperative(): boolean { return this.cooperativeOptions !== undefined; }
   stop() {
     if (this.animation) cancelAnimationFrame(this.animation);
     this.animation = 0;
@@ -894,7 +912,7 @@ export class GameEngine {
 
   /** Avança a simulação por um passo controlado, sem depender do relógio do navegador. */
   step(dt: number) {
-    if (this.state.dead || !Number.isFinite(dt) || dt <= 0) return;
+    if (this.state.dead || this.paused || !Number.isFinite(dt) || dt <= 0) return;
     const previousVisibleState = this.visibleStateKey();
     const usageClassId = this.state.classId;
     const stepDt = Math.min(dt, 0.04);
@@ -911,8 +929,8 @@ export class GameEngine {
     this.randomState = value >>> 0;
     return this.randomState / 0x1_0000_0000;
   }
-  setKey(key: string, down: boolean) { this.primaryPlayer.setKey(key, down); }
-  setMove(x: number, y: number) { this.primaryPlayer.setMove(x, y); }
+  setKey(key: string, down: boolean) { if (this.paused) return; this.primaryPlayer.setKey(key, down); }
+  setMove(x: number, y: number) { if (this.paused) return; this.primaryPlayer.setMove(x, y); }
   setClass(classId: ClassId) {
     const previousClassId = this.state.classId;
     this.primaryPlayer.setClass(classId);
@@ -2620,7 +2638,7 @@ export class GameEngine {
   toggleRange() { if (this.state.dead) return; this.state.showRange = !this.state.showRange; this.emit(); }
 
   setAimInput(x: number, y: number): void {
-    if (this.state.dead || !this.getDayNightState().isNight) { this.aim = null; return; }
+    if (this.paused || this.state.dead || !this.getDayNightState().isNight) { this.aim = null; return; }
     const nextAim = normalizeAimVector(x, y, CONFIG.aimAssist.deadzone);
     if (nextAim) this.aim = nextAim;
   }
@@ -2665,6 +2683,7 @@ export class GameEngine {
     return { ...this.aim };
   }
   restart(startingMeals: CookingMeal[] = []) {
+    this.paused = false;
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
@@ -2692,7 +2711,7 @@ export class GameEngine {
   }
 
   private loop = (now: number) => {
-    if (this.state.dead) return;
+    if (this.state.dead || this.paused) return;
     const dt = Math.min((now - this.lastTime) / 1000, 0.04); this.lastTime = now;
     this.step(dt);
     if (this.state.dead) { this.stop(); return; }

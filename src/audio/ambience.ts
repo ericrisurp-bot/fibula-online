@@ -359,6 +359,12 @@ export const ambience = {
     }
   },
 
+  pause() {
+    clearTimers(birdTimers);
+    clearTimers(windTimers);
+    clearTimers(transitionTimers);
+  },
+
   resume() {
     if (!active) return;
     if (!audioContext) {

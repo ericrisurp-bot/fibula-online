@@ -39,6 +39,7 @@ class AudioManager {
   private muted = this.readMuted();
   private volume = this.readVolume();
   private visibilityListenerInstalled = false;
+  private manuallyPaused = false;
 
   private readMuted() {
     try { return localStorage.getItem(MUTED_KEY) === '1'; } catch { return false; }
@@ -98,11 +99,24 @@ class AudioManager {
       const context = this.context;
       if (!context) return;
       if (document.hidden) void context.suspend().catch(() => undefined);
-      else if (context.state === 'suspended') void context.resume().catch(() => undefined);
+      else if (!this.manuallyPaused && context.state === 'suspended') void context.resume().catch(() => undefined);
     });
   }
 
+  pause(): void {
+    this.manuallyPaused = true;
+    if (this.context?.state === 'running') void this.context.suspend().catch(() => undefined);
+  }
+
+  async resume(): Promise<void> {
+    this.manuallyPaused = false;
+    if (this.context && this.context.state !== 'running') {
+      try { await this.context.resume(); } catch { /* O navegador pode exigir uma interação do usuário. */ }
+    }
+  }
+
   async unlock(): Promise<boolean> {
+    if (this.manuallyPaused) return false;
     const context = this.ensureContext();
     if (!context) return false;
     if (context.state !== 'running') {
