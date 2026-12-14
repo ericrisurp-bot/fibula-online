@@ -39,6 +39,11 @@ try {
     { itemId: 'wood:rare', quantity: 8 },
   ]);
   assert.deepEqual(oldCartStacks, [{ itemId: 'wood', quantity: 24 }, { itemId: 'wood:rare', quantity: 8 }], 'stacks antigos são agrupados por itemId exato sem perder unidades');
+  const legacyCartState = createDonkeyCartState(120, 240, 75, [
+    { itemId: 'wood', quantity: 8 }, { itemId: 'wood', quantity: 8 }, { itemId: 'wood:rare', quantity: 8 },
+  ]);
+  assert.deepEqual(legacyCartState.inventory, [{ itemId: 'wood', quantity: 16 }, { itemId: 'wood:rare', quantity: 8 }],
+    'leitura/criação do estado antigo da carroça normaliza stacks sem perder unidades');
   const groupedCart = addToCartInventory([{ itemId: 'wood', quantity: 100 }], 'wood', 100, { maxSlots: 5, maxTotal: 300 });
   assert.equal(groupedCart.added, 100);
   assert.deepEqual(groupedCart.inventory, [{ itemId: 'wood', quantity: 200 }], '200 unidades do mesmo tipo ocupam um slot');
@@ -217,6 +222,8 @@ try {
   assert.ok(chestDelta.every(entry => entry.quantity > 0 && entry.quantity <= 3000),
     'cada entrada enviada ao servidor fica dentro do limite de 3000 unidades por operação');
   assert.equal(cargoBeforeChest, 300);
+  assert.ok(cargoBeforeChest <= 3000, 'descarga cheia cabe no limite positivo de 3000 unidades por operação do Baú');
+  assert.ok(cargoBeforeChest <= 10000, 'descarga cheia cabe no limite de 10000 unidades por hora do Baú');
   chestDeliveryEngine.stop();
 
   const deathCargoEngine = new GameEngine(() => {}, { headless: true, seed: 20261215 });
@@ -345,6 +352,12 @@ try {
   assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'wood', quantity: CONFIG.inventory.maxPerSlot }],
     'retirada parcial de stack grande respeita o limite da mochila');
   assert.deepEqual(transferEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 200 - CONFIG.inventory.maxPerSlot }]);
+  transferEngine.state.inventory = [];
+  transferEngine.state.cart.inventory = oldCartStacks;
+  transferEngine.transferCartToBag(0);
+  assert.deepEqual(transferEngine.state.cart.inventory, [
+    { itemId: 'wood', quantity: 24 - CONFIG.inventory.maxPerSlot }, { itemId: 'wood:rare', quantity: 8 },
+  ], 'primeira retirada também normaliza stacks antigos antes de acessar os slots');
   transferEngine.state.inventory = [];
   transferEngine.state.cart.inventory = [{ itemId: 'stone', quantity: 3 }];
   transferEngine.transferCartToBag(0);
