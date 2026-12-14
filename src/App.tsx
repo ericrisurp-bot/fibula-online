@@ -2432,10 +2432,40 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => { active = false; };
   }, [entryOpeningComplete, showStart, classChoice, classChoiceUserId, activeGameRoute.page, session.user.sub]);
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [pauseSelection, setPauseSelection] = useState<'continue' | 'abandon'>('continue');
   const [exitConfirmationSelection, setExitConfirmationSelection] = useState<'abandon' | 'continue'>('continue');
   const [exitConfirmationError, setExitConfirmationError] = useState('');
   const [exitConfirmationBusy, setExitConfirmationBusy] = useState(false);
   const exitConfirmationBusyRef = useRef(false);
+  const pauseMatch = () => {
+    const engine = engineRef.current;
+    if (!engine || engine.state.dead || engine.isCooperative || engine.isPaused || exitConfirmationBusyRef.current) return;
+    engine.pause();
+    setPauseSelection('continue');
+    setPauseOpen(true);
+    ambience.pause();
+    audioManager.pause();
+  };
+  const continueMatch = () => {
+    const engine = engineRef.current;
+    if (!pauseOpen || !engine || engine.state.dead) return;
+    setPauseOpen(false);
+    engine.resume();
+    void audioManager.resume().then(() => ambience.resume());
+  };
+  const navigatePause = (direction: 'left' | 'right') => {
+    setPauseSelection(direction === 'left' ? 'continue' : 'abandon');
+  };
+  const confirmPauseSelection = () => {
+    if (pauseSelection === 'continue') continueMatch();
+    else {
+      setPauseOpen(false);
+      setExitConfirmationError('');
+      setExitConfirmationSelection('abandon');
+      setExitConfirmationOpen(true);
+    }
+  };
   const navigateExitConfirmation = (direction: 'left' | 'right') => {
     if (exitConfirmationBusyRef.current) return;
     setExitConfirmationSelection(direction === 'left' ? 'abandon' : 'continue');
@@ -8459,7 +8489,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onGamepadConnectionChange={handleGamepadConnectionChange} onInventoryToggle={toggleInventoryPanel} onInventoryNavigate={moveGamepadInventorySelection} onInventoryConfirm={confirmGamepadInventorySelection} onInventoryDiscard={discardGamepadSelectedBagItem} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationSelection('continue'); setExitConfirmationOpen(true); } }} exitConfirmationOpen={exitConfirmationOpen} onExitNavigate={navigateExitConfirmation} onExitConfirm={confirmExitConfirmationSelection} onWheelAimStart={onGamepadWheelAimStart} onWheelAimChange={onGamepadWheelAimChange} onWheelAimEnd={onGamepadWheelAimEnd} onWheelAimCancel={onGamepadWheelAimCancel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} campMenuActionLabel={campHasBuildableStructure ? 'Abrir menu do acampamento' : campfireWoodInBag < 4 ? 'Queimar madeira' : 'Produzir carvão na fogueira'} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
+{!showStart && !state.dead && <Controls onGamepadConnectionChange={handleGamepadConnectionChange} pauseOpen={pauseOpen} pauseAvailable={!engineRef.current?.isCooperative} onPauseRequest={pauseMatch} onPauseNavigate={navigatePause} onPauseConfirm={confirmPauseSelection} onInventoryToggle={toggleInventoryPanel} onInventoryNavigate={moveGamepadInventorySelection} onInventoryConfirm={confirmGamepadInventorySelection} onInventoryDiscard={discardGamepadSelectedBagItem} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationSelection('continue'); setExitConfirmationOpen(true); } }} exitConfirmationOpen={exitConfirmationOpen} onExitNavigate={navigateExitConfirmation} onExitConfirm={confirmExitConfirmationSelection} onWheelAimStart={onGamepadWheelAimStart} onWheelAimChange={onGamepadWheelAimChange} onWheelAimEnd={onGamepadWheelAimEnd} onWheelAimCancel={onGamepadWheelAimCancel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} campMenuActionLabel={campHasBuildableStructure ? 'Abrir menu do acampamento' : campfireWoodInBag < 4 ? 'Queimar madeira' : 'Produzir carvão na fogueira'} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
     </section>
 
   </main>}
@@ -8469,6 +8499,20 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ? <><strong>Não foi possível travar a orientação</strong><p>Verifique o suporte de orientação do aparelho e reabra o Fíbula. O aviso permanece visível para evitar o uso da tela na posição incorreta.</p></>
         : <><strong>Gire o celular para a posição vertical</strong><p>O Lobby foi desenvolvido para jogar e organizar seus itens com o celular em pé.</p></>}
     </div>}
+    {pauseOpen && !showStart && !state.dead && createPortal(
+      <div className="match-exit-backdrop match-pause-backdrop">
+        <section className="match-exit-dialog match-pause-dialog" role="dialog" aria-modal="true" aria-labelledby="match-pause-title" aria-describedby="match-pause-description">
+          <h2 id="match-pause-title">Partida pausada</h2>
+          <p id="match-pause-description">O tempo e todas as atividades do jogo estão congelados.</p>
+          <div className="match-exit-actions">
+            <button type="button" autoFocus className={`match-exit-cancel${gamepadConnected && pauseSelection === 'continue' ? ' gamepad-choice-selected' : ''}`} onClick={continueMatch}>CONTINUAR</button>
+            <button type="button" className={`match-exit-confirm${gamepadConnected && pauseSelection === 'abandon' ? ' gamepad-choice-selected' : ''}`} onClick={() => { setPauseOpen(false); setExitConfirmationError(''); setExitConfirmationSelection('abandon'); setExitConfirmationOpen(true); }}>ABANDONAR PARTIDA</button>
+          </div>
+          {gamepadConnected && <p className="match-exit-gamepad-hint">← → selecionar · B confirmar</p>}
+        </section>
+      </div>,
+      document.fullscreenElement ?? document.body,
+    )}
     {exitConfirmationOpen && !showStart && createPortal(
 <div className="match-exit-backdrop">
       <section className="match-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="match-exit-title" aria-describedby="match-exit-description">
