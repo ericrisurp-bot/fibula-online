@@ -21,10 +21,41 @@ try {
     server.ssrLoadModule('/src/game/engine.ts'),
     server.ssrLoadModule('/src/game/config.ts'),
   ]);
-  const { CONFIG, CART_REPAIR_WOOD, CAMP_CHEST_WOOD, clampGuideWoodRemaining } = config;
+  const { CONFIG, CART_LEVEL, getCartLimits, CART_REPAIR_WOOD, CAMP_CHEST_WOOD, clampGuideWoodRemaining } = config;
+  const { addToCartInventory, addToInventory, normalizeCartInventory } = await server.ssrLoadModule('/src/game/inventory.ts');
+  const { getCartLoadFraction } = await server.ssrLoadModule('/src/game/cart.ts');
+  const { computeHouseDelta } = await server.ssrLoadModule('/src/game/persistence.ts');
   assert.equal(CART_REPAIR_WOOD, 10, 'custo central da carroça deve ser o novo valor');
   assert.equal(CAMP_CHEST_WOOD, 15, 'custo central do baú deve ser o novo valor');
   assert.equal(CONFIG.campChest.woodCost, CAMP_CHEST_WOOD, 'custo real do baú deve usar a constante');
+  assert.equal(CART_LEVEL, 1, 'nível atual da carroça permanece fixo em 1');
+  assert.deepEqual(getCartLimits(1), { slots: 5, capacity: 300 }, 'tabela de níveis define 5 slots e 300 unidades');
+  assert.equal('capacitySlots' in CONFIG.cart, false, 'carroça não mantém o limite antigo de slots');
+  assert.equal('maxPerSlot' in CONFIG.cart, false, 'carroça não mantém limite individual por stack');
+  assert.equal(getCartLoadFraction([{ quantity: 150 }]), 0.5, 'fração de carga usa unidades/capacidade total');
+  assert.equal(getCartLoadFraction([{ quantity: 400 }]), 1, 'fração visual limita a carga em 100%');
+  const oldCartStacks = normalizeCartInventory([
+    { itemId: 'wood', quantity: 8 }, { itemId: 'wood', quantity: 8 }, { itemId: 'wood', quantity: 8 },
+    { itemId: 'wood:rare', quantity: 8 },
+  ]);
+  assert.deepEqual(oldCartStacks, [{ itemId: 'wood', quantity: 24 }, { itemId: 'wood:rare', quantity: 8 }], 'stacks antigos são agrupados por itemId exato sem perder unidades');
+  const groupedCart = addToCartInventory([{ itemId: 'wood', quantity: 100 }], 'wood', 100, { maxSlots: 5, maxTotal: 300 });
+  assert.equal(groupedCart.added, 100);
+  assert.deepEqual(groupedCart.inventory, [{ itemId: 'wood', quantity: 200 }], '200 unidades do mesmo tipo ocupam um slot');
+  const rarityCart = addToCartInventory(groupedCart.inventory, 'wood:rare', 10, { maxSlots: 5, maxTotal: 300 });
+  assert.deepEqual(rarityCart.inventory, [{ itemId: 'wood', quantity: 200 }, { itemId: 'wood:rare', quantity: 10 }], 'raridades diferentes ocupam slots distintos');
+  const fullCart = addToCartInventory([{ itemId: 'wood', quantity: 250 }], 'stone', 100, { maxSlots: 5, maxTotal: 300 });
+  assert.equal(fullCart.added, 50, 'entrada parcial respeita capacidade total');
+  assert.deepEqual(fullCart.inventory, [{ itemId: 'wood', quantity: 250 }, { itemId: 'stone', quantity: 50 }]);
+  const sixTypes = ['wood', 'stone', 'cotton', 'charcoal', 'wolf_hide'].map(itemId => ({ itemId, quantity: 1 }));
+  const fiveSlotCart = addToCartInventory(sixTypes, 'wolf_meat', 1, { maxSlots: 5, maxTotal: 300 });
+  assert.equal(fiveSlotCart.added, 0, 'sexto tipo deve ser recusado');
+  assert.equal(fiveSlotCart.inventory.length, 5);
+  const overCapacity = addToCartInventory([{ itemId: 'wood', quantity: 305 }], 'wood', 1, { maxSlots: 5, maxTotal: 300 });
+  assert.equal(overCapacity.added, 0, 'carga antiga acima de 300 é preservada e bloqueia novas entradas');
+  assert.equal(overCapacity.inventory[0].quantity, 305);
+  const bagStacking = addToInventory([], 'wood', 12, { maxSlots: 5, maxPerSlot: 8 });
+  assert.deepEqual(bagStacking.inventory, [{ itemId: 'wood', quantity: 8 }, { itemId: 'wood', quantity: 4 }], 'addToInventory da mochila mantém o comportamento antigo');
   assert.equal(clampGuideWoodRemaining(99, CART_REPAIR_WOOD), CART_REPAIR_WOOD, 'progresso antigo da carroça deve ser limitado ao novo total');
   assert.equal(clampGuideWoodRemaining(99, CAMP_CHEST_WOOD), CAMP_CHEST_WOOD, 'progresso antigo do baú deve ser limitado ao novo total');
   assert.equal(clampGuideWoodRemaining(6, CAMP_CHEST_WOOD), 6, 'progresso válido deve ser preservado');
@@ -150,10 +181,10 @@ try {
   houseBuildEngine.state.cart.carried = false;
   houseBuildEngine.state.cart.x = houseBuildEngine.state.house.x + CONFIG.house.cartDeliveryRadius - 1;
   houseBuildEngine.state.cart.y = houseBuildEngine.state.house.y;
-  houseBuildEngine.state.cart.inventory = [{ itemId: 'wood', quantity: CONFIG.house.buildCost }];
+  houseBuildEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 200 }];
   houseBuildEngine.buildHouse();
   assert.equal(houseBuildEngine.state.house.built, true, 'materiais da carroça devem construir a casa dentro do alcance ampliado de entrega');
-  assert.deepEqual(houseBuildEngine.state.cart.inventory, [], 'madeira usada na construção deve ser consumida da carroça');
+  assert.deepEqual(houseBuildEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 200 - CONFIG.house.buildCost }], 'consumo do acampamento aceita stack grande e retira somente o custo');
   houseBuildEngine.state.house.built = false;
   houseBuildEngine.state.house.woodDelivered = 0;
   houseBuildEngine.state.cart.x = houseBuildEngine.state.house.x + CONFIG.house.cartDeliveryRadius + 1;
@@ -162,6 +193,45 @@ try {
   assert.equal(houseBuildEngine.state.house.built, false, 'carroça além do alcance de entrega não deve fornecer materiais');
   assert.equal(houseBuildEngine.state.cart.inventory[0].quantity, CONFIG.house.buildCost, 'materiais fora do alcance devem permanecer na carroça');
   houseBuildEngine.stop();
+
+  const chestDeliveryEngine = new GameEngine(() => {}, { headless: true, seed: 20261214 });
+  chestDeliveryEngine.state.house.built = true;
+  chestDeliveryEngine.state.house.x = chestDeliveryEngine.state.player.x;
+  chestDeliveryEngine.state.house.y = chestDeliveryEngine.state.player.y + CONFIG.player.footOffset;
+  chestDeliveryEngine.state.cart.x = chestDeliveryEngine.state.house.x + 100;
+  chestDeliveryEngine.state.cart.y = chestDeliveryEngine.state.house.y;
+  chestDeliveryEngine.state.cart.inventory = [
+    { itemId: 'wood', quantity: 200 },
+    { itemId: 'stone', quantity: 100 },
+  ];
+  const cargoBeforeChest = chestDeliveryEngine.state.cart.inventory.reduce((sum, stack) => sum + stack.quantity, 0);
+  chestDeliveryEngine.storeAllBagToHouse();
+  assert.deepEqual(chestDeliveryEngine.state.cart.inventory, [], 'descarga no Baú esvazia exatamente a carga da carroça');
+  assert.deepEqual(chestDeliveryEngine.state.house.inventory, [
+    { itemId: 'wood', quantity: 200 },
+    { itemId: 'stone', quantity: 100 },
+  ], 'Baú recebe os dois tipos sem limitar stack grande');
+  const chestDelta = computeHouseDelta([], chestDeliveryEngine.state.house.inventory);
+  assert.equal(chestDelta.reduce((sum, entry) => sum + entry.quantity, 0), cargoBeforeChest,
+    'delta positivo do Baú deve corresponder exatamente às 300 unidades retiradas da carroça');
+  assert.ok(chestDelta.every(entry => entry.quantity > 0 && entry.quantity <= 3000),
+    'cada entrada enviada ao servidor fica dentro do limite de 3000 unidades por operação');
+  assert.equal(cargoBeforeChest, 300);
+  chestDeliveryEngine.stop();
+
+  const deathCargoEngine = new GameEngine(() => {}, { headless: true, seed: 20261215 });
+  deathCargoEngine.state.cart.stage = 'built';
+  deathCargoEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 300 }];
+  deathCargoEngine.state.player.hp = 0;
+  deathCargoEngine.step(0.04);
+  assert.equal(deathCargoEngine.state.dead, true, 'cenário deve encerrar por morte');
+  assert.deepEqual(deathCargoEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }],
+    'morrer não transfere nem persiste automaticamente a carga da carroça');
+  assert.deepEqual(deathCargoEngine.state.house.inventory, [], 'carga não guardada continua ausente do Baú');
+  deathCargoEngine.restart();
+  assert.deepEqual(deathCargoEngine.state.cart.inventory, [], 'ao iniciar nova partida a carga não persistida é perdida como antes');
+  assert.deepEqual(deathCargoEngine.state.house.inventory, [], 'reiniciar não cria itens no Baú');
+  deathCargoEngine.stop();
 
   const initial = createDonkeyCartState(120, 240, 75, [{ itemId: 'stone', quantity: 2 }, { itemId: 'wood', quantity: 1 }]);
   assert.equal(initial.stage, 'broken');
@@ -240,37 +310,55 @@ try {
     { itemId: 'wood', quantity: 3 },
   ];
   transferEngine.transferBagToCart(2);
-  assert.deepEqual(transferEngine.state.cart.inventory, [
-    { itemId: 'wood', quantity: CONFIG.cart.maxPerSlot },
-    { itemId: 'wood', quantity: 2 },
-  ], 'transferência deve dividir a quantidade em pilhas respeitando maxPerSlot');
+  assert.deepEqual(transferEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 10 }],
+    'transferência agrupa o mesmo tipo em um único stack sem limite individual');
   assert.deepEqual(transferEngine.state.inventory, [
     { itemId: 'stone', quantity: 3 },
     { itemId: 'cotton', quantity: 2 },
-  ], 'transferência deve remover da mochila o slot de madeira totalmente acomodado');
+  ], 'transferência remove da mochila somente a quantidade acomodada');
   transferEngine.transferBagToCart(1);
   assert.deepEqual(transferEngine.state.cart.inventory, [
-    { itemId: 'wood', quantity: CONFIG.cart.maxPerSlot },
-    { itemId: 'wood', quantity: 2 },
+    { itemId: 'wood', quantity: 10 },
     { itemId: 'cotton', quantity: 2 },
-  ], 'transferência de outro slot deve preservar as pilhas existentes e adicionar algodão');
-  assert.deepEqual(transferEngine.state.inventory, [
-    { itemId: 'stone', quantity: 3 },
-  ], 'somente o slot transferido deve sair da mochila');
+  ], 'tipo diferente ocupa outro slot');
+  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'stone', quantity: 3 }]);
 
-  transferEngine.state.cart.inventory = Array.from(
-    { length: CONFIG.cart.capacitySlots },
-    () => ({ itemId: 'wood', quantity: CONFIG.cart.maxPerSlot }),
-  );
-  transferEngine.state.inventory = [{ itemId: 'wood', quantity: 3 }];
+  transferEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 250 }];
+  transferEngine.state.inventory = [{ itemId: 'stone', quantity: 100 }];
   transferEngine.transferBagToCart(0);
-  assert.equal(transferEngine.state.cart.inventory.length, CONFIG.cart.capacitySlots, 'transferência não pode exceder capacitySlots');
-  assert.deepEqual(
-    transferEngine.state.cart.inventory,
-    Array.from({ length: CONFIG.cart.capacitySlots }, () => ({ itemId: 'wood', quantity: CONFIG.cart.maxPerSlot })),
-    'carrinho cheio deve manter todas as pilhas inalteradas',
-  );
-  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'wood', quantity: 3 }], 'madeira deve permanecer intacta na mochila quando não há espaço real no carrinho');
+  assert.deepEqual(transferEngine.state.cart.inventory, [
+    { itemId: 'wood', quantity: 250 }, { itemId: 'stone', quantity: 50 },
+  ], 'transferência parcial respeita as 300 unidades totais');
+  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'stone', quantity: 50 }],
+    'restante recusado continua na mochila');
+
+  transferEngine.state.cart.inventory = sixTypes;
+  transferEngine.state.inventory = [{ itemId: 'wolf_meat', quantity: 2 }];
+  transferEngine.transferBagToCart(0);
+  assert.equal(transferEngine.state.cart.inventory.length, 5, 'carroça não aceita um sexto tipo');
+  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'wolf_meat', quantity: 2 }],
+    'sexto tipo recusado permanece na mochila');
+
+  transferEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 200 }];
+  transferEngine.state.inventory = [];
+  transferEngine.transferCartToBag(0);
+  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'wood', quantity: CONFIG.inventory.maxPerSlot }],
+    'retirada parcial de stack grande respeita o limite da mochila');
+  assert.deepEqual(transferEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 200 - CONFIG.inventory.maxPerSlot }]);
+  transferEngine.state.inventory = [];
+  transferEngine.state.cart.inventory = [{ itemId: 'stone', quantity: 3 }];
+  transferEngine.transferCartToBag(0);
+  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'stone', quantity: 3 }],
+    'retirada total remove o stack pequeno da carroça');
+  assert.deepEqual(transferEngine.state.cart.inventory, []);
+
+  transferEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 299 }];
+  transferEngine.state.inventory = [{ itemId: 'wood', quantity: 5 }];
+  transferEngine.transferBagToCart(0);
+  assert.deepEqual(transferEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }],
+    'soma de uma carroça nova nunca ultrapassa 300 unidades');
+  assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'wood', quantity: 4 }],
+    'inserção parcial mantém o restante na mochila');
 
   transferEngine.state.cart.inventory = [];
   transferEngine.state.inventory = [{ itemId: 'far-item', quantity: 2 }];
