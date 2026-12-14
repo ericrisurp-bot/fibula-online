@@ -8,10 +8,15 @@ const source = await readFile(new URL('../src/game/persistence.ts', import.meta.
 const stubCores = 'data:text/javascript;base64,' + Buffer.from(
   'export const closedCoreStackItemId = () => "core"; export const parseCoreItemId = () => null;',
 ).toString('base64');
+const stubMatchStats = 'data:text/javascript;base64,' + Buffer.from(
+  'export const isValidMatchStatsPayload = () => true;',
+).toString('base64');
 const transpiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText.replace(/from\s+["']\.\/cores["']/, "from '" + stubCores + "'");
-assert.ok(!/from ["']\.\/cores["']/.test(transpiled), 'stub da dependência cores foi aplicado');
+}).outputText
+  .replace(/from\s+["']\.\/cores["']/, "from '" + stubCores + "'")
+  .replace(/from\s+["']\.\/matchStats["']/, "from '" + stubMatchStats + "'");
+assert.ok(!/from ["']\.\/(?:cores|matchStats)["']/.test(transpiled), 'stubs das dependências foram aplicados');
 const persistenceUrl = 'data:text/javascript;base64,' + Buffer.from(transpiled).toString('base64');
 const persistence = await import(persistenceUrl);
 
