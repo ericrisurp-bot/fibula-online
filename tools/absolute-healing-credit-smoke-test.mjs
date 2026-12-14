@@ -22,6 +22,37 @@ try {
   const effectiveHp = engine => engine.state.player.hp + engine.local.healthTransitionRemaining;
   const makeEngine = () => new GameEngine(() => {}, { seed: 0xA8501, headless: true });
 
+  // Os cenários de crédito precisam estar acima do nível 0: nesse nível a
+  // troca restaura a vida cheia por regra. O maxHp é sempre lido do motor,
+  // pois o ganho de vida por nível varia conforme a classe.
+  const prepareLevelOne = (engine, classId, missingHp = 0) => {
+    engine.state.player.level = 1;
+    engine.state.classId = classId === 'druida' ? 'guerreiro' : 'druida';
+    engine.primaryPlayer.setClass(classId);
+    engine.state.player.hp = engine.state.player.maxHp - missingHp;
+    engine.local.healthTransitionRemaining = 0;
+    engine.local.healthTransitionRate = 0;
+    engine.absoluteHealingCredit = 0;
+    return engine.state.player.maxHp;
+  };
+
+  const swapAndAssertCredit = (engine, classId) => {
+    const previousMaxHp = engine.state.player.maxHp;
+    const previousEffectiveHp = effectiveHp(engine);
+    const credit = engine.absoluteHealingCredit;
+    engine.primaryPlayer.setClass(classId);
+    const nextMaxHp = engine.state.player.maxHp;
+    const expectedHp = Math.min(
+      nextMaxHp,
+      ((previousEffectiveHp - credit) / previousMaxHp) * nextMaxHp + credit,
+    );
+    assert.ok(Math.abs(effectiveHp(engine) - expectedHp) < 1e-9,
+      `vida efetiva proporcional após trocar para ${classId}`);
+    assert.ok(Math.abs(engine.absoluteHealingCredit - Math.min(credit, expectedHp)) < 1e-9,
+      'a troca preserva o crédito absoluto sem duplicá-lo');
+    return { previousMaxHp, nextMaxHp, expectedHp };
+  };
+
   try {
     const levelZeroSwap = makeEngine();
     levelZeroSwap.state.player.level = 0;
@@ -41,76 +72,71 @@ try {
     levelZeroSwap.stop();
 
     const cappedHeal = makeEngine();
-    cappedHeal.state.classId = 'druida';
-    cappedHeal.state.player.maxHp = 280;
-    cappedHeal.state.player.hp = 224;
+    const druidMaxHp = prepareLevelOne(cappedHeal, 'druida', 56);
     cappedHeal.local.dailyMealHealed = 17;
     assert.equal(cappedHeal.healPlayer(60, 'tomato-soup'), 56);
     assert.equal(cappedHeal.absoluteHealingCredit, 56);
-    assert.equal(effectiveHp(cappedHeal), 280);
+    assert.equal(effectiveHp(cappedHeal), druidMaxHp);
 
-    cappedHeal.primaryPlayer.setClass('guerreiro');
-    assert.equal(effectiveHp(cappedHeal), 336);
-    assert.equal(cappedHeal.absoluteHealingCredit, 56);
-    cappedHeal.primaryPlayer.setClass('druida');
-    assert.equal(effectiveHp(cappedHeal), 280);
-    assert.equal(cappedHeal.absoluteHealingCredit, 56);
+    swapAndAssertCredit(cappedHeal, 'guerreiro');
+    swapAndAssertCredit(cappedHeal, 'druida');
     for (let swap = 0; swap < 3; swap += 1) {
-      cappedHeal.primaryPlayer.setClass('guerreiro');
-      assert.equal(effectiveHp(cappedHeal), 336);
-      cappedHeal.primaryPlayer.setClass('druida');
-      assert.equal(effectiveHp(cappedHeal), 280);
+      swapAndAssertCredit(cappedHeal, 'guerreiro');
+      swapAndAssertCredit(cappedHeal, 'druida');
       assert.equal(cappedHeal.absoluteHealingCredit, 56, 'trocas repetidas não duplicam o crédito');
     }
     cappedHeal.primaryPlayer.setClass('guerreiro');
-    assert.equal(effectiveHp(cappedHeal), 336);
     assert.equal(cappedHeal.local.dailyMealHealed, 17, 'trocar de classe não reinicia o limite diário do tomate');
     cappedHeal.stop();
 
     const damaged = makeEngine();
-    damaged.state.classId = 'druida';
-    damaged.state.player.maxHp = 280;
-    damaged.state.player.hp = 224;
-    assert.equal(damaged.healPlayer(60, 'druid-orb'), 56);
+    const damagedDruidMaxHp = prepareLevelOne(damaged, 'druida', 56);
+    assert.equal(damaged.healPlayer(56, 'druid-orb'), 56);
     damaged.applyPlayerDamage(56);
-    assert.equal(effectiveHp(damaged), 224);
-    assert.ok(Math.abs(damaged.absoluteHealingCredit - 44.8) < 1e-9);
-    damaged.primaryPlayer.setClass('guerreiro');
-    assert.ok(Math.abs(effectiveHp(damaged) - 268.8) < 1e-9);
-    assert.ok(Math.abs(damaged.absoluteHealingCredit - 44.8) < 1e-9);
+    const damagedCredit = 56 * (1 - 56 / damagedDruidMaxHp);
+    assert.ok(Math.abs(effectiveHp(damaged) - (damagedDruidMaxHp - 56)) < 1e-9);
+    assert.ok(Math.abs(damaged.absoluteHealingCredit - damagedCredit) < 1e-9);
+    swapAndAssertCredit(damaged, 'guerreiro');
+    assert.ok(Math.abs(damaged.absoluteHealingCredit - damagedCredit) < 1e-9);
     damaged.stop();
 
     const positiveTransition = makeEngine();
-    positiveTransition.state.classId = 'druida';
-    positiveTransition.state.player.maxHp = 280;
-    positiveTransition.state.player.hp = 224;
+    const positiveDruidMaxHp = prepareLevelOne(positiveTransition, 'druida', 56);
     positiveTransition.healPlayer(56, 'healing-orb');
+    const positiveBeforeSwap = effectiveHp(positiveTransition);
     positiveTransition.primaryPlayer.setClass('guerreiro');
-    assert.equal(positiveTransition.state.player.hp, 280);
-    assert.equal(positiveTransition.local.healthTransitionRemaining, 56);
+    const positiveWarriorMaxHp = positiveTransition.state.player.maxHp;
+    const positiveTarget = ((positiveBeforeSwap - 56) / positiveDruidMaxHp) * positiveWarriorMaxHp + 56;
+    assert.ok(Math.abs(effectiveHp(positiveTransition) - positiveTarget) < 1e-9);
+    assert.ok(Math.abs(positiveTransition.local.healthTransitionRemaining
+      - (positiveTarget - positiveTransition.state.player.hp)) < 1e-9);
     positiveTransition.applyPlayerDamage(56);
-    assert.ok(Math.abs(effectiveHp(positiveTransition) - 280) < 1e-9);
-    assert.ok(Math.abs(positiveTransition.absoluteHealingCredit - (56 * 5 / 6)) < 1e-9);
-    positiveTransition.primaryPlayer.setClass('druida');
-    assert.ok(Math.abs(effectiveHp(positiveTransition) - (280 * 5 / 6)) < 1e-9);
+    const positiveCreditAfterDamage = 56 * (1 - 56 / positiveTarget);
+    assert.ok(Math.abs(effectiveHp(positiveTransition) - (positiveTarget - 56)) < 1e-9);
+    assert.ok(Math.abs(positiveTransition.absoluteHealingCredit - positiveCreditAfterDamage) < 1e-9);
+    swapAndAssertCredit(positiveTransition, 'druida');
     positiveTransition.stop();
 
     const negativeTransition = makeEngine();
-    negativeTransition.state.classId = 'guerreiro';
-    negativeTransition.state.player.maxHp = 350;
-    negativeTransition.state.player.hp = 300;
+    const warriorMaxHp = prepareLevelOne(negativeTransition, 'guerreiro', 50);
     negativeTransition.absoluteHealingCredit = 56;
+    const warriorHpBeforeSwap = effectiveHp(negativeTransition);
     negativeTransition.primaryPlayer.setClass('druida');
-    assert.ok(Math.abs(negativeTransition.local.healthTransitionRemaining - (-28.8)) < 1e-9);
-    negativeTransition.applyPlayerDamage(50.24);
-    assert.ok(Math.abs(effectiveHp(negativeTransition) - 200.96) < 1e-9);
-    assert.ok(Math.abs(negativeTransition.absoluteHealingCredit - 44.8) < 1e-9);
-    negativeTransition.primaryPlayer.setClass('guerreiro');
-    assert.ok(Math.abs(effectiveHp(negativeTransition) - 240) < 1e-9);
-    assert.ok(Math.abs(negativeTransition.absoluteHealingCredit - 44.8) < 1e-9);
+    const druidMaxAfterSwap = negativeTransition.state.player.maxHp;
+    const negativeTarget = ((warriorHpBeforeSwap - 56) / warriorMaxHp) * druidMaxAfterSwap + 56;
+    assert.ok(Math.abs(effectiveHp(negativeTransition) - negativeTarget) < 1e-9);
+    assert.ok(Math.abs(negativeTransition.local.healthTransitionRemaining
+      - (negativeTarget - negativeTransition.state.player.hp)) < 1e-9);
+    const damageAfterTransition = negativeTarget * 0.2;
+    negativeTransition.applyPlayerDamage(damageAfterTransition);
+    const negativeCreditAfterDamage = 56 * 0.8;
+    assert.ok(Math.abs(effectiveHp(negativeTransition) - (negativeTarget - damageAfterTransition)) < 1e-9);
+    assert.ok(Math.abs(negativeTransition.absoluteHealingCredit - negativeCreditAfterDamage) < 1e-9);
+    swapAndAssertCredit(negativeTransition, 'guerreiro');
     negativeTransition.stop();
 
     const maxHealthGain = makeEngine();
+    maxHealthGain.state.player.level = 1;
     maxHealthGain.state.player.hp = 90;
     maxHealthGain.state.player.maxHp = 100;
     maxHealthGain.state.player.maxHp += 10;
