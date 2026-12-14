@@ -215,6 +215,8 @@ class PrimaryPlayerView implements PlayerEntity {
     private readonly getPointsPerLevel: () => number,
     private readonly getEquipmentHealthBonus: (classId: ClassId) => number,
     private readonly setAppliedEquipmentHealth: (value: number) => void,
+    private readonly getAbsoluteHealingCredit: () => number,
+    private readonly setAbsoluteHealingCredit: (value: number) => void,
     private readonly applyHealing: (amount: number, source: HealingSource) => number,
   ) {}
 
@@ -252,19 +254,26 @@ class PrimaryPlayerView implements PlayerEntity {
       const equipmentHealth = this.getEquipmentHealthBonus(classId);
       classMaxHp += equipmentHealth;
       this.setAppliedEquipmentHealth(equipmentHealth);
-      const previousMaxHp = player.maxHp;
+      const previousMaxHp = Math.max(1, player.maxHp);
       const pendingHealth = this.runtime.healthTransitionRemaining;
       this.runtime.healthTransitionRemaining = 0;
       this.runtime.healthTransitionRate = 0;
       player.maxHp = classMaxHp;
       if (player.level === 0) {
         player.hp = classMaxHp;
+        this.setAbsoluteHealingCredit(0);
       } else {
-        const healthProportion = (player.hp + pendingHealth) / previousMaxHp;
-        const initialHp = Math.min(player.hp, classMaxHp);
+        const effectiveHp = Math.max(0, Math.min(previousMaxHp, player.hp + pendingHealth));
+        const healingCredit = Math.min(this.getAbsoluteHealingCredit(), effectiveHp);
+        const proportionalHp = effectiveHp - healingCredit;
+        const proportionalTarget = proportionalHp / previousMaxHp * classMaxHp;
+        const targetHp = Math.min(classMaxHp, proportionalTarget + healingCredit);
+        const nextHealingCredit = Math.min(healingCredit, targetHp);
+        const initialHp = Math.max(0, Math.min(player.hp, classMaxHp));
         player.hp = initialHp;
-        this.runtime.healthTransitionRemaining = healthProportion * classMaxHp - initialHp;
+        this.runtime.healthTransitionRemaining = targetHp - initialHp;
         this.runtime.healthTransitionRate = this.runtime.healthTransitionRemaining / CONFIG.classSwitch.healthTransitionSeconds;
+        this.setAbsoluteHealingCredit(nextHealingCredit);
       }
     }
     if (changed && classId === 'druida') {
@@ -370,6 +379,8 @@ export class GameEngine {
   private local: PlayerRuntime = createPlayerRuntime();
   private pendingHealingLabelAmount = 0;
   private healingLabelElapsed = 0;
+  /** Parcela de HP originada por curas efetivas; é transportada sem escala entre classes. */
+  private absoluteHealingCredit = 0;
   /** Mira manual local ao dispositivo; nunca faz parte do snapshot nem da persistência. */
   private aim: AimVector | null = null;
   private classUsage: MatchClassUsage = createEmptyClassUsage();
@@ -476,6 +487,8 @@ export class GameEngine {
       () => this.pointsPerLevel(),
       classId => this.getEquipmentHealthBonus(classId),
       value => { this.appliedEquipmentHealth = value; },
+      () => this.absoluteHealingCredit,
+      value => { this.absoluteHealingCredit = Math.max(0, value); },
       (amount, source) => this.healPlayer(amount, source),
     )];
     this.state.house.inventory = options.houseInventory?.map(item => ({ ...item })) ?? readHouseStorage();
@@ -758,6 +771,22 @@ export class GameEngine {
     return bonuses;
   }
 
+  private adjustEquipmentHealthMaximum(healthDelta: number): void {
+    if (!Number.isFinite(healthDelta) || healthDelta === 0) return;
+    const player = this.state.player;
+    const effectiveHp = player.hp + this.local.healthTransitionRemaining;
+    player.maxHp = Math.max(1, player.maxHp + healthDelta);
+    if (healthDelta > 0) {
+      player.hp = Math.min(player.maxHp, player.hp + healthDelta);
+    } else {
+      player.hp = Math.min(player.hp, player.maxHp);
+      const clampedEffectiveHp = Math.max(0, Math.min(player.maxHp, effectiveHp));
+      this.local.healthTransitionRemaining = clampedEffectiveHp - player.hp;
+      if (this.local.healthTransitionRemaining === 0) this.local.healthTransitionRate = 0;
+      this.absoluteHealingCredit = Math.min(this.absoluteHealingCredit, clampedEffectiveHp);
+    }
+  }
+
   setEquippedArmors(armors: Partial<Record<ArmorPiece, CraftedArmor>>): void {
     const valid: Partial<Record<ArmorPiece, CraftedArmor>> = {};
     for (const piece of ARMOR_PIECE_ORDER) {
@@ -773,10 +802,7 @@ export class GameEngine {
     const nextEquipmentHealth = this.getEquipmentHealthBonus();
     const healthIncrease = nextEquipmentHealth - this.appliedEquipmentHealth;
     if (healthIncrease !== 0) {
-      const player = this.state.player;
-      player.maxHp = Math.max(1, player.maxHp + healthIncrease);
-      if (healthIncrease > 0) player.hp = Math.min(player.maxHp, player.hp + healthIncrease);
-      else player.hp = Math.min(player.hp, player.maxHp);
+      this.adjustEquipmentHealthMaximum(healthIncrease);
     }
     this.appliedEquipmentHealth = nextEquipmentHealth;
   }
@@ -796,10 +822,7 @@ export class GameEngine {
     const nextEquipmentHealth = this.getEquipmentHealthBonus();
     const healthIncrease = nextEquipmentHealth - this.appliedEquipmentHealth;
     if (healthIncrease !== 0) {
-      const player = this.state.player;
-      player.maxHp = Math.max(1, player.maxHp + healthIncrease);
-      if (healthIncrease > 0) player.hp = Math.min(player.maxHp, player.hp + healthIncrease);
-      else player.hp = Math.min(player.hp, player.maxHp);
+      this.adjustEquipmentHealthMaximum(healthIncrease);
     }
     this.appliedEquipmentHealth = nextEquipmentHealth;
   }
@@ -2617,7 +2640,7 @@ export class GameEngine {
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
-    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
+    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0; this.absoluteHealingCredit = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
@@ -4108,7 +4131,7 @@ export class GameEngine {
           if (damage > 0 && !this.state.dead && this.state.player.hp > 0) {
             this.recordProficiency('golpes_recebidos');
           }
-          this.state.player.hp -= damage;
+          this.applyPlayerDamage(damage);
           this.addFloatingDamage(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, damage, '#ff4545', 1, true);
         }
       }
@@ -4775,7 +4798,7 @@ export class GameEngine {
           if (damage > 0 && !this.state.dead && p.hp > 0) {
             this.recordProficiency('golpes_recebidos');
           }
-          p.hp -= damage;
+          this.applyPlayerDamage(damage);
           this.addFloatingDamage(p.x, p.y - CONFIG.player.radius * 1.8, damage, '#ff4545', 1, true);
         }
       } else if (cartContact && e.hitWait <= 0) {
@@ -5655,12 +5678,36 @@ export class GameEngine {
     this.classUsage[this.state.classId].kills += 1;
   }
 
+  private applyPlayerDamage(amount: number): void {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const player = this.state.player;
+    const effectiveHp = Math.max(0, Math.min(player.maxHp, player.hp + this.local.healthTransitionRemaining));
+    const damageFraction = effectiveHp > 0 ? Math.max(0, Math.min(1, amount / effectiveHp)) : 1;
+    this.absoluteHealingCredit *= 1 - damageFraction;
+    // O HP visível recebe o dano normal; a transição pendente continua representando
+    // a diferença até o alvo, e entra no denominador da fração aplicada ao crédito.
+    player.hp -= amount;
+  }
+
   private healPlayer(amount: number, source: HealingSource): number {
     if (!Number.isFinite(amount) || amount <= 0 || this.state.dead) return 0;
     const player = this.state.player;
-    const healed = Math.min(amount, Math.max(0, player.maxHp - player.hp));
+    const effectiveHp = Math.max(0, Math.min(player.maxHp, player.hp + this.local.healthTransitionRemaining));
+    const healed = Math.min(amount, Math.max(0, player.maxHp - effectiveHp));
     if (healed <= 0) return 0;
-    player.hp += healed;
+    if (this.local.healthTransitionRemaining !== 0) {
+      this.local.healthTransitionRemaining += healed;
+      if (Math.abs(this.local.healthTransitionRemaining) < 1e-9) {
+        this.local.healthTransitionRemaining = 0;
+        this.local.healthTransitionRate = 0;
+      } else if (this.local.healthTransitionRate === 0) {
+        this.local.healthTransitionRate = this.local.healthTransitionRemaining / CONFIG.classSwitch.healthTransitionSeconds;
+      }
+    } else {
+      player.hp += healed;
+    }
+    // Ganho de máximo por nível não é cura compartilhável entre classes.
+    if (source !== 'level-up') this.absoluteHealingCredit += healed;
     if (source === 'druid-basic-hit' || source === 'archer-heal-arrow' || source === 'tomato-soup') {
       this.pendingHealingLabelAmount += healed;
     } else {

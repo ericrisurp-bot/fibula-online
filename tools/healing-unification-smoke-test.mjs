@@ -20,7 +20,8 @@ try {
   assert.match(engineSource, /this\.healPlayer\(healed, 'healing-orb'\)/);
   assert.match(engineSource, /this\.healPlayer\(appliedHealing, 'tomato-soup'\)/);
   assert.match(engineSource, /private healPlayer\(amount: number, source: HealingSource\): number/);
-  assert.match(engineSource, /Math\.min\(amount, Math\.max\(0, player\.maxHp - player\.hp\)\)/);
+  assert.match(engineSource, /const effectiveHp = Math\.max\(0, Math\.min\(player\.maxHp, player\.hp \+ this\.local\.healthTransitionRemaining\)\)/);
+  assert.match(engineSource, /const healed = Math\.min\(amount, Math\.max\(0, player\.maxHp - effectiveHp\)\)/);
   assert.match(engineSource, /MAX_SIMULTANEOUS_HEAL_LABELS = 4/);
   assert.match(engineSource, /Math\.round\(this\.pendingHealingLabelAmount\) < 1/);
   assert.doesNotMatch(appSource, /CONFIG\.meals\.healRateScale/);
