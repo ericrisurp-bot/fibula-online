@@ -1,8 +1,13 @@
+import { CONFIG } from './config';
 import { getBaseItemId, getItemRarity, type InventoryStack, type ItemRarity } from './inventory';
 
 export type CookingSlot = 'quick' | 'pan';
 export type CookingAttribute = 'forca' | 'destreza' | 'inteligencia' | 'velocidadeAtaque' | 'velocidadeMovimento' | 'velocidadeColeta';
-export type CookingEffects = Partial<Record<CookingAttribute, number>> & { healingPerSecond?: number; healingCapPerDay?: number };
+export type CookingEffects = Partial<Record<CookingAttribute, number>> & {
+  /** Cura fixa em HP por segundo, calculada a partir do teto diário da receita. */
+  healingPerSecond?: number;
+  healingCapPerDay?: number;
+};
 export type CookingMeal = {
   id: string; slot: CookingSlot; name: string; icon: string;
   rarity: ItemRarity | 'normal'; effects: CookingEffects;
@@ -40,6 +45,7 @@ export const FISH_RARITY: Record<string, ItemRarity | 'normal'> = {
 };
 const MEAT_ITEMS = ['wolf_meat'];
 const QUICK_MEAL_SECONDS = 30 * 60;
+const HEALING_DAY_SECONDS = Math.max(1, CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration);
 
 function isStoredCookingMeal(meal: unknown): meal is CookingMeal {
   if (!meal || typeof meal !== 'object' || Array.isArray(meal)) return false;
@@ -166,12 +172,13 @@ export function getQuickRecipe(itemId: string, quantity: number): CookingMeal | 
   } else if (base === 'cabbage') {
     name = 'Sopa de repolho'; icon = '🥬'; effects.velocidadeMovimento = percentage;
   } else if (base === 'tomato') {
-    name = 'Sopa de tomate'; icon = '🍅'; effects.healingPerSecond = percentage;
+    name = 'Sopa de tomate'; icon = '🍅';
     effects.healingCapPerDay = HEAL_DAILY_CAP[rarity] * quantity / 10;
+    effects.healingPerSecond = effects.healingCapPerDay / HEALING_DAY_SECONDS;
   } else return null;
   return {
     id: 'quick-' + Date.now() + '-' + base, slot: 'quick', name, icon, rarity,
-    effects, effectVersion: 5, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
+    effects, effectVersion: 6, ingredients: [{ itemId, quantity }], durationSeconds: QUICK_MEAL_SECONDS,
   };
 }
 export function getPanMealError(ingredients: Array<{ itemId: string; quantity: number }>): string | null {
@@ -213,7 +220,7 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
   const principalIngredients = ingredients.filter(item => getBaseItemId(item.itemId) !== 'herbs');
   const rarity = getCookingRarity(principalIngredients[0].itemId);
   const bonusIngredients = ingredients.filter(item => getBaseItemId(item.itemId) !== 'herbs');
-  const divisor = bonusIngredients.length;
+  const divisor = new Set(bonusIngredients.map(item => getBaseItemId(item.itemId))).size;
   const effects: CookingEffects = {};
   const caps: CookingEffects = {};
   for (const item of bonusIngredients) {
@@ -221,7 +228,7 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
     const baseline = getQuickRecipe(item.itemId, 10);
     if (!meal || !baseline) continue;
     for (const [key, value] of Object.entries(meal.effects) as Array<[keyof CookingEffects, number]>) {
-      effects[key] = (effects[key] ?? 0) + (key === 'healingCapPerDay' ? value : value / divisor);
+      effects[key] = (effects[key] ?? 0) + value / divisor;
     }
     for (const [key, value] of Object.entries(baseline.effects) as Array<[keyof CookingEffects, number]>) {
       caps[key] = Math.max(caps[key] ?? 0, value);
@@ -238,10 +245,13 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
     const herbRarity = getCookingRarity(herbs.itemId);
     herbBonus = HERB_BONUS_PERCENTAGE[herbRarity] * herbs.quantity / 10;
     for (const key of Object.keys(effects) as Array<keyof CookingEffects>) {
-      if (key === 'healingCapPerDay') continue;
+      if (key === 'healingCapPerDay' || key === 'healingPerSecond') continue;
       effects[key] = Math.min((effects[key] ?? 0) + herbBonus, MAX_COOKING_EFFECT_PERCENT);
     }
     if (effects.healingCapPerDay !== undefined) effects.healingCapPerDay *= 1 + herbBonus / 100;
+  }
+  if (effects.healingCapPerDay !== undefined) {
+    effects.healingPerSecond = effects.healingCapPerDay / HEALING_DAY_SECONDS;
   }
   const durationSeconds = QUICK_MEAL_SECONDS * (1 + herbBonus / 100);
   const bases = bonusIngredients.map(item => getBaseItemId(item.itemId));
@@ -273,16 +283,16 @@ export function getPanMeal(ingredients: Array<{ itemId: string; quantity: number
   return {
     id: 'cooking-' + Date.now(), slot: bonusIngredients.length === 1 ? 'quick' : 'pan',
     name, icon, rarity, effects, ingredients: ingredients.map(item => ({ ...item })),
-    durationSeconds, herbExtended: !!herbs, effectVersion: 5,
+    durationSeconds, herbExtended: !!herbs, effectVersion: 6,
   };
 }
 
 export function normalizeCookingMealEffects(meal: CookingMeal): CookingMeal {
-  if (meal.effectVersion !== undefined && meal.effectVersion >= 5) return meal;
+  if (meal.effectVersion !== undefined && meal.effectVersion >= 6) return meal;
   const rebuilt = meal.slot === 'quick' && meal.ingredients.length === 1
     ? getQuickRecipe(meal.ingredients[0].itemId, meal.ingredients[0].quantity)
     : getPanMeal(meal.ingredients);
-  return { ...meal, effects: rebuilt?.effects ?? {}, effectVersion: 5 };
+  return { ...meal, effects: rebuilt?.effects ?? {}, effectVersion: 6 };
 }
 
 export function consumeCookingIngredients(inventory: InventoryStack[], meal: CookingMeal): InventoryStack[] | null {
