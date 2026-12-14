@@ -82,12 +82,12 @@ function persistHouseStorage(inventory: InventoryStack[]) {
   if (typeof window === 'undefined') return;
   try { window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify(inventory)); } catch { /* Armazenamento local indisponível. */ }
 }
-type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; stuckBestDistance?: number; stuckElapsed?: number; stuckTargetCart?: boolean; ghostMode?: boolean; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; poisonSource?: WeaponId; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number };
+type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; stuckBestDistance?: number; stuckElapsed?: number; stuckTargetCart?: boolean; ghostMode?: boolean; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; poisonSource?: WeaponId; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number; eatTargetPlantId?: number; eatSearchTimer?: number; eatPeckRemaining?: number; eatCooldownRemaining?: number };
 type Tree = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
 type Rock = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; clusterId: number; rarity?: ResourceRarity };
 type CottonPlant = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
 type VegetableKind = 'tomato' | 'cabbage' | 'herbs';
-type VegetablePlant = Vec & { id: number; kind: VegetableKind; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
+type VegetablePlant = Vec & { id: number; kind: VegetableKind; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity; reservedByChickenId?: number };
 type VegetableDrop = Vec & { id: number; kind: VegetableKind; age: number; rarity?: ResourceRarity };
 type WoodDrop = Vec & { id: number; amount: number; age: number; rarity?: ResourceRarity };
 type CharcoalDrop = Vec & { id: number; quantity: number; age: number };
@@ -3790,6 +3790,26 @@ export class GameEngine {
     }
   }
 
+  private releaseChickenHerbTarget(chicken: Enemy) {
+    const targetId = chicken.eatTargetPlantId;
+    if (targetId !== undefined) {
+      for (const plant of this.state.vegetablePlants) {
+        if (plant.id === targetId && plant.reservedByChickenId === chicken.id) {
+          plant.reservedByChickenId = undefined;
+          break;
+        }
+      }
+    }
+    chicken.eatTargetPlantId = undefined;
+    chicken.eatPeckRemaining = undefined;
+  }
+
+  private removeVegetablePlant(id: number) {
+    this.state.vegetablePlants = this.state.vegetablePlants.filter(plant => plant.id !== id);
+    this.growthResourceById.delete(id);
+    this.resourceGrowthQueue?.remove(id);
+  }
+
   private moveWildlife(
     animal: Enemy,
     dt: number,
@@ -3915,6 +3935,73 @@ export class GameEngine {
           targetY = Math.sin(animal.wanderAngle);
         }
       }
+
+      const cooldown = Math.max(0, (animal.eatCooldownRemaining ?? 0) - dt);
+      animal.eatCooldownRemaining = cooldown;
+      if (fleeing) {
+        this.releaseChickenHerbTarget(animal);
+        animal.eatSearchTimer = 0;
+      } else {
+        let targetPlant: VegetablePlant | undefined;
+        if (animal.eatTargetPlantId !== undefined) {
+          const reservedResource = this.growthResourceById.get(animal.eatTargetPlantId);
+          targetPlant = reservedResource && 'kind' in reservedResource
+            ? reservedResource as VegetablePlant
+            : undefined;
+          if (!targetPlant || targetPlant.kind !== 'herbs' || targetPlant.size !== 'small'
+            || targetPlant.reservedByChickenId !== animal.id) {
+            this.releaseChickenHerbTarget(animal);
+            targetPlant = undefined;
+          }
+        }
+        if (!targetPlant && cooldown <= 0) {
+          const searchTimer = (animal.eatSearchTimer ?? 0) - dt;
+          animal.eatSearchTimer = searchTimer;
+          if (searchTimer <= 0) {
+            let nearest: VegetablePlant | undefined;
+            let nearestDistance: number = chickenRules.eatSightRange;
+            for (const plant of this.state.vegetablePlants) {
+              if (plant.kind !== 'herbs' || plant.size !== 'small'
+                || (plant.reservedByChickenId !== undefined && plant.reservedByChickenId !== animal.id)) continue;
+              const distance = Math.hypot(plant.x - animal.x, plant.y - animal.y);
+              if (distance <= nearestDistance) {
+                nearest = plant;
+                nearestDistance = distance;
+              }
+            }
+            animal.eatSearchTimer = 0.5;
+            if (nearest) {
+              nearest.reservedByChickenId = animal.id;
+              animal.eatTargetPlantId = nearest.id;
+              animal.eatPeckRemaining = undefined;
+              targetPlant = nearest;
+            }
+          }
+        }
+        if (targetPlant && cooldown <= 0) {
+          const dx = targetPlant.x - animal.x;
+          const dy = targetPlant.y - animal.y;
+          const distance = Math.hypot(dx, dy);
+          const stopDistance = chickenRules.radius + 5;
+          if ((animal.eatPeckRemaining ?? 0) > 0 || distance <= stopDistance) {
+            targetX = 0;
+            targetY = 0;
+            movementSpeed = 0;
+            const peckRemaining = animal.eatPeckRemaining ?? chickenRules.eatDuration;
+            animal.eatPeckRemaining = Math.max(0, peckRemaining - dt);
+            if (animal.eatPeckRemaining <= 0) {
+              this.removeVegetablePlant(targetPlant.id);
+              this.releaseChickenHerbTarget(animal);
+              animal.eatCooldownRemaining = chickenRules.eatCooldown;
+              animal.eatSearchTimer = 0;
+            }
+          } else {
+            targetX = dx;
+            targetY = dy;
+            movementSpeed = rules.speed;
+          }
+        }
+      }
     }
 
     const startX = animal.x;
@@ -3936,6 +4023,7 @@ export class GameEngine {
       animal.facingX = actualX > 0 ? 1 : -1;
     }
     animal.moving = actualDistance > 0.05 * movementSpeed * dt;
+    if (kind === 'chicken' && (animal.eatPeckRemaining ?? 0) > 0) animal.moving = false;
     animal.walkPhase = (animal.walkPhase ?? 0) + actualDistance / 9;
     animal.hitWait -= dt;
 
@@ -4098,8 +4186,7 @@ export class GameEngine {
         const radius = this.vegetableFootprintRadius(plant);
         this.state.vegetableDrops.push({ id: this.nextId++, kind: plant.kind, x: plant.x + Math.cos(angle) * (radius + 5), y: plant.y + Math.sin(angle) * (radius + 5), age: 0, rarity: plant.rarity });
       }
-      this.state.vegetablePlants = this.state.vegetablePlants.filter(value => value.id !== id);
-      this.growthResourceById.delete(id);
+      this.removeVegetablePlant(id);
     }
   }
   private vegetableFootprintRadius(plant: VegetablePlant) { return plant.size === 'small' ? 12 : plant.size === 'medium' ? 18 : 24; }
@@ -5445,6 +5532,7 @@ export class GameEngine {
   private killEnemy(id: number, countForDruidHealingOrb = true, killer: 'player' | 'wolf' = 'player', creditedWeapon?: WeaponId) {
     const e = this.state.enemies.find(v => v.id === id); if (!e) return;
     if (e.animalKind) {
+      if (e.animalKind === 'chicken') this.releaseChickenHerbTarget(e);
       const drop = (kind: WildlifeDropKind, amount: number) => this.state.wildlifeDrops.push({ id: this.nextId++, kind, amount, x: e.x + (this.random() - 0.5) * 16, y: e.y + (this.random() - 0.5) * 16, age: 0, rarity: e.rarity });
       if (killer === 'player') {
         if (e.animalKind === 'wolf') this.state.wolvesKilled = (this.state.wolvesKilled ?? 0) + 1;

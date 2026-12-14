@@ -16,6 +16,19 @@ export class ResourceGrowthQueue {
 
   clear() { this.heap = []; }
 
+  remove(id: number) {
+    const heap = this.heap;
+    let write = 0;
+    for (let read = 0; read < heap.length; read++) {
+      const event = heap[read]!;
+      if (event.id !== id) heap[write++] = event;
+    }
+    heap.length = write;
+    const events = heap.slice();
+    this.heap = [];
+    for (const event of events) this.push(event);
+  }
+
   peek(): ResourceGrowthEvent | null { return this.heap[0] ?? null; }
 
   push(event: ResourceGrowthEvent) {
