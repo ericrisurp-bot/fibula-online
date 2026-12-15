@@ -429,6 +429,7 @@ export class GameEngine {
   private paused = false;
   private refineryProcessTimer = 0;
   private refineryCartAutomation = false;
+  private refineryCartAutomationWaitingForSpace = false;
   private pendingRefineryAutomationOutputs: InventoryStack[] | null = null;
   private tecelariaProcessTimer = 0;
   private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
@@ -1879,8 +1880,11 @@ export class GameEngine {
     }
     if (cart.moving) return { ok: false, reason: 'moving' };
     this.refineryCartAutomation = true;
-    this.pendingRefineryAutomationOutputs = null;
-    this.refineryProcessTimer = 0;
+    if (!this.refineryCartAutomationWaitingForSpace) {
+      this.pendingRefineryAutomationOutputs = null;
+      this.refineryProcessTimer = 0;
+    }
+    this.refineryCartAutomationWaitingForSpace = false;
     cart.following = false;
     this.emit();
     return { ok: true };
@@ -1889,6 +1893,7 @@ export class GameEngine {
   stopRefineryCartAutomation(): void {
     if (!this.refineryCartAutomation) return;
     this.refineryCartAutomation = false;
+    this.refineryCartAutomationWaitingForSpace = false;
     this.pendingRefineryAutomationOutputs = null;
     this.refineryProcessTimer = 0;
     this.emit();
@@ -1910,6 +1915,7 @@ export class GameEngine {
     const cart = this.state.cart;
     const stop = () => {
       this.refineryCartAutomation = false;
+      this.refineryCartAutomationWaitingForSpace = false;
       this.pendingRefineryAutomationOutputs = null;
       this.refineryProcessTimer = 0;
     };
@@ -1988,7 +1994,12 @@ export class GameEngine {
       maxTotal: cartLimits.capacity,
     });
     // Não consome os ingredientes nem perde bônus: o mesmo lote fica aguardando espaço na carroça.
-    if (!returned.ok) return;
+    if (!returned.ok) {
+      this.refineryCartAutomation = false;
+      this.refineryCartAutomationWaitingForSpace = true;
+      this.emit();
+      return;
+    }
     cart.inventory = returned.inventory;
     this.pendingRefineryAutomationOutputs = null;
 
