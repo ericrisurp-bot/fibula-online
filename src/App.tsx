@@ -27,7 +27,7 @@ import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
-import { createInitialCartFlag as createInitialCartFlagData, getCartStatusColor, resolveCartIndicatorState, type CartIndicatorState } from './game/initialFlags';
+import { createInitialCartFlag as createInitialCartFlagData, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, type CartIndicatorState } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
@@ -4535,7 +4535,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         topCanvasCleared = true;
       }
       if (indicatorCtx) for (const flag of flagsRef.current) {
-        if (flag.attachedToCart && (!s.cart.everBuilt || s.cart.carried)) continue;
+        if (flag.attachedToCart && !shouldDrawCartFlagEdgeIndicator(true, s.cart.everBuilt, s.cart.carried)) continue;
         const flagX = flag.attachedToCart ? s.cart.x : flag.x;
         const flagY = flag.attachedToCart ? s.cart.y - 34 : flag.y;
         const targetX = (flagX - left) * scale;
