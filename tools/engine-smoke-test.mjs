@@ -2816,6 +2816,7 @@ try {
     assert.equal(refineryCartFull.state.refinery.woodStock, 2);
     assert.equal(refineryCartFull.state.cart.inventory.length, 5);
     refineryCartFull.state.cart.inventory.pop();
+    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true }, 'Após liberar espaço, Y deve retomar o lote pendente.');
     advanceRefinery(refineryCartFull, 0.08);
     assert.equal(refineryCartFull.state.refinery.stonesProcessed, 5);
     assert.equal(refineryCartFull.state.refinery.woodStock, 0);
