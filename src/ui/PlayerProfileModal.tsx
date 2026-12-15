@@ -4,7 +4,7 @@ import { useArenaAuth } from '../auth/AuthGate';
 import { CONFIG, type ClassId, type WeaponId } from '../game/config';
 import { isProficiencyKey, readLocalProficiencyProgressionBaselines, readProficiencyProgress } from '../game/proficiencyStorage';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from '../game/proficiencyLevels';
-import { formatProficiencyProgress } from './proficiencyDisplay';
+import { formatProficiencyLevel, formatProficiencyProgress } from './proficiencyDisplay';
 import type { ProficiencyKey } from '../game/engine';
 import { drawLadino } from '../game/ladino';
 import { drawFloatingWeapon } from '../game/weapons';
@@ -153,7 +153,7 @@ function ProficiencyPanel({
                   title={`Total de eventos: ${formattedTotal}`}
                   aria-label={`${item.label}: ${progressText}. Total de eventos: ${formattedTotal}`}
                 >{progressText}</strong>
-                <small className="player-proficiency-level">Nível {String(progression.level).padStart(2, '0')}</small>
+                <small className="player-proficiency-level">{formatProficiencyLevel(progression.level)}</small>
               </div>
               <div className="player-proficiency-xp-line">
                 <div
