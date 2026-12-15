@@ -1168,7 +1168,7 @@ export class GameEngine {
     if (batch.woodConsumed <= 0 || batch.charcoalProduced <= 0) {
       this.campfireCartAutomation = false;
       this.campfireCartProductionMode = false;
-     
+
       return { ok: false, reason: 'none' };
     }
 
@@ -1200,7 +1200,6 @@ export class GameEngine {
     };
     this.campfireCartAutomation = true;
     this.campfireCartProductionMode = true;
-    this.campfireCartAutomationWaitingForSpace = false;
     return {
       ok: true,
       woodConsumed: batch.woodConsumed,
@@ -1234,7 +1233,6 @@ export class GameEngine {
     cart.following = false;
     if (this.campfireCartProductionMode) {
       this.campfireCartAutomation = true;
-      this.campfireCartAutomationWaitingForSpace = false;
       if (!this.state.campfireProduction) {
         const next = this.beginCampfireCartAutomationBatch();
         if (!next.ok) {
@@ -1259,7 +1257,6 @@ export class GameEngine {
   stopCampfireCartAutomation(): void {
     if (!this.campfireCartAutomation && !this.campfireCartProductionMode) return;
     this.campfireCartAutomation = false;
-    this.campfireCartAutomationWaitingForSpace = false;
     if (!this.state.campfireProduction) this.campfireCartProductionMode = false;
     this.emit();
   }
@@ -3208,14 +3205,12 @@ export class GameEngine {
       ], { maxSlots: limits.slots, maxTotal: limits.capacity });
       if (!returned.ok) {
         this.campfireCartAutomation = false;
-        this.campfireCartAutomationWaitingForSpace = true;
         this.emit();
         return;
       }
 
       cart.inventory = returned.inventory;
       this.state.campfireProduction = null;
-      this.campfireCartAutomationWaitingForSpace = false;
       const next = this.beginCampfireCartAutomationBatch();
       if (!next.ok) this.emit();
       else this.emit();
@@ -3852,7 +3847,6 @@ export class GameEngine {
     this.scheduleResourceGrowth('cotton', plant);
     return true;
   }
-
 
   /**
    * Ticks agregados de 1 s. grownAt é o tempo absoluto da simulação em que
@@ -4890,7 +4884,6 @@ export class GameEngine {
     }
   }
 
-
   private collectRefinedLeather() {
     for (const drop of [...this.state.refinedLeatherDrops]) {
       if (drop.age < MATERIAL_ATTRACTION_DELAY) continue;
@@ -5407,7 +5400,6 @@ export class GameEngine {
       enemy.y = this.clamp(enemy.y + dy / distance * push, minY, maxY);
     }
   }
-
 
   /** Proximidade barata usada só após o temporizador de travamento expirar. */
   private isEnemyNearSolidObstacle(enemy: Enemy, obstacles: Array<Vec & { radius: number }>): boolean {
