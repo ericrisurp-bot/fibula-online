@@ -2,8 +2,8 @@ import { SpatialIndex } from './spatialIndex';
 import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind } from './resourceGrowthQueue';
 import { nearestWildlifeTarget } from './wildlife';
 import { CART_LEVEL, CONFIG, getCartLimits, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
-import { calculateCampfireWoodProduction } from './charcoalProduction';
-import { tryAddCartOutputBatch } from './cartAutomation';
+import { CAMPFIRE_WOOD_BATCH_SIZE, calculateCampfireWoodProduction } from './charcoalProduction';
+import { calculateCampfireAutomationBatch, tryAddCartOutputBatch } from './cartAutomation';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
 import type { SoundEvent } from '../audio/types';
@@ -437,6 +437,8 @@ export class GameEngine {
   private pendingTecelariaAutomationOutputs: InventoryStack[] | null = null;
   private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
   private tecelariaHideProcessTimer = 0;
+  private campfireCartAutomation = false;
+  private campfireCartProductionMode = false;
   private randomState: number;
   private headless: boolean;
   private cooperativeOptions: GameEngineOptions['cooperative'];
@@ -1126,7 +1128,7 @@ export class GameEngine {
     if (Math.hypot(feet.x - this.state.campfire.x, feet.y - this.state.campfire.y) > CONFIG.house.interactRadius) {
       return { ok: false, reason: 'far' };
     }
-    if (this.state.campfireProduction) return { ok: false, reason: 'busy' };
+    if (this.state.campfireProduction || this.campfireCartProductionMode) return { ok: false, reason: 'busy' };
 
     const woodInBag = this.state.inventory.reduce((total, stack) =>
       total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
@@ -1154,6 +1156,107 @@ export class GameEngine {
       charcoalProduced: production.charcoalProduced,
       productionDays: production.productionDays,
     };
+  }
+
+  private beginCampfireCartAutomationBatch():
+    | { ok: true; woodConsumed: number; charcoalProduced: number }
+    | { ok: false; reason: 'none' | 'full' } {
+    const cart = this.state.cart;
+    const woodAvailable = cart.inventory.reduce((total, stack) =>
+      total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
+    const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable));
+    if (batch.woodConsumed <= 0 || batch.charcoalProduced <= 0) {
+      this.campfireCartAutomation = false;
+      this.campfireCartProductionMode = false;
+      return { ok: false, reason: 'none' };
+    }
+
+    const limits = getCartLimits(CART_LEVEL);
+    const output = [{ itemId: 'charcoal', quantity: batch.charcoalProduced }];
+    const capacityCheck = tryAddCartOutputBatch(cart.inventory, output, {
+      maxSlots: limits.slots,
+      maxTotal: limits.capacity,
+    });
+    if (!capacityCheck.ok) {
+      this.campfireCartAutomation = false;
+      this.campfireCartProductionMode = true;
+      return { ok: false, reason: 'full' };
+    }
+
+    let remaining = batch.woodConsumed;
+    cart.inventory = cart.inventory.flatMap(stack => {
+      if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
+      const consumed = Math.min(stack.quantity, remaining);
+      remaining -= consumed;
+      const left = stack.quantity - consumed;
+      return left > 0 ? [{ ...stack, quantity: left }] : [];
+    });
+    this.state.campfireProduction = {
+      elapsedSeconds: 0,
+      totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
+      charcoalOutput: batch.charcoalProduced,
+      woodConsumed: batch.woodConsumed,
+    };
+    this.campfireCartAutomation = true;
+    this.campfireCartProductionMode = true;
+    return {
+      ok: true,
+      woodConsumed: batch.woodConsumed,
+      charcoalProduced: batch.charcoalProduced,
+    };
+  }
+
+  /** Inicia ou retoma a produção automática de carvão usando a carroça estacionada. */
+  startCampfireCartAutomation():
+    | { ok: true }
+    | { ok: false; reason: 'notbuilt' | 'far' | 'dead' | 'cart' | 'moving' | 'busy' | 'none' | 'full' } {
+    if (this.state.dead) return { ok: false, reason: 'dead' };
+    const campfire = this.state.campfire;
+    if (!campfire || !this.state.house.built || !this.state.refinery.built || !this.state.tecelaria.built) {
+      return { ok: false, reason: 'notbuilt' };
+    }
+    const cart = this.state.cart;
+    if (cart.stage !== 'built' || cart.carried) return { ok: false, reason: 'cart' };
+    if (cart.moving) return { ok: false, reason: 'moving' };
+    const feet = playerFeet(this.state.player);
+    const radius = CONFIG.house.interactRadius;
+    if (Math.hypot(feet.x - campfire.x, feet.y - campfire.y) > radius
+      || Math.hypot(cart.x - campfire.x, cart.y - campfire.y) > radius) {
+      return { ok: false, reason: 'far' };
+    }
+    if (this.state.campfireProduction && !this.campfireCartProductionMode) {
+      return { ok: false, reason: 'busy' };
+    }
+
+    cart.following = false;
+    if (this.campfireCartProductionMode) {
+      this.campfireCartAutomation = true;
+      if (!this.state.campfireProduction) {
+        const next = this.beginCampfireCartAutomationBatch();
+        if (!next.ok) {
+          this.emit();
+          return next;
+        }
+      }
+      this.emit();
+      return { ok: true };
+    }
+
+    const started = this.beginCampfireCartAutomationBatch();
+    if (!started.ok) {
+      this.emit();
+      return started;
+    }
+    this.emit();
+    return { ok: true };
+  }
+
+  /** Pausa a automação; um lote já iniciado pode ser retomado sem perder progresso. */
+  stopCampfireCartAutomation(): void {
+    if (!this.campfireCartAutomation && !this.campfireCartProductionMode) return;
+    this.campfireCartAutomation = false;
+    if (!this.state.campfireProduction) this.campfireCartProductionMode = false;
+    this.emit();
   }
 
   getChestBuildStatus(): { ok: true } | { ok: false; reason: 'nofire' | 'already' | 'resources' | 'outside' | 'blocked' } {
@@ -3039,7 +3142,7 @@ export class GameEngine {
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
-    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0; this.absoluteHealingCredit = 0;
+    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.campfireCartAutomation = false; this.campfireCartProductionMode = false; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0; this.absoluteHealingCredit = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
@@ -3071,6 +3174,44 @@ export class GameEngine {
   };
   private updateCampfireProduction(dt: number): void {
     const production = this.state.campfireProduction;
+    if (this.campfireCartProductionMode) {
+      if (!this.campfireCartAutomation) return;
+      const campfire = this.state.campfire;
+      const cart = this.state.cart;
+      const radius = CONFIG.house.interactRadius;
+      if (this.state.dead || !campfire || !this.state.house.built || !this.state.refinery.built
+        || !this.state.tecelaria.built || cart.stage !== 'built' || cart.carried || cart.moving
+        || Math.hypot(cart.x - campfire.x, cart.y - campfire.y) > radius) {
+        this.campfireCartAutomation = false;
+        this.emit();
+        return;
+      }
+
+      if (!production) {
+        const next = this.beginCampfireCartAutomationBatch();
+        if (!next.ok) this.emit();
+        return;
+      }
+      production.elapsedSeconds = Math.min(production.totalSeconds, production.elapsedSeconds + dt);
+      if (production.elapsedSeconds + 1e-9 < production.totalSeconds) return;
+
+      const limits = getCartLimits(CART_LEVEL);
+      const returned = tryAddCartOutputBatch(cart.inventory, [
+        { itemId: 'charcoal', quantity: production.charcoalOutput },
+      ], { maxSlots: limits.slots, maxTotal: limits.capacity });
+      if (!returned.ok) {
+        this.campfireCartAutomation = false;
+        this.emit();
+        return;
+      }
+
+      cart.inventory = returned.inventory;
+      this.state.campfireProduction = null;
+      this.beginCampfireCartAutomationBatch();
+      this.emit();
+      return;
+    }
+
     if (!production) return;
     production.elapsedSeconds = Math.min(production.totalSeconds, production.elapsedSeconds + dt);
     if (production.elapsedSeconds + 1e-9 < production.totalSeconds) return;
