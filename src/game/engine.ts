@@ -6331,7 +6331,7 @@ export class GameEngine {
   private applyPlayerDamage(amount: number): void {
     if (!Number.isFinite(amount) || amount <= 0) return;
     const player = this.state.player;
-    player.hp = Math.max(0, player.hp - amount);
+    player.hp -= amount;
   }
 
   private healPlayer(amount: number, source: HealingSource): number {
