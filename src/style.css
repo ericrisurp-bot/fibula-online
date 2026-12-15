@@ -17103,10 +17103,6 @@ body:has(.tailor-page) {
 .audio-diagnostics-overlay{position:absolute;z-index:80;right:8px;bottom:8px;width:min(340px,calc(100% - 16px));max-height:42%;overflow:auto;padding:8px;border:1px solid rgba(170,200,235,.45);border-radius:8px;background:rgba(8,16,27,.88);color:#eaf1fb;font:10px/1.35 ui-monospace,monospace;pointer-events:auto}.audio-diagnostics-overlay>strong{display:block;margin-bottom:5px;color:#f4d48a;font:700 11px system-ui}.audio-diagnostics-events{display:grid;gap:2px}.audio-diagnostics-events>div{overflow-wrap:anywhere}.audio-diagnostics-events span{color:#9eb9d9}.audio-diagnostics-events .audio-diagnostics-frame{color:#ffb66d;font-weight:700}.audio-diagnostics-slowest{display:flex;gap:8px;margin-top:5px;color:#ffb66d;font-weight:800}.audio-diagnostics-overlay button{margin-top:6px;padding:5px 8px;border:1px solid #6688b1;border-radius:6px;background:#315a83;color:#fff;font-size:10px}
 
 
-/* Texto acessível do indicador de carroça desenhado no canvas. */
-.cart-indicator-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-
-
 /* Estimativas de dano exibidas no cartão de arma do Arsenal. */
 .arsenal-weapon-estimate-block { margin-top:8px; }
 .arsenal-weapon-estimate-primary { font-weight:900; }
