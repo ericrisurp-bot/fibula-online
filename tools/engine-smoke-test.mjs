@@ -633,6 +633,30 @@ try {
   assert.equal(automaticCharcoalFull.state.charcoalDrops.length, 0);
   automaticCharcoalFull.stop();
 
+  const automaticCharcoalFillsDuringWork = prepareAutomaticCampfire(0xCA4B0014);
+  automaticCharcoalFillsDuringWork.state.cart.inventory = [
+    { itemId: 'wood', quantity: 4 },
+    { itemId: 'stone', quantity: 1 },
+  ];
+  assert.deepEqual(automaticCharcoalFillsDuringWork.startCampfireCartAutomation(), { ok: true });
+  automaticCharcoalFillsDuringWork.state.cart.inventory.push(
+    { itemId: 'cotton', quantity: 1 },
+    { itemId: 'linen', quantity: 1 },
+    { itemId: 'wolf_hide', quantity: 1 },
+    { itemId: 'feather', quantity: 1 },
+  );
+  automaticCharcoalFillsDuringWork.updateCampfireProduction(CONFIG.dayNight.cycle);
+  assert.equal(automaticCharcoalFillsDuringWork.state.campfireProduction.elapsedSeconds,
+    automaticCharcoalFillsDuringWork.state.campfireProduction.totalSeconds,
+    'Se a carroça encher durante o lote, o resultado concluído fica pendente.');
+  assert.equal(automaticCharcoalFillsDuringWork.state.cart.inventory.some(stack => stack.itemId === 'charcoal'), false);
+  automaticCharcoalFillsDuringWork.state.cart.inventory.pop();
+  assert.deepEqual(automaticCharcoalFillsDuringWork.startCampfireCartAutomation(), { ok: true });
+  automaticCharcoalFillsDuringWork.updateCampfireProduction(0.01);
+  assert.equal(automaticCharcoalFillsDuringWork.state.cart.inventory.some(stack => stack.itemId === 'charcoal'), true,
+    'Após liberar espaço, o carvão pendente é devolvido sem consumir outra madeira.');
+  automaticCharcoalFillsDuringWork.stop();
+
   const automaticCharcoalPause = prepareAutomaticCampfire(0xCA4B0013);
   automaticCharcoalPause.state.cart.inventory = [{ itemId: 'wood', quantity: 4 }];
   assert.deepEqual(automaticCharcoalPause.startCampfireCartAutomation(), { ok: true });
