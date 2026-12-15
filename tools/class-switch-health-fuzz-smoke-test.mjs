@@ -38,7 +38,11 @@ try {
         if (choice === 0) {
           const currentIndex = classes.indexOf(engine.state.classId);
           const nextClass = classes[(currentIndex + 1 + Math.floor(random() * 3)) % classes.length];
+          const previousRatio = engine.state.player.hp / engine.state.player.maxHp;
           engine.setClass(nextClass);
+          const nextRatio = engine.state.player.hp / engine.state.player.maxHp;
+          assert.ok(Math.abs(nextRatio - previousRatio) < 1e-9,
+            `seed ${seed}, operação ${operation}: troca de classe alterou a porcentagem de vida`);
           const visibleHp = engine.state.player.hp;
           const effectiveHp = visibleHp + engine.local.healthTransitionRemaining;
           assert.equal(engine.local.healthTransitionRemaining, 0,
