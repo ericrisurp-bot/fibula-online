@@ -592,6 +592,8 @@ try {
     { itemId: 'wood:rare', quantity: 3 },
   ], 'Com 15 madeiras, consome 12 e preserva as 3 sobras na carroça.');
   assert.equal(automaticCharcoal.state.campfireProduction.totalSeconds, CONFIG.dayNight.cycle * 3);
+  automaticCharcoal.state.player.x = 100;
+  automaticCharcoal.state.player.y = 100;
   automaticCharcoal.updateCampfireProduction(CONFIG.dayNight.cycle * 3);
   assert.deepEqual(automaticCharcoal.state.cart.inventory, [
     { itemId: 'wood:rare', quantity: 3 },
