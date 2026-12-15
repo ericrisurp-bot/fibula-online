@@ -1891,7 +1891,7 @@ export class GameEngine {
   }
 
   stopRefineryCartAutomation(): void {
-    if (!this.refineryCartAutomation) return;
+    if (!this.refineryCartAutomation && !this.refineryCartAutomationWaitingForSpace) return;
     this.refineryCartAutomation = false;
     this.refineryCartAutomationWaitingForSpace = false;
     this.pendingRefineryAutomationOutputs = null;
