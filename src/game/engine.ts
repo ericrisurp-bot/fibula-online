@@ -3179,12 +3179,10 @@ export class GameEngine {
       if (!this.campfireCartAutomation) return;
       const campfire = this.state.campfire;
       const cart = this.state.cart;
-      const feet = playerFeet(this.state.player);
       const radius = CONFIG.house.interactRadius;
       if (this.state.dead || !campfire || !this.state.house.built || !this.state.refinery.built
         || !this.state.tecelaria.built || cart.stage !== 'built' || cart.carried || cart.moving
-        || Math.hypot(cart.x - campfire.x, cart.y - campfire.y) > radius
-        || Math.hypot(feet.x - campfire.x, feet.y - campfire.y) > radius) {
+        || Math.hypot(cart.x - campfire.x, cart.y - campfire.y) > radius) {
         this.campfireCartAutomation = false;
         this.emit();
         return;
