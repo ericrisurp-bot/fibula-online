@@ -23,6 +23,10 @@ export function resolveCartIndicatorState(
   return elapsedMs >= minimumTransitionMs ? requestedState : stableState;
 }
 
+export function shouldDrawCartFlagEdgeIndicator(attachedToCart: boolean, cartEverBuilt: boolean, cartCarried: boolean): boolean {
+  return attachedToCart && cartEverBuilt && !cartCarried;
+}
+
 export function getCartStatusColor(state: CartIndicatorState): string {
   if (state === 'working') return '#a855f7';
   return state === 'moving' ? '#39d878' : '#ff4d4d';
