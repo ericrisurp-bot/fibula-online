@@ -166,7 +166,6 @@ try {
     { itemId: 'cotton', quantity: 1 },
     { itemId: 'linen', quantity: 1 },
     { itemId: 'wolf_hide', quantity: 1 },
-    { itemId: 'feather', quantity: 1 },
   );
   automaticCharcoalFillsDuringWork.updateCampfireProduction(CONFIG.dayNight.cycle);
   assert.equal(automaticCharcoalFillsDuringWork.state.campfireProduction.elapsedSeconds,
