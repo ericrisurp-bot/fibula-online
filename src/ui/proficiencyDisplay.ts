@@ -4,6 +4,11 @@ export type ProficiencyProgressDisplay = {
   isMaxLevel: boolean;
 };
 
+/** Mantém o identificador visual de nível com dois dígitos, inclusive no nível zero. */
+export function formatProficiencyLevel(level: number): string {
+  return `Nível ${String(level).padStart(2, '0')}`;
+}
+
 /** Formato compacto e localizado usado pelo perfil e pela descrição acessível. */
 export function formatProficiencyProgress(progress: ProficiencyProgressDisplay): string {
   if (progress.isMaxLevel || progress.requiredForNextLevel === null) return 'Nível máximo';
