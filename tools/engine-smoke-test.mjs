@@ -2767,6 +2767,64 @@ try {
     'O item deve desaparecer ao completar 30 segundos no chão.');
   discardEngine.stop();
 
+
+  // Refinaria automática: retira insumos da carroça e devolve o lote diretamente nela.
+  const refineryCartAutomation = makeRefineryEngine(0x3c000010);
+  try {
+    refineryCartAutomation.state.cart.stage = 'built';
+    refineryCartAutomation.state.cart.x = 1800;
+    refineryCartAutomation.state.cart.y = 1800;
+    refineryCartAutomation.state.cart.inventory = [
+      { itemId: 'stone', quantity: 5 },
+      { itemId: 'wood', quantity: 2 },
+    ];
+    refineryCartAutomation.random = () => 0.99;
+    assert.deepEqual(refineryCartAutomation.startRefineryCartAutomation(), { ok: true });
+    advanceRefinery(refineryCartAutomation, CONFIG.refinery.batchInterval + 0.1);
+    assert.deepEqual(refineryCartAutomation.state.cart.inventory, [
+      { itemId: 'tin', quantity: 1 },
+    ]);
+    assert.equal(refineryCartAutomation.state.refinery.stonesProcessed, 5);
+    assert.equal(refineryCartAutomation.state.refinery.woodStock, 0);
+    assert.equal(refineryCartAutomation.state.refinery.stoneStock, 0);
+    assert.equal(refineryCartAutomation.state.refinery.outputInventory.length, 0);
+  } finally {
+    refineryCartAutomation.stop();
+  }
+
+  // Carroça cheia: lote e ingredientes ficam intactos até existir espaço para todos os produtos.
+  const refineryCartFull = makeRefineryEngine(0x3c000011);
+  try {
+    refineryCartFull.state.cart.stage = 'built';
+    refineryCartFull.state.cart.x = 1800;
+    refineryCartFull.state.cart.y = 1800;
+    refineryCartFull.state.cart.inventory = [
+      { itemId: 'wood', quantity: 1 },
+      { itemId: 'cotton', quantity: 1 },
+      { itemId: 'wolf_hide', quantity: 1 },
+      { itemId: 'linen', quantity: 1 },
+      { itemId: 'charcoal', quantity: 1 },
+    ];
+    refineryCartFull.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 5 }];
+    refineryCartFull.state.refinery.stoneStock = 5;
+    refineryCartFull.state.refinery.woodStock = 2;
+    refineryCartFull.random = () => 0.99;
+    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true });
+    advanceRefinery(refineryCartFull, CONFIG.refinery.batchInterval + 0.1);
+    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 0);
+    assert.equal(refineryCartFull.state.refinery.stoneStock, 5);
+    assert.equal(refineryCartFull.state.refinery.woodStock, 2);
+    assert.equal(refineryCartFull.state.cart.inventory.length, 5);
+    refineryCartFull.state.cart.inventory.pop();
+    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true }, 'Após liberar espaço, Y deve retomar o lote pendente.');
+    advanceRefinery(refineryCartFull, 0.08);
+    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 5);
+    assert.equal(refineryCartFull.state.refinery.woodStock, 0);
+    assert.equal(refineryCartFull.state.cart.inventory.some(stack => stack.itemId === 'tin'), true);
+  } finally {
+    refineryCartFull.stop();
+  }
+
   console.log('OK: testes do motor, incluindo proteção C3 do Baú, crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
   await server.close();
