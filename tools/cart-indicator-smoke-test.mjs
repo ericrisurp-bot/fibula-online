@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { projectIndicatorToEdge } from '../src/game/flagIndicators.ts';
-import { getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator } from '../src/game/initialFlags.ts';
+import { getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator } from '../src/game/initialFlags.ts';
 
 const width = 640, height = 360, inset = 20;
 const projected = { screenX: 0, screenY: 0, angle: 0 };
@@ -19,8 +19,25 @@ for (const item of [
 assert.equal(getCartStatusColor('stopped'), '#ff4d4d', 'Parada deve ficar vermelha.');
 assert.equal(getCartStatusColor('moving'), '#39d878', 'Andando deve ficar verde.');
 assert.equal(getCartStatusColor('working'), '#a855f7', 'Trabalhando deve ficar roxa.');
+
+// Simulador de estados: construção, parada, movimento físico, travamento e automação.
+const scenarios = [
+  { name: 'carroça quebrada no início', built: false, carried: false, working: false, moving: false, expected: null },
+  { name: 'carroça construída e parada', built: true, carried: false, working: false, moving: false, expected: 'stopped' },
+  { name: 'carroça presa apesar da ordem de seguir', built: true, carried: false, working: false, moving: false, expected: 'stopped' },
+  { name: 'carroça avançando fisicamente', built: true, carried: false, working: false, moving: true, expected: 'moving' },
+  { name: 'automação processando lote', built: true, carried: false, working: true, moving: false, expected: 'working' },
+  { name: 'carroça carregada pelo jogador', built: true, carried: true, working: false, moving: false, expected: null },
+];
+for (const scenario of scenarios) {
+  assert.equal(
+    getCartIndicatorState(scenario.built, scenario.carried, scenario.working, scenario.moving),
+    scenario.expected,
+    scenario.name,
+  );
+}
 assert.equal(shouldDrawCartFlagEdgeIndicator(false, true, false), false, 'Sem bandeira presa à carroça, não há seta nem bolinha da carroça.');
-assert.equal(shouldDrawCartFlagEdgeIndicator(true, false, false), false, 'Sem carroça construída, a bolinha não aparece.');
+assert.equal(shouldDrawCartFlagEdgeIndicator(true, false, false), true, 'A seta da bandeira continua apontando para a carroça quebrada no início.');
 assert.equal(shouldDrawCartFlagEdgeIndicator(true, true, true), false, 'Carroça carregada pelo jogador não mostra a bolinha.');
 assert.equal(shouldDrawCartFlagEdgeIndicator(true, true, false), true, 'Bandeira presa a carroça construída e não carregada pode mostrar a bolinha.');
 assert.equal(resolveCartIndicatorState('stopped', 'stopped', 0), 'stopped');
@@ -35,6 +52,11 @@ assert.match(app, /shouldDrawCartFlagEdgeIndicator\(true, s\.cart\.everBuilt, s\
 assert.match(app, /drawCartStatusDot\(indicatorCtx, dotX, dotY, stableCartIndicatorState\)/, 'A bolinha está junto à seta, usando o estado estabilizado.');
 assert.match(app, /towardCenterX = w \/ 2 - x/, 'A bolinha é posicionada em direção ao centro da tela.');
 assert.doesNotMatch(app, /updateCartOffscreenIndicator|drawCartOffscreenIndicator|cartIndicatorA11yRef|cartIndicatorMemoryRef|cartIndicatorResultRef/, 'O indicador independente de distância/acessibilidade não deve existir.');
-assert.doesNotMatch(app, /drawCartStatusDot\([^\n]*isCartAutomationWorking/, 'A bolinha não deve ativar lógica de refinaria automática.');
+assert.match(app, /engineRef\.current\?\.isCartAutomationWorking\(\)/, 'O roxo consulta o estado efetivo da automação no motor.');
+assert.match(app, /flag\.cartStatusMarker && s\.cart\.everBuilt && !s\.cart\.carried/, 'A bandeira inicial quebrada não exibe bolinha no mundo.');
+assert.match(app, /flag\.attachedToCart && flag\.cartStatusMarker && s\.cart\.everBuilt && !s\.cart\.carried/, 'A seta de borda só recebe bolinha depois da construção.');
+const engine = readFileSync(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
+assert.match(engine, /scheduleDonkeyWorkNeigh\(\)/, 'O início da automação agenda o relincho.');
+assert.match(engine, /addFloatingLabel\(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e'\)/, 'O relincho reutiliza o balão e o estilo do chamado normal.');
 
 console.log('cart-indicator-smoke-test: PASS — projeção preservada, cores/estabilização e bolinha da seta.');

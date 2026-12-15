@@ -1,5 +1,17 @@
 export type CartIndicatorState = 'stopped' | 'moving' | 'working';
 
+/** Estado visual da carroça construída; null significa que não deve existir bolinha. */
+export function getCartIndicatorState(
+  cartBuilt: boolean,
+  cartCarried: boolean,
+  automationWorking: boolean,
+  physicallyMoving: boolean,
+): CartIndicatorState | null {
+  if (!cartBuilt || cartCarried) return null;
+  if (automationWorking) return 'working';
+  return physicallyMoving ? 'moving' : 'stopped';
+}
+
 export type InitialCartFlag = {
   colorId: string;
   color: string;
@@ -23,8 +35,9 @@ export function resolveCartIndicatorState(
   return elapsedMs >= minimumTransitionMs ? requestedState : stableState;
 }
 
-export function shouldDrawCartFlagEdgeIndicator(attachedToCart: boolean, cartEverBuilt: boolean, cartCarried: boolean): boolean {
-  return attachedToCart && cartEverBuilt && !cartCarried;
+export function shouldDrawCartFlagEdgeIndicator(attachedToCart: boolean, _cartEverBuilt: boolean, cartCarried: boolean): boolean {
+  // A bandeira continua apontando para a carroça quebrada; a construção controla apenas a bolinha.
+  return attachedToCart && !cartCarried;
 }
 
 export function getCartStatusColor(state: CartIndicatorState): string {
