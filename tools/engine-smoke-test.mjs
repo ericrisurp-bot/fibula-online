@@ -566,6 +566,85 @@ try {
     sum + (stack.itemId === 'charcoal' ? stack.quantity : 0), 0), 6);
   charcoalEngine.stop();
 
+  // Fogueira automática: consome apenas lotes completos da carroça e devolve carvão diretamente.
+  const prepareAutomaticCampfire = (seed) => {
+    const engine = createEngine(seed);
+    engine.setPermanentCamp({ bau: true, refinery: true, tecelaria: true });
+    prepareCampfirePlacement(engine);
+    assert.deepEqual(engine.placeCampfire(), { ok: true });
+    engine.state.cart.stage = 'built';
+    engine.state.cart.carried = false;
+    engine.state.cart.moving = false;
+    engine.state.cart.following = true;
+    engine.state.cart.x = engine.state.campfire.x;
+    engine.state.cart.y = engine.state.campfire.y;
+    return engine;
+  };
+
+  const automaticCharcoal = prepareAutomaticCampfire(0xCA4B0010);
+  automaticCharcoal.state.cart.inventory = [
+    { itemId: 'wood:common', quantity: 5 },
+    { itemId: 'wood:uncommon', quantity: 5 },
+    { itemId: 'wood:rare', quantity: 5 },
+  ];
+  assert.deepEqual(automaticCharcoal.startCampfireCartAutomation(), { ok: true });
+  assert.deepEqual(automaticCharcoal.state.cart.inventory, [
+    { itemId: 'wood:rare', quantity: 3 },
+  ], 'Com 15 madeiras, consome 12 e preserva as 3 sobras na carroça.');
+  assert.equal(automaticCharcoal.state.campfireProduction.totalSeconds, CONFIG.dayNight.cycle * 3);
+  automaticCharcoal.updateCampfireProduction(CONFIG.dayNight.cycle * 3);
+  assert.deepEqual(automaticCharcoal.state.cart.inventory, [
+    { itemId: 'wood:rare', quantity: 3 },
+    { itemId: 'charcoal', quantity: 6 },
+  ], 'Os carvões retornam diretamente à carroça e as sobras continuam lá.');
+  assert.equal(automaticCharcoal.state.charcoalDrops.length, 0,
+    'A automação não deixa carvão no chão.');
+  assert.equal(automaticCharcoal.state.campfireProduction, null);
+  automaticCharcoal.stop();
+
+  const automaticCharcoalInsufficient = prepareAutomaticCampfire(0xCA4B0011);
+  automaticCharcoalInsufficient.state.cart.inventory = [{ itemId: 'wood', quantity: 3 }];
+  assert.deepEqual(automaticCharcoalInsufficient.startCampfireCartAutomation(),
+    { ok: false, reason: 'none' });
+  assert.deepEqual(automaticCharcoalInsufficient.state.cart.inventory, [{ itemId: 'wood', quantity: 3 }],
+    'Menos de quatro madeiras permanecem intactas na carroça.');
+  automaticCharcoalInsufficient.stop();
+
+  const automaticCharcoalFull = prepareAutomaticCampfire(0xCA4B0012);
+  automaticCharcoalFull.state.cart.inventory = [
+    { itemId: 'wood', quantity: 4 },
+    { itemId: 'stone', quantity: 1 },
+    { itemId: 'cotton', quantity: 1 },
+    { itemId: 'linen', quantity: 1 },
+    { itemId: 'wolf_hide', quantity: 1 },
+  ];
+  assert.deepEqual(automaticCharcoalFull.startCampfireCartAutomation(),
+    { ok: false, reason: 'full' });
+  assert.equal(automaticCharcoalFull.state.campfireProduction, null);
+  assert.equal(automaticCharcoalFull.state.cart.inventory[0].quantity, 4,
+    'Carroça sem slot para carvão não consome a madeira.');
+  automaticCharcoalFull.state.cart.inventory.pop();
+  assert.deepEqual(automaticCharcoalFull.startCampfireCartAutomation(), { ok: true },
+    'Após liberar um slot, o comando inicia a automação.');
+  automaticCharcoalFull.updateCampfireProduction(CONFIG.dayNight.cycle);
+  assert.equal(automaticCharcoalFull.state.cart.inventory.some(stack => stack.itemId === 'charcoal'), true);
+  assert.equal(automaticCharcoalFull.state.charcoalDrops.length, 0);
+  automaticCharcoalFull.stop();
+
+  const automaticCharcoalPause = prepareAutomaticCampfire(0xCA4B0013);
+  automaticCharcoalPause.state.cart.inventory = [{ itemId: 'wood', quantity: 4 }];
+  assert.deepEqual(automaticCharcoalPause.startCampfireCartAutomation(), { ok: true });
+  automaticCharcoalPause.updateCampfireProduction(2);
+  automaticCharcoalPause.stopCampfireCartAutomation();
+  const pausedCampfireElapsed = automaticCharcoalPause.state.campfireProduction.elapsedSeconds;
+  automaticCharcoalPause.updateCampfireProduction(5);
+  assert.equal(automaticCharcoalPause.state.campfireProduction.elapsedSeconds, pausedCampfireElapsed,
+    'Parar a automação pausa o lote sem perder o progresso.');
+  assert.deepEqual(automaticCharcoalPause.startCampfireCartAutomation(), { ok: true });
+  automaticCharcoalPause.updateCampfireProduction(CONFIG.dayNight.cycle);
+  assert.deepEqual(automaticCharcoalPause.state.cart.inventory, [{ itemId: 'charcoal', quantity: 2 }]);
+  automaticCharcoalPause.stop();
+
   // Construir as estruturas em qualquer ordem deve desbloqueá-las imediatamente,
   // sem depender da missão ativa do Guia do Aventureiro.
   const newlyBuiltCamp = createEngine(0xABCDEF12);
