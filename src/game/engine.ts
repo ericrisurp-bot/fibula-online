@@ -1714,8 +1714,6 @@ export class GameEngine {
 
   private takeCartResourceForTecelaria(itemId: string, quantity: number): boolean {
     const cart = this.state.cart;
-    const budget = this.refineryAutomationInputBudget.get(itemId) ?? 0;
-    if (budget < quantity) return false;
     const budget = this.tecelariaAutomationInputBudget.get(itemId) ?? 0;
     if (budget < quantity) return false;
     const index = cart.inventory.findIndex(stack => getBaseItemId(stack.itemId) === itemId && stack.quantity >= quantity);
@@ -2310,6 +2308,8 @@ export class GameEngine {
 
   private takeCartResourceForRefinery(itemId: string, quantity: number): boolean {
     const cart = this.state.cart;
+    const budget = this.refineryAutomationInputBudget.get(itemId) ?? 0;
+    if (budget < quantity) return false;
     const index = cart.inventory.findIndex(stack => getBaseItemId(stack.itemId) === itemId && stack.quantity >= quantity);
     if (index < 0) return false;
     const stack = cart.inventory[index];
