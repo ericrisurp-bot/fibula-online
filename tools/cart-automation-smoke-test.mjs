@@ -162,10 +162,10 @@ try {
   ];
   assert.deepEqual(automaticCharcoalFillsDuringWork.startCampfireCartAutomation(), { ok: true });
   automaticCharcoalFillsDuringWork.state.cart.inventory.push(
+    { itemId: 'wood', quantity: 4 },
     { itemId: 'cotton', quantity: 1 },
     { itemId: 'linen', quantity: 1 },
     { itemId: 'wolf_hide', quantity: 1 },
-    { itemId: 'feather', quantity: 1 },
   );
   automaticCharcoalFillsDuringWork.updateCampfireProduction(CONFIG.dayNight.cycle);
   assert.equal(automaticCharcoalFillsDuringWork.state.campfireProduction.elapsedSeconds,
@@ -175,6 +175,10 @@ try {
   assert.deepEqual(automaticCharcoalFillsDuringWork.startCampfireCartAutomation(), { ok: true });
   automaticCharcoalFillsDuringWork.updateCampfireProduction(0.01);
   assert.equal(automaticCharcoalFillsDuringWork.state.cart.inventory.some(stack => stack.itemId === 'charcoal'), true);
+  assert.equal(automaticCharcoalFillsDuringWork.state.cart.inventory.find(stack => stack.itemId === 'wood')?.quantity, 4,
+    'Madeira adicionada depois do início não pode entrar na operação em andamento.');
+  assert.equal(automaticCharcoalFillsDuringWork.state.campfireProduction, null,
+    'A operação termina após consumir somente a madeira capturada no início.');
   automaticCharcoalFillsDuringWork.stop();
 
   const automaticCharcoalPause = prepareAutomaticCampfire(0xCA4B0013);

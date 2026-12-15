@@ -2792,7 +2792,52 @@ try {
     refineryCartAutomation.stop();
   }
 
-  // Carroça cheia: lote e ingredientes ficam intactos até existir espaço para todos os produtos.
+  // A saída superior da refinaria não pode virar insumo da mesma operação.
+  const refineryNoChain = makeRefineryEngine(0x3c000030);
+  try {
+    refineryNoChain.state.cart.stage = 'built';
+    refineryNoChain.state.cart.x = 1800;
+    refineryNoChain.state.cart.y = 1800;
+    refineryNoChain.state.cart.inventory = [
+      { itemId: 'stone', quantity: 5 },
+      { itemId: 'wood', quantity: 2 },
+    ];
+    refineryNoChain.productionMilestoneProgress.refineryStones = 40;
+    refineryNoChain.random = () => 0.99;
+    assert.deepEqual(refineryNoChain.startRefineryCartAutomation(), { ok: true });
+    advanceRefinery(refineryNoChain, CONFIG.refinery.batchInterval + 0.1);
+    assert.equal(refineryNoChain.state.refinery.stonesProcessed, 5);
+    assert.equal(refineryNoChain.state.cart.inventory.some(stack => stack.itemId === 'stone:common'), true,
+      'A pedra superior deve voltar à carroça como resultado, não como novo insumo.');
+    advanceRefinery(refineryNoChain, CONFIG.refinery.batchInterval * 2);
+    assert.equal(refineryNoChain.state.refinery.stonesProcessed, 5,
+      'A pedra produzida não pode iniciar outro lote na mesma operação.');
+  } finally {
+    refineryNoChain.stop();
+  }
+
+  // O algodão superior da tecelaria também fica fora do orçamento da operação atual.
+  const tecelariaNoChain = makeTecelariaEngine(0x3c000031);
+  try {
+    tecelariaNoChain.state.cart.stage = 'built';
+    tecelariaNoChain.state.cart.x = 1800;
+    tecelariaNoChain.state.cart.y = 1800;
+    tecelariaNoChain.state.cart.inventory = [{ itemId: 'cotton', quantity: 3 }];
+    tecelariaNoChain.productionMilestoneProgress.tecelariaCotton = 42;
+    tecelariaNoChain.random = () => 0.99;
+    assert.deepEqual(tecelariaNoChain.startTecelariaCartAutomation(), { ok: true });
+    advanceTecelaria(tecelariaNoChain, CONFIG.tecelaria.cottonProcessInterval + 0.1);
+    assert.equal(tecelariaNoChain.state.tecelaria.linenProduced, 1);
+    assert.equal(tecelariaNoChain.state.cart.inventory.some(stack => stack.itemId === 'cotton:common'), true,
+      'O algodão superior deve voltar à carroça como resultado.');
+    advanceTecelaria(tecelariaNoChain, CONFIG.tecelaria.cottonProcessInterval * 2);
+    assert.equal(tecelariaNoChain.state.tecelaria.linenProduced, 1,
+      'O algodão produzido não pode ser refinado na mesma operação.');
+  } finally {
+    tecelariaNoChain.stop();
+  }
+
+  // A automação não pode usar materiais que já estavam no reservatório da refinaria.
   const refineryCartFull = makeRefineryEngine(0x3c000011);
   try {
     refineryCartFull.state.cart.stage = 'built';
@@ -2816,11 +2861,12 @@ try {
     assert.equal(refineryCartFull.state.refinery.woodStock, 2);
     assert.equal(refineryCartFull.state.cart.inventory.length, 5);
     refineryCartFull.state.cart.inventory.pop();
-    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true }, 'Após liberar espaço, Y deve retomar o lote pendente.');
-    advanceRefinery(refineryCartFull, 0.08);
-    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 5);
-    assert.equal(refineryCartFull.state.refinery.woodStock, 0);
-    assert.equal(refineryCartFull.state.cart.inventory.some(stack => stack.itemId === 'tin'), true);
+    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true }, 'Uma nova operação pode ser iniciada após liberar espaço.');
+    advanceRefinery(refineryCartFull, CONFIG.refinery.batchInterval + 0.1);
+    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 0,
+      'Materiais que já estavam no reservatório da refinaria não pertencem ao estoque autorizado da carroça.');
+    assert.equal(refineryCartFull.state.refinery.woodStock, 2);
+    assert.equal(refineryCartFull.state.cart.inventory.some(stack => stack.itemId === 'tin'), false);
   } finally {
     refineryCartFull.stop();
   }

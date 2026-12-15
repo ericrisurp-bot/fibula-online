@@ -431,14 +431,19 @@ export class GameEngine {
   private refineryCartAutomation = false;
   private refineryCartAutomationWaitingForSpace = false;
   private pendingRefineryAutomationOutputs: InventoryStack[] | null = null;
+  private refineryAutomationInputBudget = new Map<string, number>();
+  private refineryAutomationBufferedStone = new Map<string, number>();
   private tecelariaProcessTimer = 0;
   private tecelariaCartAutomation = false;
   private tecelariaCartAutomationWaitingForSpace = false;
   private pendingTecelariaAutomationOutputs: InventoryStack[] | null = null;
+  private tecelariaAutomationInputBudget = new Map<string, number>();
+  private tecelariaAutomationBufferedInputs = new Map<string, number>();
   private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
   private tecelariaHideProcessTimer = 0;
   private campfireCartAutomation = false;
   private campfireCartProductionMode = false;
+  private campfireAutomationWoodRemaining = 0;
   private randomState: number;
   private headless: boolean;
   private cooperativeOptions: GameEngineOptions['cooperative'];
@@ -1164,7 +1169,7 @@ export class GameEngine {
     const cart = this.state.cart;
     const woodAvailable = cart.inventory.reduce((total, stack) =>
       total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
-    const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable));
+    const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable, this.campfireAutomationWoodRemaining));
     if (batch.woodConsumed <= 0 || batch.charcoalProduced <= 0) {
       this.campfireCartAutomation = false;
       this.campfireCartProductionMode = false;
@@ -1191,6 +1196,7 @@ export class GameEngine {
       const left = stack.quantity - consumed;
       return left > 0 ? [{ ...stack, quantity: left }] : [];
     });
+    this.campfireAutomationWoodRemaining = Math.max(0, this.campfireAutomationWoodRemaining - batch.woodConsumed);
     this.state.campfireProduction = {
       elapsedSeconds: 0,
       totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
@@ -1242,6 +1248,8 @@ export class GameEngine {
       return { ok: true };
     }
 
+    this.campfireAutomationWoodRemaining = Math.min(15, cart.inventory.reduce((total, stack) =>
+      total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0));
     const started = this.beginCampfireCartAutomationBatch();
     if (!started.ok) {
       this.emit();
@@ -1687,6 +1695,8 @@ export class GameEngine {
       this.pendingTecelariaAutomationOutputs = null;
       this.tecelariaProcessTimer = 0;
       this.tecelariaHideProcessTimer = 0;
+      this.tecelariaAutomationInputBudget = this.snapshotCartAutomationBudget(['cotton', 'wolf_hide']);
+      this.tecelariaAutomationBufferedInputs.clear();
     }
     this.tecelariaCartAutomationWaitingForSpace = false;
     cart.following = false;
@@ -1704,12 +1714,15 @@ export class GameEngine {
 
   private takeCartResourceForTecelaria(itemId: string, quantity: number): boolean {
     const cart = this.state.cart;
+    const budget = this.tecelariaAutomationInputBudget.get(itemId) ?? 0;
+    if (budget < quantity) return false;
     const index = cart.inventory.findIndex(stack => getBaseItemId(stack.itemId) === itemId && stack.quantity >= quantity);
     if (index < 0) return false;
     const stack = cart.inventory[index];
     const remaining = stack.quantity - quantity;
     cart.inventory = cart.inventory.flatMap((item, itemIndex) =>
       itemIndex !== index ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
+    this.tecelariaAutomationInputBudget.set(itemId, budget - quantity);
     return true;
   }
 
@@ -1729,19 +1742,12 @@ export class GameEngine {
       return;
     }
 
-    // Preserva a fila já existente e só puxa um lote completo da carroça quando ela esvazia.
-    if (building.productionQueue.length === 0) {
-      for (const material of ['cotton', 'hide'] as const) {
-        const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
-        for (const itemId of new Set(buffer.map(stack => stack.itemId))) {
-          this.enqueueTecelariaProduction(material, itemId);
-        }
-      }
-    }
-    if (building.productionQueue.length === 0) {
+    // A automação só enfileira lotes que ela própria transferiu da carroça.
+    if (!building.productionQueue.some(job => (this.tecelariaAutomationBufferedInputs.get(job.itemId) ?? 0) >= 3)) {
       const source = cart.inventory.find(stack =>
         (getBaseItemId(stack.itemId) === 'cotton' || getBaseItemId(stack.itemId) === 'wolf_hide')
-        && stack.quantity >= 3);
+        && stack.quantity >= 3
+        && (this.tecelariaAutomationInputBudget.get(getBaseItemId(stack.itemId)) ?? 0) >= 3);
       if (!source) {
         stop();
         return;
@@ -1753,13 +1759,21 @@ export class GameEngine {
       const added = this.addToBuffer(buffer, source.itemId, 3, slots, slotCapacity);
       if (added.added !== 3) return;
       this.takeCartResourceForTecelaria(getBaseItemId(source.itemId), 3);
+      this.tecelariaAutomationBufferedInputs.set(source.itemId,
+        (this.tecelariaAutomationBufferedInputs.get(source.itemId) ?? 0) + 3);
       if (material === 'cotton') building.cottonBuffer = added.inventory;
       else building.hideBuffer = added.inventory;
       this.enqueueTecelariaProduction(material, source.itemId);
     }
 
-    const job = building.productionQueue[0];
-    if (!job) return;
+    const jobIndex = building.productionQueue.findIndex(candidate =>
+      (this.tecelariaAutomationBufferedInputs.get(candidate.itemId) ?? 0) >= 3);
+    const job = jobIndex >= 0 ? building.productionQueue[jobIndex] : undefined;
+    if (!job) {
+      this.tecelariaCartAutomation = false;
+      this.tecelariaCartAutomationWaitingForSpace = false;
+      return;
+    }
     const { material, itemId } = job;
     const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
     const input = buffer.find(stack => stack.itemId === itemId && stack.quantity >= 3);
@@ -1820,6 +1834,8 @@ export class GameEngine {
     cart.inventory = returned.inventory;
     this.pendingTecelariaAutomationOutputs = null;
     input.quantity -= 3;
+    this.tecelariaAutomationBufferedInputs.set(itemId,
+      Math.max(0, (this.tecelariaAutomationBufferedInputs.get(itemId) ?? 0) - 3));
     if (material === 'cotton') {
       building.cottonBuffer = building.cottonBuffer.filter(stack => stack.quantity > 0);
       building.cottonProcessed += 3;
@@ -1835,8 +1851,9 @@ export class GameEngine {
         this.productionMilestoneProgress.tecelariaHide + 3
       ) % CONFIG.tecelaria.superiorMaterialEvery;
     }
-    building.productionQueue.shift();
-    const nextJob = building.productionQueue[0];
+    building.productionQueue.splice(jobIndex, 1);
+    const nextJob = building.productionQueue.find(candidate =>
+      (this.tecelariaAutomationBufferedInputs.get(candidate.itemId) ?? 0) >= 3);
     if (!nextJob || nextJob.material !== material) {
       this.tecelariaProcessTimer = 0;
       this.tecelariaHideProcessTimer = 0;
@@ -2246,6 +2263,15 @@ export class GameEngine {
     return { ok: true, moved: result.added };
   }
 
+  private snapshotCartAutomationBudget(baseIds: string[]): Map<string, number> {
+    const budget = new Map<string, number>();
+    for (const stack of this.state.cart.inventory) {
+      const baseId = getBaseItemId(stack.itemId);
+      if (baseIds.includes(baseId)) budget.set(baseId, (budget.get(baseId) ?? 0) + stack.quantity);
+    }
+    return budget;
+  }
+
   /** Inicia o fornecimento contínuo da carroça para a refinaria. O controle Y será ligado em etapa própria. */
   startRefineryCartAutomation(): { ok: true } | { ok: false; reason: 'notbuilt' | 'far' | 'cart' | 'moving' | 'dead' } {
     const refinery = this.state.refinery;
@@ -2263,6 +2289,8 @@ export class GameEngine {
     if (!this.refineryCartAutomationWaitingForSpace) {
       this.pendingRefineryAutomationOutputs = null;
       this.refineryProcessTimer = 0;
+      this.refineryAutomationInputBudget = this.snapshotCartAutomationBudget(['stone', 'wood', 'charcoal']);
+      this.refineryAutomationBufferedStone.clear();
     }
     this.refineryCartAutomationWaitingForSpace = false;
     cart.following = false;
@@ -2280,12 +2308,15 @@ export class GameEngine {
 
   private takeCartResourceForRefinery(itemId: string, quantity: number): boolean {
     const cart = this.state.cart;
+    const budget = this.refineryAutomationInputBudget.get(itemId) ?? 0;
+    if (budget < quantity) return false;
     const index = cart.inventory.findIndex(stack => getBaseItemId(stack.itemId) === itemId && stack.quantity >= quantity);
     if (index < 0) return false;
     const stack = cart.inventory[index];
     const remaining = stack.quantity - quantity;
     cart.inventory = cart.inventory.flatMap((item, itemIndex) =>
       itemIndex !== index ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
+    this.refineryAutomationInputBudget.set(itemId, budget - quantity);
     return true;
   }
 
@@ -2305,9 +2336,12 @@ export class GameEngine {
     }
 
     const stonesPerBatch = CONFIG.refinery.stonesPerBatch;
-    let stone = refinery.stoneBuffer.find(stack => stack.quantity >= stonesPerBatch);
+    let stone = refinery.stoneBuffer.find(stack => stack.quantity >= stonesPerBatch
+      && (this.refineryAutomationBufferedStone.get(stack.itemId) ?? 0) >= stonesPerBatch);
     if (!stone) {
-      const cartStone = cart.inventory.find(stack => getBaseItemId(stack.itemId) === 'stone' && stack.quantity >= stonesPerBatch);
+      const cartStone = cart.inventory.find(stack => getBaseItemId(stack.itemId) === 'stone'
+        && stack.quantity >= stonesPerBatch
+        && (this.refineryAutomationInputBudget.get('stone') ?? 0) >= stonesPerBatch);
       if (!cartStone) {
         stop();
         return;
@@ -2319,8 +2353,11 @@ export class GameEngine {
       if (added.added !== stonesPerBatch) return;
       this.takeCartResourceForRefinery('stone', stonesPerBatch);
       refinery.stoneBuffer = added.inventory;
+      this.refineryAutomationBufferedStone.set(cartStone.itemId,
+        (this.refineryAutomationBufferedStone.get(cartStone.itemId) ?? 0) + stonesPerBatch);
       refinery.stoneStock = refinery.stoneBuffer.reduce((total, stack) => total + stack.quantity, 0);
-      stone = refinery.stoneBuffer.find(stack => stack.quantity >= stonesPerBatch);
+      stone = refinery.stoneBuffer.find(stack => stack.quantity >= stonesPerBatch
+        && (this.refineryAutomationBufferedStone.get(stack.itemId) ?? 0) >= stonesPerBatch);
       if (!stone) return;
     }
 
@@ -2383,6 +2420,8 @@ export class GameEngine {
     this.pendingRefineryAutomationOutputs = null;
 
     stone.quantity -= stonesPerBatch;
+    this.refineryAutomationBufferedStone.set(stone.itemId,
+      Math.max(0, (this.refineryAutomationBufferedStone.get(stone.itemId) ?? 0) - stonesPerBatch));
     if (stone.quantity <= 0) refinery.stoneBuffer = refinery.stoneBuffer.filter(stack => stack !== stone);
     refinery.stoneStock = refinery.stoneBuffer.reduce((total, stack) => total + stack.quantity, 0);
     if (refinery.charcoalCharges > 0) {
@@ -3294,7 +3333,12 @@ export class GameEngine {
 
       cart.inventory = returned.inventory;
       this.state.campfireProduction = null;
-      this.beginCampfireCartAutomationBatch();
+      const next = this.beginCampfireCartAutomationBatch();
+      if (!next.ok) {
+        this.campfireCartAutomation = false;
+        this.campfireCartProductionMode = false;
+        this.campfireAutomationWoodRemaining = 0;
+      }
       this.emit();
       return;
     }
