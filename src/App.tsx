@@ -2491,7 +2491,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [gameZoom, setGameZoom] = useState(initialZoom);
   const zoomRef = useRef(initialZoom);
   const cameraTransformRef = useRef({ scale: 1, left: 0, top: 0 });
-    const flagsRef = useRef<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean; cartStatusMarker?: boolean }>>([]);
+  const flagsRef = useRef<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean; cartStatusMarker?: boolean }>>([]);
   const createInitialCartFlag = () => {
     const cart = engineRef.current?.state.cart;
     return cart ? createInitialCartFlagData(cart, CONFIG.flags.colors) : null;
