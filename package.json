@@ -15,7 +15,7 @@
     "test:audio-levels": "node tools/audio-level-test.mjs",
     "test:duo-independent-worlds": "node tools/duo-independent-worlds-smoke-test.mjs",
     "test:donkey-cart": "node tools/donkey-cart-smoke-test.mjs",
-    "test:cart-automation": "node --experimental-strip-types tools/cart-automation-smoke-test.mjs",
+    "test:cart-automation": "node tools/cart-automation-smoke-test.mjs",
     "test:game-zoom": "node --experimental-strip-types tools/game-zoom-smoke-test.mjs",
     "test:render-budget": "node --experimental-strip-types tools/render-budget-smoke-test.mjs",
     "test:initial-flags": "node --experimental-strip-types tools/initial-flags-smoke-test.mjs",
@@ -97,7 +97,8 @@
     "test:wolf-drops": "node --experimental-strip-types tools/wolf-drops-smoke-test.mjs",
     "test:chicken-herb-eating": "node --experimental-strip-types tools/chicken-herb-eating-smoke-test.mjs",
     "test:house-death-lobby-sync": "node --experimental-strip-types tools/house-death-lobby-sync-smoke-test.mjs",
-    "test:house-outbox-retry": "node tools/house-outbox-retry-smoke-test.mjs"
+    "test:house-outbox-retry": "node tools/house-outbox-retry-smoke-test.mjs",
+    "test:cart-automation-engine": "node tools/cart-automation-engine-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
