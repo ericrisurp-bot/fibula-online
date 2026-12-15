@@ -602,7 +602,7 @@ export class GameEngine {
     this.authorizedHouseWithdrawals = {};
     this.donkeyCalled = false;
     this.donkeyCallCooldownUntil = 0;
-    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+    this.donkeyNeighAt = null;
     this.seed = normalizeSimulationSeed(seed);
     this.randomState = this.seed;
     this.cooperativeOptions = cooperative;
@@ -613,7 +613,7 @@ export class GameEngine {
     this.authorizedHouseWithdrawals = {};
     this.donkeyCalled = false;
     this.donkeyCallCooldownUntil = 0;
-    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+    this.donkeyNeighAt = null;
     this.cooperativeOptions = undefined;
     this.waitingForCooperativeNightRelease = false;
     this.appliedEquipmentHealth = this.getEquipmentHealthBonus();
@@ -2548,7 +2548,7 @@ export class GameEngine {
       return;
     }
     this.donkeyCalled = false;
-    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+    this.donkeyNeighAt = null;
     cart.following = !cart.following;
     this.emit();
   }
@@ -2567,7 +2567,7 @@ export class GameEngine {
     this.onSound?.({ type: 'cartCall' });
     if (this.phase === 'night') {
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+      this.donkeyNeighAt = null;
       this.addFloatingLabel(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, 'Vem!', '#f5b82e');
       this.emit();
       return false;
@@ -2760,7 +2760,7 @@ export class GameEngine {
   damageCartFromEnemyHit() {
     if (this.state.cart.stage !== 'built') return;
     this.state.cart = damageDonkeyCart(this.state.cart);
-    if (this.state.cart.stage !== 'built') { this.donkeyCalled = false; this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null; }
+    if (this.state.cart.stage !== 'built') { this.donkeyCalled = false; this.donkeyNeighAt = null; }
     this.emit();
   }
   buildCart() {
@@ -2772,7 +2772,7 @@ export class GameEngine {
     this.state.inventory = result.inventory;
     this.donkeyCalled = false;
     this.donkeyCallCooldownUntil = 0;
-    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+    this.donkeyNeighAt = null;
     this.emit();
   }
   /** O burrinho traciona; a carroça mantém ligação rígida e navega por candidatos legais. */
@@ -2803,14 +2803,14 @@ export class GameEngine {
     }
     if (this.donkeyCalled && this.phase === 'night') {
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+      this.donkeyNeighAt = null;
     }
     if (this.state.dead || cart.stage !== 'built' || cart.carried) {
       this.donkeyGhostMode = false;
       this.donkeyGhostBestDistance = 0;
       this.donkeyGhostStuckElapsed = 0;
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+      this.donkeyNeighAt = null;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.updateDonkeyMoving(true);
       return;
@@ -2849,7 +2849,7 @@ export class GameEngine {
       this.donkeyGhostBestDistance = 0;
       this.donkeyGhostStuckElapsed = 0;
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+      this.donkeyNeighAt = null;
       this.donkeyDetourSide = null;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.donkeyProgressSamples = [];
@@ -2862,7 +2862,7 @@ export class GameEngine {
         const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
         this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
       }
-      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+      this.donkeyNeighAt = null;
     }
     if (distance > visionRange && !this.donkeyCalled) {
       this.donkeyGhostMode = false;
@@ -3581,7 +3581,7 @@ export class GameEngine {
       this.local.healthTransitionRate = 0;
       this.state.dead = true;
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
+      this.donkeyNeighAt = null;
     }
     this.updatingFloatingDamage = false;
     this.layoutFloatingDamageBatch();
