@@ -8809,7 +8809,7 @@ function drawCartStatusDot(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = getCartStatusColor(moving);
+  ctx.fillStyle = getCartStatusColor(moving, working);
   ctx.fill();
   ctx.lineWidth = 1.75;
   ctx.strokeStyle = 'rgba(12, 20, 18, 0.95)';
