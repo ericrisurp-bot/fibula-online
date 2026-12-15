@@ -3,6 +3,7 @@ import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind 
 import { nearestWildlifeTarget } from './wildlife';
 import { CART_LEVEL, CONFIG, getCartLimits, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { calculateCampfireWoodProduction } from './charcoalProduction';
+import { tryAddCartOutputBatch } from './cartAutomation';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
 import type { SoundEvent } from '../audio/types';
@@ -427,6 +428,8 @@ export class GameEngine {
   private animation = 0;
   private paused = false;
   private refineryProcessTimer = 0;
+  private refineryCartAutomation = false;
+  private pendingRefineryAutomationOutputs: InventoryStack[] | null = null;
   private tecelariaProcessTimer = 0;
   private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
   private tecelariaHideProcessTimer = 0;
@@ -1862,7 +1865,158 @@ export class GameEngine {
     return { ok: true, moved: result.added };
   }
 
+  /** Inicia o fornecimento contínuo da carroça para a refinaria. O controle Y será ligado em etapa própria. */
+  startRefineryCartAutomation(): { ok: true } | { ok: false; reason: 'notbuilt' | 'far' | 'cart' | 'moving' | 'dead' } {
+    const refinery = this.state.refinery;
+    const cart = this.state.cart;
+    if (this.state.dead) return { ok: false, reason: 'dead' };
+    if (!refinery.built) return { ok: false, reason: 'notbuilt' };
+    if (cart.stage !== 'built' || cart.carried) return { ok: false, reason: 'cart' };
+    const feet = playerFeet(this.state.player);
+    if (Math.hypot(feet.x - refinery.x, feet.y - refinery.y) > CONFIG.refinery.interactRadius
+      || Math.hypot(cart.x - refinery.x, cart.y - refinery.y) > CONFIG.refinery.interactRadius) {
+      return { ok: false, reason: 'far' };
+    }
+    if (cart.moving) return { ok: false, reason: 'moving' };
+    this.refineryCartAutomation = true;
+    this.pendingRefineryAutomationOutputs = null;
+    this.refineryProcessTimer = 0;
+    cart.following = false;
+    this.emit();
+    return { ok: true };
+  }
+
+  stopRefineryCartAutomation(): void {
+    if (!this.refineryCartAutomation) return;
+    this.refineryCartAutomation = false;
+    this.pendingRefineryAutomationOutputs = null;
+    this.refineryProcessTimer = 0;
+    this.emit();
+  }
+
+  private takeCartResourceForRefinery(itemId: string, quantity: number): boolean {
+    const cart = this.state.cart;
+    const index = cart.inventory.findIndex(stack => getBaseItemId(stack.itemId) === itemId && stack.quantity >= quantity);
+    if (index < 0) return false;
+    const stack = cart.inventory[index];
+    const remaining = stack.quantity - quantity;
+    cart.inventory = cart.inventory.flatMap((item, itemIndex) =>
+      itemIndex !== index ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
+    return true;
+  }
+
+  private processRefineryCartAutomation(dt: number): void {
+    const refinery = this.state.refinery;
+    const cart = this.state.cart;
+    const stop = () => {
+      this.refineryCartAutomation = false;
+      this.pendingRefineryAutomationOutputs = null;
+      this.refineryProcessTimer = 0;
+    };
+    if (this.state.dead || !refinery.built || cart.stage !== 'built' || cart.carried || cart.moving
+      || Math.hypot(cart.x - refinery.x, cart.y - refinery.y) > CONFIG.refinery.interactRadius) {
+      stop();
+      return;
+    }
+
+    const stonesPerBatch = CONFIG.refinery.stonesPerBatch;
+    let stone = refinery.stoneBuffer.find(stack => stack.quantity >= stonesPerBatch);
+    if (!stone) {
+      const cartStone = cart.inventory.find(stack => getBaseItemId(stack.itemId) === 'stone' && stack.quantity >= stonesPerBatch);
+      if (!cartStone) {
+        stop();
+        return;
+      }
+      const slotCount = CONFIG.refinery.stoneCapacity / CONFIG.refinery.stoneSlotCapacity;
+      const added = this.addToBuffer(
+        refinery.stoneBuffer, cartStone.itemId, stonesPerBatch, slotCount, CONFIG.refinery.stoneSlotCapacity,
+      );
+      if (added.added !== stonesPerBatch) return;
+      this.takeCartResourceForRefinery('stone', stonesPerBatch);
+      refinery.stoneBuffer = added.inventory;
+      refinery.stoneStock = refinery.stoneBuffer.reduce((total, stack) => total + stack.quantity, 0);
+      stone = refinery.stoneBuffer.find(stack => stack.quantity >= stonesPerBatch);
+      if (!stone) return;
+    }
+
+    const hasCharcoalFuel = refinery.charcoalCharges > 0 || refinery.charcoalStock > 0;
+    const hasWoodFuel = refinery.woodStock >= CONFIG.refinery.woodPerBatch;
+    if (!hasCharcoalFuel && !hasWoodFuel) {
+      const charcoalRoom = Math.max(0, CONFIG.refinery.charcoalCapacity - refinery.charcoalStock);
+      if (charcoalRoom > 0 && this.takeCartResourceForRefinery('charcoal', 1)) {
+        refinery.charcoalStock += 1;
+      } else if (this.takeCartResourceForRefinery('wood', CONFIG.refinery.woodPerBatch)) {
+        refinery.woodStock += CONFIG.refinery.woodPerBatch;
+      } else {
+        stop();
+        return;
+      }
+    }
+
+    this.refineryProcessTimer += dt;
+    if (this.refineryProcessTimer < CONFIG.refinery.batchInterval) return;
+
+    const nextStoneRarity: Record<ResourceRarity, ResourceRarity | null> = {
+      common: 'uncommon',
+      uncommon: 'rare',
+      rare: 'legendary',
+      legendary: null,
+    };
+    const inputRarity = getItemRarity(stone.itemId);
+    const superiorRarity = inputRarity ? nextStoneRarity[inputRarity] : 'common';
+    const superiorStoneItemId = superiorRarity ? getRarityItemId('stone', superiorRarity) : null;
+    const completesSuperiorMilestone = this.productionMilestoneProgress.refineryStones
+      + stonesPerBatch >= CONFIG.refinery.stonesPerSuperiorGuarantee;
+
+    if (!this.pendingRefineryAutomationOutputs) {
+      const outputs: InventoryStack[] = [{ itemId: getRarityItemId('tin', inputRarity), quantity: 1 }];
+      if (completesSuperiorMilestone && superiorStoneItemId) {
+        outputs.push({ itemId: superiorStoneItemId, quantity: 1 });
+      }
+      if (superiorStoneItemId) {
+        for (let index = 0; index < stonesPerBatch; index += 1) {
+          if (this.random() >= CONFIG.refinery.superiorStoneChance) continue;
+          outputs.push({ itemId: superiorStoneItemId, quantity: 1 });
+        }
+      }
+      this.pendingRefineryAutomationOutputs = outputs;
+    }
+
+    const cartLimits = getCartLimits(CART_LEVEL);
+    const returned = tryAddCartOutputBatch(cart.inventory, this.pendingRefineryAutomationOutputs, {
+      maxSlots: cartLimits.slots,
+      maxTotal: cartLimits.capacity,
+    });
+    // Não consome os ingredientes nem perde bônus: o mesmo lote fica aguardando espaço na carroça.
+    if (!returned.ok) return;
+    cart.inventory = returned.inventory;
+    this.pendingRefineryAutomationOutputs = null;
+
+    stone.quantity -= stonesPerBatch;
+    if (stone.quantity <= 0) refinery.stoneBuffer = refinery.stoneBuffer.filter(stack => stack !== stone);
+    refinery.stoneStock = refinery.stoneBuffer.reduce((total, stack) => total + stack.quantity, 0);
+    if (refinery.charcoalCharges > 0) {
+      refinery.charcoalCharges -= 1;
+    } else if (refinery.charcoalStock > 0) {
+      refinery.charcoalStock -= 1;
+      refinery.charcoalCharges = CONFIG.refinery.charcoalCyclesPerUnit - 1;
+    } else {
+      refinery.woodStock -= CONFIG.refinery.woodPerBatch;
+    }
+    this.productionMilestoneProgress.refineryStones = (
+      this.productionMilestoneProgress.refineryStones + stonesPerBatch
+    ) % CONFIG.refinery.stonesPerSuperiorGuarantee;
+    refinery.stonesProcessed += stonesPerBatch;
+    refinery.tinProduced += 1;
+    this.refineryProcessTimer = Math.max(0, this.refineryProcessTimer - CONFIG.refinery.batchInterval);
+    if (!refinery.stoneBuffer.some(stack => stack.quantity >= stonesPerBatch)) this.refineryProcessTimer = 0;
+  }
+
   private processRefinery(dt: number) {
+    if (this.refineryCartAutomation) {
+      this.processRefineryCartAutomation(dt);
+      return;
+    }
     const refinery = this.state.refinery;
     const stone = refinery.stoneBuffer.find(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
     const hasCharcoalFuel = refinery.charcoalCharges > 0 || refinery.charcoalStock > 0;
