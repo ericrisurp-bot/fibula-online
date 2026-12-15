@@ -162,14 +162,13 @@ try {
     ], 'As 5 pedras raras pré-existentes devem permanecer intactas, separadas da carga da carroça.');
     assert.equal(refineryCartBudget.state.refinery.stoneStock, 10);
     assert.equal(refineryCartBudget.state.refinery.woodStock, 2);
-    assert.equal(refineryCartBudget.state.cart.inventory.length, 4,
+    assert.equal(refineryCartBudget.state.cart.inventory.length, 3,
       'A saída de estanho deve agrupar no slot que já existia na carroça.');
     assert.deepEqual(refineryCartBudget.state.cart.inventory, [
-      { itemId: 'wood', quantity: 0 + 0 },
       { itemId: 'tin', quantity: 2 },
       { itemId: 'cotton', quantity: 1 },
       { itemId: 'wolf_hide', quantity: 1 },
-    ].filter(stack => stack.quantity > 0));
+    ], 'A segunda leva de insumos também deve sair da carroça sem consumir a pedra rara do reservatório.');
     const stoneAfter = refineryCartBudget.state.refinery.stoneBuffer
       .reduce((total, stack) => total + stack.quantity, 0);
     const woodAfter = refineryCartBudget.state.cart.inventory
@@ -236,8 +235,8 @@ try {
         + CONFIG.refinery.woodPerBatch,
       'Unidades do reservatório antes = unidades restantes + pedras processadas + combustível consumido.');
     assert.deepEqual(refineryManualFallback.state.refinery.outputInventory, [
-      { itemId: 'tin', quantity: 1 },
-    ], 'O processamento manual deve gerar somente o estanho esperado, sem duplicação.');
+      { itemId: 'tin:rare', quantity: 1 },
+    ], 'O processamento manual deve gerar somente o estanho da raridade da pedra, sem duplicação.');
   } finally {
     refineryManualFallback.stop();
   }
