@@ -2,7 +2,7 @@ import { SpatialIndex } from './spatialIndex';
 import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind } from './resourceGrowthQueue';
 import { nearestWildlifeTarget } from './wildlife';
 import { CART_LEVEL, CONFIG, getCartLimits, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
-import { calculateCampfireWoodProduction } from './charcoalProduction';
+import { CAMPFIRE_WOOD_BATCH_SIZE, calculateCampfireWoodProduction } from './charcoalProduction';
 import { calculateCampfireAutomationBatch, tryAddCartOutputBatch } from './cartAutomation';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
@@ -1159,7 +1159,7 @@ export class GameEngine {
   }
 
   private beginCampfireCartAutomationBatch():
-    | { ok: true; woodConsumed: number; charcoalProduced: number; productionDays: number }
+    | { ok: true; woodConsumed: number; charcoalProduced: number }
     | { ok: false; reason: 'none' | 'full' } {
     const cart = this.state.cart;
     const woodAvailable = cart.inventory.reduce((total, stack) =>
@@ -1193,7 +1193,7 @@ export class GameEngine {
     });
     this.state.campfireProduction = {
       elapsedSeconds: 0,
-      totalSeconds: batch.productionDays * CONFIG.dayNight.cycle,
+      totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
       charcoalOutput: batch.charcoalProduced,
       woodConsumed: batch.woodConsumed,
     };
@@ -1203,7 +1203,6 @@ export class GameEngine {
       ok: true,
       woodConsumed: batch.woodConsumed,
       charcoalProduced: batch.charcoalProduced,
-      productionDays: batch.productionDays,
     };
   }
 
