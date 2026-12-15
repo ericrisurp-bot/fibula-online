@@ -451,6 +451,7 @@ export class GameEngine {
   private donkeyCalled = false;
   private donkeyCallCooldownUntil = 0;
   private donkeyNeighAt: number | null = null;
+  private donkeyWorkNeighAt: number | null = null;
   private donkeyAvoidSide: 1 | -1 = 1;
   private donkeyAvoidTimer = 0;
   private donkeyDetourSide: 1 | -1 | null = null;
@@ -601,7 +602,7 @@ export class GameEngine {
     this.authorizedHouseWithdrawals = {};
     this.donkeyCalled = false;
     this.donkeyCallCooldownUntil = 0;
-    this.donkeyNeighAt = null;
+    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
     this.seed = normalizeSimulationSeed(seed);
     this.randomState = this.seed;
     this.cooperativeOptions = cooperative;
@@ -612,7 +613,7 @@ export class GameEngine {
     this.authorizedHouseWithdrawals = {};
     this.donkeyCalled = false;
     this.donkeyCallCooldownUntil = 0;
-    this.donkeyNeighAt = null;
+    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
     this.cooperativeOptions = undefined;
     this.waitingForCooperativeNightRelease = false;
     this.appliedEquipmentHealth = this.getEquipmentHealthBonus();
@@ -1269,6 +1270,12 @@ export class GameEngine {
       || (this.campfireCartAutomation && (this.state.campfireProduction?.elapsedSeconds ?? 0) > 0);
   }
 
+  private scheduleDonkeyWorkNeigh(): void {
+    if (this.state.cart.stage === 'built' && !this.state.cart.carried) {
+      this.donkeyWorkNeighAt = this.elapsed + 0.7;
+    }
+  }
+
   /**
    * Y prioriza a construção compatível mais próxima da carroça.
    * Retorna false somente quando não há construção ao alcance, permitindo
@@ -1293,17 +1300,26 @@ export class GameEngine {
     // Estados de espera/pausa retomam o mesmo lote, sem sortear bônus novamente.
     if (this.refineryCartAutomationWaitingForSpace) {
       const result = this.startRefineryCartAutomation();
-      if (result.ok) this.onSound?.({ type: 'cartCall' });
+      if (result.ok) {
+        this.onSound?.({ type: 'cartCall' });
+        this.scheduleDonkeyWorkNeigh();
+      }
       return true;
     }
     if (this.tecelariaCartAutomationWaitingForSpace) {
       const result = this.startTecelariaCartAutomation();
-      if (result.ok) this.onSound?.({ type: 'cartCall' });
+      if (result.ok) {
+        this.onSound?.({ type: 'cartCall' });
+        this.scheduleDonkeyWorkNeigh();
+      }
       return true;
     }
     if (this.campfireCartProductionMode) {
       const result = this.startCampfireCartAutomation();
-      if (result.ok) this.onSound?.({ type: 'cartCall' });
+      if (result.ok) {
+        this.onSound?.({ type: 'cartCall' });
+        this.scheduleDonkeyWorkNeigh();
+      }
       return true;
     }
 
@@ -1335,7 +1351,10 @@ export class GameEngine {
     if (candidates.length === 0) return false;
     candidates.sort((a, b) => a.distance - b.distance);
     const result = candidates[0].start();
-    if (result.ok) this.onSound?.({ type: 'cartCall' });
+    if (result.ok) {
+        this.onSound?.({ type: 'cartCall' });
+        this.scheduleDonkeyWorkNeigh();
+      }
     return true;
   }
 
@@ -2529,7 +2548,7 @@ export class GameEngine {
       return;
     }
     this.donkeyCalled = false;
-    this.donkeyNeighAt = null;
+    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
     cart.following = !cart.following;
     this.emit();
   }
@@ -2548,7 +2567,7 @@ export class GameEngine {
     this.onSound?.({ type: 'cartCall' });
     if (this.phase === 'night') {
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null;
+      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
       this.addFloatingLabel(this.state.player.x, this.state.player.y - CONFIG.player.radius * 1.8, 'Vem!', '#f5b82e');
       this.emit();
       return false;
@@ -2741,7 +2760,7 @@ export class GameEngine {
   damageCartFromEnemyHit() {
     if (this.state.cart.stage !== 'built') return;
     this.state.cart = damageDonkeyCart(this.state.cart);
-    if (this.state.cart.stage !== 'built') { this.donkeyCalled = false; this.donkeyNeighAt = null; }
+    if (this.state.cart.stage !== 'built') { this.donkeyCalled = false; this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null; }
     this.emit();
   }
   buildCart() {
@@ -2753,7 +2772,7 @@ export class GameEngine {
     this.state.inventory = result.inventory;
     this.donkeyCalled = false;
     this.donkeyCallCooldownUntil = 0;
-    this.donkeyNeighAt = null;
+    this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
     this.emit();
   }
   /** O burrinho traciona; a carroça mantém ligação rígida e navega por candidatos legais. */
@@ -2774,16 +2793,24 @@ export class GameEngine {
 
   private updateDonkeyCart(dt: number) {
     const cart = this.state.cart;
+    if (this.donkeyWorkNeighAt !== null && this.elapsed >= this.donkeyWorkNeighAt) {
+      if (cart.stage === 'built' && !cart.carried) {
+        const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
+        const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
+        this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
+      }
+      this.donkeyWorkNeighAt = null;
+    }
     if (this.donkeyCalled && this.phase === 'night') {
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null;
+      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
     }
     if (this.state.dead || cart.stage !== 'built' || cart.carried) {
       this.donkeyGhostMode = false;
       this.donkeyGhostBestDistance = 0;
       this.donkeyGhostStuckElapsed = 0;
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null;
+      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.updateDonkeyMoving(true);
       return;
@@ -2822,7 +2849,7 @@ export class GameEngine {
       this.donkeyGhostBestDistance = 0;
       this.donkeyGhostStuckElapsed = 0;
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null;
+      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
       this.donkeyDetourSide = null;
       this.donkeySpeed = Math.max(0, this.donkeySpeed - CONFIG.donkey.deceleration * dt);
       this.donkeyProgressSamples = [];
@@ -2835,7 +2862,7 @@ export class GameEngine {
         const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
         this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
       }
-      this.donkeyNeighAt = null;
+      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
     }
     if (distance > visionRange && !this.donkeyCalled) {
       this.donkeyGhostMode = false;
@@ -3249,7 +3276,7 @@ export class GameEngine {
     this.paused = false;
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
-    this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
+    this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
     this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.campfireCartAutomation = false; this.campfireCartProductionMode = false; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
@@ -3554,7 +3581,7 @@ export class GameEngine {
       this.local.healthTransitionRate = 0;
       this.state.dead = true;
       this.donkeyCalled = false;
-      this.donkeyNeighAt = null;
+      this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null;
     }
     this.updatingFloatingDamage = false;
     this.layoutFloatingDamageBatch();

@@ -27,7 +27,7 @@ import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
-import { createInitialCartFlag as createInitialCartFlagData, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, type CartIndicatorState } from './game/initialFlags';
+import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, type CartIndicatorState } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
@@ -3829,7 +3829,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         else worldDrawables.push({ depth: s.cart.y + 15, draw: () => {
           const flagY = s.cart.y - 34;
           drawFlag(ctx, s.cart.x, flagY, flag.color, s.elapsed);
-          if (flag.cartStatusMarker) drawCartStatusDot(ctx, s.cart.x, flagY - 27, stableCartIndicatorState);
+          if (flag.cartStatusMarker && s.cart.everBuilt && !s.cart.carried) drawCartStatusDot(ctx, s.cart.x, flagY - 27, stableCartIndicatorState);
         } });
       }
       if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, CONFIG.campfire.buildRadius + 40, left, top, viewW, viewH)) {
@@ -4512,7 +4512,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (telemetryRecorder) telemetryOverlayMs = performance.now() - overlayStartedAt;
       // Indicadores discretos na borda para bandeiras fora da área visível.
       // A mudança de estado só é aceita após 240 ms contínuos, evitando oscilação visual.
-      const requestedCartIndicatorState: CartIndicatorState = s.cart.moving ? 'moving' : 'stopped';
+      const requestedCartIndicatorState: CartIndicatorState = getCartIndicatorState(
+        s.cart.stage === 'built' && s.cart.everBuilt,
+        s.cart.carried,
+        engineRef.current?.isCartAutomationWorking() ?? false,
+        s.cart.moving,
+      ) ?? 'stopped';
       const cartIndicatorNow = performance.now();
       if (requestedCartIndicatorState === stableCartIndicatorState) {
         pendingCartIndicatorState = null;

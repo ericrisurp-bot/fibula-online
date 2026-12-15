@@ -1,5 +1,17 @@
 export type CartIndicatorState = 'stopped' | 'moving' | 'working';
 
+/** Estado visual da carroça construída; null significa que não deve existir bolinha. */
+export function getCartIndicatorState(
+  cartBuilt: boolean,
+  cartCarried: boolean,
+  automationWorking: boolean,
+  physicallyMoving: boolean,
+): CartIndicatorState | null {
+  if (!cartBuilt || cartCarried) return null;
+  if (automationWorking) return 'working';
+  return physicallyMoving ? 'moving' : 'stopped';
+}
+
 export type InitialCartFlag = {
   colorId: string;
   color: string;
