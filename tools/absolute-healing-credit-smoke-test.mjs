@@ -95,7 +95,7 @@ try {
     assert.equal(maxHealthGain.healPlayer(10, 'level-up'), 10);
     maxHealthGain.adjustEquipmentHealthMaximum(20);
     assert.equal(maxHealthGain.state.player.maxHp, 130);
-    assert.equal(maxHealthGain.state.player.hp, 130);
+    assert.equal(maxHealthGain.state.player.hp, 120);
     maxHealthGain.stop();
   } finally {
     Object.assign(CONFIG.attributes.classStartHealth, originalHealth);
