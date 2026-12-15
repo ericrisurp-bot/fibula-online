@@ -2861,11 +2861,12 @@ try {
     assert.equal(refineryCartFull.state.refinery.woodStock, 2);
     assert.equal(refineryCartFull.state.cart.inventory.length, 5);
     refineryCartFull.state.cart.inventory.pop();
-    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true }, 'Após liberar espaço, Y deve retomar o lote pendente.');
-    advanceRefinery(refineryCartFull, 0.08);
-    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 5);
-    assert.equal(refineryCartFull.state.refinery.woodStock, 0);
-    assert.equal(refineryCartFull.state.cart.inventory.some(stack => stack.itemId === 'tin'), true);
+    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true }, 'Uma nova operação pode ser iniciada após liberar espaço.');
+    advanceRefinery(refineryCartFull, CONFIG.refinery.batchInterval + 0.1);
+    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 0,
+      'Materiais que já estavam no reservatório da refinaria não pertencem ao estoque autorizado da carroça.');
+    assert.equal(refineryCartFull.state.refinery.woodStock, 2);
+    assert.equal(refineryCartFull.state.cart.inventory.some(stack => stack.itemId === 'tin'), false);
   } finally {
     refineryCartFull.stop();
   }
