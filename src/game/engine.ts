@@ -439,7 +439,6 @@ export class GameEngine {
   private tecelariaHideProcessTimer = 0;
   private campfireCartAutomation = false;
   private campfireCartProductionMode = false;
-  private campfireCartAutomationWaitingForSpace = false;
   private randomState: number;
   private headless: boolean;
   private cooperativeOptions: GameEngineOptions['cooperative'];
@@ -1169,7 +1168,7 @@ export class GameEngine {
     if (batch.woodConsumed <= 0 || batch.charcoalProduced <= 0) {
       this.campfireCartAutomation = false;
       this.campfireCartProductionMode = false;
-      this.campfireCartAutomationWaitingForSpace = false;
+     
       return { ok: false, reason: 'none' };
     }
 
@@ -1182,7 +1181,6 @@ export class GameEngine {
     if (!capacityCheck.ok) {
       this.campfireCartAutomation = false;
       this.campfireCartProductionMode = true;
-      this.campfireCartAutomationWaitingForSpace = true;
       return { ok: false, reason: 'full' };
     }
 
