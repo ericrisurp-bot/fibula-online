@@ -432,6 +432,9 @@ export class GameEngine {
   private refineryCartAutomationWaitingForSpace = false;
   private pendingRefineryAutomationOutputs: InventoryStack[] | null = null;
   private tecelariaProcessTimer = 0;
+  private tecelariaCartAutomation = false;
+  private tecelariaCartAutomationWaitingForSpace = false;
+  private pendingTecelariaAutomationOutputs: InventoryStack[] | null = null;
   private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
   private tecelariaHideProcessTimer = 0;
   private randomState: number;
@@ -1473,7 +1476,193 @@ export class GameEngine {
     }
   }
 
+  /** Inicia o fornecimento contínuo da carroça para a tecelaria. */
+  startTecelariaCartAutomation(): { ok: true } | { ok: false; reason: 'notbuilt' | 'far' | 'cart' | 'moving' | 'dead' } {
+    const building = this.state.tecelaria;
+    const cart = this.state.cart;
+    if (this.state.dead) return { ok: false, reason: 'dead' };
+    if (!building.built) return { ok: false, reason: 'notbuilt' };
+    if (cart.stage !== 'built' || cart.carried) return { ok: false, reason: 'cart' };
+    const feet = playerFeet(this.state.player);
+    if (Math.hypot(feet.x - building.x, feet.y - building.y) > CONFIG.tecelaria.interactRadius
+      || Math.hypot(cart.x - building.x, cart.y - building.y) > CONFIG.tecelaria.interactRadius) {
+      return { ok: false, reason: 'far' };
+    }
+    if (cart.moving) return { ok: false, reason: 'moving' };
+    this.tecelariaCartAutomation = true;
+    if (!this.tecelariaCartAutomationWaitingForSpace) {
+      this.pendingTecelariaAutomationOutputs = null;
+      this.tecelariaProcessTimer = 0;
+      this.tecelariaHideProcessTimer = 0;
+    }
+    this.tecelariaCartAutomationWaitingForSpace = false;
+    cart.following = false;
+    this.emit();
+    return { ok: true };
+  }
+
+  stopTecelariaCartAutomation(): void {
+    if (!this.tecelariaCartAutomation && !this.tecelariaCartAutomationWaitingForSpace) return;
+    this.tecelariaCartAutomation = false;
+    this.tecelariaCartAutomationWaitingForSpace = false;
+    this.pendingTecelariaAutomationOutputs = null;
+    this.tecelariaProcessTimer = 0;
+    this.tecelariaHideProcessTimer = 0;
+    this.emit();
+  }
+
+  private takeCartResourceForTecelaria(itemId: string, quantity: number): boolean {
+    const cart = this.state.cart;
+    const index = cart.inventory.findIndex(stack => getBaseItemId(stack.itemId) === itemId && stack.quantity >= quantity);
+    if (index < 0) return false;
+    const stack = cart.inventory[index];
+    const remaining = stack.quantity - quantity;
+    cart.inventory = cart.inventory.flatMap((item, itemIndex) =>
+      itemIndex !== index ? [item] : remaining > 0 ? [{ ...item, quantity: remaining }] : []);
+    return true;
+  }
+
+  private processTecelariaCartAutomation(dt: number): void {
+    const building = this.state.tecelaria;
+    const cart = this.state.cart;
+    const stop = () => {
+      this.tecelariaCartAutomation = false;
+      this.tecelariaCartAutomationWaitingForSpace = false;
+      this.pendingTecelariaAutomationOutputs = null;
+      this.tecelariaProcessTimer = 0;
+      this.tecelariaHideProcessTimer = 0;
+    };
+    if (this.state.dead || !building.built || cart.stage !== 'built' || cart.carried || cart.moving
+      || Math.hypot(cart.x - building.x, cart.y - building.y) > CONFIG.tecelaria.interactRadius) {
+      stop();
+      return;
+    }
+
+    // Preserva a fila já existente e só puxa um lote completo da carroça quando ela esvazia.
+    if (building.productionQueue.length === 0) {
+      for (const material of ['cotton', 'hide'] as const) {
+        const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+        for (const itemId of new Set(buffer.map(stack => stack.itemId))) {
+          this.enqueueTecelariaProduction(material, itemId);
+        }
+      }
+    }
+    if (building.productionQueue.length === 0) {
+      const source = cart.inventory.find(stack =>
+        (getBaseItemId(stack.itemId) === 'cotton' || getBaseItemId(stack.itemId) === 'wolf_hide')
+        && stack.quantity >= 3);
+      if (!source) {
+        stop();
+        return;
+      }
+      const material = getBaseItemId(source.itemId) === 'cotton' ? 'cotton' : 'hide';
+      const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+      const slots = material === 'cotton' ? CONFIG.tecelaria.cottonSlots : CONFIG.tecelaria.hideSlots;
+      const slotCapacity = material === 'cotton' ? CONFIG.tecelaria.cottonSlotCapacity : CONFIG.tecelaria.hideSlotCapacity;
+      const added = this.addToBuffer(buffer, source.itemId, 3, slots, slotCapacity);
+      if (added.added !== 3) return;
+      this.takeCartResourceForTecelaria(getBaseItemId(source.itemId), 3);
+      if (material === 'cotton') building.cottonBuffer = added.inventory;
+      else building.hideBuffer = added.inventory;
+      this.enqueueTecelariaProduction(material, source.itemId);
+    }
+
+    const job = building.productionQueue[0];
+    if (!job) return;
+    const { material, itemId } = job;
+    const buffer = material === 'cotton' ? building.cottonBuffer : building.hideBuffer;
+    const input = buffer.find(stack => stack.itemId === itemId && stack.quantity >= 3);
+    if (!input) {
+      stop();
+      return;
+    }
+
+    const interval = material === 'cotton'
+      ? CONFIG.tecelaria.cottonProcessInterval
+      : CONFIG.tecelaria.hideProcessInterval;
+    const timer = material === 'cotton' ? this.tecelariaProcessTimer : this.tecelariaHideProcessTimer;
+    const nextTimer = timer + dt;
+    if (nextTimer < interval) {
+      if (material === 'cotton') this.tecelariaProcessTimer = nextTimer;
+      else this.tecelariaHideProcessTimer = nextTimer;
+      return;
+    }
+
+    if (!this.pendingTecelariaAutomationOutputs) {
+      const inputRarity = getItemRarity(itemId);
+      const nextRarity: Record<ResourceRarity, ResourceRarity | null> = {
+        common: 'uncommon',
+        uncommon: 'rare',
+        rare: 'legendary',
+        legendary: null,
+      };
+      const outputBaseId = material === 'cotton' ? 'linen' : 'refined_leather';
+      const outputs: InventoryStack[] = [{ itemId: getRarityItemId(outputBaseId, inputRarity), quantity: 1 }];
+      const superiorRarity = inputRarity ? nextRarity[inputRarity] : 'common';
+      const superiorBaseId = material === 'cotton' ? 'cotton' : 'wolf_hide';
+      const superiorItemId = superiorRarity ? getRarityItemId(superiorBaseId, superiorRarity) : null;
+      const progressKey = material === 'cotton' ? 'tecelariaCotton' : 'tecelariaHide';
+      const progressBefore = this.productionMilestoneProgress[progressKey];
+      if (progressBefore + 3 >= CONFIG.tecelaria.superiorMaterialEvery && superiorItemId) {
+        outputs.push({ itemId: superiorItemId, quantity: 1 });
+      }
+      if (superiorItemId) {
+        for (let index = 0; index < 3; index += 1) {
+          if (this.random() < CONFIG.tecelaria.bonusChance) outputs.push({ itemId: superiorItemId, quantity: 1 });
+        }
+      }
+      this.pendingTecelariaAutomationOutputs = outputs;
+    }
+
+    const cartLimits = getCartLimits(CART_LEVEL);
+    const returned = tryAddCartOutputBatch(cart.inventory, this.pendingTecelariaAutomationOutputs, {
+      maxSlots: cartLimits.slots,
+      maxTotal: cartLimits.capacity,
+    });
+    if (!returned.ok) {
+      this.tecelariaCartAutomation = false;
+      this.tecelariaCartAutomationWaitingForSpace = true;
+      this.emit();
+      return;
+    }
+
+    cart.inventory = returned.inventory;
+    this.pendingTecelariaAutomationOutputs = null;
+    input.quantity -= 3;
+    if (material === 'cotton') {
+      building.cottonBuffer = building.cottonBuffer.filter(stack => stack.quantity > 0);
+      building.cottonProcessed += 3;
+      building.linenProduced += 1;
+      this.productionMilestoneProgress.tecelariaCotton = (
+        this.productionMilestoneProgress.tecelariaCotton + 3
+      ) % CONFIG.tecelaria.superiorMaterialEvery;
+    } else {
+      building.hideBuffer = building.hideBuffer.filter(stack => stack.quantity > 0);
+      building.hideProcessed += 3;
+      building.refinedLeatherProduced += 1;
+      this.productionMilestoneProgress.tecelariaHide = (
+        this.productionMilestoneProgress.tecelariaHide + 3
+      ) % CONFIG.tecelaria.superiorMaterialEvery;
+    }
+    building.productionQueue.shift();
+    const nextJob = building.productionQueue[0];
+    if (!nextJob || nextJob.material !== material) {
+      this.tecelariaProcessTimer = 0;
+      this.tecelariaHideProcessTimer = 0;
+    } else if (material === 'cotton') {
+      this.tecelariaProcessTimer = Math.max(0, nextTimer - interval);
+      this.tecelariaHideProcessTimer = 0;
+    } else {
+      this.tecelariaHideProcessTimer = Math.max(0, nextTimer - interval);
+      this.tecelariaProcessTimer = 0;
+    }
+  }
+
   private processTecelaria(dt: number) {
+    if (this.tecelariaCartAutomation) {
+      this.processTecelariaCartAutomation(dt);
+      return;
+    }
     const building = this.state.tecelaria;
     if (!building.built) {
       this.tecelariaProcessTimer = 0;
