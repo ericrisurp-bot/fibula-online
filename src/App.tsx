@@ -3826,7 +3826,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         else worldDrawables.push({ depth: s.cart.y + 15, draw: () => {
           const flagY = s.cart.y - 34;
           drawFlag(ctx, s.cart.x, flagY, flag.color, s.elapsed);
-          if (flag.cartStatusMarker) drawCartStatusDot(ctx, s.cart.x, flagY - 27, s.cart.moving);
+          if (flag.cartStatusMarker) drawCartStatusDot(ctx, s.cart.x, flagY - 27, s.cart.moving, engineRef.current?.isCartAutomationWorking() ?? false);
         } });
       }
       if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, CONFIG.campfire.buildRadius + 40, left, top, viewW, viewH)) {
@@ -4543,7 +4543,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.shadowColor = 'transparent';
         indicatorCtx.drawImage(flagIndicatorSprite, -EDGE_INDICATOR_WIDTH / 2, -EDGE_INDICATOR_HEIGHT / 2, EDGE_INDICATOR_WIDTH, EDGE_INDICATOR_HEIGHT);
         indicatorCtx.restore();
-        if (flag.cartStatusMarker) drawCartStatusDot(indicatorCtx, x, y - 14, s.cart.moving);
+        if (flag.cartStatusMarker) drawCartStatusDot(indicatorCtx, x, y - 14, s.cart.moving, engineRef.current?.isCartAutomationWorking() ?? false);
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
@@ -6372,7 +6372,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     applyClassAndEquippedWeapon(id);
   };
   const toggleRange = () => engineRef.current?.toggleRange();
-  const toggleCart = () => engineRef.current?.toggleCart();
+  const toggleCart = () => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (!engine.toggleCartConstructionAutomation()) engine.toggleCart();
+  };
   const discardBagItem = (index: number) => engineRef.current?.discardBagItem(index);
   const getGamepadInventoryTargets = () => Array.from(
     inventoryPanelRef.current?.querySelectorAll<HTMLElement>('[data-gamepad-selectable="true"]') ?? [],
@@ -8801,7 +8805,7 @@ function drawTecelaria(ctx: CanvasRenderingContext2D, building: GameSnapshot['te
   ctx.restore();
 }
 
-function drawCartStatusDot(ctx: CanvasRenderingContext2D, x: number, y: number, moving: boolean) {
+function drawCartStatusDot(ctx: CanvasRenderingContext2D, x: number, y: number, moving: boolean, working = false) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, 4.5, 0, Math.PI * 2);
