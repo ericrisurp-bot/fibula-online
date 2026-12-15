@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createInitialCartFlag } from '../src/game/initialFlags.ts';
+import { createInitialCartFlag, getCartStatusColor } from '../src/game/initialFlags.ts';
 
 const yellow = { id: 'yellow', label: 'Amarela', color: '#f4d03f' };
 const cartPosition = { x: 1234, y: 876 };
@@ -12,7 +12,11 @@ assert.deepEqual(flag, {
   x: 1234,
   y: 842,
   attachedToCart: true,
+  cartStatusMarker: true,
 });
 assert.equal(flag.colorId, 'yellow');
 assert.equal(flag.attachedToCart, true);
-console.log('initial-flags-smoke-test: PASS — uma bandeira amarela acompanha a posição da carroça.');
+console.log('initial-flags-smoke-test: PASS — a bandeira inicial acompanha a carroça e recebe o marcador de estado.');
+
+assert.equal(getCartStatusColor(false), '#ff4d4d', 'Carroça parada deve ficar vermelha.');
+assert.equal(getCartStatusColor(true), '#39d878', 'Carroça em movimento deve ficar verde.');

@@ -27,7 +27,7 @@ import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
-import { createInitialCartFlag as createInitialCartFlagData } from './game/initialFlags';
+import { createInitialCartFlag as createInitialCartFlagData, getCartStatusColor } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
@@ -59,7 +59,7 @@ import { cleanItemName, cookingMealArtwork, inventoryItemIcon, itemLabel, itemRa
 
 import { drawFishingRod, drawFloatingTool } from './game/tools';
 import { drawCart } from './game/cart';
-import { createCartIndicatorMemory, createCartIndicatorResult, drawCartOffscreenIndicator, EDGE_INDICATOR_HEIGHT, EDGE_INDICATOR_WIDTH, projectIndicatorToEdge, updateCartOffscreenIndicator } from './game/cartOffscreenIndicator';
+import { EDGE_INDICATOR_HEIGHT, EDGE_INDICATOR_WIDTH, projectIndicatorToEdge } from './game/flagIndicators';
 import { drawLake } from './game/lakeRender';
 import Controls from './ui/Controls';
 import NightLayer, { type NightLayerHandle } from './ui/NightLayer';
@@ -2491,16 +2491,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [gameZoom, setGameZoom] = useState(initialZoom);
   const zoomRef = useRef(initialZoom);
   const cameraTransformRef = useRef({ scale: 1, left: 0, top: 0 });
-  const cartIndicatorMemoryRef = useRef(createCartIndicatorMemory());
-  const cartIndicatorResultRef = useRef(createCartIndicatorResult());
-  const cartIndicatorA11yRef = useRef<HTMLDivElement>(null);
-  const flagsRef = useRef<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean }>>([]);
+  const flagsRef = useRef<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean; cartStatusMarker?: boolean }>>([]);
   const createInitialCartFlag = () => {
     const cart = engineRef.current?.state.cart;
     return cart ? createInitialCartFlagData(cart, CONFIG.flags.colors) : null;
   };
   const flagHoldRef = useRef<{ pointerId: number; clientX: number; clientY: number; timer: number | null } | null>(null);
-  const [, setFlags] = useState<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean }>>([]);
+  const [, setFlags] = useState<Array<{ colorId: string; color: string; x: number; y: number; attachedToCart?: boolean; cartStatusMarker?: boolean }>>([]);
   const [flagWheel, setFlagWheel] = useState<{ pointerId: number; screenX: number; screenY: number; originX: number; originY: number; selected: string | null } | null>(null);
   const flagWheelRef = useRef<{ pointerId: number; screenX: number; screenY: number; originX: number; originY: number; selected: string | null } | null>(null);
   const flagHotkeyOpenRef = useRef(false);
@@ -3332,10 +3329,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const topCtx = topCanvas?.getContext('2d') ?? null;
     let hadFlagIndicators = false;
     const flagEdgeProjection = { screenX: 0, screenY: 0, angle: 0 };
-    let hadCartIndicator = false;
-    let lastCartIndicatorA11yLabel = '';
-    let lastCartIndicatorA11yStatus: string | null = null;
-    let lastCartIndicatorA11yDistance = -1;
     const userId = session.user.sub;
     const proficiencyBuffer = createProficiencyBuffer((error: unknown) => {
       if (proficiencyStorageWarningShown) return;
@@ -3830,7 +3823,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       for (const flag of flagsRef.current) {
         if (!flag.attachedToCart) worldDrawables.push({ depth: flag.y + 15, draw: () => drawFlag(ctx, flag.x, flag.y, flag.color, s.elapsed) });
-        else worldDrawables.push({ depth: s.cart.y + 15, draw: () => drawFlag(ctx, s.cart.x, s.cart.y - 34, flag.color, s.elapsed) });
+        else worldDrawables.push({ depth: s.cart.y + 15, draw: () => {
+          const flagY = s.cart.y - 34;
+          drawFlag(ctx, s.cart.x, flagY, flag.color, s.elapsed);
+          if (flag.cartStatusMarker) drawCartStatusDot(ctx, s.cart.x, flagY - 27, s.cart.moving);
+        } });
       }
       if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, CONFIG.campfire.buildRadius + 40, left, top, viewW, viewH)) {
         if (campMenuOpenRef.current && (!s.house.built || !s.refinery.built || !s.tecelaria.built) && !s.tecelaria.built) {
@@ -4515,9 +4512,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const indicatorCtx = canvasNightMode ? ctx : topCtx;
       let hasOffscreenFlags = false;
       let topCanvasCleared = false;
-      const hadCartIndicatorLastFrame = hadCartIndicator;
-      hadCartIndicator = false;
-      if (!canvasNightMode && topCtx && (hadFlagIndicators || hadCartIndicatorLastFrame)) {
+      if (!canvasNightMode && topCtx && hadFlagIndicators) {
         topCtx.clearRect(0, 0, w, h);
         topCanvasCleared = true;
       }
@@ -4548,37 +4543,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.shadowColor = 'transparent';
         indicatorCtx.drawImage(flagIndicatorSprite, -EDGE_INDICATOR_WIDTH / 2, -EDGE_INDICATOR_HEIGHT / 2, EDGE_INDICATOR_WIDTH, EDGE_INDICATOR_HEIGHT);
         indicatorCtx.restore();
-      }
-      const cartIndicator = updateCartOffscreenIndicator(
-        cartIndicatorMemoryRef.current,
-        cartIndicatorResultRef.current,
-        s.cart.x, s.cart.y,
-        s.player.x, s.player.y + CONFIG.player.footOffset,
-        left, top, scale, viewW, viewH,
-        s.cart.following, s.cart.moving,
-        s.cart.stage === 'built', s.cart.carried, s.dead,
-        performance.now(), w, h, CONFIG.cart.interactRadius, 48,
-      );
-      if (indicatorCtx && cartIndicator.show) {
-        if (!canvasNightMode && topCtx && !topCanvasCleared) {
-          topCtx.clearRect(0, 0, w, h);
-          topCanvasCleared = true;
-        }
-        drawCartOffscreenIndicator(indicatorCtx, cartIndicator);
-        hadCartIndicator = !canvasNightMode && !!topCtx;
-        if (cartIndicator.status !== lastCartIndicatorA11yStatus || cartIndicator.roundedDistance !== lastCartIndicatorA11yDistance) {
-          const statusLabel = cartIndicator.status === 'moving' ? 'em movimento'
-            : cartIndicator.status === 'stuck' ? 'possivelmente travada' : 'aguardando';
-          lastCartIndicatorA11yLabel = 'Carroça fora da tela, ' + statusLabel + ', a ' + cartIndicator.roundedDistance + ' unidades.';
-          if (cartIndicatorA11yRef.current) cartIndicatorA11yRef.current.textContent = lastCartIndicatorA11yLabel;
-          lastCartIndicatorA11yStatus = cartIndicator.status;
-          lastCartIndicatorA11yDistance = cartIndicator.roundedDistance;
-        }
-      } else if (lastCartIndicatorA11yLabel) {
-        if (cartIndicatorA11yRef.current) cartIndicatorA11yRef.current.textContent = '';
-        lastCartIndicatorA11yLabel = '';
-        lastCartIndicatorA11yStatus = null;
-        lastCartIndicatorA11yDistance = -1;
+        if (flag.cartStatusMarker) drawCartStatusDot(indicatorCtx, x, y - 14, s.cart.moving);
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
@@ -7896,7 +7861,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       <canvas ref={canvasRef} className="game-canvas" aria-label="Campo de jogo 2D" onPointerDown={onFlagPointerDown} onPointerMove={onFlagPointerMove} onPointerUp={onFlagPointerUp} onPointerCancel={onFlagPointerUp} onContextMenu={onFlagContextMenu} />
       {!showStart && <NightLayer ref={nightLayerRef} />}
       <canvas ref={topCanvasRef} className="game-canvas-top" aria-hidden="true" />
-      <div ref={cartIndicatorA11yRef} className="cart-indicator-sr-only" role="status" aria-live="polite" />
       {audioDiagnosticsEnabled && !showStart && <aside className="audio-diagnostics-overlay" aria-label="Diagnóstico de áudio">
         <strong>Diagnóstico de áudio</strong>
         <div className="audio-diagnostics-events">{audioDiagnosticEvents.map((event, index) => <div key={index} className={event.type === 'frame' ? 'audio-diagnostics-frame' : ''}><span>{event.seconds.toFixed(1)}s</span> {event.type}: {event.detail}{event.durationMs ? ' (' + event.durationMs.toFixed(1) + ' ms)' : ''}</div>)}</div>
@@ -8834,6 +8798,18 @@ function drawTecelaria(ctx: CanvasRenderingContext2D, building: GameSnapshot['te
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(campTecelariaSprite, building.x - 48, building.y - 47, 96, 94);
+  ctx.restore();
+}
+
+function drawCartStatusDot(ctx: CanvasRenderingContext2D, x: number, y: number, moving: boolean) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = getCartStatusColor(moving);
+  ctx.fill();
+  ctx.lineWidth = 1.75;
+  ctx.strokeStyle = 'rgba(12, 20, 18, 0.95)';
+  ctx.stroke();
   ctx.restore();
 }
 

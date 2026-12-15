@@ -4,10 +4,15 @@ export type InitialCartFlag = {
   x: number;
   y: number;
   attachedToCart: true;
+  cartStatusMarker: true;
 };
 
 type CartPosition = { x: number; y: number };
 type FlagColor = { id: string; color: string };
+
+export function getCartStatusColor(moving: boolean): string {
+  return moving ? '#39d878' : '#ff4d4d';
+}
 
 export function createInitialCartFlag(
   cart: CartPosition,
@@ -22,5 +27,6 @@ export function createInitialCartFlag(
     x: cart.x,
     y: cart.y - 34,
     attachedToCart: true,
+    cartStatusMarker: true,
   };
 }
