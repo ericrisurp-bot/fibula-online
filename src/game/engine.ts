@@ -1352,9 +1352,9 @@ export class GameEngine {
     candidates.sort((a, b) => a.distance - b.distance);
     const result = candidates[0].start();
     if (result.ok) {
-        this.onSound?.({ type: 'cartCall' });
-        this.scheduleDonkeyWorkNeigh();
-      }
+      this.onSound?.({ type: 'cartCall' });
+      this.scheduleDonkeyWorkNeigh();
+    }
     return true;
   }
 
