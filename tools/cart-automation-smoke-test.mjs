@@ -227,14 +227,28 @@ try {
   assert.equal(automationSounds.filter(event => event.type === 'cartCall').length, 1,
     'O burrinho deve relinchar ao aceitar a ordem.');
 
+  controlledAutomation.refineryProcessTimer = 1.25;
+  controlledAutomation.pendingRefineryAutomationOutputs = [{ itemId: 'tin', quantity: 1 }];
+  assert.equal(controlledAutomation.isCartAutomationWorking(), true,
+    'O marcador roxo deve representar um ciclo que está avançando.');
   assert.equal(controlledAutomation.toggleCartConstructionAutomation(), true,
     'Y deve pausar a automação ativa.');
   assert.equal(controlledAutomation.getCartAutomationBuilding(), 'refinery',
     'A pausa deve manter a construção selecionada para retomada.');
+  assert.equal(controlledAutomation.isCartAutomationWorking(), false,
+    'A pausa não deve continuar exibindo o estado de produção.');
+  assert.equal(controlledAutomation.refineryProcessTimer, 1.25,
+    'A pausa deve preservar o tempo já acumulado.');
+  assert.deepEqual(controlledAutomation.pendingRefineryAutomationOutputs, [{ itemId: 'tin', quantity: 1 }],
+    'A pausa deve preservar o resultado aleatório já calculado.');
   assert.equal(controlledAutomation.toggleCartConstructionAutomation(), true,
     'Y deve retomar a mesma automação pausada.');
   assert.equal(controlledAutomation.getCartAutomationBuilding(), 'refinery',
     'A retomada não pode trocar para outra construção próxima.');
+  assert.equal(controlledAutomation.refineryProcessTimer, 1.25,
+    'A retomada deve continuar do mesmo ponto do lote.');
+  assert.deepEqual(controlledAutomation.pendingRefineryAutomationOutputs, [{ itemId: 'tin', quantity: 1 }],
+    'A retomada não pode sortear novamente o lote pendente.');
   controlledAutomation.stop();
 
 } finally {
