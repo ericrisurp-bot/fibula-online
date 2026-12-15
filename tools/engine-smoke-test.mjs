@@ -2837,7 +2837,7 @@ try {
     tecelariaNoChain.stop();
   }
 
-  // Carroça cheia: lote e ingredientes ficam intactos até existir espaço para todos os produtos.
+  // A automação não pode usar materiais que já estavam no reservatório da refinaria.
   const refineryCartFull = makeRefineryEngine(0x3c000011);
   try {
     refineryCartFull.state.cart.stage = 'built';
