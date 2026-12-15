@@ -1,3 +1,5 @@
+export type CartIndicatorState = 'stopped' | 'moving' | 'working';
+
 export type InitialCartFlag = {
   colorId: string;
   color: string;
@@ -10,9 +12,20 @@ export type InitialCartFlag = {
 type CartPosition = { x: number; y: number };
 type FlagColor = { id: string; color: string };
 
-export function getCartStatusColor(moving: boolean, working = false): string {
-  if (working) return '#a855f7';
-  return moving ? '#39d878' : '#ff4d4d';
+/** Resolve a requested state after its transition has remained stable long enough. */
+export function resolveCartIndicatorState(
+  stableState: CartIndicatorState,
+  requestedState: CartIndicatorState,
+  elapsedMs: number,
+  minimumTransitionMs = 240,
+): CartIndicatorState {
+  if (requestedState === stableState) return stableState;
+  return elapsedMs >= minimumTransitionMs ? requestedState : stableState;
+}
+
+export function getCartStatusColor(state: CartIndicatorState): string {
+  if (state === 'working') return '#a855f7';
+  return state === 'moving' ? '#39d878' : '#ff4d4d';
 }
 
 export function createInitialCartFlag(
