@@ -1772,11 +1772,8 @@ export class GameEngine {
       (this.tecelariaAutomationBufferedInputs.get(candidate.itemId) ?? 0) >= 3);
     const job = jobIndex >= 0 ? building.productionQueue[jobIndex] : undefined;
     if (!job) {
-      if (!(this.tecelariaAutomationInputBudget.get('cotton') ?? 0)
-        && !(this.tecelariaAutomationInputBudget.get('wolf_hide') ?? 0)) {
-        this.tecelariaCartAutomation = false;
-        this.tecelariaCartAutomationWaitingForSpace = false;
-      }
+      this.tecelariaCartAutomation = false;
+      this.tecelariaCartAutomationWaitingForSpace = false;
       return;
     }
     const { material, itemId } = job;
