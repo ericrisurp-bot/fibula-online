@@ -1267,6 +1267,11 @@ export class GameEngine {
     return null;
   }
 
+  /** Indica se existe uma automação em execução, em contraste com uma pausa/espera. */
+  isCartAutomationRunning(): boolean {
+    return this.refineryCartAutomation || this.tecelariaCartAutomation || this.campfireCartAutomation;
+  }
+
   /** Informa se a carroça está efetivamente avançando um ciclo de produção. */
   isCartAutomationWorking(): boolean {
     return (this.refineryCartAutomation && this.refineryProcessTimer > 0)
