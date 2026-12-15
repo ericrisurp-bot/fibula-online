@@ -2825,6 +2825,73 @@ try {
     refineryCartFull.stop();
   }
 
+
+  // Tecelaria automática: algodão e couro saem da carroça; produtos voltam diretamente para ela.
+  const tecelariaCartCotton = makeTecelariaEngine(0x3c000031);
+  try {
+    tecelariaCartCotton.state.cart.stage = 'built';
+    tecelariaCartCotton.state.cart.x = tecelariaCartCotton.state.tecelaria.x;
+    tecelariaCartCotton.state.cart.y = tecelariaCartCotton.state.tecelaria.y;
+    tecelariaCartCotton.state.cart.inventory = [{ itemId: 'cotton:rare', quantity: 3 }];
+    tecelariaCartCotton.random = () => 0.99;
+    assert.deepEqual(tecelariaCartCotton.startTecelariaCartAutomation(), { ok: true });
+    advanceTecelaria(tecelariaCartCotton, CONFIG.tecelaria.cottonProcessInterval + 0.1);
+    assert.deepEqual(tecelariaCartCotton.state.cart.inventory, [{ itemId: 'linen:rare', quantity: 1 }]);
+    assert.equal(tecelariaCartCotton.state.tecelaria.cottonProcessed, 3);
+    assert.equal(tecelariaCartCotton.state.tecelaria.linenProduced, 1);
+    assert.equal(tecelariaCartCotton.state.tecelaria.cottonBuffer.length, 0);
+    assert.equal(tecelariaCartCotton.state.tecelaria.outputInventory.length, 0);
+  } finally {
+    tecelariaCartCotton.stop();
+  }
+
+  const tecelariaCartHide = makeTecelariaEngine(0x3c000032);
+  try {
+    tecelariaCartHide.state.cart.stage = 'built';
+    tecelariaCartHide.state.cart.x = tecelariaCartHide.state.tecelaria.x;
+    tecelariaCartHide.state.cart.y = tecelariaCartHide.state.tecelaria.y;
+    tecelariaCartHide.state.cart.inventory = [{ itemId: 'wolf_hide:uncommon', quantity: 3 }];
+    tecelariaCartHide.random = () => 0.99;
+    assert.deepEqual(tecelariaCartHide.startTecelariaCartAutomation(), { ok: true });
+    advanceTecelaria(tecelariaCartHide, CONFIG.tecelaria.hideProcessInterval + 0.1);
+    assert.deepEqual(tecelariaCartHide.state.cart.inventory, [{ itemId: 'refined_leather:uncommon', quantity: 1 }]);
+    assert.equal(tecelariaCartHide.state.tecelaria.hideProcessed, 3);
+    assert.equal(tecelariaCartHide.state.tecelaria.refinedLeatherProduced, 1);
+    assert.equal(tecelariaCartHide.state.tecelaria.hideBuffer.length, 0);
+    assert.equal(tecelariaCartHide.state.tecelaria.outputInventory.length, 0);
+  } finally {
+    tecelariaCartHide.stop();
+  }
+
+  // Carroça sem slot para a nova raridade: mantém o lote e exige novo comando após liberar espaço.
+  const tecelariaCartFull = makeTecelariaEngine(0x3c000033);
+  try {
+    tecelariaCartFull.state.cart.stage = 'built';
+    tecelariaCartFull.state.cart.x = tecelariaCartFull.state.tecelaria.x;
+    tecelariaCartFull.state.cart.y = tecelariaCartFull.state.tecelaria.y;
+    tecelariaCartFull.state.cart.inventory = [
+      { itemId: 'wood', quantity: 1 },
+      { itemId: 'stone', quantity: 1 },
+      { itemId: 'charcoal', quantity: 1 },
+      { itemId: 'linen', quantity: 1 },
+      { itemId: 'cotton:rare', quantity: 4 },
+    ];
+    tecelariaCartFull.random = () => 0.99;
+    assert.deepEqual(tecelariaCartFull.startTecelariaCartAutomation(), { ok: true });
+    advanceTecelaria(tecelariaCartFull, CONFIG.tecelaria.cottonProcessInterval + 0.1);
+    assert.equal(tecelariaCartFull.state.tecelaria.cottonProcessed, 0);
+    assert.equal(tecelariaCartFull.state.tecelaria.cottonBuffer[0].quantity, 3);
+    assert.equal(tecelariaCartFull.state.cart.inventory.length, 5);
+    tecelariaCartFull.state.cart.inventory.pop();
+    assert.deepEqual(tecelariaCartFull.startTecelariaCartAutomation(), { ok: true },
+      'Após liberar espaço, novo comando deve retomar o lote pendente.');
+    advanceTecelaria(tecelariaCartFull, 0.08);
+    assert.equal(tecelariaCartFull.state.tecelaria.cottonProcessed, 3);
+    assert.equal(tecelariaCartFull.state.cart.inventory.some(stack => stack.itemId === 'linen:rare'), true);
+  } finally {
+    tecelariaCartFull.stop();
+  }
+
   console.log('OK: testes do motor, incluindo proteção C3 do Baú, crescimento R4a e lotes garantidos da Refinaria/Tecelaria R3c.');
 } finally {
   await server.close();
