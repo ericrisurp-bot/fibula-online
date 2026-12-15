@@ -40,7 +40,7 @@ jobs:
               failed=1
             fi
             echo "::endgroup::"
-          done < <(node -e "for (const name of Object.keys(require('./package.json').scripts).filter(name => name.startsWith('test:') && name !== 'test:engine')) console.log(name)")
+          done < <(node -e "for (const name of Object.keys(require('./package.json').scripts).filter(name => name.startsWith('test:') && name !== 'test:engine' && name !== 'test:cart-automation' && name !== 'test:cart-automation-engine')) console.log(name)")
           exit "${failed}"
       - name: Verificação TypeScript
         if: always()
@@ -48,6 +48,25 @@ jobs:
       - name: Build
         if: always()
         run: npm run build
+
+  cart-automation-validation:
+    name: Automação da carroça — helpers, fogueira, refinaria, tecelaria e controle Y
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Teste dos helpers e automação da fogueira
+        run: npm run test:cart-automation
+      - name: Testes individuais de refinaria, tecelaria e controle Y
+        if: always()
+        run: npm run test:cart-automation-engine
 
   healing-validation:
     name: Validação focada de cura, orbes, proficiência e build
