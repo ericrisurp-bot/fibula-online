@@ -10,7 +10,8 @@ export type InitialCartFlag = {
 type CartPosition = { x: number; y: number };
 type FlagColor = { id: string; color: string };
 
-export function getCartStatusColor(moving: boolean): string {
+export function getCartStatusColor(moving: boolean, working = false): string {
+  if (working) return '#a855f7';
   return moving ? '#39d878' : '#ff4d4d';
 }
 
