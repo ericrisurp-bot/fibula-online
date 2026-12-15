@@ -20,8 +20,6 @@ try {
   assert.match(engineSource, /this\.healPlayer\(healed, 'healing-orb'\)/);
   assert.match(engineSource, /this\.healPlayer\(appliedHealing, 'tomato-soup'\)/);
   assert.match(engineSource, /private healPlayer\(amount: number, source: HealingSource\): number/);
-  assert.match(engineSource, /const effectiveHp = Math\.max\(0, Math\.min\(player\.maxHp, player\.hp \+ this\.local\.healthTransitionRemaining\)\)/);
-  assert.match(engineSource, /const healed = Math\.min\(amount, Math\.max\(0, player\.maxHp - effectiveHp\)\)/);
   assert.match(engineSource, /MAX_SIMULTANEOUS_HEAL_LABELS = 4/);
   assert.match(engineSource, /Math\.round\(this\.pendingHealingLabelAmount\) < 1/);
   assert.doesNotMatch(appSource, /CONFIG\.meals\.healRateScale/);
@@ -57,8 +55,12 @@ try {
   const cappedHeal = new GameEngine(() => {}, { seed: 0xCA9, headless: true });
   cappedHeal.state.player.maxHp = 100;
   cappedHeal.state.player.hp = 99;
-  assert.equal(cappedHeal.healPlayer(5, 'druid-orb'), 1, 'healPlayer deve devolver somente o HP realmente aplicado');
+  cappedHeal.local.healthTransitionRemaining = 12;
+  cappedHeal.local.healthTransitionRate = 24;
+  assert.equal(cappedHeal.healPlayer(5, 'druid-orb'), 1, 'healPlayer deve devolver somente o HP que coube antes do máximo');
   assert.equal(cappedHeal.state.player.hp, 100, 'healPlayer nunca ultrapassa maxHp');
+  assert.equal(cappedHeal.local.healthTransitionRemaining, 0, 'a cura deve limpar a transição de vida pendente');
+  assert.equal(cappedHeal.local.healthTransitionRate, 0, 'a cura deve zerar a taxa da transição de vida');
   assert.equal(cappedHeal.state.floatingDamage.at(-1)?.label, '+1');
   cappedHeal.stop();
 
