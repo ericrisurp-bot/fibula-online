@@ -3826,7 +3826,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         else worldDrawables.push({ depth: s.cart.y + 15, draw: () => {
           const flagY = s.cart.y - 34;
           drawFlag(ctx, s.cart.x, flagY, flag.color, s.elapsed);
-          if (flag.cartStatusMarker) drawCartStatusDot(ctx, s.cart.x, flagY - 27, s.cart.moving);
+          if (flag.cartStatusMarker) drawCartStatusDot(ctx, s.cart.x, flagY - 27, s.cart.moving, engineRef.current?.isCartAutomationWorking() ?? false);
         } });
       }
       if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, CONFIG.campfire.buildRadius + 40, left, top, viewW, viewH)) {
@@ -4543,7 +4543,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.shadowColor = 'transparent';
         indicatorCtx.drawImage(flagIndicatorSprite, -EDGE_INDICATOR_WIDTH / 2, -EDGE_INDICATOR_HEIGHT / 2, EDGE_INDICATOR_WIDTH, EDGE_INDICATOR_HEIGHT);
         indicatorCtx.restore();
-        if (flag.cartStatusMarker) drawCartStatusDot(indicatorCtx, x, y - 14, s.cart.moving);
+        if (flag.cartStatusMarker) drawCartStatusDot(indicatorCtx, x, y - 14, s.cart.moving, engineRef.current?.isCartAutomationWorking() ?? false);
       }
       hadFlagIndicators = !canvasNightMode && hasOffscreenFlags;
       if (telemetryRecorder && telemetry && telemetry.recorder === telemetryRecorder && !telemetry.stopped) {
@@ -6372,7 +6372,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     applyClassAndEquippedWeapon(id);
   };
   const toggleRange = () => engineRef.current?.toggleRange();
-  const toggleCart = () => engineRef.current?.toggleCart();
+  const toggleCart = () => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (!engine.toggleCartConstructionAutomation()) engine.toggleCart();
+  };
   const discardBagItem = (index: number) => engineRef.current?.discardBagItem(index);
   const getGamepadInventoryTargets = () => Array.from(
     inventoryPanelRef.current?.querySelectorAll<HTMLElement>('[data-gamepad-selectable="true"]') ?? [],
@@ -8457,7 +8461,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     </span>)}
   </div>;
 })()}
-{!showStart && !state.dead && <Controls onGamepadConnectionChange={handleGamepadConnectionChange} pauseOpen={pauseOpen} pauseAvailable={!engineRef.current?.isCooperative} onPauseRequest={pauseMatch} onPauseNavigate={navigatePause} onPauseConfirm={confirmPauseSelection} onInventoryToggle={toggleInventoryPanel} onInventoryNavigate={moveGamepadInventorySelection} onInventoryConfirm={confirmGamepadInventorySelection} onInventoryDiscard={discardGamepadSelectedBagItem} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationSelection('continue'); setExitConfirmationOpen(true); } }} exitConfirmationOpen={exitConfirmationOpen} onExitNavigate={navigateExitConfirmation} onExitConfirm={confirmExitConfirmationSelection} onWheelAimStart={onGamepadWheelAimStart} onWheelAimChange={onGamepadWheelAimChange} onWheelAimEnd={onGamepadWheelAimEnd} onWheelAimCancel={onGamepadWheelAimCancel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} campMenuActionLabel={campHasBuildableStructure ? 'Abrir menu do acampamento' : campfireWoodInBag < 4 ? 'Queimar madeira' : 'Produzir carvão na fogueira'} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
+{!showStart && !state.dead && <Controls onGamepadConnectionChange={handleGamepadConnectionChange} pauseOpen={pauseOpen} pauseAvailable={!engineRef.current?.isCooperative} onPauseRequest={pauseMatch} onPauseNavigate={navigatePause} onPauseConfirm={confirmPauseSelection} onInventoryToggle={toggleInventoryPanel} onInventoryNavigate={moveGamepadInventorySelection} onInventoryConfirm={confirmGamepadInventorySelection} onInventoryDiscard={discardGamepadSelectedBagItem} onExitRequest={() => { if (!exitConfirmationBusyRef.current && !exitConfirmationOpen) { setExitConfirmationError(''); setExitConfirmationSelection('continue'); setExitConfirmationOpen(true); } }} exitConfirmationOpen={exitConfirmationOpen} onExitNavigate={navigateExitConfirmation} onExitConfirm={confirmExitConfirmationSelection} onWheelAimStart={onGamepadWheelAimStart} onWheelAimChange={onGamepadWheelAimChange} onWheelAimEnd={onGamepadWheelAimEnd} onWheelAimCancel={onGamepadWheelAimCancel} onCartToggle={toggleCart} cartActionVisible={cartActionVisible && !state.dead && !showStart} cartAutomationBuilding={engineRef.current?.getCartAutomationBuilding() ?? null} cartAutomationRunning={engineRef.current?.isCartAutomationRunning() ?? false} cartNeedsCall={cartNeedsCall} cartFollowing={state.cart.following} cartMoving={state.cart.moving} storeToCartVisible={cartCanStore && !state.dead && !showStart} storeToCartDisabled={state.inventory.length === 0} onStoreToCart={storeAllBagToCart} storeToHouseVisible={houseAccessible && !state.dead && !showStart} storeToHouseDisabled={lobbyChestStatus !== 'ready' || (state.inventory.length === 0 && !((state.cart.carried || Math.hypot(state.cart.x - state.house.x, state.cart.y - state.house.y) <= CONFIG.house.cartDeliveryRadius) && state.cart.inventory.length > 0))} onStoreToHouse={storeAllBagToHouse} buildCartVisible={cartBuildAccessible && !state.dead && !showStart} onBuildCart={buildCart} campMenuVisible={campMenuVisible && !state.dead && !showStart} onOpenCampMenu={openCampMenu} campMenuActionLabel={campHasBuildableStructure ? 'Abrir menu do acampamento' : campfireWoodInBag < 4 ? 'Queimar madeira' : 'Produzir carvão na fogueira'} flagWheelOpen={flagWheel !== null} flagWheelPointerId={flagWheel?.pointerId ?? null} onLongPress={onJoystickLongPress} onFlagTap={onFlagTap} onWheelMove={onWheelMove} onWheelEnd={onWheelEnd} onMovementStart={() => { closeFlagMenu(); closeCampMenu(); }} onMove={(x, y) => { if (gameStartedRef.current) engineRef.current?.setMove(x, y); }} onAimChange={(x, y) => { if (state.dayNight === 'night' && gameStartedRef.current && Math.hypot(x, y) >= CONFIG.aimAssist.deadzone) { engineRef.current?.setAimInput(x, y); aimIndicatorRef.current = { x, y, expiresAt: performance.now() + 700 }; } }} onAimClear={() => { engineRef.current?.clearAim(); aimIndicatorRef.current = null; }} onRange={toggleRange} adventurerGuideEnabled={adventurerGuideEnabled && !adventurerGuideFinishedHidden} adventurerGuideObjectives={adventurerGuideObjectives} onGuideToggle={() => setAdventurerGuideEnabled(current => { const next = !current; if (next) setAdventurerGuideFinishedHidden(false); writeAdventurerGuideEnabled(next); return next; })} gameZoom={gameZoom} onZoom={(delta) => { zoomRef.current = stepGameZoom(zoomRef.current, delta > 0 ? 1 : -1); setGameZoom(zoomRef.current); writeGameZoom(zoomRef.current); }} onClass={pickClass} classId={state.classId} availableClassIds={characterPreferences.filter(isProfileClassId)} showRange={state.showRange} weaponLabel={CONFIG.weapons[state.weapon].label} inventoryPanelOpen={inventoryPanelOpen} audioVolume={audioVolume} onAudioVolumeChange={(volume) => { setAudioVolume(volume); audioManager.setVolume(volume); }} interfaceScale={interfaceScale} onInterfaceScaleChange={setInterfaceScale} landscapeMode={landscapeMode} aimEnabled={landscapeMode && state.dayNight === 'night' && !showStart && !state.dead} onToggleLandscape={() => { void toggleLandscapeMode(); }} nightLayerEnabledRef={nightLayerEnabledRef} />}
     </section>
 
   </main>}
@@ -8801,11 +8805,11 @@ function drawTecelaria(ctx: CanvasRenderingContext2D, building: GameSnapshot['te
   ctx.restore();
 }
 
-function drawCartStatusDot(ctx: CanvasRenderingContext2D, x: number, y: number, moving: boolean) {
+function drawCartStatusDot(ctx: CanvasRenderingContext2D, x: number, y: number, moving: boolean, working = false) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = getCartStatusColor(moving);
+  ctx.fillStyle = getCartStatusColor(moving, working);
   ctx.fill();
   ctx.lineWidth = 1.75;
   ctx.strokeStyle = 'rgba(12, 20, 18, 0.95)';

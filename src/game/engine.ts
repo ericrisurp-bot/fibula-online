@@ -1258,6 +1258,96 @@ export class GameEngine {
     if (!this.state.campfireProduction) this.campfireCartProductionMode = false;
     this.emit();
   }
+  
+  /** Construção atualmente comandada pela carroça, inclusive quando aguarda espaço ou retomada. */
+  getCartAutomationBuilding(): 'refinery' | 'tecelaria' | 'campfire' | null {
+    if (this.refineryCartAutomation || this.refineryCartAutomationWaitingForSpace) return 'refinery';
+    if (this.tecelariaCartAutomation || this.tecelariaCartAutomationWaitingForSpace) return 'tecelaria';
+    if (this.campfireCartAutomation || this.campfireCartProductionMode) return 'campfire';
+    return null;
+  }
+
+  /** Indica se existe uma automação em execução, em contraste com uma pausa/espera. */
+  isCartAutomationRunning(): boolean {
+    return this.refineryCartAutomation || this.tecelariaCartAutomation || this.campfireCartAutomation;
+  }
+
+  /** Informa se a carroça está efetivamente avançando um ciclo de produção. */
+  isCartAutomationWorking(): boolean {
+    return (this.refineryCartAutomation && this.refineryProcessTimer > 0)
+      || (this.tecelariaCartAutomation && (this.tecelariaProcessTimer > 0 || this.tecelariaHideProcessTimer > 0))
+      || (this.campfireCartAutomation && (this.state.campfireProduction?.elapsedSeconds ?? 0) > 0);
+  }
+
+  /**
+   * Y prioriza a construção compatível mais próxima da carroça.
+   * Retorna false somente quando não há construção ao alcance, permitindo
+   * que a interface mantenha o comando antigo de chamar/seguir o burrinho.
+   */
+  toggleCartConstructionAutomation(): boolean {
+    if (this.state.dead) return false;
+
+    if (this.refineryCartAutomation) {
+      this.stopRefineryCartAutomation();
+      return true;
+    }
+    if (this.tecelariaCartAutomation) {
+      this.stopTecelariaCartAutomation();
+      return true;
+    }
+    if (this.campfireCartAutomation) {
+      this.stopCampfireCartAutomation();
+      return true;
+    }
+
+    // Estados de espera/pausa retomam o mesmo lote, sem sortear bônus novamente.
+    if (this.refineryCartAutomationWaitingForSpace) {
+      const result = this.startRefineryCartAutomation();
+      if (result.ok) this.onSound?.({ type: 'cartCall' });
+      return true;
+    }
+    if (this.tecelariaCartAutomationWaitingForSpace) {
+      const result = this.startTecelariaCartAutomation();
+      if (result.ok) this.onSound?.({ type: 'cartCall' });
+      return true;
+    }
+    if (this.campfireCartProductionMode) {
+      const result = this.startCampfireCartAutomation();
+      if (result.ok) this.onSound?.({ type: 'cartCall' });
+      return true;
+    }
+
+    const cart = this.state.cart;
+    if (cart.stage !== 'built' || cart.carried) return false;
+    const feet = playerFeet(this.state.player);
+    const candidates: Array<{ distance: number; start: () => { ok: boolean } }> = [];
+    const addCandidate = (x: number, y: number, radius: number, start: () => { ok: boolean }) => {
+      const cartDistance = Math.hypot(cart.x - x, cart.y - y);
+      const playerDistance = Math.hypot(feet.x - x, feet.y - y);
+      if (cartDistance <= radius && playerDistance <= radius) {
+        candidates.push({ distance: cartDistance, start });
+      }
+    };
+
+    if (this.state.refinery.built) {
+      addCandidate(this.state.refinery.x, this.state.refinery.y, CONFIG.refinery.interactRadius,
+        () => this.startRefineryCartAutomation());
+    }
+    if (this.state.tecelaria.built) {
+      addCandidate(this.state.tecelaria.x, this.state.tecelaria.y, CONFIG.tecelaria.interactRadius,
+        () => this.startTecelariaCartAutomation());
+    }
+    if (this.state.campfire && this.state.house.built && this.state.refinery.built && this.state.tecelaria.built) {
+      addCandidate(this.state.campfire.x, this.state.campfire.y, CONFIG.house.interactRadius,
+        () => this.startCampfireCartAutomation());
+    }
+
+    if (candidates.length === 0) return false;
+    candidates.sort((a, b) => a.distance - b.distance);
+    const result = candidates[0].start();
+    if (result.ok) this.onSound?.({ type: 'cartCall' });
+    return true;
+  }
 
   getChestBuildStatus(): { ok: true } | { ok: false; reason: 'nofire' | 'already' | 'resources' | 'outside' | 'blocked' } {
     const campfire = this.state.campfire;
@@ -1607,10 +1697,8 @@ export class GameEngine {
   stopTecelariaCartAutomation(): void {
     if (!this.tecelariaCartAutomation && !this.tecelariaCartAutomationWaitingForSpace) return;
     this.tecelariaCartAutomation = false;
-    this.tecelariaCartAutomationWaitingForSpace = false;
-    this.pendingTecelariaAutomationOutputs = null;
-    this.tecelariaProcessTimer = 0;
-    this.tecelariaHideProcessTimer = 0;
+    // A pausa manual conserva o lote aleatório e o tempo já acumulado.
+    this.tecelariaCartAutomationWaitingForSpace = true;
     this.emit();
   }
 
@@ -2185,9 +2273,8 @@ export class GameEngine {
   stopRefineryCartAutomation(): void {
     if (!this.refineryCartAutomation && !this.refineryCartAutomationWaitingForSpace) return;
     this.refineryCartAutomation = false;
-    this.refineryCartAutomationWaitingForSpace = false;
-    this.pendingRefineryAutomationOutputs = null;
-    this.refineryProcessTimer = 0;
+    // A pausa manual conserva o lote aleatório e o tempo já acumulado.
+    this.refineryCartAutomationWaitingForSpace = true;
     this.emit();
   }
 

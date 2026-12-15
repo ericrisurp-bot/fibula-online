@@ -189,6 +189,68 @@ try {
   automaticCharcoalPause.updateCampfireProduction(CONFIG.dayNight.cycle);
   assert.deepEqual(automaticCharcoalPause.state.cart.inventory, [{ itemId: 'charcoal', quantity: 2 }]);
   automaticCharcoalPause.stop();
+
+  const controlledAutomation = new GameEngine(() => {}, {
+    seed: 0xCA4B0020,
+    headless: true,
+    houseInventory: [],
+  });
+  controlledAutomation.setPermanentCamp({ bau: true, refinery: true, tecelaria: true });
+  const center = CONFIG.map.size / 2;
+  controlledAutomation.state.refinery.built = true;
+  controlledAutomation.state.refinery.x = center + 20;
+  controlledAutomation.state.refinery.y = center;
+  controlledAutomation.state.tecelaria.built = true;
+  controlledAutomation.state.tecelaria.x = center + 70;
+  controlledAutomation.state.tecelaria.y = center;
+  controlledAutomation.state.player.x = center + 20;
+  controlledAutomation.state.player.y = center;
+  controlledAutomation.state.cart.stage = 'built';
+  controlledAutomation.state.cart.carried = false;
+  controlledAutomation.state.cart.moving = false;
+  controlledAutomation.state.cart.following = true;
+  controlledAutomation.state.cart.x = center + 20;
+  controlledAutomation.state.cart.y = center;
+  controlledAutomation.state.cart.inventory = [
+    { itemId: 'stone', quantity: 5 },
+    { itemId: 'wood', quantity: 2 },
+  ];
+  const automationSounds = [];
+  controlledAutomation.onSound = event => automationSounds.push(event);
+
+  assert.equal(controlledAutomation.toggleCartConstructionAutomation(), true,
+    'Y deve assumir a construção compatível ao alcance.');
+  assert.equal(controlledAutomation.getCartAutomationBuilding(), 'refinery',
+    'A construção mais próxima deve receber a ordem.');
+  assert.equal(controlledAutomation.state.cart.following, false,
+    'A carroça deve estacionar ao iniciar o fornecimento.');
+  assert.equal(automationSounds.filter(event => event.type === 'cartCall').length, 1,
+    'O burrinho deve relinchar ao aceitar a ordem.');
+
+  controlledAutomation.refineryProcessTimer = 1.25;
+  controlledAutomation.pendingRefineryAutomationOutputs = [{ itemId: 'tin', quantity: 1 }];
+  assert.equal(controlledAutomation.isCartAutomationWorking(), true,
+    'O marcador roxo deve representar um ciclo que está avançando.');
+  assert.equal(controlledAutomation.toggleCartConstructionAutomation(), true,
+    'Y deve pausar a automação ativa.');
+  assert.equal(controlledAutomation.getCartAutomationBuilding(), 'refinery',
+    'A pausa deve manter a construção selecionada para retomada.');
+  assert.equal(controlledAutomation.isCartAutomationWorking(), false,
+    'A pausa não deve continuar exibindo o estado de produção.');
+  assert.equal(controlledAutomation.refineryProcessTimer, 1.25,
+    'A pausa deve preservar o tempo já acumulado.');
+  assert.deepEqual(controlledAutomation.pendingRefineryAutomationOutputs, [{ itemId: 'tin', quantity: 1 }],
+    'A pausa deve preservar o resultado aleatório já calculado.');
+  assert.equal(controlledAutomation.toggleCartConstructionAutomation(), true,
+    'Y deve retomar a mesma automação pausada.');
+  assert.equal(controlledAutomation.getCartAutomationBuilding(), 'refinery',
+    'A retomada não pode trocar para outra construção próxima.');
+  assert.equal(controlledAutomation.refineryProcessTimer, 1.25,
+    'A retomada deve continuar do mesmo ponto do lote.');
+  assert.deepEqual(controlledAutomation.pendingRefineryAutomationOutputs, [{ itemId: 'tin', quantity: 1 }],
+    'A retomada não pode sortear novamente o lote pendente.');
+  controlledAutomation.stop();
+
 } finally {
   await server.close();
 }

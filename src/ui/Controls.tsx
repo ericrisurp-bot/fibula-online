@@ -26,6 +26,8 @@ type Props = {
   onWheelAimEnd: (x: number, y: number) => void;
   onWheelAimCancel: () => void;
   cartActionVisible: boolean;
+  cartAutomationBuilding: 'refinery' | 'tecelaria' | 'campfire' | null;
+  cartAutomationRunning: boolean;
   cartNeedsCall: boolean;
   cartFollowing: boolean;
   cartMoving: boolean;
@@ -85,7 +87,7 @@ const getControlsMetrics = (element: HTMLDivElement) => {
   return { rect, scaleX: scaleX || 1, scaleY: scaleY || 1 };
 };
 
-export default function Controls({ onGamepadConnectionChange, gameZoom, onInventoryToggle, onInventoryNavigate, onInventoryConfirm, onInventoryDiscard, onCartToggle, onExitRequest, exitConfirmationOpen, onExitNavigate, onExitConfirm, pauseOpen, pauseAvailable, onPauseRequest, onPauseNavigate, onPauseConfirm, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, cartActionVisible, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, campMenuActionLabel, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
+export default function Controls({ onGamepadConnectionChange, gameZoom, onInventoryToggle, onInventoryNavigate, onInventoryConfirm, onInventoryDiscard, onCartToggle, onExitRequest, exitConfirmationOpen, onExitNavigate, onExitConfirm, pauseOpen, pauseAvailable, onPauseRequest, onPauseNavigate, onPauseConfirm, onWheelAimStart, onWheelAimChange, onWheelAimEnd, onWheelAimCancel, cartActionVisible, cartAutomationBuilding, cartAutomationRunning, cartNeedsCall, cartFollowing, cartMoving, storeToCartVisible, storeToCartDisabled, onStoreToCart, storeToHouseVisible, storeToHouseDisabled, onStoreToHouse, buildCartVisible, onBuildCart, campMenuVisible, campMenuActionLabel, onOpenCampMenu, flagWheelOpen, flagWheelPointerId, onLongPress, onFlagTap, onWheelMove, onWheelEnd, onMovementStart, onMove, onAimChange, onAimClear, onRange, adventurerGuideEnabled, adventurerGuideObjectives, onGuideToggle, onZoom, onClass, classId, availableClassIds, showRange, weaponLabel, inventoryPanelOpen, audioVolume, onAudioVolumeChange, interfaceScale, onInterfaceScaleChange, landscapeMode, aimEnabled, onToggleLandscape, nightLayerEnabledRef }: Props) {
   const [, setNightLayerMenuRevision] = useState(0);
   const controlsRef = useRef<HTMLDivElement>(null);
   const activePointer = useRef<{ id: number; originClientX: number; originClientY: number; clientX: number; clientY: number } | null>(null);
@@ -131,6 +133,9 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
     : storeToHouseVisible ? 'Guardar tudo no baú'
     : storeToCartVisible ? 'Guardar tudo no carrinho'
     : 'Ação B indisponível';
+  const cartAutomationLabel = cartAutomationBuilding
+    ? `${cartAutomationRunning ? 'Pausar' : 'Retomar'} automação da ${cartAutomationBuilding === 'refinery' ? 'refinaria' : cartAutomationBuilding === 'tecelaria' ? 'tecelaria' : 'fogueira'}`
+    : cartNeedsCall ? 'Chamar burrinho' : cartFollowing ? 'Parar burrinho' : 'Chamar burrinho';
   const runActionB = () => {
     if (!actionBVisible || actionBDisabled) return;
     if (campMenuVisible) onOpenCampMenu();
@@ -573,7 +578,7 @@ export default function Controls({ onGamepadConnectionChange, gameZoom, onInvent
     })()}
     {!gamepadConnected && <div className="mobile-quick-buttons" aria-label="Controles de ação">
       <div className="mobile-action-diamond" aria-label="Ações Y, X, B e A">
-        <button type="button" className={cartActionVisible ? 'game-action-button action-y is-active' : 'game-action-button action-y'} disabled={!cartActionVisible} aria-disabled={!cartActionVisible} aria-label={cartNeedsCall ? 'Chamar burrinho' : cartFollowing ? 'Parar burrinho' : 'Chamar burrinho'} title={cartNeedsCall ? 'Chamar burrinho' : cartFollowing ? 'Parar burrinho' : 'Chamar burrinho'} onPointerDown={event => { event.preventDefault(); event.stopPropagation(); if (cartActionVisible) onCartToggle(); }}>
+        <button type="button" className={cartActionVisible ? 'game-action-button action-y is-active' : 'game-action-button action-y'} disabled={!cartActionVisible} aria-disabled={!cartActionVisible} aria-label={cartAutomationLabel} title={cartAutomationLabel} onPointerDown={event => { event.preventDefault(); event.stopPropagation(); if (cartActionVisible) onCartToggle(); }}>
           Y<span className={cartMoving ? 'game-action-status is-moving' : 'game-action-status is-stopped'} aria-hidden="true" />
         </button>
         <button type="button" className="game-action-button action-x is-active" aria-label="X: abrir mochila, baú e carrinho" title="X: abrir mochila, baú e carrinho" onPointerDown={event => runTouchAction(event, () => { setMenuOpen(false); onInventoryToggle(); })} onClick={event => runClickAction(event, () => { setMenuOpen(false); onInventoryToggle(); })}>X</button>
