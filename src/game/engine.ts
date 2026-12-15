@@ -1259,6 +1259,14 @@ export class GameEngine {
     this.emit();
   }
   
+  /** Construção atualmente comandada pela carroça, inclusive quando aguarda espaço ou retomada. */
+  getCartAutomationBuilding(): 'refinery' | 'tecelaria' | 'campfire' | null {
+    if (this.refineryCartAutomation || this.refineryCartAutomationWaitingForSpace) return 'refinery';
+    if (this.tecelariaCartAutomation || this.tecelariaCartAutomationWaitingForSpace) return 'tecelaria';
+    if (this.campfireCartAutomation || this.campfireCartProductionMode) return 'campfire';
+    return null;
+  }
+
   /** Informa se a carroça está efetivamente avançando um ciclo de produção. */
   isCartAutomationWorking(): boolean {
     return (this.refineryCartAutomation && this.refineryProcessTimer > 0)
