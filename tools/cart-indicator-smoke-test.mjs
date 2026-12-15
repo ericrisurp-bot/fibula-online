@@ -37,7 +37,7 @@ for (const scenario of scenarios) {
   );
 }
 assert.equal(shouldDrawCartFlagEdgeIndicator(false, true, false), false, 'Sem bandeira presa à carroça, não há seta nem bolinha da carroça.');
-assert.equal(shouldDrawCartFlagEdgeIndicator(true, false, false), false, 'Sem carroça construída, a bolinha não aparece.');
+assert.equal(shouldDrawCartFlagEdgeIndicator(true, false, false), true, 'A seta da bandeira continua apontando para a carroça quebrada no início.');
 assert.equal(shouldDrawCartFlagEdgeIndicator(true, true, true), false, 'Carroça carregada pelo jogador não mostra a bolinha.');
 assert.equal(shouldDrawCartFlagEdgeIndicator(true, true, false), true, 'Bandeira presa a carroça construída e não carregada pode mostrar a bolinha.');
 assert.equal(resolveCartIndicatorState('stopped', 'stopped', 0), 'stopped');
@@ -54,6 +54,7 @@ assert.match(app, /towardCenterX = w \/ 2 - x/, 'A bolinha é posicionada em dir
 assert.doesNotMatch(app, /updateCartOffscreenIndicator|drawCartOffscreenIndicator|cartIndicatorA11yRef|cartIndicatorMemoryRef|cartIndicatorResultRef/, 'O indicador independente de distância/acessibilidade não deve existir.');
 assert.match(app, /engineRef\.current\?\.isCartAutomationWorking\(\)/, 'O roxo consulta o estado efetivo da automação no motor.');
 assert.match(app, /flag\.cartStatusMarker && s\.cart\.everBuilt && !s\.cart\.carried/, 'A bandeira inicial quebrada não exibe bolinha no mundo.');
+assert.match(app, /flag\.attachedToCart && flag\.cartStatusMarker && s\.cart\.everBuilt && !s\.cart\.carried/, 'A seta de borda só recebe bolinha depois da construção.');
 const engine = readFileSync(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
 assert.match(engine, /scheduleDonkeyWorkNeigh\(\)/, 'O início da automação agenda o relincho.');
 assert.match(engine, /addFloatingLabel\(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e'\)/, 'O relincho reutiliza o balão e o estilo do chamado normal.');

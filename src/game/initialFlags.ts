@@ -35,8 +35,9 @@ export function resolveCartIndicatorState(
   return elapsedMs >= minimumTransitionMs ? requestedState : stableState;
 }
 
-export function shouldDrawCartFlagEdgeIndicator(attachedToCart: boolean, cartEverBuilt: boolean, cartCarried: boolean): boolean {
-  return attachedToCart && cartEverBuilt && !cartCarried;
+export function shouldDrawCartFlagEdgeIndicator(attachedToCart: boolean, _cartEverBuilt: boolean, cartCarried: boolean): boolean {
+  // A bandeira continua apontando para a carroça quebrada; a construção controla apenas a bolinha.
+  return attachedToCart && !cartCarried;
 }
 
 export function getCartStatusColor(state: CartIndicatorState): string {
