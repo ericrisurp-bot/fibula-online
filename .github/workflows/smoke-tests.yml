@@ -202,7 +202,8 @@ jobs:
       - name: Teste de janelas e benchmark da telemetria de desempenho
         run: npm run test:perf-telemetry
 
-      - name: Teste puro do indicador da carroça fora da tela
+      - name: Teste da seta da bandeirinha e do estado da carroça fora da tela
+        if: always()
         run: npm run test:cart-indicator
 
       - name: Instalar Chromium para teste visual do lobby
@@ -218,9 +219,6 @@ jobs:
           name: floating-damage-playwright-captures
           path: artifacts/floating-damage/*.png
           if-no-files-found: error
-
-      - name: Capturas Playwright da seta da carroça em cinco posições
-        run: npm run test:cart-indicator-playwright
 
       - name: Teste visual Playwright das cores HP e XP e capturas antes/depois
         run: npm run test:hp-xp-colors-playwright
@@ -326,13 +324,6 @@ jobs:
       - name: Teste do bloqueio de atualização
         run: npm run test:update-gate
 
-      - name: Anexar capturas dos estados do indicador da carroça
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cart-indicator-states
-          path: artifacts/cart-indicator/*.png
-          if-no-files-found: ignore
 
       - name: Anexar captura das esferas e do rastro
         if: always()
