@@ -2807,7 +2807,7 @@ try {
     assert.deepEqual(refineryNoChain.startRefineryCartAutomation(), { ok: true });
     advanceRefinery(refineryNoChain, CONFIG.refinery.batchInterval + 0.1);
     assert.equal(refineryNoChain.state.refinery.stonesProcessed, 5);
-    assert.equal(refineryNoChain.state.cart.inventory.some(stack => stack.itemId === 'stone:uncommon'), true,
+    assert.equal(refineryNoChain.state.cart.inventory.some(stack => stack.itemId === 'stone:common'), true,
       'A pedra superior deve voltar à carroça como resultado, não como novo insumo.');
     advanceRefinery(refineryNoChain, CONFIG.refinery.batchInterval * 2);
     assert.equal(refineryNoChain.state.refinery.stonesProcessed, 5,
@@ -2828,7 +2828,7 @@ try {
     assert.deepEqual(tecelariaNoChain.startTecelariaCartAutomation(), { ok: true });
     advanceTecelaria(tecelariaNoChain, CONFIG.tecelaria.cottonProcessInterval + 0.1);
     assert.equal(tecelariaNoChain.state.tecelaria.linenProduced, 1);
-    assert.equal(tecelariaNoChain.state.cart.inventory.some(stack => stack.itemId === 'cotton:uncommon'), true,
+    assert.equal(tecelariaNoChain.state.cart.inventory.some(stack => stack.itemId === 'cotton:common'), true,
       'O algodão superior deve voltar à carroça como resultado.');
     advanceTecelaria(tecelariaNoChain, CONFIG.tecelaria.cottonProcessInterval * 2);
     assert.equal(tecelariaNoChain.state.tecelaria.linenProduced, 1,
