@@ -216,8 +216,6 @@ class PrimaryPlayerView implements PlayerEntity {
     private readonly getPointsPerLevel: () => number,
     private readonly getEquipmentHealthBonus: (classId: ClassId) => number,
     private readonly setAppliedEquipmentHealth: (value: number) => void,
-    private readonly getAbsoluteHealingCredit: () => number,
-    private readonly setAbsoluteHealingCredit: (value: number) => void,
     private readonly applyHealing: (amount: number, source: HealingSource) => number,
   ) {}
 
@@ -257,25 +255,14 @@ class PrimaryPlayerView implements PlayerEntity {
       this.setAppliedEquipmentHealth(equipmentHealth);
       const previousMaxHp = Math.max(1, player.maxHp);
       const pendingHealth = this.runtime.healthTransitionRemaining;
+      const effectiveHp = Math.max(0, Math.min(previousMaxHp, player.hp + pendingHealth));
+      const healthRatio = effectiveHp / previousMaxHp;
       this.runtime.healthTransitionRemaining = 0;
       this.runtime.healthTransitionRate = 0;
       player.maxHp = classMaxHp;
-      if (player.level === 0) {
-        player.hp = classMaxHp;
-        this.setAbsoluteHealingCredit(0);
-      } else {
-        const effectiveHp = Math.max(0, Math.min(previousMaxHp, player.hp + pendingHealth));
-        const healingCredit = Math.min(this.getAbsoluteHealingCredit(), effectiveHp);
-        const proportionalHp = effectiveHp - healingCredit;
-        const proportionalTarget = proportionalHp / previousMaxHp * classMaxHp;
-        const targetHp = Math.max(0, Math.min(classMaxHp, proportionalTarget + healingCredit));
-        const nextHealingCredit = Math.min(healingCredit, targetHp);
-        // A troca aplica o HP calculado imediatamente; vida pendente não participa mais do fluxo normal.
-        player.hp = targetHp;
-        this.runtime.healthTransitionRemaining = 0;
-        this.runtime.healthTransitionRate = 0;
-        this.setAbsoluteHealingCredit(nextHealingCredit);
-      }
+      // Toda a vida acompanha a mesma porcentagem, inclusive HP recebido por cura.
+      // A regra vale também no nível 0: trocar de classe nunca cura nem causa dano.
+      player.hp = Math.max(0, Math.min(classMaxHp, healthRatio * classMaxHp));
     }
     if (changed && classId === 'druida') {
       // Voltar ao Druida encerra qualquer bênção ainda ativa.
@@ -380,8 +367,6 @@ export class GameEngine {
   private local: PlayerRuntime = createPlayerRuntime();
   private pendingHealingLabelAmount = 0;
   private healingLabelElapsed = 0;
-  /** Parcela de HP originada por curas efetivas; é transportada sem escala entre classes. */
-  private absoluteHealingCredit = 0;
   /** Mira manual local ao dispositivo; nunca faz parte do snapshot nem da persistência. */
   private aim: AimVector | null = null;
   private classUsage: MatchClassUsage = createEmptyClassUsage();
@@ -502,8 +487,6 @@ export class GameEngine {
       () => this.pointsPerLevel(),
       classId => this.getEquipmentHealthBonus(classId),
       value => { this.appliedEquipmentHealth = value; },
-      () => this.absoluteHealingCredit,
-      value => { this.absoluteHealingCredit = Math.max(0, value); },
       (amount, source) => this.healPlayer(amount, source),
     )];
     this.state.house.inventory = options.houseInventory?.map(item => ({ ...item })) ?? readHouseStorage();
@@ -795,7 +778,6 @@ export class GameEngine {
       player.hp = Math.min(player.maxHp, player.hp + healthDelta);
     } else {
       player.hp = Math.max(0, Math.min(player.hp, player.maxHp));
-      this.absoluteHealingCredit = Math.min(this.absoluteHealingCredit, player.hp);
     }
     this.local.healthTransitionRemaining = 0;
     this.local.healthTransitionRate = 0;
@@ -3268,7 +3250,7 @@ export class GameEngine {
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
-    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.campfireCartAutomation = false; this.campfireCartProductionMode = false; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0; this.absoluteHealingCredit = 0;
+    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.campfireCartAutomation = false; this.campfireCartProductionMode = false; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
@@ -6349,9 +6331,6 @@ export class GameEngine {
   private applyPlayerDamage(amount: number): void {
     if (!Number.isFinite(amount) || amount <= 0) return;
     const player = this.state.player;
-    const effectiveHp = Math.max(0, Math.min(player.maxHp, player.hp));
-    const damageFraction = effectiveHp > 0 ? Math.max(0, Math.min(1, amount / effectiveHp)) : 1;
-    this.absoluteHealingCredit *= 1 - damageFraction;
     player.hp -= amount;
   }
 
@@ -6364,8 +6343,6 @@ export class GameEngine {
     player.hp = Math.min(player.maxHp, player.hp + healed);
     this.local.healthTransitionRemaining = 0;
     this.local.healthTransitionRate = 0;
-    // Ganho de máximo por nível não é cura compartilhável entre classes.
-    if (source !== 'level-up') this.absoluteHealingCredit += healed;
     if (source === 'druid-basic-hit' || source === 'archer-heal-arrow' || source === 'tomato-soup') {
       this.pendingHealingLabelAmount += healed;
     } else {

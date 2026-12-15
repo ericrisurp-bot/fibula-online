@@ -19,148 +19,89 @@ try {
     druida: 280,
   });
 
-  const effectiveHp = engine => engine.state.player.hp + engine.local.healthTransitionRemaining;
   const makeEngine = () => new GameEngine(() => {}, { seed: 0xA8501, headless: true });
-
-  // Os cenários de crédito precisam estar acima do nível 0: nesse nível a
-  // troca restaura a vida cheia por regra. O maxHp é sempre lido do motor,
-  // pois o ganho de vida por nível varia conforme a classe.
-  const prepareLevelOne = (engine, classId, missingHp = 0) => {
+  const healthRatio = engine => engine.state.player.hp / engine.state.player.maxHp;
+  const prepareLevelOne = (engine, classId, ratio = 1) => {
     engine.state.player.level = 1;
-    engine.state.classId = classId === 'druida' ? 'guerreiro' : 'druida';
+    engine.state.classId = classId === 'guerreiro' ? 'mago' : 'guerreiro';
     engine.primaryPlayer.setClass(classId);
-    engine.state.player.hp = engine.state.player.maxHp - missingHp;
+    engine.state.player.hp = engine.state.player.maxHp * ratio;
     engine.local.healthTransitionRemaining = 0;
     engine.local.healthTransitionRate = 0;
-    engine.absoluteHealingCredit = 0;
     return engine.state.player.maxHp;
   };
-
-  const swapAndAssertCredit = (engine, classId) => {
-    const previousMaxHp = engine.state.player.maxHp;
-    const previousEffectiveHp = effectiveHp(engine);
-    const credit = engine.absoluteHealingCredit;
+  const swapAndAssertRatio = (engine, classId, expectedRatio = healthRatio(engine)) => {
     engine.primaryPlayer.setClass(classId);
-    const nextMaxHp = engine.state.player.maxHp;
-    const expectedHp = Math.min(
-      nextMaxHp,
-      ((previousEffectiveHp - credit) / previousMaxHp) * nextMaxHp + credit,
-    );
-    assert.ok(Math.abs(engine.state.player.hp - expectedHp) < 1e-9,
-      `vida aplicada imediatamente após trocar para ${classId}`);
-    assert.equal(engine.local.healthTransitionRemaining, 0, 'troca não deixa vida positiva ou negativa pendente');
+    assert.ok(Math.abs(healthRatio(engine) - expectedRatio) < 1e-9,
+      `a troca para ${classId} preserva a porcentagem de vida`);
+    assert.equal(engine.local.healthTransitionRemaining, 0, 'troca não deixa vida pendente');
     assert.equal(engine.local.healthTransitionRate, 0, 'troca não agenda transição gradual');
-    assert.ok(Math.abs(effectiveHp(engine) - expectedHp) < 1e-9,
-      `vida efetiva proporcional após trocar para ${classId}`);
-    assert.ok(Math.abs(engine.absoluteHealingCredit - Math.min(credit, expectedHp)) < 1e-9,
-      'a troca preserva o crédito absoluto sem duplicá-lo');
-    return { previousMaxHp, nextMaxHp, expectedHp };
+    assert.ok(engine.state.player.hp >= 0 && engine.state.player.hp <= engine.state.player.maxHp,
+      'HP permanece dentro dos limites da classe');
   };
 
   try {
-    const levelZeroSwap = makeEngine();
-    levelZeroSwap.state.player.level = 0;
-    levelZeroSwap.state.classId = 'guerreiro';
-    levelZeroSwap.state.player.maxHp = CONFIG.attributes.classStartHealth.guerreiro;
-    levelZeroSwap.state.player.hp = levelZeroSwap.state.player.maxHp * 0.4;
-    levelZeroSwap.absoluteHealingCredit = 12;
-    levelZeroSwap.local.healthTransitionRemaining = -7;
-    levelZeroSwap.local.healthTransitionRate = -2;
-    levelZeroSwap.primaryPlayer.setClass('druida');
-    assert.equal(levelZeroSwap.state.player.maxHp, CONFIG.attributes.classStartHealth.druida);
-    assert.equal(levelZeroSwap.state.player.hp, CONFIG.attributes.classStartHealth.druida,
-      'no nível 0, trocar de classe restaura a vida cheia como na main');
-    assert.equal(levelZeroSwap.local.healthTransitionRemaining, 0);
-    assert.equal(levelZeroSwap.local.healthTransitionRate, 0);
-    assert.equal(levelZeroSwap.absoluteHealingCredit, 0);
-    levelZeroSwap.stop();
+    // A regra percentual vale também no nível 0; trocar de classe não restaura HP cheio.
+    const levelZero = makeEngine();
+    levelZero.state.player.level = 0;
+    levelZero.state.classId = 'guerreiro';
+    levelZero.state.player.maxHp = CONFIG.attributes.classStartHealth.guerreiro;
+    levelZero.state.player.hp = levelZero.state.player.maxHp * 0.4;
+    swapAndAssertRatio(levelZero, 'druida', 0.4);
+    swapAndAssertRatio(levelZero, 'guerreiro', 0.4);
+    levelZero.stop();
 
-    const cappedHeal = makeEngine();
-    const druidMaxHp = prepareLevelOne(cappedHeal, 'druida', 56);
-    cappedHeal.local.dailyMealHealed = 17;
-    assert.equal(cappedHeal.healPlayer(60, 'tomato-soup'), 56);
-    assert.equal(cappedHeal.absoluteHealingCredit, 56);
-    assert.equal(effectiveHp(cappedHeal), druidMaxHp);
-
-    swapAndAssertCredit(cappedHeal, 'guerreiro');
-    swapAndAssertCredit(cappedHeal, 'druida');
-    for (let swap = 0; swap < 3; swap += 1) {
-      swapAndAssertCredit(cappedHeal, 'guerreiro');
-      swapAndAssertCredit(cappedHeal, 'druida');
-      assert.equal(cappedHeal.absoluteHealingCredit, 56, 'trocas repetidas não duplicam o crédito');
+    // Guerreiro, mago, arqueiro e druida mantêm a mesma fração de HP em trocas repetidas.
+    const swaps = makeEngine();
+    prepareLevelOne(swaps, 'guerreiro', 0.5);
+    for (let round = 0; round < 4; round += 1) {
+      for (const classId of ['mago', 'arqueiro', 'druida', 'guerreiro']) {
+        swapAndAssertRatio(swaps, classId, 0.5);
+      }
     }
-    cappedHeal.primaryPlayer.setClass('guerreiro');
-    assert.equal(cappedHeal.local.dailyMealHealed, 17, 'trocar de classe não reinicia o limite diário do tomate');
-    cappedHeal.stop();
+    swaps.stop();
 
+    // Cura é aplicada em unidades na classe atual; depois da cura, toda a vida escala por percentual.
+    const healed = makeEngine();
+    const druidMaxHp = prepareLevelOne(healed, 'druida', 0.5);
+    assert.equal(healed.healPlayer(28, 'tomato-soup'), 28);
+    const healedRatio = 0.5 + 28 / druidMaxHp;
+    assert.ok(Math.abs(healthRatio(healed) - healedRatio) < 1e-9);
+    healed.local.dailyMealHealed = 17;
+    swapAndAssertRatio(healed, 'guerreiro', healedRatio);
+    swapAndAssertRatio(healed, 'druida', healedRatio);
+    assert.equal(healed.local.dailyMealHealed, 17,
+      'trocar de classe não reinicia o limite diário de cura do tomate');
+    healed.stop();
+
+    // Dano reduz a fração atual; a fração restante é preservada na troca seguinte.
     const damaged = makeEngine();
-    const damagedDruidMaxHp = prepareLevelOne(damaged, 'druida', 56);
-    assert.equal(damaged.healPlayer(56, 'druid-orb'), 56);
-    damaged.applyPlayerDamage(56);
-    const damagedCredit = 56 * (1 - 56 / damagedDruidMaxHp);
-    assert.ok(Math.abs(effectiveHp(damaged) - (damagedDruidMaxHp - 56)) < 1e-9);
-    assert.ok(Math.abs(damaged.absoluteHealingCredit - damagedCredit) < 1e-9);
-    swapAndAssertCredit(damaged, 'guerreiro');
-    assert.ok(Math.abs(damaged.absoluteHealingCredit - damagedCredit) < 1e-9);
+    prepareLevelOne(damaged, 'guerreiro', 0.8);
+    const damage = damaged.state.player.maxHp * 0.2;
+    damaged.applyPlayerDamage(damage);
+    const remainingRatio = 0.6;
+    assert.ok(Math.abs(healthRatio(damaged) - remainingRatio) < 1e-9);
+    swapAndAssertRatio(damaged, 'mago', remainingRatio);
+    swapAndAssertRatio(damaged, 'arqueiro', remainingRatio);
+    swapAndAssertRatio(damaged, 'guerreiro', remainingRatio);
     damaged.stop();
 
-    const positiveTransition = makeEngine();
-    const positiveDruidMaxHp = prepareLevelOne(positiveTransition, 'druida', 56);
-    positiveTransition.healPlayer(56, 'healing-orb');
-    const positiveBeforeSwap = effectiveHp(positiveTransition);
-    positiveTransition.primaryPlayer.setClass('guerreiro');
-    const positiveWarriorMaxHp = positiveTransition.state.player.maxHp;
-    const positiveTarget = ((positiveBeforeSwap - 56) / positiveDruidMaxHp) * positiveWarriorMaxHp + 56;
-    assert.ok(Math.abs(effectiveHp(positiveTransition) - positiveTarget) < 1e-9);
-    assert.ok(Math.abs(positiveTransition.state.player.hp - positiveTarget) < 1e-9);
-    assert.equal(positiveTransition.local.healthTransitionRemaining, 0);
-    assert.equal(positiveTransition.local.healthTransitionRate, 0);
-    positiveTransition.applyPlayerDamage(56);
-    const positiveCreditAfterDamage = 56 * (1 - 56 / positiveTarget);
-    assert.ok(Math.abs(effectiveHp(positiveTransition) - (positiveTarget - 56)) < 1e-9);
-    assert.ok(Math.abs(positiveTransition.absoluteHealingCredit - positiveCreditAfterDamage) < 1e-9);
-    swapAndAssertCredit(positiveTransition, 'druida');
-    positiveTransition.stop();
-
-    const negativeTransition = makeEngine();
-    const warriorMaxHp = prepareLevelOne(negativeTransition, 'guerreiro', 50);
-    negativeTransition.absoluteHealingCredit = 56;
-    const warriorHpBeforeSwap = effectiveHp(negativeTransition);
-    negativeTransition.primaryPlayer.setClass('druida');
-    const druidMaxAfterSwap = negativeTransition.state.player.maxHp;
-    const negativeTarget = ((warriorHpBeforeSwap - 56) / warriorMaxHp) * druidMaxAfterSwap + 56;
-    assert.ok(Math.abs(effectiveHp(negativeTransition) - negativeTarget) < 1e-9);
-    assert.ok(Math.abs(negativeTransition.state.player.hp - negativeTarget) < 1e-9);
-    assert.equal(negativeTransition.local.healthTransitionRemaining, 0);
-    assert.equal(negativeTransition.local.healthTransitionRate, 0);
-    const damageAfterTransition = negativeTarget * 0.2;
-    negativeTransition.applyPlayerDamage(damageAfterTransition);
-    const negativeCreditAfterDamage = 56 * 0.8;
-    assert.ok(Math.abs(effectiveHp(negativeTransition) - (negativeTarget - damageAfterTransition)) < 1e-9);
-    assert.ok(Math.abs(negativeTransition.absoluteHealingCredit - negativeCreditAfterDamage) < 1e-9);
-    swapAndAssertCredit(negativeTransition, 'guerreiro');
-    negativeTransition.stop();
-
+    // A cura de nível e os ajustes de equipamento continuam sem estado auxiliar de crédito.
     const maxHealthGain = makeEngine();
     maxHealthGain.state.player.level = 1;
     maxHealthGain.state.player.hp = 90;
     maxHealthGain.state.player.maxHp = 100;
     maxHealthGain.state.player.maxHp += 10;
     assert.equal(maxHealthGain.healPlayer(10, 'level-up'), 10);
-    assert.equal(maxHealthGain.absoluteHealingCredit, 0);
     maxHealthGain.adjustEquipmentHealthMaximum(20);
-    assert.equal(maxHealthGain.absoluteHealingCredit, 0);
-    maxHealthGain.absoluteHealingCredit = 90;
-    maxHealthGain.adjustEquipmentHealthMaximum(-80);
-    assert.equal(maxHealthGain.absoluteHealingCredit, 50, 'reduzir o máximo limita crédito existente sem criar crédito');
-    maxHealthGain.restart();
-    assert.equal(maxHealthGain.absoluteHealingCredit, 0, 'nova partida reinicia o crédito');
+    assert.equal(maxHealthGain.state.player.maxHp, 130);
+    assert.equal(maxHealthGain.state.player.hp, 120);
     maxHealthGain.stop();
   } finally {
     Object.assign(CONFIG.attributes.classStartHealth, originalHealth);
   }
 
-  console.log('PASS: crédito absoluto, cura limitada, trocas repetidas, dano proporcional e HP imediato sem transição.');
+  console.log('PASS: HP percentual entre classes, cura, dano, nível 0 e limite diário preservado.');
 } finally {
   await server.close();
 }
