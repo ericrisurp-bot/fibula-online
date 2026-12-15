@@ -203,6 +203,7 @@ jobs:
         run: npm run test:perf-telemetry
 
       - name: Teste da seta da bandeirinha e do estado da carroça fora da tela
+        if: always()
         run: npm run test:cart-indicator
 
       - name: Instalar Chromium para teste visual do lobby
