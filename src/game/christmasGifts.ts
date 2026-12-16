@@ -197,11 +197,13 @@ const MATERIAL_NAMES: Record<string, string> = {
   wood: 'Madeira', stone: 'Pedra', tin: 'Estanho', charcoal: 'Carvão', bronze: 'Bronze',
   cotton: 'Algodão', linen: 'Linho', refined_leather: 'Couro refinado', wolf_hide: 'Couro de lobo',
   tomato: 'Tomate', cabbage: 'Repolho', herbs: 'Ervas', wolf_meat: 'Carne de lobo',
-  chicken_meat: 'Frango', feather: 'Pena', jabuticaba: 'Jabuticaba',
+  chicken_meat: 'Frango', feather: 'Pena', jabuticaba: 'Jabuticaba', sugarcane: 'Cana-de-açúcar',
+  potato: 'Batata', carrot: 'Cenoura', tilapia: 'Tilápia', tambaqui: 'Tambaqui',
+  pintado_surubim: 'Pintado / Surubim', lambari: 'Lambari', tucunare: 'Tucunaré',
 };
 export function christmasGiftMaterialName(itemId: string): string {
   const base = itemId.split(':')[0];
-  return MATERIAL_NAMES[base] ?? base.replace(/_/g, ' ');
+  return MATERIAL_NAMES[base] ?? base.replace(/_/g, ' ').replace(/^./, letter => letter.toLocaleUpperCase('pt-BR'));
 }
 export function christmasGiftTitle(result: ChristmasGiftReward): string {
   if (result.kind === 'material') return christmasGiftMaterialName(result.reward.itemId);
