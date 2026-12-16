@@ -1269,9 +1269,11 @@ export class GameEngine {
   }
 
   private scheduleDonkeyWorkNeigh(): void {
-    if (this.state.cart.stage === 'built' && !this.state.cart.carried) {
-      this.donkeyWorkNeighAt = this.elapsed + 0.7;
+    if (this.phase === 'night' || this.state.dead || this.state.cart.stage !== 'built' || this.state.cart.carried) {
+      this.donkeyWorkNeighAt = null;
+      return;
     }
+    this.donkeyWorkNeighAt = this.elapsed + 0.7;
   }
 
   /**
@@ -2038,7 +2040,7 @@ export class GameEngine {
       currentIndex !== index ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.state.inventory = result.inventory;
     this.emit();
-    return { ok: true, moved };
+    return { ok: true, moved: result.added };
   }
 
   loadRefineryStone(amount: number): { ok: true; moved: number } | { ok: false; reason: 'notbuilt' | 'far' | 'full' | 'none' } {
@@ -2259,7 +2261,7 @@ export class GameEngine {
       currentIndex !== index ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.state.inventory = result.inventory;
     this.emit();
-    return { ok: true, moved };
+    return { ok: true, moved: result.added };
   }
 
   private snapshotCartAutomationBudget(baseIds: string[]): Map<string, number> {
@@ -2813,12 +2815,12 @@ export class GameEngine {
 
   private updateDonkeyCart(dt: number) {
     const cart = this.state.cart;
-    if (this.donkeyWorkNeighAt !== null && this.elapsed >= this.donkeyWorkNeighAt) {
-      if (cart.stage === 'built' && !cart.carried) {
-        const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
-        const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
-        this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
-      }
+    if (this.phase === 'night' || this.state.dead || cart.stage !== 'built' || cart.carried) {
+      this.donkeyWorkNeighAt = null;
+    } else if (this.donkeyWorkNeighAt !== null && this.elapsed >= this.donkeyWorkNeighAt) {
+      const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
+      const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
+      this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
       this.donkeyWorkNeighAt = null;
     }
     if (this.donkeyCalled && this.phase === 'night') {
