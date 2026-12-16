@@ -2681,17 +2681,26 @@ export class GameEngine {
   transferHouseToBag(itemId: string): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'notallowed' | 'empty' | 'full' } {
     if (this.state.dead) return { ok: false, moved: 0, reason: 'dead' };
     if (!this.state.house.built) return { ok: false, moved: 0, reason: 'notbuilt' };
-    if (Math.hypot(playerFeet(this.state.player).x - this.state.house.x, playerFeet(this.state.player).y - this.state.house.y) > CONFIG.house.interactRadius) {
-      return { ok: false, moved: 0, reason: 'far' };
-    }
-    if (!isMatchChestItem(itemId)) return { ok: false, moved: 0, reason: 'notallowed' };
     const house = this.state.house;
-    const available = house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
-    if (available <= 0) return { ok: false, moved: 0, reason: 'empty' };
-    const result = addToInventory(this.state.inventory, itemId, 1, CONFIG.inventory);
-    if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
-    this.state.inventory = result.inventory;
-    let remainingToRemove = result.added;
+    const feet = playerFeet(this.state.player);
+    if (Math.hypot(feet.x - house.x, feet.y - house.y) > CONFIG.house.interactRadius) return { ok: false, moved: 0, reason: 'far' };
+    if (!isMatchChestItem(itemId)) return { ok: false, moved: 0, reason: 'notallowed' };
+    if (!house.inventory.some(item => item.itemId === itemId && item.quantity > 0)) return { ok: false, moved: 0, reason: 'empty' };
+    const cartNearHouse = this.state.cart.stage === 'built' && (this.state.cart.carried || Math.hypot(this.state.cart.x - house.x, this.state.cart.y - house.y) <= CONFIG.house.cartDeliveryRadius);
+    let moved = 0;
+    if (cartNearHouse) {
+      this.normalizeCartInventoryState();
+      const limits = getCartLimits(CART_LEVEL);
+      const cartResult = addToCartInventory(this.state.cart.inventory, itemId, 1, { maxSlots: limits.slots, maxTotal: limits.capacity });
+      if (cartResult.added > 0) { this.state.cart.inventory = cartResult.inventory; moved = cartResult.added; }
+    }
+    if (moved === 0) {
+      const bagResult = addToInventory(this.state.inventory, itemId, 1, CONFIG.inventory);
+      if (bagResult.added <= 0) return { ok: false, moved: 0, reason: 'full' };
+      this.state.inventory = bagResult.inventory;
+      moved = bagResult.added;
+    }
+    let remainingToRemove = moved;
     house.inventory = house.inventory.flatMap(item => {
       if (item.itemId !== itemId || remainingToRemove <= 0) return [item];
       const removed = Math.min(item.quantity, remainingToRemove);
@@ -2699,10 +2708,10 @@ export class GameEngine {
       const remaining = item.quantity - removed;
       return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
     });
-    this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + result.added;
+    this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + moved;
     persistHouseStorage(house.inventory);
     this.emit();
-    return { ok: true, moved: result.added };
+    return { ok: true, moved };
   }
   depositBagStackToHouse(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'empty' | 'full' } {
     if (this.state.dead) return { ok: false, moved: 0, reason: 'dead' };
@@ -2741,8 +2750,12 @@ export class GameEngine {
     this.emit();
     return { ok: true, moved };
   }
-  transferCartToBag(index: number) {
-    if (!this.isCartAccessible()) return;
+  transferCartToBag(index: number, allowHouseAccess = false) {
+    const feet = playerFeet(this.state.player);
+    const house = this.state.house;
+    const cartNearHouse = house.built && Math.hypot(feet.x - house.x, feet.y - house.y) <= CONFIG.house.interactRadius
+      && (this.state.cart.carried || Math.hypot(this.state.cart.x - house.x, this.state.cart.y - house.y) <= CONFIG.house.cartDeliveryRadius);
+    if (!this.isCartAccessible() && !(allowHouseAccess && cartNearHouse)) return;
     this.normalizeCartInventoryState();
     const stack = this.state.cart.inventory[index];
     if (!stack) return;
