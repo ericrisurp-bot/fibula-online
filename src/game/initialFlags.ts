@@ -40,6 +40,16 @@ export function shouldDrawCartFlagEdgeIndicator(attachedToCart: boolean, _cartEv
   return attachedToCart && !cartCarried;
 }
 
+/** A bolinha de status só acompanha a seta de borda quando a carroça está fora da tela. */
+export function shouldDrawCartStatusAtEdge(
+  cartStatusMarker: boolean,
+  cartEverBuilt: boolean,
+  cartCarried: boolean,
+  cartOffscreen: boolean,
+): boolean {
+  return cartStatusMarker && cartEverBuilt && !cartCarried && cartOffscreen;
+}
+
 export function getCartStatusColor(state: CartIndicatorState): string {
   if (state === 'working') return '#a855f7';
   return state === 'moving' ? '#39d878' : '#ff4d4d';
