@@ -48,6 +48,14 @@ try {
   assert.equal(coreResult.kind, 'core');
   assert.equal(coreResult.reward.core.id, core.id);
 
+  const coreWithOptionalFieldsOmitted = { ...core, id: 'core-gift-optional', weaponModel: undefined };
+  delete coreWithOptionalFieldsOmitted.weaponModel;
+  const optionalCoreResult = gifts.parseChristmasGiftOpenResult({
+    ...base, kind: 'core',
+    reward: { itemId: 'rcore:common:gift-optional', quantity: 1, core: coreWithOptionalFieldsOmitted },
+  });
+  assert.equal(optionalCoreResult.reward.core.id, coreWithOptionalFieldsOmitted.id);
+
   const armor = {
     id: 'armor-gift-1', piece: 'capacete', type: 'couro', rarity: 'common', stars: 1,
     surp: false, attributes: [{ key: 'armadura', value: 0.4 }],
