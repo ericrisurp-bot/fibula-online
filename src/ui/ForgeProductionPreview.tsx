@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import { WEAPON_CORE_POINTS_PER_VALUE, type CraftedWeapon } from '../game/weapons';
 import { accessoryEffectiveValue, type CraftedAccessory } from '../game/accessoryCrafting';
 import { armorEffectiveValue, armorLiningEffectiveValue, type CraftedArmor } from '../game/armorCrafting';
@@ -8,7 +9,7 @@ type ForgeProductionPreviewProps = (
   | { kind: 'weapon'; weapon: CraftedWeapon; materials: string[] }
   | { kind: 'armor'; armor: CraftedArmor }
   | { kind: 'accessory'; accessory: CraftedAccessory }
-) & { onClose: () => void };
+) & { onClose: () => void; heading?: string; description?: string; footer?: ReactNode };
 
 const rarityLabels: Record<string, string> = {
   normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária',
@@ -71,10 +72,10 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
   return createPortal(
     <div className="forge-production-backdrop" role="presentation"
       onMouseDown={event => { if (event.target === event.currentTarget) props.onClose(); }}>
-      <section className="forge-production-result" role="dialog" aria-modal="true" aria-label="Detalhes do equipamento fabricado"
+      <section className="forge-production-result" role="dialog" aria-modal="true" aria-label={props.heading ?? "Detalhes do equipamento fabricado"} aria-live="polite"
         onMouseDown={event => event.stopPropagation()}>
         <button type="button" className="forge-production-close" aria-label="Fechar detalhes do equipamento" onClick={props.onClose}>×</button>
-        <h2 className="forge-production-modal-title">Equipamento fabricado</h2>
+        <h2 className="forge-production-modal-title">{props.heading ?? "Equipamento fabricado"}</h2>
         <div className="forge-production-result-main">
       <div className="forge-production-result-art">
         {isWeapon
@@ -109,7 +110,8 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
         {accessory && <div><span>Alça</span><strong>{accessory.lining === 'linho' ? 'Linho' : 'Couro refinado'}</strong></div>}
       </div>
     </details>
-        <p>{isArmor ? 'Armadura salva no Arsenal. Feche a Alfaiataria para acessá-la.' : accessory ? 'Acessório salvo no Arsenal. Feche a Joalheria para acessá-lo.' : 'Equipamento salvo no Arsenal. Feche a Bigorna para acessá-lo.'}</p>
+        <p>{props.description ?? (isArmor ? 'Armadura salva no Arsenal. Feche a Alfaiataria para acessá-la.' : accessory ? 'Acessório salvo no Arsenal. Feche a Joalheria para acessá-lo.' : 'Equipamento salvo no Arsenal. Feche a Bigorna para acessá-lo.')}</p>
+        {props.footer}
       </section>
     </div>,
     document.body,
