@@ -83,7 +83,7 @@
     "test:christmas-splash": "node tools/christmas-splash-smoke-test.mjs",
     "test:christmas-splash-playwright": "node tools/christmas-splash-playwright.mjs",
     "test:proficiency-kills": "node --experimental-strip-types tools/proficiency-kill-smoke-test.mjs",
-    "test:proficiency-display": "node --experimental-strip-types tools/proficiency-display-smoke-test.mjs",
+    "test:proficiency-display": "node tools/proficiency-display-smoke-test.mjs",
     "test:orbs": "node --experimental-strip-types tools/orbs-smoke-test.mjs",
     "test:orbs-playwright": "node tools/orbs-playwright.mjs",
     "test:hp-xp-colors-playwright": "node tools/hp-xp-colors-playwright.mjs",
