@@ -11,6 +11,8 @@ const server = await createServer({
 try {
   const { tryAddCartOutputBatch, calculateCampfireAutomationBatch } =
     await server.ssrLoadModule('/src/game/cartAutomation.ts');
+  const { calculateCampfireSuperiorWoodRewards } =
+    await server.ssrLoadModule('/src/game/campfireRarity.ts');
   const limits = { maxSlots: 5, maxTotal: 300 };
 
 const empty = tryAddCartOutputBatch([], [
@@ -108,6 +110,8 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   };
 
   const automaticCharcoal = prepareAutomaticCampfire(0xCA4B0010);
+  automaticCharcoal.random = () => 0.99;
+  automaticCharcoal.setProductionMilestoneProgress({ campfireWood: 44 });
   automaticCharcoal.state.cart.inventory = [
     { itemId: 'wood:common', quantity: 5 },
     { itemId: 'wood:uncommon', quantity: 5 },
