@@ -2259,7 +2259,7 @@ export class GameEngine {
       currentIndex !== index ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.state.inventory = result.inventory;
     this.emit();
-    return { ok: true, moved: result.added };
+    return { ok: true, moved };
   }
 
   private snapshotCartAutomationBudget(baseIds: string[]): Map<string, number> {
