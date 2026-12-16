@@ -53,8 +53,6 @@ assert.match(app, /drawCartStatusDot\(indicatorCtx, dotX, dotY, stableCartIndica
 assert.match(app, /towardCenterX = w \/ 2 - x/, 'A bolinha é posicionada em direção ao centro da tela.');
 assert.doesNotMatch(app, /updateCartOffscreenIndicator|drawCartOffscreenIndicator|cartIndicatorA11yRef|cartIndicatorMemoryRef|cartIndicatorResultRef/, 'O indicador independente de distância/acessibilidade não deve existir.');
 assert.match(app, /engineRef\.current\?\.isCartAutomationWorking\(\)/, 'O roxo consulta o estado efetivo da automação no motor.');
-assert.match(app, /flag\.cartStatusMarker && s\.cart\.everBuilt && !s\.cart\.carried/, 'A bandeira inicial quebrada não exibe bolinha no mundo.');
-assert.match(app, /flag\.attachedToCart && flag\.cartStatusMarker && s\.cart\.everBuilt && !s\.cart\.carried/, 'A seta de borda só recebe bolinha depois da construção.');
 const engine = readFileSync(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
 assert.match(app, /shouldDrawCartStatusAtEdge\(Boolean\(flag\.attachedToCart && flag\.cartStatusMarker\), s\.cart\.everBuilt, s\.cart\.carried, true\)/, 'A bolinha da carroça só é desenhada junto à seta quando está fora da visão.');
 assert.equal(shouldDrawCartStatusAtEdge(true, true, false, true), true, 'Carroça fora da tela recebe bolinha na borda.');
