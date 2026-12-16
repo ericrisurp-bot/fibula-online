@@ -159,6 +159,8 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   automaticCharcoalInsufficient.stop();
 
   const automaticCharcoalFull = prepareAutomaticCampfire(0xCA4B0012);
+  automaticCharcoalFull.random = () => 0.99;
+  automaticCharcoalFull.setProductionMilestoneProgress({ campfireWood: 44 });
   automaticCharcoalFull.state.cart.inventory = [
     { itemId: 'wood', quantity: 16 },
     { itemId: 'stone', quantity: 1 },
@@ -170,9 +172,12 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   assert.equal(automaticCharcoalFull.state.campfireProduction, null);
   assert.equal(automaticCharcoalFull.state.cart.inventory[0].quantity, 16);
   automaticCharcoalFull.state.cart.inventory.pop();
+  automaticCharcoalFull.state.cart.inventory.pop();
   assert.deepEqual(automaticCharcoalFull.startCampfireCartAutomation(), { ok: true });
   automaticCharcoalFull.updateCampfireProduction(CONFIG.dayNight.cycle);
   assert.equal(automaticCharcoalFull.state.cart.inventory.some(stack => stack.itemId === 'charcoal'), true);
+  assert.equal(automaticCharcoalFull.state.cart.inventory.some(stack => stack.itemId === 'wood:uncommon'), true,
+    'A verificação de espaço deve reservar vaga também para a madeira superior.');
   assert.equal(automaticCharcoalFull.state.charcoalDrops.length, 0);
   automaticCharcoalFull.stop();
 
