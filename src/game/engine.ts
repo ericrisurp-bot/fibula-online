@@ -3,6 +3,7 @@ import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind 
 import { nearestWildlifeTarget } from './wildlife';
 import { CART_LEVEL, CONFIG, getCartLimits, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { CAMPFIRE_WOOD_BATCH_SIZE, calculateCampfireWoodProduction } from './charcoalProduction';
+import { calculateCampfireSuperiorWoodRewards } from './campfireRarity';
 import { calculateCampfireAutomationBatch, tryAddCartOutputBatch } from './cartAutomation';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
@@ -92,7 +93,7 @@ type VegetablePlant = Vec & { id: number; kind: VegetableKind; hits: number; siz
 type VegetableDrop = Vec & { id: number; kind: VegetableKind; age: number; rarity?: ResourceRarity };
 type WoodDrop = Vec & { id: number; amount: number; age: number; rarity?: ResourceRarity };
 type CharcoalDrop = Vec & { id: number; quantity: number; age: number };
-type CampfireProductionState = { elapsedSeconds: number; totalSeconds: number; charcoalOutput: number; woodConsumed: number };
+type CampfireProductionState = { elapsedSeconds: number; totalSeconds: number; charcoalOutput: number; woodConsumed: number; superiorWoodOutputs: InventoryStack[] };
 type StoneDrop = Vec & { id: number; amount: number; age: number; rarity?: ResourceRarity };
 type CottonDrop = Vec & { id: number; age: number; rarity?: ResourceRarity };
 type LinenDrop = Vec & { id: number; age: number };
@@ -424,7 +425,7 @@ export class GameEngine {
   private pendingTecelariaAutomationOutputs: InventoryStack[] | null = null;
   private tecelariaAutomationInputBudget = new Map<string, number>();
   private tecelariaAutomationBufferedInputs = new Map<string, number>();
-  private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
+  private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0, campfireWood: 0 };
   private tecelariaHideProcessTimer = 0;
   private campfireCartAutomation = false;
   private campfireCartProductionMode = false;
@@ -831,17 +832,18 @@ export class GameEngine {
     };
   }
 
-  getProductionMilestoneProgress(): { refineryStones: number; tecelariaCotton: number; tecelariaHide: number } {
+  getProductionMilestoneProgress(): { refineryStones: number; tecelariaCotton: number; tecelariaHide: number; campfireWood: number } {
     return { ...this.productionMilestoneProgress };
   }
 
-  setProductionMilestoneProgress(progress: Partial<{ refineryStones: number; tecelariaCotton: number; tecelariaHide: number }>): void {
+  setProductionMilestoneProgress(progress: Partial<{ refineryStones: number; tecelariaCotton: number; tecelariaHide: number; campfireWood: number }>): void {
     const normalize = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
       ? Math.min(44, Math.max(0, Math.floor(value))) : 0;
     this.productionMilestoneProgress = {
       refineryStones: normalize(progress.refineryStones),
       tecelariaCotton: normalize(progress.tecelariaCotton),
       tecelariaHide: normalize(progress.tecelariaHide),
+      campfireWood: normalize(progress.campfireWood),
     };
   }
 
@@ -1122,6 +1124,9 @@ export class GameEngine {
     if (woodInBag <= 0) return { ok: false, reason: 'none' };
 
     const production = calculateCampfireWoodProduction(woodInBag);
+    const superiorWood = calculateCampfireSuperiorWoodRewards(
+      this.state.inventory, production.woodConsumed, this.productionMilestoneProgress.campfireWood, () => this.random(),
+    );
     let remaining = production.woodConsumed;
     this.state.inventory = this.state.inventory.flatMap(stack => {
       if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
@@ -1135,7 +1140,17 @@ export class GameEngine {
       totalSeconds: production.productionDays * CONFIG.dayNight.cycle,
       charcoalOutput: production.charcoalProduced,
       woodConsumed: production.woodConsumed,
+      superiorWoodOutputs: superiorWood.outputs,
     } : null;
+    if (production.productionDays === 0 && this.state.campfire) {
+      for (const output of superiorWood.outputs) {
+        this.state.woodDrops.push({
+          id: this.nextId++, x: this.state.campfire.x + 22, y: this.state.campfire.y + 30,
+          amount: output.quantity, age: 0, rarity: getItemRarity(output.itemId),
+        });
+      }
+    }
+    this.productionMilestoneProgress.campfireWood = superiorWood.progress;
     this.emit();
     return {
       ok: true,
@@ -1158,8 +1173,14 @@ export class GameEngine {
       return { ok: false, reason: 'none' };
     }
 
+    const superiorWood = calculateCampfireSuperiorWoodRewards(
+      cart.inventory, batch.woodConsumed, this.productionMilestoneProgress.campfireWood, () => this.random(),
+    );
     const limits = getCartLimits(CART_LEVEL);
-    const output = [{ itemId: 'charcoal', quantity: batch.charcoalProduced }];
+    const output = [
+      { itemId: 'charcoal', quantity: batch.charcoalProduced },
+      ...superiorWood.outputs,
+    ];
     let remaining = batch.woodConsumed;
     const inventoryAfterWoodConsumption = cart.inventory.flatMap(stack => {
       if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
@@ -1185,7 +1206,9 @@ export class GameEngine {
       totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
       charcoalOutput: batch.charcoalProduced,
       woodConsumed: batch.woodConsumed,
+      superiorWoodOutputs: superiorWood.outputs,
     };
+    this.productionMilestoneProgress.campfireWood = superiorWood.progress;
     this.campfireCartAutomation = true;
     this.campfireCartProductionMode = true;
     return {
@@ -3306,7 +3329,7 @@ export class GameEngine {
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
-  private emit() { this.normalizeCartInventoryState(); this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, campfireProduction: this.state.campfireProduction ? { ...this.state.campfireProduction } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, christmasTree: this.state.christmasTree ? { ...this.state.christmasTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], charcoalDrops: this.state.charcoalDrops.map(drop => ({ ...drop })), stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
+  private emit() { this.normalizeCartInventoryState(); this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, campfireProduction: this.state.campfireProduction ? { ...this.state.campfireProduction, superiorWoodOutputs: this.state.campfireProduction.superiorWoodOutputs.map(stack => ({ ...stack })) } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, christmasTree: this.state.christmasTree ? { ...this.state.christmasTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], charcoalDrops: this.state.charcoalDrops.map(drop => ({ ...drop })), stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
 
   // Só valores apresentados na interface participam da comparação; posições e animações ficam no Canvas.
   private visibleStateKey() {
@@ -3358,6 +3381,7 @@ export class GameEngine {
       const limits = getCartLimits(CART_LEVEL);
       const returned = tryAddCartOutputBatch(cart.inventory, [
         { itemId: 'charcoal', quantity: production.charcoalOutput },
+        ...production.superiorWoodOutputs,
       ], { maxSlots: limits.slots, maxTotal: limits.capacity });
       if (!returned.ok) {
         this.campfireCartAutomation = false;
@@ -3389,6 +3413,15 @@ export class GameEngine {
         quantity: production.charcoalOutput,
         age: 0,
       });
+    }
+    if (campfire) {
+      for (const output of production.superiorWoodOutputs) {
+        const rarity = getItemRarity(output.itemId);
+        this.state.woodDrops.push({
+          id: this.nextId++, x: campfire.x + 22, y: campfire.y + 30,
+          amount: output.quantity, age: 0, rarity,
+        });
+      }
     }
     this.state.campfireProduction = null;
     this.emit();
