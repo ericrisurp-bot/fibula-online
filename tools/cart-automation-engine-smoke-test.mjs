@@ -364,7 +364,7 @@ try {
   for (let frame = 0; frame < 18; frame++) controlledAutomation.step(0.04);
   assert.equal(controlledAutomation.state.floatingDamage.filter(label => label.label === 'Iiirrr!').length, 1,
     'A retomada deve exibir exatamente um relincho visual após 0,7 s.');
-  for (let frame = 0; frame < 50; frame++) controlledAutomation.step(0.04);
+  for (let frame = 0; frame < 250; frame++) controlledAutomation.step(0.04);
   assert.equal(automationSounds.filter(event => event.type === 'cartCall').length, 2,
     'A continuidade dos lotes não deve repetir o chamado sonoro.');
 
