@@ -260,16 +260,24 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   automaticCharcoalLargeLoad.stop();
 
   const automaticCharcoalPause = prepareAutomaticCampfire(0xCA4B0013);
+  automaticCharcoalPause.random = () => 0.99;
+  automaticCharcoalPause.setProductionMilestoneProgress({ campfireWood: 44 });
   automaticCharcoalPause.state.cart.inventory = [{ itemId: 'wood', quantity: 4 }];
   assert.deepEqual(automaticCharcoalPause.startCampfireCartAutomation(), { ok: true });
   automaticCharcoalPause.updateCampfireProduction(2);
   automaticCharcoalPause.stopCampfireCartAutomation();
   const pausedCampfireElapsed = automaticCharcoalPause.state.campfireProduction.elapsedSeconds;
+  assert.deepEqual(automaticCharcoalPause.state.campfireProduction.superiorWoodOutputs,
+    [{ itemId: 'wood:uncommon', quantity: 1 }]);
   automaticCharcoalPause.updateCampfireProduction(5);
   assert.equal(automaticCharcoalPause.state.campfireProduction.elapsedSeconds, pausedCampfireElapsed);
   assert.deepEqual(automaticCharcoalPause.startCampfireCartAutomation(), { ok: true });
   automaticCharcoalPause.updateCampfireProduction(CONFIG.dayNight.cycle);
-  assert.deepEqual(automaticCharcoalPause.state.cart.inventory, [{ itemId: 'charcoal', quantity: 2 }]);
+  assert.deepEqual(automaticCharcoalPause.state.cart.inventory, [
+    { itemId: 'charcoal', quantity: 2 },
+    { itemId: 'wood:uncommon', quantity: 1 },
+  ], 'Retomar deve entregar a mesma recompensa calculada antes da pausa, sem novo sorteio.');
+  assert.equal(automaticCharcoalPause.getProductionMilestoneProgress().campfireWood, 3);
   automaticCharcoalPause.stop();
 
 
