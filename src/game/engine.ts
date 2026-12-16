@@ -2662,7 +2662,11 @@ export class GameEngine {
       return remaining;
     };
     this.state.inventory = store(this.state.inventory);
-    if (this.state.cart.carried || cartNearHouse) this.state.cart.inventory = store(this.state.cart.inventory);
+    // O comando B continua guardando a mochila, mas não descarrega a carroça
+    // enquanto ela estiver efetivamente trabalhando (mesmo critério do status roxo).
+    if (!this.isCartAutomationWorking() && (this.state.cart.carried || cartNearHouse)) {
+      this.state.cart.inventory = store(this.state.cart.inventory);
+    }
     persistHouseStorage(house.inventory);
     this.emit();
   }
