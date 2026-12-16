@@ -8703,8 +8703,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const openAnotherGift = () => { setChristmasGiftResult(null); void openChristmasGift(); };
       const rarityStyle = { color: CHRISTMAS_GIFT_RARITY_COLORS[result.rarity], fontWeight: 700 };
       const giftActions = <div className="forge-production-actions">
-        <button type="button" className="bau-action-button" autoFocus onClick={closeGiftResult}>Fechar</button>
-        {canOpenAnother && <button type="button" className="bau-action-button" disabled={christmasGiftOpeningBusy} onClick={openAnotherGift}>Abrir outro</button>}
+        <button type="button" className="bau-action-button" autoFocus={!canOpenAnother} onClick={closeGiftResult}>Fechar</button>
+        {canOpenAnother && <button type="button" className="bau-action-button" autoFocus={canOpenAnother} disabled={christmasGiftOpeningBusy} onClick={openAnotherGift}>Abrir outro</button>}
       </div>;
       if (result.kind === 'equipment') {
         return 'weapon' in result.reward
