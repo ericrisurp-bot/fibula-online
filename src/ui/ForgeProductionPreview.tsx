@@ -14,6 +14,7 @@ type ForgeProductionPreviewProps = (
 const rarityLabels: Record<string, string> = {
   normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária',
 };
+const rarityColors: Record<string, string> = { normal: '#a5a5a5', common: '#36d66f', uncommon: '#348cff', rare: '#a34be8', legendary: '#ff8a24' };
 const weaponNames: Record<CraftedWeapon['model'], string> = {
   espada: 'Espada', arco: 'Arco', cajado: 'Cajado', bastao: 'Bastão da Natureza',
 };
@@ -84,7 +85,7 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
       </div>
       <div className="forge-production-result-copy">
         <strong>{name}</strong>
-        <span>{materialName} · {rarityLabels[rarity]}</span>
+        <span style={{ color: rarityColors[rarity] }}>{materialName} · {rarityLabels[rarity]}</span>
         <small>{stars !== null ? `${'★'.repeat(stars)}` : surp ? 'SURP' : 'Sem SURP'}{surp && stars !== null ? ' · SURP' : ''}</small>
       </div>
     </div>
