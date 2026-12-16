@@ -38,8 +38,9 @@ export function calculateCampfireSuperiorWoodRewards(
     if (getBaseItemId(stack.itemId) !== 'wood') continue;
     const quantity = Math.min(remaining, Math.max(0, Math.floor(stack.quantity)));
     if (quantity <= 0) continue;
-    const inputRarity = getItemRarity(stack.itemId) ?? 'common';
-    const superiorRarity = NEXT_RARITY[inputRarity];
+    const inputRarity = getItemRarity(stack.itemId);
+    // Madeira sem sufixo é Normal: sua primeira recompensa superior é Comum.
+    const superiorRarity = inputRarity ? NEXT_RARITY[inputRarity] : 'common';
     const superiorItemId = superiorRarity ? getRarityItemId('wood', superiorRarity) : null;
 
     for (let index = 0; index < quantity; index += 1) {
