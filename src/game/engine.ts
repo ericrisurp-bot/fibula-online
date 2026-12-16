@@ -5131,7 +5131,8 @@ export class GameEngine {
     let availableInventory = this.state.inventory;
     for (const { drop, itemId, amount } of drops) {
       drop.age += dt;
-      if (drop.age >= MATERIAL_DROP_LIFETIME) continue;
+      const dropLifetime = 'core' in drop ? CONFIG.enemy.coreDropLifetime : MATERIAL_DROP_LIFETIME;
+      if (drop.age >= dropLifetime) continue;
       if (drop.age < MATERIAL_ATTRACTION_DELAY) continue;
       const dx = feet.x - drop.x;
       const dy = feet.y - drop.y;
@@ -5152,7 +5153,7 @@ export class GameEngine {
     this.state.refinedLeatherDrops = this.state.refinedLeatherDrops.filter(drop => drop.age < MATERIAL_DROP_LIFETIME);
     this.state.bronzeDrops = this.state.bronzeDrops.filter(drop => drop.age < MATERIAL_DROP_LIFETIME);
     this.state.wildlifeDrops = this.state.wildlifeDrops.filter(drop => drop.age < (drop.lifetime ?? MATERIAL_DROP_LIFETIME));
-    this.state.coreDrops = this.state.coreDrops.filter(drop => drop.age < MATERIAL_DROP_LIFETIME);
+    this.state.coreDrops = this.state.coreDrops.filter(drop => drop.age < CONFIG.enemy.coreDropLifetime);
     this.state.jabuticabaDrops = this.state.jabuticabaDrops.filter(drop => drop.age < MATERIAL_DROP_LIFETIME);
     let discardedInventory = this.state.inventory;
     for (const drop of this.state.discardedDrops) {
