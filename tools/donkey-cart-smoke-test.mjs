@@ -25,6 +25,35 @@ try {
   const { addToCartInventory, addToInventory, normalizeCartInventory } = await server.ssrLoadModule('/src/game/inventory.ts');
   const { getCartLoadFraction } = await server.ssrLoadModule('/src/game/cart.ts');
   const { computeHouseDelta } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const {
+    getCartIndicatorState,
+    resolveCartIndicatorState,
+    shouldDrawCartFlagEdgeIndicator,
+    shouldDrawCartStatusAtEdge,
+    getCartStatusColor,
+  } = await server.ssrLoadModule('/src/game/initialFlags.ts');
+  assert.equal(getCartIndicatorState(true, false, false, false), 'stopped');
+  assert.equal(getCartIndicatorState(true, false, false, true), 'moving');
+  assert.equal(getCartIndicatorState(true, false, true, false), 'working');
+  assert.equal(getCartIndicatorState(false, false, true, true), null);
+  assert.equal(getCartIndicatorState(true, true, true, true), null);
+  assert.equal(shouldDrawCartFlagEdgeIndicator(true, true, false), true,
+    'bandeira deve continuar apontando para carroça fora da tela');
+  assert.equal(shouldDrawCartStatusAtEdge(true, true, false, false), false,
+    'bolinha de status não aparece quando a carroça está visível');
+  assert.equal(shouldDrawCartStatusAtEdge(true, true, false, true), true,
+    'bolinha de status acompanha o indicador de borda quando a carroça está fora da visão');
+  assert.equal(shouldDrawCartStatusAtEdge(true, false, false, true), false,
+    'bolinha não aparece antes da primeira construção');
+  assert.equal(shouldDrawCartStatusAtEdge(true, true, true, true), false,
+    'bolinha não aparece enquanto a carroça está carregada');
+  assert.equal(shouldDrawCartStatusAtEdge(false, true, false, true), false,
+    'bandeiras não ligadas à carroça não exibem status');
+  assert.equal(getCartStatusColor('working'), '#a855f7');
+  assert.equal(getCartStatusColor('moving'), '#39d878');
+  assert.equal(getCartStatusColor('stopped'), '#ff4d4d');
+  assert.equal(resolveCartIndicatorState('stopped', 'working', 239), 'stopped');
+  assert.equal(resolveCartIndicatorState('stopped', 'working', 240), 'working');
   assert.equal(CART_REPAIR_WOOD, 10, 'custo central da carroça deve ser o novo valor');
   assert.equal(CAMP_CHEST_WOOD, 15, 'custo central do baú deve ser o novo valor');
   assert.equal(CONFIG.campChest.woodCost, CAMP_CHEST_WOOD, 'custo real do baú deve usar a constante');
