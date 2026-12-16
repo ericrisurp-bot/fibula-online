@@ -1412,6 +1412,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [christmasGiftOpeningBusy,setChristmasGiftOpeningBusy] = useState(false);
   const christmasGiftOpeningLockRef = useRef(false);
   const [christmasGiftResult,setChristmasGiftResult] = useState<ChristmasGiftOpenResult | null>(null);
+
+  useEffect(() => {
+    if (!christmasGiftResult) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setChristmasGiftResult(null);
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [christmasGiftResult]);
   const [selectedJewelryCoreId, setSelectedJewelryCoreId] = useState<string | null>(null);
   const [jewelryCottonSelection, setJewelryCottonSelection] = useState(0);
   const [jewelryAccessoryLining, setJewelryAccessoryLining] = useState<'linho' | 'couro_refinado'>('linho');
