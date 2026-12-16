@@ -41,7 +41,7 @@ function readInventory(value: unknown) {
 }
 function readMeal(value: unknown): CookingMeal {
   if (!isObject(value) || typeof value.id !== 'string' || !value.id
-    || value.slot !== 'quick' || typeof value.name !== 'string' || !value.name
+    || (value.slot !== 'quick' && value.slot !== 'pan') || typeof value.name !== 'string' || !value.name
     || typeof value.icon !== 'string' || typeof value.rarity !== 'string'
     || !isObject(value.effects) || !Array.isArray(value.ingredients)
     || !value.ingredients.every(entry => isObject(entry) && typeof entry.itemId === 'string'
@@ -154,7 +154,9 @@ export function parseChristmasGiftOpenResult(value: unknown): ChristmasGiftOpenR
     }
     result = { kind, rarity, reward: { itemId: value.reward.itemId, quantity: value.reward.quantity as number } };
   } else if (kind === 'meal') {
-    result = { kind, rarity, reward: { meal: readMeal(value.reward.meal) } };
+    const meal = readMeal(value.reward.meal);
+    if (meal.slot !== 'quick') throw invalid('a refeição do presente não pertence ao espaço de refeições rápidas.');
+    result = { kind, rarity, reward: { meal } };
   } else if (kind === 'core') {
     if (typeof value.reward.itemId !== 'string' || !value.reward.itemId
       || !Number.isSafeInteger(value.reward.quantity) || value.reward.quantity !== 1) {
