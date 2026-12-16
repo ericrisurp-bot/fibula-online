@@ -423,6 +423,60 @@ try {
   transferEngine.transferBagToCart(0);
   assert.deepEqual(transferEngine.state.cart.inventory, [], 'transferência longe do carrinho não deve guardar itens');
   assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'far-item', quantity: 2 }], 'transferência longe deve manter o item na mochila');
+  const chestWithdrawEngine = new GameEngine(() => {}, { headless: true, seed: 20261216 });
+  chestWithdrawEngine.hordeTarget = 0;
+  chestWithdrawEngine.state.house.built = true;
+  chestWithdrawEngine.state.house.x = chestWithdrawEngine.state.player.x;
+  chestWithdrawEngine.state.house.y = chestWithdrawEngine.state.player.y + CONFIG.player.footOffset;
+  chestWithdrawEngine.state.cart.stage = 'built';
+  chestWithdrawEngine.state.cart.x = chestWithdrawEngine.state.house.x;
+  chestWithdrawEngine.state.cart.y = chestWithdrawEngine.state.house.y;
+  chestWithdrawEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 299 }];
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 3 }];
+  chestWithdrawEngine.state.inventory = [];
+  const chestToCart = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(chestToCart, { ok: true, moved: 1 }, 'retirada do Baú deve transferir uma unidade por clique');
+  assert.deepEqual(chestWithdrawEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }],
+    'com burrinho próximo, a retirada do Baú prioriza a carroça');
+  assert.deepEqual(chestWithdrawEngine.state.inventory, [], 'a mochila não recebe o item enquanto a carroça comportar');
+  assert.deepEqual(chestWithdrawEngine.state.house.inventory, [{ itemId: 'wood', quantity: 2 }],
+    'Baú perde somente a unidade efetivamente transferida');
+  assert.equal(chestWithdrawEngine.getAuthorizedHouseWithdrawals().wood, 1,
+    'retirada para a carroça também registra autorização de sincronização do Baú');
+
+  chestWithdrawEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 300 }];
+  chestWithdrawEngine.state.inventory = [];
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 2 }];
+  const chestToBagFallback = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(chestToBagFallback, { ok: true, moved: 1 },
+    'quando a carroça está cheia, a retirada deve usar a mochila como alternativa');
+  assert.deepEqual(chestWithdrawEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }]);
+  assert.deepEqual(chestWithdrawEngine.state.inventory, [{ itemId: 'wood', quantity: 1 }],
+    'item recusado pela carroça deve entrar na mochila');
+  assert.deepEqual(chestWithdrawEngine.state.house.inventory, [{ itemId: 'wood', quantity: 1 }]);
+
+  chestWithdrawEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 300 }];
+  chestWithdrawEngine.state.inventory = Array.from({ length: CONFIG.inventory.maxSlots }, () => ({
+    itemId: 'stone', quantity: CONFIG.inventory.maxPerSlot,
+  }));
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 1 }];
+  const fullChestWithdraw = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(fullChestWithdraw, { ok: false, moved: 0, reason: 'full' },
+    'se carroça e mochila estiverem cheias, a retirada deve ser recusada');
+  assert.deepEqual(chestWithdrawEngine.state.house.inventory, [{ itemId: 'wood', quantity: 1 }],
+    'quando nenhum inventário comporta, o item permanece no Baú');
+
+  chestWithdrawEngine.state.cart.x += CONFIG.cart.interactRadius + 10;
+  chestWithdrawEngine.state.inventory = [];
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 1 }];
+  const distantCartFallback = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(distantCartFallback, { ok: true, moved: 1 },
+    'com burrinho fora do alcance, Baú mantém retirada direta para a mochila');
+  assert.deepEqual(chestWithdrawEngine.state.inventory, [{ itemId: 'wood', quantity: 1 }]);
+  assert.deepEqual(chestWithdrawEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }],
+    'carroça distante não deve ser alterada pela retirada do Baú');
+  chestWithdrawEngine.stop();
+
   transferEngine.stop();
   engine.state.inventory = [];
   engine.buildCart();
