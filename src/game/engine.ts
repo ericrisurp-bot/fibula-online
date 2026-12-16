@@ -2690,10 +2690,28 @@ export class GameEngine {
     const house = this.state.house;
     const available = house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
     if (available <= 0) return { ok: false, moved: 0, reason: 'empty' };
-    const result = addToInventory(this.state.inventory, itemId, 1, CONFIG.inventory);
-    if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
-    this.state.inventory = result.inventory;
-    let remainingToRemove = result.added;
+    let moved = 0;
+    // Quando o burrinho também está ao alcance, prioriza a carroça.
+    // Se ela não comportar a unidade, tenta a mochila sem perder o item do Baú.
+    if (this.state.cart.stage === 'built' && this.isCartAccessible()) {
+      this.normalizeCartInventoryState();
+      const limits = getCartLimits(CART_LEVEL);
+      const cartResult = addToCartInventory(this.state.cart.inventory, itemId, 1, {
+        maxSlots: limits.slots,
+        maxTotal: limits.capacity,
+      });
+      if (cartResult.added > 0) {
+        this.state.cart.inventory = cartResult.inventory;
+        moved = cartResult.added;
+      }
+    }
+    if (moved === 0) {
+      const bagResult = addToInventory(this.state.inventory, itemId, 1, CONFIG.inventory);
+      if (bagResult.added <= 0) return { ok: false, moved: 0, reason: 'full' };
+      this.state.inventory = bagResult.inventory;
+      moved = bagResult.added;
+    }
+    let remainingToRemove = moved;
     house.inventory = house.inventory.flatMap(item => {
       if (item.itemId !== itemId || remainingToRemove <= 0) return [item];
       const removed = Math.min(item.quantity, remainingToRemove);
