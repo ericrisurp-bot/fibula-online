@@ -1160,7 +1160,15 @@ export class GameEngine {
 
     const limits = getCartLimits(CART_LEVEL);
     const output = [{ itemId: 'charcoal', quantity: batch.charcoalProduced }];
-    const capacityCheck = tryAddCartOutputBatch(cart.inventory, output, {
+    let remaining = batch.woodConsumed;
+    const inventoryAfterWoodConsumption = cart.inventory.flatMap(stack => {
+      if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
+      const consumed = Math.min(stack.quantity, remaining);
+      remaining -= consumed;
+      const left = stack.quantity - consumed;
+      return left > 0 ? [{ ...stack, quantity: left }] : [];
+    });
+    const capacityCheck = tryAddCartOutputBatch(inventoryAfterWoodConsumption, output, {
       maxSlots: limits.slots,
       maxTotal: limits.capacity,
     });
@@ -1170,14 +1178,8 @@ export class GameEngine {
       return { ok: false, reason: 'full' };
     }
 
-    let remaining = batch.woodConsumed;
-    cart.inventory = cart.inventory.flatMap(stack => {
-      if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
-      const consumed = Math.min(stack.quantity, remaining);
-      remaining -= consumed;
-      const left = stack.quantity - consumed;
-      return left > 0 ? [{ ...stack, quantity: left }] : [];
-    });
+    // A madeira consumida libera capacidade antes de o carvão voltar à carroça.
+    cart.inventory = capacityCheck.inventory;
     this.state.campfireProduction = {
       elapsedSeconds: 0,
       totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
