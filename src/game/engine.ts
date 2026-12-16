@@ -1178,8 +1178,8 @@ export class GameEngine {
       return { ok: false, reason: 'full' };
     }
 
-    // A madeira consumida libera capacidade antes de o carvão voltar à carroça.
-    cart.inventory = capacityCheck.inventory;
+    // A madeira consumida libera capacidade para o carvão, que só entra ao fim do lote.
+    cart.inventory = inventoryAfterWoodConsumption;
     this.state.campfireProduction = {
       elapsedSeconds: 0,
       totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
