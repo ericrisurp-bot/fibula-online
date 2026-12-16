@@ -27,7 +27,7 @@ import { getArmedClassPower } from './game/power';
 import { GameEngine, type GameSnapshot } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
-import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, type CartIndicatorState } from './game/initialFlags';
+import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, shouldDrawCartStatusAtEdge, type CartIndicatorState } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
@@ -3829,7 +3829,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         else worldDrawables.push({ depth: s.cart.y + 15, draw: () => {
           const flagY = s.cart.y - 34;
           drawFlag(ctx, s.cart.x, flagY, flag.color, s.elapsed);
-          if (flag.cartStatusMarker && s.cart.everBuilt && !s.cart.carried) drawCartStatusDot(ctx, s.cart.x, flagY - 27, stableCartIndicatorState);
         } });
       }
       if (s.campfire && isWorldRectVisible(s.campfire.x, s.campfire.y, CONFIG.campfire.buildRadius + 40, left, top, viewW, viewH)) {
@@ -4567,7 +4566,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.shadowColor = 'transparent';
         indicatorCtx.drawImage(flagIndicatorSprite, -EDGE_INDICATOR_WIDTH / 2, -EDGE_INDICATOR_HEIGHT / 2, EDGE_INDICATOR_WIDTH, EDGE_INDICATOR_HEIGHT);
         indicatorCtx.restore();
-        if (flag.attachedToCart && flag.cartStatusMarker && s.cart.everBuilt && !s.cart.carried) {
+        if (shouldDrawCartStatusAtEdge(flag.attachedToCart && flag.cartStatusMarker, s.cart.everBuilt, s.cart.carried, true)) {
           const towardCenterX = w / 2 - x;
           const towardCenterY = h / 2 - y;
           const towardCenterLength = Math.hypot(towardCenterX, towardCenterY) || 1;
@@ -8838,10 +8837,14 @@ function drawTecelaria(ctx: CanvasRenderingContext2D, building: GameSnapshot['te
 
 function drawCartStatusDot(ctx: CanvasRenderingContext2D, x: number, y: number, state: CartIndicatorState) {
   ctx.save();
+  ctx.globalAlpha = 0.82;
+  ctx.shadowColor = getCartStatusColor(state);
+  ctx.shadowBlur = 5;
   ctx.beginPath();
   ctx.arc(x, y, 6, 0, Math.PI * 2);
   ctx.fillStyle = getCartStatusColor(state);
   ctx.fill();
+  ctx.shadowBlur = 0;
   ctx.lineWidth = 1.25;
   ctx.strokeStyle = 'rgba(12, 20, 18, 0.95)';
   ctx.stroke();
