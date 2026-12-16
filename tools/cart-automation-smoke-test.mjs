@@ -149,6 +149,18 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   assert.equal(manualCampfireRarity.getProductionMilestoneProgress().campfireWood, 3);
   manualCampfireRarity.stop();
 
+  const manualCampfireRemainder = prepareAutomaticCampfire(0xCA4B000E);
+  manualCampfireRemainder.state.inventory = [{ itemId: 'wood:uncommon', quantity: 3 }];
+  manualCampfireRemainder.random = () => 0.99;
+  manualCampfireRemainder.setProductionMilestoneProgress({ campfireWood: 44 });
+  assert.deepEqual(manualCampfireRemainder.startCampfireCharcoalProduction(), {
+    ok: true, woodConsumed: 3, charcoalProduced: 0, productionDays: 0,
+  });
+  assert.deepEqual(manualCampfireRemainder.state.woodDrops.map(drop => drop.rarity), ['rare'],
+    'A madeira superior não pode ser perdida quando a carga manual não completa quatro unidades.');
+  assert.equal(manualCampfireRemainder.state.campfireProduction, null);
+  manualCampfireRemainder.stop();
+
   const automaticCharcoal = prepareAutomaticCampfire(0xCA4B0010);
   automaticCharcoal.random = () => 0.99;
   automaticCharcoal.setProductionMilestoneProgress({ campfireWood: 44 });
