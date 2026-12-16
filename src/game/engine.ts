@@ -1142,6 +1142,14 @@ export class GameEngine {
       woodConsumed: production.woodConsumed,
       superiorWoodOutputs: superiorWood.outputs,
     } : null;
+    if (production.productionDays === 0 && this.state.campfire) {
+      for (const output of superiorWood.outputs) {
+        this.state.woodDrops.push({
+          id: this.nextId++, x: this.state.campfire.x + 22, y: this.state.campfire.y + 30,
+          amount: output.quantity, age: 0, rarity: getItemRarity(output.itemId),
+        });
+      }
+    }
     this.productionMilestoneProgress.campfireWood = superiorWood.progress;
     this.emit();
     return {
