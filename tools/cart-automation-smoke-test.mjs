@@ -142,7 +142,7 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   assert.deepEqual(manualCampfireRarity.state.campfireProduction.superiorWoodOutputs, [
     { itemId: 'wood:legendary', quantity: 1 },
   ], 'A produção manual deve calcular a recompensa pela raridade da madeira consumida.');
-  manualCampfireRarity.updateCampfireProduction(CONFIG.dayNight.cycle);
+  manualCampfireRarity.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
   assert.equal(manualCampfireRarity.state.charcoalDrops.reduce((sum, drop) => sum + drop.quantity, 0), 2);
   assert.deepEqual(manualCampfireRarity.state.woodDrops.map(drop => drop.rarity), ['legendary'],
     'A madeira superior manual deve entrar no fluxo normal de coleta do chão.');
@@ -173,10 +173,10 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   assert.deepEqual(automaticCharcoal.state.cart.inventory, [
     { itemId: 'wood:rare', quantity: 3 },
   ], 'Com 15 madeiras, consome 12 e preserva as 3 sobras na carroça.');
-  assert.equal(automaticCharcoal.state.campfireProduction.totalSeconds, CONFIG.dayNight.cycle * 3);
+  assert.equal(automaticCharcoal.state.campfireProduction.totalSeconds, CONFIG.campfire.cycleSeconds * 3);
   automaticCharcoal.state.player.x = 100;
   automaticCharcoal.state.player.y = 100;
-  automaticCharcoal.updateCampfireProduction(CONFIG.dayNight.cycle * 3);
+  automaticCharcoal.updateCampfireProduction(CONFIG.campfire.cycleSeconds * 3);
   assert.deepEqual(automaticCharcoal.state.cart.inventory, [
     { itemId: 'wood:rare', quantity: 3 },
     { itemId: 'charcoal', quantity: 6 },
@@ -212,7 +212,7 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   automaticCharcoalFull.state.cart.inventory.pop();
   automaticCharcoalFull.state.cart.inventory.pop();
   assert.deepEqual(automaticCharcoalFull.startCampfireCartAutomation(), { ok: true });
-  automaticCharcoalFull.updateCampfireProduction(CONFIG.dayNight.cycle);
+  automaticCharcoalFull.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
   assert.equal(automaticCharcoalFull.state.cart.inventory.some(stack => stack.itemId === 'charcoal'), true);
   assert.equal(automaticCharcoalFull.state.cart.inventory.some(stack => stack.itemId === 'wood:uncommon'), true,
     'A verificação de espaço deve reservar vaga também para a madeira superior.');
@@ -226,14 +226,14 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   ];
   assert.deepEqual(automaticCharcoalFillsDuringWork.startCampfireCartAutomation(), { ok: true });
   automaticCharcoalFillsDuringWork.state.cart.inventory.push({ itemId: 'wood', quantity: 4 });
-  automaticCharcoalFillsDuringWork.updateCampfireProduction(CONFIG.dayNight.cycle);
+  automaticCharcoalFillsDuringWork.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
   assert.equal(automaticCharcoalFillsDuringWork.state.cart.inventory.some(stack => stack.itemId === 'charcoal'), true,
     'O primeiro lote deve devolver carvão à carroça.');
   assert.equal(automaticCharcoalFillsDuringWork.state.cart.inventory.some(stack => stack.itemId === 'wood'), false,
     'A automação deve capturar e consumir a madeira que chegou durante o lote anterior.');
   assert.ok(automaticCharcoalFillsDuringWork.state.campfireProduction,
     'Após concluir um lote, a automação deve iniciar o próximo sem exigir novo comando.');
-  automaticCharcoalFillsDuringWork.updateCampfireProduction(CONFIG.dayNight.cycle);
+  automaticCharcoalFillsDuringWork.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
   assert.equal(automaticCharcoalFillsDuringWork.state.cart.inventory
     .filter(stack => stack.itemId === 'charcoal')
     .reduce((total, stack) => total + stack.quantity, 0), 4,
@@ -248,7 +248,7 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   for (let batch = 0; batch < 25; batch += 1) {
     assert.ok(automaticCharcoalLargeLoad.state.campfireProduction,
       `A produção deve continuar no lote ${batch + 1} de 25.`);
-    automaticCharcoalLargeLoad.updateCampfireProduction(CONFIG.dayNight.cycle * 3);
+    automaticCharcoalLargeLoad.updateCampfireProduction(CONFIG.campfire.cycleSeconds * 3);
   }
   assert.equal(automaticCharcoalLargeLoad.state.cart.inventory.some(stack => stack.itemId === 'wood'), false,
     'A carga de 300 madeiras deve ser processada por completo.');
@@ -272,7 +272,7 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   automaticCharcoalPause.updateCampfireProduction(5);
   assert.equal(automaticCharcoalPause.state.campfireProduction.elapsedSeconds, pausedCampfireElapsed);
   assert.deepEqual(automaticCharcoalPause.startCampfireCartAutomation(), { ok: true });
-  automaticCharcoalPause.updateCampfireProduction(CONFIG.dayNight.cycle);
+  automaticCharcoalPause.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
   assert.deepEqual(automaticCharcoalPause.state.cart.inventory, [
     { itemId: 'charcoal', quantity: 2 },
     { itemId: 'wood:uncommon', quantity: 1 },
