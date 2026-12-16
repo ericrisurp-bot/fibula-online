@@ -1,5 +1,5 @@
 import { getItemRarity, getRarityItemId, getBaseItemId, type InventoryStack } from './inventory';
-import type { ResourceRarity } from './config';
+import { CONFIG, type ResourceRarity } from './config';
 
 const NEXT_RARITY: Record<ResourceRarity, ResourceRarity | null> = {
   common: 'uncommon',
@@ -8,8 +8,8 @@ const NEXT_RARITY: Record<ResourceRarity, ResourceRarity | null> = {
   legendary: null,
 };
 
-export const CAMPFIRE_SUPERIOR_WOOD_CHANCE = 0.03;
-export const CAMPFIRE_WOOD_PER_SUPERIOR_GUARANTEE = 45;
+export const CAMPFIRE_SUPERIOR_WOOD_CHANCE = CONFIG.campfire.superiorWoodChance;
+export const CAMPFIRE_WOOD_PER_SUPERIOR_GUARANTEE = CONFIG.campfire.woodPerSuperiorGuarantee;
 
 export type CampfireWoodRewardResult = {
   outputs: InventoryStack[];
@@ -46,7 +46,7 @@ export function calculateCampfireSuperiorWoodRewards(
       nextProgress += 1;
       const guaranteed = nextProgress >= CAMPFIRE_WOOD_PER_SUPERIOR_GUARANTEE;
       if (guaranteed) nextProgress = 0;
-      const bonus = random() < CAMPFIRE_SUPERIOR_WOOD_CHANCE;
+      const bonus = superiorItemId !== null && random() < CAMPFIRE_SUPERIOR_WOOD_CHANCE;
       if (superiorItemId && (guaranteed || bonus)) {
         outputs.set(superiorItemId, (outputs.get(superiorItemId) ?? 0) + 1);
       }
