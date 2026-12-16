@@ -392,6 +392,55 @@ try {
     'A retomada não pode sortear novamente o lote pendente.');
   controlledAutomation.stop();
   console.log('PASS: controlledAutomation — Y, indicador roxo, pausa e retomada');
+
+  // Depois de parar a produção da fogueira, o Y seguinte deve voltar a chamar
+  // o burrinho em vez de consumir o comando tentando retomar o lote pausado.
+  const pausedCampfire = createEngine(0xCA4B0021);
+  const campfireCenter = CONFIG.map.size / 2;
+  pausedCampfire.state.campfire = { x: campfireCenter, y: campfireCenter };
+  pausedCampfire.state.house.built = true;
+  pausedCampfire.state.refinery.built = true;
+  pausedCampfire.state.refinery.x = campfireCenter + 1000;
+  pausedCampfire.state.refinery.y = campfireCenter;
+  pausedCampfire.state.tecelaria.built = true;
+  pausedCampfire.state.tecelaria.x = campfireCenter + 2000;
+  pausedCampfire.state.tecelaria.y = campfireCenter;
+  pausedCampfire.state.player.x = campfireCenter;
+  pausedCampfire.state.player.y = campfireCenter - CONFIG.player.footOffset;
+  pausedCampfire.state.cart.stage = 'built';
+  pausedCampfire.state.cart.carried = false;
+  pausedCampfire.state.cart.moving = false;
+  pausedCampfire.state.cart.following = false;
+  pausedCampfire.state.cart.x = campfireCenter;
+  pausedCampfire.state.cart.y = campfireCenter;
+  pausedCampfire.state.cart.inventory = [{ itemId: 'wood', quantity: 4 }];
+
+  const controllerY = () => {
+    if (!pausedCampfire.toggleCartConstructionAutomation()) pausedCampfire.toggleCart();
+  };
+  controllerY();
+  assert.equal(pausedCampfire.getCartAutomationBuilding(), 'campfire',
+    'O primeiro Y deve iniciar a produção automática na fogueira.');
+  assert.equal(pausedCampfire.isCartAutomationRunning(), true);
+  assert.notEqual(pausedCampfire.state.campfireProduction, null);
+
+  controllerY();
+  assert.equal(pausedCampfire.isCartAutomationRunning(), false,
+    'O segundo Y deve parar a automação.');
+  assert.equal(pausedCampfire.getCartAutomationBuilding(), 'campfire',
+    'O lote pausado continua identificado até o próximo comando.');
+
+  controllerY();
+  assert.equal(pausedCampfire.getCartAutomationBuilding(), null,
+    'O lote pausado deve deixar de interceptar o comando Y.');
+  assert.equal(pausedCampfire.state.cart.following, true,
+    'O terceiro Y deve chamar o burrinho como no teclado.');
+  assert.equal(pausedCampfire.campfireCartProductionMode, false,
+    'A produção restante deve ser liberada para o processamento manual da fogueira.');
+  assert.notEqual(pausedCampfire.state.campfireProduction, null,
+    'Liberar o chamado não pode descartar o lote de produção já iniciado.');
+  pausedCampfire.stop();
+  console.log('PASS: pausedCampfireYFallback — após parar, Y chama o burrinho sem perder o lote');
 } finally {
   await server.close();
 }
