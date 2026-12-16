@@ -4,6 +4,7 @@ import { useArenaAuth } from '../auth/AuthGate';
 import { CONFIG, type ClassId, type WeaponId } from '../game/config';
 import { isProficiencyKey, readLocalProficiencyProgressionBaselines, readProficiencyProgress } from '../game/proficiencyStorage';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from '../game/proficiencyLevels';
+import { formatProficiencyLevel, formatProficiencyProgress } from './proficiencyDisplay';
 import type { ProficiencyKey } from '../game/engine';
 import { drawLadino } from '../game/ladino';
 import { drawFloatingWeapon } from '../game/weapons';
@@ -96,22 +97,22 @@ function getProficiencyErrorMessage(cause: unknown): string {
 
 
 const PROFICIENCY_SECTIONS: { title: string; icon: string; items: { label: string; key: ProficiencyKey }[] }[] = [
-  { title: 'Combat', icon: '⚔', items: [
-    { label: 'Sword', key: 'espada' },
-    { label: 'Bow', key: 'arco' },
-    { label: 'Staff', key: 'cajado' },
-    { label: 'Nature Staff', key: 'bastao_natureza' },
-    { label: 'Hits Taken', key: 'golpes_recebidos' },
+  { title: 'Combate', icon: '⚔', items: [
+    { label: 'Espada', key: 'espada' },
+    { label: 'Arco', key: 'arco' },
+    { label: 'Cajado', key: 'cajado' },
+    { label: 'Bastão da Natureza', key: 'bastao_natureza' },
+    { label: 'Golpes recebidos', key: 'golpes_recebidos' },
   ] },
-  { title: 'Survival', icon: '✦', items: [
-    { label: 'Woodcutting Axe', key: 'machado_madeira' },
-    { label: 'Pickaxe', key: 'picareta' },
-    { label: 'Skinning Knife', key: 'faca_esfolar' },
-    { label: 'Fishing Rod', key: 'vara_pesca' },
-    { label: 'Hand Scythe', key: 'foice_mao' },
+  { title: 'Sobrevivência', icon: '✦', items: [
+    { label: 'Machado de lenhador', key: 'machado_madeira' },
+    { label: 'Picareta', key: 'picareta' },
+    { label: 'Faca de esfolar', key: 'faca_esfolar' },
+    { label: 'Vara de pesca', key: 'vara_pesca' },
+    { label: 'Foice de mão', key: 'foice_mao' },
   ] },
-  { title: 'Companion', icon: '♞', items: [
-    { label: 'Cart Distance', key: 'carroca_distancia' },
+  { title: 'Companheiro', icon: '♞', items: [
+    { label: 'Distância da carroça', key: 'carroca_distancia' },
   ] },
 ];
 
@@ -124,7 +125,7 @@ function ProficiencyPanel({
   error: string;
 }) {
   return <section className="player-profile-proficiencies">
-    <div className="player-proficiency-heading"><div><span>YOUR JOURNEY</span><h4>Proficiencies</h4></div><small>TRACKING ACTIVE</small></div>
+    <div className="player-proficiency-heading"><div><span>Sua jornada</span><h4>Proficiências</h4></div><small>Registro ativo</small></div>
     {loading ? <div className="player-proficiency-message fibula-loading-inline"><LoadingSpinner size={24} /></div>
       : error ? <p className="player-proficiency-message">{error}</p>
       : <div className="player-proficiency-groups">
@@ -133,14 +134,25 @@ function ProficiencyPanel({
           {section.items.map(item => {
             const total = counts[item.key] ?? 0;
             const progression = getProficiencyProgression(item.key, total, baselines[item.key]);
-            const progressWidth = progression.isMaxLevel
+            const isMaxLevel = progression.isMaxLevel || progression.requiredForNextLevel === null;
+            const progressText = formatProficiencyProgress({
+              progressInLevel: progression.progressInLevel,
+              requiredForNextLevel: progression.requiredForNextLevel,
+              isMaxLevel,
+            });
+            const formattedTotal = total.toLocaleString('pt-BR');
+            const progressWidth = isMaxLevel
               ? 100
               : Math.max(0, progression.progressRatio * 100);
             return <div className="player-proficiency-row" key={item.key}>
               <div className="player-proficiency-meta">
                 <span>{item.label}</span>
-                <strong aria-label={`Quantidade: ${total}`}>{total.toLocaleString('en-US')}</strong>
-                <small className="player-proficiency-level">Nível {String(progression.level).padStart(2, '0')}</small>
+                <strong
+                  style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
+                  title={`Total de eventos: ${formattedTotal}`}
+                  aria-label={`${item.label}: ${progressText}. Total de eventos: ${formattedTotal}`}
+                >{progressText}</strong>
+                <small className="player-proficiency-level">{formatProficiencyLevel(progression.level)}</small>
               </div>
               <div className="player-proficiency-xp-line">
                 <div
@@ -150,9 +162,7 @@ function ProficiencyPanel({
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progressWidth}
-                  aria-valuetext={progression.isMaxLevel
-                    ? 'Nível máximo'
-                    : `${progression.progressInLevel.toLocaleString('en-US')} de ${progression.requiredForNextLevel?.toLocaleString('en-US')}`}
+                  aria-valuetext={progressText}
                 >
                   <span
                     className="player-proficiency-xp-fill"
