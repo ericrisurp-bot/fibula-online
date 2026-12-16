@@ -1243,6 +1243,7 @@ export class GameEngine {
   /** Pausa a automação; um lote já iniciado pode ser retomado sem perder progresso. */
   stopCampfireCartAutomation(): void {
     if (!this.campfireCartAutomation && !this.campfireCartProductionMode) return;
+    this.donkeyWorkNeighAt = null;
     this.campfireCartAutomation = false;
     if (!this.state.campfireProduction) this.campfireCartProductionMode = false;
     this.emit();
@@ -1707,6 +1708,7 @@ export class GameEngine {
 
   stopTecelariaCartAutomation(): void {
     if (!this.tecelariaCartAutomation && !this.tecelariaCartAutomationWaitingForSpace) return;
+    this.donkeyWorkNeighAt = null;
     this.tecelariaCartAutomation = false;
     // A pausa manual conserva o lote aleatório e o tempo já acumulado.
     this.tecelariaCartAutomationWaitingForSpace = true;
@@ -2301,6 +2303,7 @@ export class GameEngine {
 
   stopRefineryCartAutomation(): void {
     if (!this.refineryCartAutomation && !this.refineryCartAutomationWaitingForSpace) return;
+    this.donkeyWorkNeighAt = null;
     this.refineryCartAutomation = false;
     // A pausa manual conserva o lote aleatório e o tempo já acumulado.
     this.refineryCartAutomationWaitingForSpace = true;
