@@ -2038,7 +2038,7 @@ export class GameEngine {
       currentIndex !== index ? [item] : left > 0 ? [{ ...item, quantity: left }] : []);
     this.state.inventory = result.inventory;
     this.emit();
-    return { ok: true, moved: result.added };
+    return { ok: true, moved };
   }
 
   loadRefineryStone(amount: number): { ok: true; moved: number } | { ok: false; reason: 'notbuilt' | 'far' | 'full' | 'none' } {
@@ -2719,7 +2719,7 @@ export class GameEngine {
       const remaining = item.quantity - removed;
       return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
     });
-    this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + result.added;
+    this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + moved;
     persistHouseStorage(house.inventory);
     this.emit();
     return { ok: true, moved: result.added };
