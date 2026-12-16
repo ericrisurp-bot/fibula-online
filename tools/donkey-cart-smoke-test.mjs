@@ -242,6 +242,29 @@ try {
   assert.ok(cargoBeforeChest <= 3000, 'descarga cheia cabe no limite positivo de 3000 unidades por operação do Baú');
   assert.ok(cargoBeforeChest <= 10000, 'descarga cheia cabe no limite de 10000 unidades por hora do Baú');
   chestDeliveryEngine.stop();
+  const workingChestEngine = new GameEngine(() => {}, { headless: true, seed: 20261216 });
+  workingChestEngine.state.house.built = true;
+  workingChestEngine.state.house.x = workingChestEngine.state.player.x;
+  workingChestEngine.state.house.y = workingChestEngine.state.player.y + CONFIG.player.footOffset;
+  workingChestEngine.state.cart.stage = 'built';
+  workingChestEngine.state.cart.x = workingChestEngine.state.house.x + 100;
+  workingChestEngine.state.cart.y = workingChestEngine.state.house.y;
+  workingChestEngine.state.inventory = [{ itemId: 'stone', quantity: 5 }];
+  workingChestEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 40 }];
+  // Simula um ciclo de refinaria em andamento, que é o estado roxo da carroça.
+  workingChestEngine.refineryCartAutomation = true;
+  workingChestEngine.refineryProcessTimer = 1;
+  assert.equal(workingChestEngine.isCartAutomationWorking(), true,
+    'fixture deve representar a carroça efetivamente trabalhando');
+  workingChestEngine.storeAllBagToHouse();
+  assert.deepEqual(workingChestEngine.state.inventory, [],
+    'B deve continuar guardando a mochila durante a automação');
+  assert.deepEqual(workingChestEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 40 }],
+    'B não deve retirar materiais da carroça enquanto ela estiver trabalhando');
+  assert.deepEqual(workingChestEngine.state.house.inventory, [{ itemId: 'stone', quantity: 5 }],
+    'durante a automação, somente os itens da mochila devem ir para o baú');
+  workingChestEngine.stop();
+
 
   const deathCargoEngine = new GameEngine(() => {}, { headless: true, seed: 20261215 });
   deathCargoEngine.state.cart.stage = 'built';
