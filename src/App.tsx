@@ -6548,7 +6548,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const result = engine.transferHouseToBag(itemId);
     if (!result.ok) {
       setHouseFeedback(result.reason === 'far' ? 'Aproxime-se do Baú'
-        : result.reason === 'full' ? 'Mochila cheia' : 'Baú indisponível');
+        : result.reason === 'full' ? (engine.isCartAccessible() ? 'Carroça e mochila cheias' : 'Mochila cheia') : 'Baú indisponível');
       return;
     }
     setHouseFeedback('');
@@ -8468,7 +8468,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 </nav>
 {houseStorageTab==='resources'?<>
 {sortedMatchHouseItems.length>0?<div className="quick-slot-grid house-storage">
-{sortedMatchHouseItems.map(item=>{const itemName=itemLabel(item.itemId);const gamepadKey=`house-${item.itemId}`;return <div key={item.itemId} className={`quick-slot filled refinery-mini-slot${gamepadConnected && gamepadUiSelection===gamepadKey?' gamepad-selected':''}`} data-gamepad-selectable="true" data-gamepad-key={gamepadKey}><button type="button" className="inventory-transfer-slot refinery-output-transfer" onClick={event=>{event.stopPropagation();handleHouseWithdrawClick(item.itemId);}} aria-label={`Retirar ${itemName} ×${item.quantity} para a mochila`} title="Retirar para a mochila"><span className="refinery-slot-icon" style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><b>×{item.quantity}</b></button></div>;})}
+{sortedMatchHouseItems.map(item=>{const itemName=itemLabel(item.itemId);const gamepadKey=`house-${item.itemId}`;return <div key={item.itemId} className={`quick-slot filled refinery-mini-slot${gamepadConnected && gamepadUiSelection===gamepadKey?' gamepad-selected':''}`} data-gamepad-selectable="true" data-gamepad-key={gamepadKey}><button type="button" className="inventory-transfer-slot refinery-output-transfer" onClick={event=>{event.stopPropagation();handleHouseWithdrawClick(item.itemId);}} aria-label={`Retirar ${itemName} ×${item.quantity} para a carroça ou mochila`} title="Priorizar carroça; usar mochila se necessário"><span className="refinery-slot-icon" style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><b>×{item.quantity}</b></button></div>;})}
 </div>:<p className="house-storage-empty">Nenhum material guardado.</p>}
 {hiddenMatchHouseItemTypes>0&&<p className="house-storage-hidden">+{hiddenMatchHouseItemTypes} tipos só no lobby</p>}
 <p className="house-storage-warning">Itens na mochila se perdem se você morrer. Guarde no Baú.</p>
