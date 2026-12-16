@@ -61,7 +61,7 @@ assert.equal(shouldDrawCartStatusAtEdge(true, false, false, true), false, 'Carro
 assert.equal(shouldDrawCartStatusAtEdge(true, true, true, true), false, 'Carroça carregada não recebe bolinha.');
 assert.match(engine, /scheduleDonkeyWorkNeigh\(\)/, 'O início da automação agenda o relincho.');
 assert.match(engine, /addFloatingLabel\(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e'\)/, 'O relincho reutiliza o balão e o estilo do chamado normal.');
-assert.match(engine, /this\.phase === 'night'.*this\.state\.dead.*this\.state\.cart\.stage !== 'built'.*this\.state\.cart\.carried/, 'Noite, morte ou carroça carregada cancelam o relincho pendente.');
+assert.match(engine, /if \(this\.state\.dead \|\| this\.state\.cart\.stage !== 'built' \|\| this\.state\.cart\.carried\)/, 'Morte ou carroça indisponível cancelam o relincho, sem bloquear à noite.');
 assert.match(engine, /this\.donkeyWorkNeighAt = null;\s*this\.refineryCartAutomation = false/, 'Pausar a refinaria cancela o relincho que ainda não disparou.');
 
 console.log('cart-indicator-smoke-test: PASS — projeção preservada, cores/estabilização e bolinha da seta.');
