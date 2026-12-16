@@ -3,6 +3,7 @@ import { ResourceGrowthQueue, type ResourceGrowthEvent, type ResourceGrowthKind 
 import { nearestWildlifeTarget } from './wildlife';
 import { CART_LEVEL, CONFIG, getCartLimits, KILL_PROFICIENCY_POINTS, RESOURCE_RARITY_RULES, VEGETABLE_RARITY_RULES, type ClassId, type ResourceRarity, type WeaponId } from './config';
 import { CAMPFIRE_WOOD_BATCH_SIZE, calculateCampfireWoodProduction } from './charcoalProduction';
+import { calculateCampfireSuperiorWoodRewards } from './campfireRarity';
 import { calculateCampfireAutomationBatch, tryAddCartOutputBatch } from './cartAutomation';
 import { soloHordeTarget } from './horde';
 import { playerFeet } from './ground';
@@ -92,7 +93,7 @@ type VegetablePlant = Vec & { id: number; kind: VegetableKind; hits: number; siz
 type VegetableDrop = Vec & { id: number; kind: VegetableKind; age: number; rarity?: ResourceRarity };
 type WoodDrop = Vec & { id: number; amount: number; age: number; rarity?: ResourceRarity };
 type CharcoalDrop = Vec & { id: number; quantity: number; age: number };
-type CampfireProductionState = { elapsedSeconds: number; totalSeconds: number; charcoalOutput: number; woodConsumed: number };
+type CampfireProductionState = { elapsedSeconds: number; totalSeconds: number; charcoalOutput: number; woodConsumed: number; superiorWoodOutputs: InventoryStack[] };
 type StoneDrop = Vec & { id: number; amount: number; age: number; rarity?: ResourceRarity };
 type CottonDrop = Vec & { id: number; age: number; rarity?: ResourceRarity };
 type LinenDrop = Vec & { id: number; age: number };
@@ -424,7 +425,7 @@ export class GameEngine {
   private pendingTecelariaAutomationOutputs: InventoryStack[] | null = null;
   private tecelariaAutomationInputBudget = new Map<string, number>();
   private tecelariaAutomationBufferedInputs = new Map<string, number>();
-  private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0 };
+  private productionMilestoneProgress = { refineryStones: 0, tecelariaCotton: 0, tecelariaHide: 0, campfireWood: 0 };
   private tecelariaHideProcessTimer = 0;
   private campfireCartAutomation = false;
   private campfireCartProductionMode = false;
@@ -831,17 +832,18 @@ export class GameEngine {
     };
   }
 
-  getProductionMilestoneProgress(): { refineryStones: number; tecelariaCotton: number; tecelariaHide: number } {
+  getProductionMilestoneProgress(): { refineryStones: number; tecelariaCotton: number; tecelariaHide: number; campfireWood: number } {
     return { ...this.productionMilestoneProgress };
   }
 
-  setProductionMilestoneProgress(progress: Partial<{ refineryStones: number; tecelariaCotton: number; tecelariaHide: number }>): void {
+  setProductionMilestoneProgress(progress: Partial<{ refineryStones: number; tecelariaCotton: number; tecelariaHide: number; campfireWood: number }>): void {
     const normalize = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
       ? Math.min(44, Math.max(0, Math.floor(value))) : 0;
     this.productionMilestoneProgress = {
       refineryStones: normalize(progress.refineryStones),
       tecelariaCotton: normalize(progress.tecelariaCotton),
       tecelariaHide: normalize(progress.tecelariaHide),
+      campfireWood: normalize(progress.campfireWood),
     };
   }
 
@@ -1122,6 +1124,9 @@ export class GameEngine {
     if (woodInBag <= 0) return { ok: false, reason: 'none' };
 
     const production = calculateCampfireWoodProduction(woodInBag);
+    const superiorWood = calculateCampfireSuperiorWoodRewards(
+      this.state.inventory, production.woodConsumed, this.productionMilestoneProgress.campfireWood, () => this.random(),
+    );
     let remaining = production.woodConsumed;
     this.state.inventory = this.state.inventory.flatMap(stack => {
       if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
@@ -1135,7 +1140,9 @@ export class GameEngine {
       totalSeconds: production.productionDays * CONFIG.dayNight.cycle,
       charcoalOutput: production.charcoalProduced,
       woodConsumed: production.woodConsumed,
+      superiorWoodOutputs: superiorWood.outputs,
     } : null;
+    this.productionMilestoneProgress.campfireWood = superiorWood.progress;
     this.emit();
     return {
       ok: true,
@@ -1158,8 +1165,14 @@ export class GameEngine {
       return { ok: false, reason: 'none' };
     }
 
+    const superiorWood = calculateCampfireSuperiorWoodRewards(
+      cart.inventory, batch.woodConsumed, this.productionMilestoneProgress.campfireWood, () => this.random(),
+    );
     const limits = getCartLimits(CART_LEVEL);
-    const output = [{ itemId: 'charcoal', quantity: batch.charcoalProduced }];
+    const output = [
+      { itemId: 'charcoal', quantity: batch.charcoalProduced },
+      ...superiorWood.outputs,
+    ];
     let remaining = batch.woodConsumed;
     const inventoryAfterWoodConsumption = cart.inventory.flatMap(stack => {
       if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
@@ -1185,7 +1198,9 @@ export class GameEngine {
       totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
       charcoalOutput: batch.charcoalProduced,
       woodConsumed: batch.woodConsumed,
+      superiorWoodOutputs: superiorWood.outputs,
     };
+    this.productionMilestoneProgress.campfireWood = superiorWood.progress;
     this.campfireCartAutomation = true;
     this.campfireCartProductionMode = true;
     return {
@@ -3358,6 +3373,7 @@ export class GameEngine {
       const limits = getCartLimits(CART_LEVEL);
       const returned = tryAddCartOutputBatch(cart.inventory, [
         { itemId: 'charcoal', quantity: production.charcoalOutput },
+        ...production.superiorWoodOutputs,
       ], { maxSlots: limits.slots, maxTotal: limits.capacity });
       if (!returned.ok) {
         this.campfireCartAutomation = false;
@@ -3389,6 +3405,15 @@ export class GameEngine {
         quantity: production.charcoalOutput,
         age: 0,
       });
+    }
+    if (campfire) {
+      for (const output of production.superiorWoodOutputs) {
+        const rarity = getItemRarity(output.itemId);
+        this.state.woodDrops.push({
+          id: this.nextId++, x: campfire.x + 22, y: campfire.y + 30,
+          amount: output.quantity, age: 0, rarity,
+        });
+      }
     }
     this.state.campfireProduction = null;
     this.emit();
