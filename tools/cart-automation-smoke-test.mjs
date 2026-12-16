@@ -139,7 +139,7 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
 
   const automaticCharcoalFull = prepareAutomaticCampfire(0xCA4B0012);
   automaticCharcoalFull.state.cart.inventory = [
-    { itemId: 'wood', quantity: 4 },
+    { itemId: 'wood', quantity: 8 },
     { itemId: 'stone', quantity: 1 },
     { itemId: 'cotton', quantity: 1 },
     { itemId: 'linen', quantity: 1 },
@@ -147,7 +147,7 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   ];
   assert.deepEqual(automaticCharcoalFull.startCampfireCartAutomation(), { ok: false, reason: 'full' });
   assert.equal(automaticCharcoalFull.state.campfireProduction, null);
-  assert.equal(automaticCharcoalFull.state.cart.inventory[0].quantity, 4);
+  assert.equal(automaticCharcoalFull.state.cart.inventory[0].quantity, 8);
   automaticCharcoalFull.state.cart.inventory.pop();
   assert.deepEqual(automaticCharcoalFull.startCampfireCartAutomation(), { ok: true });
   automaticCharcoalFull.updateCampfireProduction(CONFIG.dayNight.cycle);
