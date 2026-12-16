@@ -67,14 +67,20 @@ function readCooking(value: unknown): CookingServerState {
   return { now_ms: value.now_ms, prepared: readMeals('prepared'), ready: readMeals('ready'), pending: readMeals('pending') };
 }
 function readCore(value: unknown): Core {
+  const coreAttributeKeys = ['forca', 'velocidadeAtaque', 'inteligencia', 'destreza', 'vida', 'armadura', 'resistenciaMagica', 'velocidadeMovimento', 'esquiva'];
+  const armorEquipmentTypes = ['capacete', 'peitoral', 'leggings', 'bota', 'luva'];
   if (!isObject(value) || typeof value.id !== 'string' || !value.id
     || (value.category !== 'weapon' && value.category !== 'armor')
     || !RARITIES.includes(value.rarity as CoreRarity) || typeof value.surp !== 'boolean'
     || !Array.isArray(value.attributes) || value.attributes.length === 0
     || !value.attributes.every(entry => isObject(entry) && typeof entry.key === 'string'
+      && coreAttributeKeys.includes(entry.key)
       && typeof entry.value === 'number' && Number.isFinite(entry.value) && entry.value > 0)
-    || (value.category === 'weapon' && !['espada', 'arco', 'cajado'].includes(String(value.weaponModel)))
-    || (value.category === 'armor' && !['capacete', 'peitoral', 'leggings', 'bota', 'luva'].includes(String(value.equipmentType)))) {
+    || (value.weaponModel !== undefined && !['espada', 'arco', 'cajado'].includes(String(value.weaponModel)))
+    || (value.affinity !== undefined && value.affinity !== 'dano' && value.affinity !== 'natureza')
+    || (value.equipmentType !== undefined && !armorEquipmentTypes.includes(String(value.equipmentType)))
+    || (value.category === 'weapon' && value.equipmentType !== undefined)
+    || (value.category === 'armor' && (value.weaponModel !== undefined || value.affinity !== undefined))) {
     throw invalid('o núcleo revelado está ausente ou inválido.');
   }
   return value as unknown as Core;
@@ -156,6 +162,7 @@ export function parseChristmasGiftOpenResult(value: unknown): ChristmasGiftOpenR
   } else if (kind === 'meal') {
     const meal = readMeal(value.reward.meal);
     if (meal.slot !== 'quick') throw invalid('a refeição do presente não pertence ao espaço de refeições rápidas.');
+    if (meal.rarity !== rarity) throw invalid('a raridade da refeição não corresponde à raridade do prêmio.');
     result = { kind, rarity, reward: { meal } };
   } else if (kind === 'core') {
     if (typeof value.reward.itemId !== 'string' || !value.reward.itemId
@@ -164,12 +171,15 @@ export function parseChristmasGiftOpenResult(value: unknown): ChristmasGiftOpenR
     }
     const core = readCore(value.reward.core);
     if (core.category !== 'weapon' && core.category !== 'armor') throw invalid('o núcleo recebido não é de arma ou armadura.');
+    if (core.rarity !== rarity) throw invalid('a raridade do núcleo não corresponde à raridade do prêmio.');
     result = { kind, rarity, reward: { itemId: value.reward.itemId, quantity: 1, core } };
   } else if ('weapon' in value.reward) {
     const weapon = readWeapon(value.reward.weapon);
+    if (weapon.rarity !== rarity) throw invalid('a raridade da arma não corresponde à raridade do prêmio.');
     result = { kind, rarity, reward: { weapon } };
   } else if ('armor' in value.reward) {
     const armor = readArmor(value.reward.armor);
+    if (armor.rarity !== rarity) throw invalid('a raridade da armadura não corresponde à raridade do prêmio.');
     result = { kind, rarity, reward: { armor } };
   } else {
     throw invalid('o equipamento recebido não contém arma nem armadura.');
