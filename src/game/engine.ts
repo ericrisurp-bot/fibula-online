@@ -2841,7 +2841,7 @@ export class GameEngine {
 
   private updateDonkeyCart(dt: number) {
     const cart = this.state.cart;
-    if (this.phase === 'night' || this.state.dead || cart.stage !== 'built' || cart.carried) {
+    if (this.state.dead || cart.stage !== 'built' || cart.carried) {
       this.donkeyWorkNeighAt = null;
     } else if (this.donkeyWorkNeighAt !== null && this.elapsed >= this.donkeyWorkNeighAt) {
       const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
