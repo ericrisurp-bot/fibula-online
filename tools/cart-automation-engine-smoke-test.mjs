@@ -349,6 +349,25 @@ try {
   assert.equal(automationSounds.filter(event => event.type === 'cartCall').length, 1,
     'O burrinho deve relinchar ao aceitar a ordem.');
 
+  assert.equal(controlledAutomation.toggleCartConstructionAutomation(), true,
+    'Pausar antes dos 0,7 s deve cancelar o relincho visual pendente.');
+  assert.equal(controlledAutomation.donkeyWorkNeighAt, null,
+    'A pausa deve limpar o relincho visual ainda não disparado.');
+  for (let frame = 0; frame < 18; frame++) controlledAutomation.step(0.04);
+  assert.equal(controlledAutomation.state.floatingDamage.some(label => label.label === 'Iiirrr!'), false,
+    'Uma automação cancelada antes do disparo não deve exibir o relincho.');
+
+  assert.equal(controlledAutomation.toggleCartConstructionAutomation(), true,
+    'Retomar deve iniciar novamente a automação.');
+  assert.equal(automationSounds.filter(event => event.type === 'cartCall').length, 2,
+    'A retomada manual recebe um único chamado sonoro.');
+  for (let frame = 0; frame < 18; frame++) controlledAutomation.step(0.04);
+  assert.equal(controlledAutomation.state.floatingDamage.filter(label => label.label === 'Iiirrr!').length, 1,
+    'A retomada deve exibir exatamente um relincho visual após 0,7 s.');
+  for (let frame = 0; frame < 50; frame++) controlledAutomation.step(0.04);
+  assert.equal(automationSounds.filter(event => event.type === 'cartCall').length, 2,
+    'A continuidade dos lotes não deve repetir o chamado sonoro.');
+
   controlledAutomation.refineryProcessTimer = 1.25;
   controlledAutomation.pendingRefineryAutomationOutputs = [{ itemId: 'tin', quantity: 1 }];
   assert.equal(controlledAutomation.isCartAutomationWorking(), true,
