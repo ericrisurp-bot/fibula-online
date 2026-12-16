@@ -77,6 +77,29 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   woodRemaining: 0,
 });
 
+  const mixedRarityRewards = calculateCampfireSuperiorWoodRewards([
+    { itemId: 'wood:common', quantity: 1 },
+    { itemId: 'wood:rare', quantity: 1 },
+  ], 2, 43, () => 0.99);
+  assert.deepEqual(mixedRarityRewards, {
+    outputs: [{ itemId: 'wood:legendary', quantity: 1 }],
+    progress: 0,
+  }, 'A garantia deve respeitar a raridade da unidade que completa o 45º processamento.');
+
+  const randomSuperiorWood = calculateCampfireSuperiorWoodRewards([
+    { itemId: 'wood:uncommon', quantity: 1 },
+  ], 1, 0, () => 0);
+  assert.deepEqual(randomSuperiorWood, {
+    outputs: [{ itemId: 'wood:rare', quantity: 1 }],
+    progress: 1,
+  }, 'A chance de 3% deve gerar a raridade imediatamente superior à entrada.');
+
+  const legendaryWood = calculateCampfireSuperiorWoodRewards([
+    { itemId: 'wood:legendary', quantity: 45 },
+  ], 45, 0, () => 0);
+  assert.deepEqual(legendaryWood, { outputs: [], progress: 0 },
+    'Madeira lendária não pode gerar uma raridade inexistente.');
+
   console.log('Cart automation helper smoke test passed.');
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
@@ -145,7 +168,10 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   assert.deepEqual(automaticCharcoal.state.cart.inventory, [
     { itemId: 'wood:rare', quantity: 3 },
     { itemId: 'charcoal', quantity: 6 },
-  ], 'Os carvões retornam diretamente à carroça e as sobras continuam lá.');
+    { itemId: 'wood:uncommon', quantity: 1 },
+  ], 'Carvão e madeira superior retornam à carroça; as sobras continuam lá.');
+  assert.equal(automaticCharcoal.getProductionMilestoneProgress().campfireWood, 11,
+    'O contador avança pelas 12 madeiras processadas e zera no 45º marco.');
   assert.equal(automaticCharcoal.state.charcoalDrops.length, 0);
   assert.equal(automaticCharcoal.state.campfireProduction, null);
   automaticCharcoal.stop();
