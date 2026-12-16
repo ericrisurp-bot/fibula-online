@@ -428,7 +428,6 @@ export class GameEngine {
   private tecelariaHideProcessTimer = 0;
   private campfireCartAutomation = false;
   private campfireCartProductionMode = false;
-  private campfireAutomationWoodRemaining = 0;
   private randomState: number;
   private headless: boolean;
   private cooperativeOptions: GameEngineOptions['cooperative'];
@@ -1152,7 +1151,7 @@ export class GameEngine {
     const cart = this.state.cart;
     const woodAvailable = cart.inventory.reduce((total, stack) =>
       total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
-    const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable, this.campfireAutomationWoodRemaining));
+    const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable));
     if (batch.woodConsumed <= 0 || batch.charcoalProduced <= 0) {
       this.campfireCartAutomation = false;
       this.campfireCartProductionMode = false;
@@ -1179,7 +1178,6 @@ export class GameEngine {
       const left = stack.quantity - consumed;
       return left > 0 ? [{ ...stack, quantity: left }] : [];
     });
-    this.campfireAutomationWoodRemaining = Math.max(0, this.campfireAutomationWoodRemaining - batch.woodConsumed);
     this.state.campfireProduction = {
       elapsedSeconds: 0,
       totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
@@ -1231,8 +1229,6 @@ export class GameEngine {
       return { ok: true };
     }
 
-    this.campfireAutomationWoodRemaining = Math.min(15, cart.inventory.reduce((total, stack) =>
-      total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0));
     const started = this.beginCampfireCartAutomationBatch();
     if (!started.ok) {
       this.emit();
@@ -3350,7 +3346,6 @@ export class GameEngine {
       if (!next.ok) {
         this.campfireCartAutomation = false;
         this.campfireCartProductionMode = false;
-        this.campfireAutomationWoodRemaining = 0;
       }
       this.emit();
       return;
