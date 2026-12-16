@@ -109,6 +109,23 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
     return engine;
   };
 
+  const manualCampfireRarity = prepareAutomaticCampfire(0xCA4B000F);
+  manualCampfireRarity.state.inventory = [{ itemId: 'wood:rare', quantity: 4 }];
+  manualCampfireRarity.random = () => 0.99;
+  manualCampfireRarity.setProductionMilestoneProgress({ campfireWood: 44 });
+  assert.deepEqual(manualCampfireRarity.startCampfireCharcoalProduction(), {
+    ok: true, woodConsumed: 4, charcoalProduced: 2, productionDays: 1,
+  });
+  assert.deepEqual(manualCampfireRarity.state.campfireProduction.superiorWoodOutputs, [
+    { itemId: 'wood:legendary', quantity: 1 },
+  ], 'A produção manual deve calcular a recompensa pela raridade da madeira consumida.');
+  manualCampfireRarity.updateCampfireProduction(CONFIG.dayNight.cycle);
+  assert.equal(manualCampfireRarity.state.charcoalDrops.reduce((sum, drop) => sum + drop.quantity, 0), 2);
+  assert.deepEqual(manualCampfireRarity.state.woodDrops.map(drop => drop.rarity), ['legendary'],
+    'A madeira superior manual deve entrar no fluxo normal de coleta do chão.');
+  assert.equal(manualCampfireRarity.getProductionMilestoneProgress().campfireWood, 3);
+  manualCampfireRarity.stop();
+
   const automaticCharcoal = prepareAutomaticCampfire(0xCA4B0010);
   automaticCharcoal.random = () => 0.99;
   automaticCharcoal.setProductionMilestoneProgress({ campfireWood: 44 });
