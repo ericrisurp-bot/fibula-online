@@ -1801,7 +1801,7 @@ try {
 
   const restartKeepsProductionMilestones = createEngine(0x3c00001f);
   try {
-    restartKeepsProductionMilestones.setProductionMilestoneProgress({ refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6 });
+    restartKeepsProductionMilestones.setProductionMilestoneProgress({ refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6, campfireWood: 24 });
     restartKeepsProductionMilestones.restart();
     assert.deepEqual(restartKeepsProductionMilestones.getProductionMilestoneProgress(), {
       refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6,
