@@ -1137,7 +1137,7 @@ export class GameEngine {
     });
     this.state.campfireProduction = production.productionDays > 0 ? {
       elapsedSeconds: 0,
-      totalSeconds: production.productionDays * CONFIG.dayNight.cycle,
+      totalSeconds: production.productionDays * CONFIG.campfire.cycleSeconds,
       charcoalOutput: production.charcoalProduced,
       woodConsumed: production.woodConsumed,
       superiorWoodOutputs: superiorWood.outputs,
@@ -1203,7 +1203,7 @@ export class GameEngine {
     cart.inventory = inventoryAfterWoodConsumption;
     this.state.campfireProduction = {
       elapsedSeconds: 0,
-      totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
+      totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.campfire.cycleSeconds,
       charcoalOutput: batch.charcoalProduced,
       woodConsumed: batch.woodConsumed,
       superiorWoodOutputs: superiorWood.outputs,
