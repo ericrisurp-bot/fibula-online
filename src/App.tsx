@@ -4566,7 +4566,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         indicatorCtx.shadowColor = 'transparent';
         indicatorCtx.drawImage(flagIndicatorSprite, -EDGE_INDICATOR_WIDTH / 2, -EDGE_INDICATOR_HEIGHT / 2, EDGE_INDICATOR_WIDTH, EDGE_INDICATOR_HEIGHT);
         indicatorCtx.restore();
-        if (shouldDrawCartStatusAtEdge(flag.attachedToCart && flag.cartStatusMarker, s.cart.everBuilt, s.cart.carried, true)) {
+        if (shouldDrawCartStatusAtEdge(Boolean(flag.attachedToCart && flag.cartStatusMarker), s.cart.everBuilt, s.cart.carried, true)) {
           const towardCenterX = w / 2 - x;
           const towardCenterY = h / 2 - y;
           const towardCenterLength = Math.hypot(towardCenterX, towardCenterY) || 1;
