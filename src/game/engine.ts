@@ -4956,7 +4956,7 @@ export class GameEngine {
     const plant = this.state.vegetablePlants.find(value => value.id === id);
     if (!plant) return;
     plant.hits -= 1;
-    const bonus = this.rollProficiencyDropBonus('foice_mao', plant.rarity);
+    const bonus = this.rollProficiencyDropBonus('foice_mao', plant.rarity, plant.size);
     if (bonus) {
       const bonusDistance = this.vegetableFootprintRadius(plant) + 5;
       this.state.vegetableDrops.push({
