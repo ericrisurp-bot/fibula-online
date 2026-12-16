@@ -15,7 +15,7 @@ import { drawOrbNightGlow, drawOrbSprite, drawOrbTrail } from './game/orbSpriteC
 import { drawHealingHalo, HEALING_HALO_DURATION } from './game/healingHaloCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
-import { CHRISTMAS_GIFT_RARITY_COLORS, CHRISTMAS_GIFT_RARITY_LABELS, christmasGiftDescription, christmasGiftIcon, christmasGiftMaterialName, christmasGiftTitle, parseChristmasGiftOpenResult, type ChristmasGiftOpenResult } from './game/christmasGifts';
+import { CHRISTMAS_GIFT_RARITY_COLORS, CHRISTMAS_GIFT_RARITY_LABELS, christmasGiftIcon, christmasGiftMaterialName, christmasGiftTitle, parseChristmasGiftOpenResult, type ChristmasGiftOpenResult } from './game/christmasGifts';
 import { findDirectionalGamepadTarget, type GamepadNavigationDirection } from './game/gamepadInput';
 import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
 import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
@@ -5612,20 +5612,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       applyCookingServerState(result.cooking);
       if (result.kind === 'equipment') {
         if ('weapon' in result.reward) {
+          const giftedWeaponId = (result.reward as { weapon: CraftedWeapon }).weapon.id;
           try {
             const weapons = await listMyWeapons(fibulaSupabase);
             setCraftedWeapons(weapons);
-            if (!weapons.some(item => item.id === result.reward.weapon.id)) {
+            if (!weapons.some(item => item.id === giftedWeaponId)) {
               setWeaponFeedback('O presente foi aberto, mas a arma ainda não apareceu na lista do Arsenal. Atualize o Arsenal para conferir.');
             }
           } catch {
             setWeaponFeedback('O presente foi aberto, mas não foi possível atualizar a lista de armas do Arsenal.');
           }
         } else {
+          const giftedArmorId = (result.reward as { armor: CraftedArmor }).armor.id;
           try {
             const armors = await listMyArmors(fibulaSupabase);
             setCraftedArmors(armors);
-            if (!armors.some(item => item.id === result.reward.armor.id)) {
+            if (!armors.some(item => item.id === giftedArmorId)) {
               setAnvilArmorFeedback('O presente foi aberto, mas a armadura ainda não apareceu na lista do Arsenal. Atualize o Arsenal para conferir.');
             }
           } catch {
