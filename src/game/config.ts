@@ -42,6 +42,7 @@ export const CONFIG_PROFICIENCY_RARITY_BONUS = {
   maxChance: 0.07,
   knifeMaxChance: 0.14,
   maxLevel: 100,
+  sizeSuperiorRarityMultiplier: { medium: 1.1, large: 1.2 },
   weights: { common: 60, uncommon: 28, rare: 11.5, legendary: 0.5 },
 } as const;
 
