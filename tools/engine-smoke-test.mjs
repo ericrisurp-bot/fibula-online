@@ -2733,6 +2733,34 @@ try {
     { itemId: 'jabuticaba', quantity: 1 },
   ] });
 
+  // Núcleos derrubados por slimes ficam disponíveis por 60 segundos;
+  // a duração dos demais materiais continua em 15 segundos.
+  const coreDropLifetimeEngine = createEngine(0xC0DE60);
+  const awayX = coreDropLifetimeEngine.state.player.x + 500;
+  const awayY = coreDropLifetimeEngine.state.player.y;
+  const slimeCoreDrop = {
+    id: 990001, x: awayX, y: awayY, age: CONFIG.enemy.coreDropLifetime - 0.2,
+    core: { rarity: 'normal' },
+  };
+  const ordinaryWoodDrop = {
+    id: 990002, x: awayX, y: awayY, age: 14.8, amount: 1, rarity: 'normal',
+  };
+  coreDropLifetimeEngine.state.coreDrops.push(slimeCoreDrop);
+  coreDropLifetimeEngine.state.woodDrops.push(ordinaryWoodDrop);
+  assert.equal(CONFIG.enemy.coreDropLifetime, 60,
+    'A duração configurada para núcleos de slime deve ser de um minuto.');
+  coreDropLifetimeEngine.attractMaterials(0.1, 0);
+  assert.equal(coreDropLifetimeEngine.state.coreDrops.length, 1,
+    'O núcleo deve continuar no chão antes de completar 60 segundos.');
+  assert.equal(coreDropLifetimeEngine.state.woodDrops.length, 1,
+    'Os demais drops ainda não devem expirar antes dos 15 segundos.');
+  coreDropLifetimeEngine.attractMaterials(0.1, 0);
+  assert.equal(coreDropLifetimeEngine.state.coreDrops.length, 0,
+    'O núcleo deve desaparecer ao completar 60 segundos.');
+  assert.equal(coreDropLifetimeEngine.state.woodDrops.length, 0,
+    'A duração dos drops comuns deve continuar em 15 segundos.');
+  coreDropLifetimeEngine.stop();
+
   // Descarte temporário: preserva ID/raridade/quantidade, respeita a capacidade e expira aos 30 s.
   const discardEngine = createEngine(0xD15CA4D);
   discardEngine.state.inventory = [
