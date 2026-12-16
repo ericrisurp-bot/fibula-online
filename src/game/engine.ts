@@ -1293,7 +1293,7 @@ export class GameEngine {
   }
 
   private scheduleDonkeyWorkNeigh(): void {
-    if (this.phase === 'night' || this.state.dead || this.state.cart.stage !== 'built' || this.state.cart.carried) {
+    if (this.state.dead || this.state.cart.stage !== 'built' || this.state.cart.carried) {
       this.donkeyWorkNeighAt = null;
       return;
     }
