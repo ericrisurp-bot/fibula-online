@@ -25,6 +25,35 @@ try {
   const { addToCartInventory, addToInventory, normalizeCartInventory } = await server.ssrLoadModule('/src/game/inventory.ts');
   const { getCartLoadFraction } = await server.ssrLoadModule('/src/game/cart.ts');
   const { computeHouseDelta } = await server.ssrLoadModule('/src/game/persistence.ts');
+  const {
+    getCartIndicatorState,
+    resolveCartIndicatorState,
+    shouldDrawCartFlagEdgeIndicator,
+    shouldDrawCartStatusAtEdge,
+    getCartStatusColor,
+  } = await server.ssrLoadModule('/src/game/initialFlags.ts');
+  assert.equal(getCartIndicatorState(true, false, false, false), 'stopped');
+  assert.equal(getCartIndicatorState(true, false, false, true), 'moving');
+  assert.equal(getCartIndicatorState(true, false, true, false), 'working');
+  assert.equal(getCartIndicatorState(false, false, true, true), null);
+  assert.equal(getCartIndicatorState(true, true, true, true), null);
+  assert.equal(shouldDrawCartFlagEdgeIndicator(true, true, false), true,
+    'bandeira deve continuar apontando para carroça fora da tela');
+  assert.equal(shouldDrawCartStatusAtEdge(true, true, false, false), false,
+    'bolinha de status não aparece quando a carroça está visível');
+  assert.equal(shouldDrawCartStatusAtEdge(true, true, false, true), true,
+    'bolinha de status acompanha o indicador de borda quando a carroça está fora da visão');
+  assert.equal(shouldDrawCartStatusAtEdge(true, false, false, true), false,
+    'bolinha não aparece antes da primeira construção');
+  assert.equal(shouldDrawCartStatusAtEdge(true, true, true, true), false,
+    'bolinha não aparece enquanto a carroça está carregada');
+  assert.equal(shouldDrawCartStatusAtEdge(false, true, false, true), false,
+    'bandeiras não ligadas à carroça não exibem status');
+  assert.equal(getCartStatusColor('working'), '#a855f7');
+  assert.equal(getCartStatusColor('moving'), '#39d878');
+  assert.equal(getCartStatusColor('stopped'), '#ff4d4d');
+  assert.equal(resolveCartIndicatorState('stopped', 'working', 239), 'stopped');
+  assert.equal(resolveCartIndicatorState('stopped', 'working', 240), 'working');
   assert.equal(CART_REPAIR_WOOD, 10, 'custo central da carroça deve ser o novo valor');
   assert.equal(CAMP_CHEST_WOOD, 15, 'custo central do baú deve ser o novo valor');
   assert.equal(CONFIG.campChest.woodCost, CAMP_CHEST_WOOD, 'custo real do baú deve usar a constante');
@@ -242,6 +271,29 @@ try {
   assert.ok(cargoBeforeChest <= 3000, 'descarga cheia cabe no limite positivo de 3000 unidades por operação do Baú');
   assert.ok(cargoBeforeChest <= 10000, 'descarga cheia cabe no limite de 10000 unidades por hora do Baú');
   chestDeliveryEngine.stop();
+  const workingChestEngine = new GameEngine(() => {}, { headless: true, seed: 20261216 });
+  workingChestEngine.state.house.built = true;
+  workingChestEngine.state.house.x = workingChestEngine.state.player.x;
+  workingChestEngine.state.house.y = workingChestEngine.state.player.y + CONFIG.player.footOffset;
+  workingChestEngine.state.cart.stage = 'built';
+  workingChestEngine.state.cart.x = workingChestEngine.state.house.x + 100;
+  workingChestEngine.state.cart.y = workingChestEngine.state.house.y;
+  workingChestEngine.state.inventory = [{ itemId: 'stone', quantity: 5 }];
+  workingChestEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 40 }];
+  // Simula um ciclo de refinaria em andamento, que é o estado roxo da carroça.
+  workingChestEngine.refineryCartAutomation = true;
+  workingChestEngine.refineryProcessTimer = 1;
+  assert.equal(workingChestEngine.isCartAutomationWorking(), true,
+    'fixture deve representar a carroça efetivamente trabalhando');
+  workingChestEngine.storeAllBagToHouse();
+  assert.deepEqual(workingChestEngine.state.inventory, [],
+    'B deve continuar guardando a mochila durante a automação');
+  assert.deepEqual(workingChestEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 40 }],
+    'B não deve retirar materiais da carroça enquanto ela estiver trabalhando');
+  assert.deepEqual(workingChestEngine.state.house.inventory, [{ itemId: 'stone', quantity: 5 }],
+    'durante a automação, somente os itens da mochila devem ir para o baú');
+  workingChestEngine.stop();
+
 
   const deathCargoEngine = new GameEngine(() => {}, { headless: true, seed: 20261215 });
   deathCargoEngine.state.cart.stage = 'built';
@@ -400,6 +452,60 @@ try {
   transferEngine.transferBagToCart(0);
   assert.deepEqual(transferEngine.state.cart.inventory, [], 'transferência longe do carrinho não deve guardar itens');
   assert.deepEqual(transferEngine.state.inventory, [{ itemId: 'far-item', quantity: 2 }], 'transferência longe deve manter o item na mochila');
+  const chestWithdrawEngine = new GameEngine(() => {}, { headless: true, seed: 20261216 });
+  chestWithdrawEngine.hordeTarget = 0;
+  chestWithdrawEngine.state.house.built = true;
+  chestWithdrawEngine.state.house.x = chestWithdrawEngine.state.player.x;
+  chestWithdrawEngine.state.house.y = chestWithdrawEngine.state.player.y + CONFIG.player.footOffset;
+  chestWithdrawEngine.state.cart.stage = 'built';
+  chestWithdrawEngine.state.cart.x = chestWithdrawEngine.state.house.x;
+  chestWithdrawEngine.state.cart.y = chestWithdrawEngine.state.house.y;
+  chestWithdrawEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 299 }];
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 3 }];
+  chestWithdrawEngine.state.inventory = [];
+  const chestToCart = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(chestToCart, { ok: true, moved: 1 }, 'retirada do Baú deve transferir uma unidade por clique');
+  assert.deepEqual(chestWithdrawEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }],
+    'com burrinho próximo, a retirada do Baú prioriza a carroça');
+  assert.deepEqual(chestWithdrawEngine.state.inventory, [], 'a mochila não recebe o item enquanto a carroça comportar');
+  assert.deepEqual(chestWithdrawEngine.state.house.inventory, [{ itemId: 'wood', quantity: 2 }],
+    'Baú perde somente a unidade efetivamente transferida');
+  assert.equal(chestWithdrawEngine.getAuthorizedHouseWithdrawals().wood, 1,
+    'retirada para a carroça também registra autorização de sincronização do Baú');
+
+  chestWithdrawEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 300 }];
+  chestWithdrawEngine.state.inventory = [];
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 2 }];
+  const chestToBagFallback = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(chestToBagFallback, { ok: true, moved: 1 },
+    'quando a carroça está cheia, a retirada deve usar a mochila como alternativa');
+  assert.deepEqual(chestWithdrawEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }]);
+  assert.deepEqual(chestWithdrawEngine.state.inventory, [{ itemId: 'wood', quantity: 1 }],
+    'item recusado pela carroça deve entrar na mochila');
+  assert.deepEqual(chestWithdrawEngine.state.house.inventory, [{ itemId: 'wood', quantity: 1 }]);
+
+  chestWithdrawEngine.state.cart.inventory = [{ itemId: 'wood', quantity: 300 }];
+  chestWithdrawEngine.state.inventory = Array.from({ length: CONFIG.inventory.maxSlots }, () => ({
+    itemId: 'stone', quantity: CONFIG.inventory.maxPerSlot,
+  }));
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 1 }];
+  const fullChestWithdraw = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(fullChestWithdraw, { ok: false, moved: 0, reason: 'full' },
+    'se carroça e mochila estiverem cheias, a retirada deve ser recusada');
+  assert.deepEqual(chestWithdrawEngine.state.house.inventory, [{ itemId: 'wood', quantity: 1 }],
+    'quando nenhum inventário comporta, o item permanece no Baú');
+
+  chestWithdrawEngine.state.cart.x += CONFIG.cart.interactRadius + 10;
+  chestWithdrawEngine.state.inventory = [];
+  chestWithdrawEngine.state.house.inventory = [{ itemId: 'wood', quantity: 1 }];
+  const distantCartFallback = chestWithdrawEngine.transferHouseToBag('wood');
+  assert.deepEqual(distantCartFallback, { ok: true, moved: 1 },
+    'com burrinho fora do alcance, Baú mantém retirada direta para a mochila');
+  assert.deepEqual(chestWithdrawEngine.state.inventory, [{ itemId: 'wood', quantity: 1 }]);
+  assert.deepEqual(chestWithdrawEngine.state.cart.inventory, [{ itemId: 'wood', quantity: 300 }],
+    'carroça distante não deve ser alterada pela retirada do Baú');
+  chestWithdrawEngine.stop();
+
   transferEngine.stop();
   engine.state.inventory = [];
   engine.buildCart();

@@ -428,7 +428,6 @@ export class GameEngine {
   private tecelariaHideProcessTimer = 0;
   private campfireCartAutomation = false;
   private campfireCartProductionMode = false;
-  private campfireAutomationWoodRemaining = 0;
   private randomState: number;
   private headless: boolean;
   private cooperativeOptions: GameEngineOptions['cooperative'];
@@ -1152,7 +1151,7 @@ export class GameEngine {
     const cart = this.state.cart;
     const woodAvailable = cart.inventory.reduce((total, stack) =>
       total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
-    const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable, this.campfireAutomationWoodRemaining));
+    const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable));
     if (batch.woodConsumed <= 0 || batch.charcoalProduced <= 0) {
       this.campfireCartAutomation = false;
       this.campfireCartProductionMode = false;
@@ -1161,7 +1160,15 @@ export class GameEngine {
 
     const limits = getCartLimits(CART_LEVEL);
     const output = [{ itemId: 'charcoal', quantity: batch.charcoalProduced }];
-    const capacityCheck = tryAddCartOutputBatch(cart.inventory, output, {
+    let remaining = batch.woodConsumed;
+    const inventoryAfterWoodConsumption = cart.inventory.flatMap(stack => {
+      if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
+      const consumed = Math.min(stack.quantity, remaining);
+      remaining -= consumed;
+      const left = stack.quantity - consumed;
+      return left > 0 ? [{ ...stack, quantity: left }] : [];
+    });
+    const capacityCheck = tryAddCartOutputBatch(inventoryAfterWoodConsumption, output, {
       maxSlots: limits.slots,
       maxTotal: limits.capacity,
     });
@@ -1171,15 +1178,8 @@ export class GameEngine {
       return { ok: false, reason: 'full' };
     }
 
-    let remaining = batch.woodConsumed;
-    cart.inventory = cart.inventory.flatMap(stack => {
-      if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
-      const consumed = Math.min(stack.quantity, remaining);
-      remaining -= consumed;
-      const left = stack.quantity - consumed;
-      return left > 0 ? [{ ...stack, quantity: left }] : [];
-    });
-    this.campfireAutomationWoodRemaining = Math.max(0, this.campfireAutomationWoodRemaining - batch.woodConsumed);
+    // A madeira consumida libera capacidade para o carvão, que só entra ao fim do lote.
+    cart.inventory = inventoryAfterWoodConsumption;
     this.state.campfireProduction = {
       elapsedSeconds: 0,
       totalSeconds: (batch.woodConsumed / CAMPFIRE_WOOD_BATCH_SIZE) * CONFIG.dayNight.cycle,
@@ -1231,8 +1231,6 @@ export class GameEngine {
       return { ok: true };
     }
 
-    this.campfireAutomationWoodRemaining = Math.min(15, cart.inventory.reduce((total, stack) =>
-      total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0));
     const started = this.beginCampfireCartAutomationBatch();
     if (!started.ok) {
       this.emit();
@@ -1245,6 +1243,7 @@ export class GameEngine {
   /** Pausa a automação; um lote já iniciado pode ser retomado sem perder progresso. */
   stopCampfireCartAutomation(): void {
     if (!this.campfireCartAutomation && !this.campfireCartProductionMode) return;
+    this.donkeyWorkNeighAt = null;
     this.campfireCartAutomation = false;
     if (!this.state.campfireProduction) this.campfireCartProductionMode = false;
     this.emit();
@@ -1271,9 +1270,11 @@ export class GameEngine {
   }
 
   private scheduleDonkeyWorkNeigh(): void {
-    if (this.state.cart.stage === 'built' && !this.state.cart.carried) {
-      this.donkeyWorkNeighAt = this.elapsed + 0.7;
+    if (this.phase === 'night' || this.state.dead || this.state.cart.stage !== 'built' || this.state.cart.carried) {
+      this.donkeyWorkNeighAt = null;
+      return;
     }
+    this.donkeyWorkNeighAt = this.elapsed + 0.7;
   }
 
   /**
@@ -1707,6 +1708,7 @@ export class GameEngine {
 
   stopTecelariaCartAutomation(): void {
     if (!this.tecelariaCartAutomation && !this.tecelariaCartAutomationWaitingForSpace) return;
+    this.donkeyWorkNeighAt = null;
     this.tecelariaCartAutomation = false;
     // A pausa manual conserva o lote aleatório e o tempo já acumulado.
     this.tecelariaCartAutomationWaitingForSpace = true;
@@ -2301,6 +2303,7 @@ export class GameEngine {
 
   stopRefineryCartAutomation(): void {
     if (!this.refineryCartAutomation && !this.refineryCartAutomationWaitingForSpace) return;
+    this.donkeyWorkNeighAt = null;
     this.refineryCartAutomation = false;
     // A pausa manual conserva o lote aleatório e o tempo já acumulado.
     this.refineryCartAutomationWaitingForSpace = true;
@@ -2662,7 +2665,11 @@ export class GameEngine {
       return remaining;
     };
     this.state.inventory = store(this.state.inventory);
-    if (this.state.cart.carried || cartNearHouse) this.state.cart.inventory = store(this.state.cart.inventory);
+    // O comando B continua guardando a mochila, mas não descarrega a carroça
+    // enquanto ela estiver efetivamente trabalhando (mesmo critério do status roxo).
+    if (!this.isCartAutomationWorking() && (this.state.cart.carried || cartNearHouse)) {
+      this.state.cart.inventory = store(this.state.cart.inventory);
+    }
     persistHouseStorage(house.inventory);
     this.emit();
   }
@@ -2688,10 +2695,28 @@ export class GameEngine {
     const house = this.state.house;
     const available = house.inventory.filter(item => item.itemId === itemId).reduce((total, item) => total + item.quantity, 0);
     if (available <= 0) return { ok: false, moved: 0, reason: 'empty' };
-    const result = addToInventory(this.state.inventory, itemId, 1, CONFIG.inventory);
-    if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
-    this.state.inventory = result.inventory;
-    let remainingToRemove = result.added;
+    let moved = 0;
+    // Quando o burrinho também está ao alcance, prioriza a carroça.
+    // Se ela não comportar a unidade, tenta a mochila sem perder o item do Baú.
+    if (this.state.cart.stage === 'built' && this.isCartAccessible()) {
+      this.normalizeCartInventoryState();
+      const limits = getCartLimits(CART_LEVEL);
+      const cartResult = addToCartInventory(this.state.cart.inventory, itemId, 1, {
+        maxSlots: limits.slots,
+        maxTotal: limits.capacity,
+      });
+      if (cartResult.added > 0) {
+        this.state.cart.inventory = cartResult.inventory;
+        moved = cartResult.added;
+      }
+    }
+    if (moved === 0) {
+      const bagResult = addToInventory(this.state.inventory, itemId, 1, CONFIG.inventory);
+      if (bagResult.added <= 0) return { ok: false, moved: 0, reason: 'full' };
+      this.state.inventory = bagResult.inventory;
+      moved = bagResult.added;
+    }
+    let remainingToRemove = moved;
     house.inventory = house.inventory.flatMap(item => {
       if (item.itemId !== itemId || remainingToRemove <= 0) return [item];
       const removed = Math.min(item.quantity, remainingToRemove);
@@ -2699,10 +2724,10 @@ export class GameEngine {
       const remaining = item.quantity - removed;
       return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
     });
-    this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + result.added;
+    this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + moved;
     persistHouseStorage(house.inventory);
     this.emit();
-    return { ok: true, moved: result.added };
+    return { ok: true, moved };
   }
   depositBagStackToHouse(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'empty' | 'full' } {
     if (this.state.dead) return { ok: false, moved: 0, reason: 'dead' };
@@ -2793,12 +2818,12 @@ export class GameEngine {
 
   private updateDonkeyCart(dt: number) {
     const cart = this.state.cart;
-    if (this.donkeyWorkNeighAt !== null && this.elapsed >= this.donkeyWorkNeighAt) {
-      if (cart.stage === 'built' && !cart.carried) {
-        const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
-        const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
-        this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
-      }
+    if (this.phase === 'night' || this.state.dead || cart.stage !== 'built' || cart.carried) {
+      this.donkeyWorkNeighAt = null;
+    } else if (this.donkeyWorkNeighAt !== null && this.elapsed >= this.donkeyWorkNeighAt) {
+      const donkeyX = cart.x + Math.cos(cart.angle) * CONFIG.donkey.cartDistance;
+      const donkeyY = cart.y + Math.sin(cart.angle) * CONFIG.donkey.cartDistance;
+      this.addFloatingLabel(donkeyX, donkeyY - 42, 'Iiirrr!', '#d7b66e');
       this.donkeyWorkNeighAt = null;
     }
     if (this.donkeyCalled && this.phase === 'night') {
@@ -3346,7 +3371,6 @@ export class GameEngine {
       if (!next.ok) {
         this.campfireCartAutomation = false;
         this.campfireCartProductionMode = false;
-        this.campfireAutomationWoodRemaining = 0;
       }
       this.emit();
       return;
