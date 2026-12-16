@@ -52,7 +52,7 @@ export const CONFIG = {
   rulesV2: { enabled: true, armorCraftingEnabled: true, armorPercentPerPoint: 1, armorMaxReduction: 0.6 },
   proficiencyRarityBonus: CONFIG_PROFICIENCY_RARITY_BONUS,
   map: { size: 4320, wall: 34, grid: 80 },
-  campfire: { woodCost: 5, stoneCost: 5, cottonCost: 5, buildRadius: 300, minDistance: 48 },
+  campfire: { woodCost: 5, stoneCost: 5, cottonCost: 5, buildRadius: 300, minDistance: 48, superiorWoodChance: 0.03, woodPerSuperiorGuarantee: 45 },
   campLayout: {
     tecelaria: { dx: -150, dy: -115 },
     refinery: { dx: 150, dy: -115 },
