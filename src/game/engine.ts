@@ -2722,7 +2722,7 @@ export class GameEngine {
     this.authorizedHouseWithdrawals[itemId] = (this.authorizedHouseWithdrawals[itemId] ?? 0) + moved;
     persistHouseStorage(house.inventory);
     this.emit();
-    return { ok: true, moved: result.added };
+    return { ok: true, moved };
   }
   depositBagStackToHouse(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'empty' | 'full' } {
     if (this.state.dead) return { ok: false, moved: 0, reason: 'dead' };
