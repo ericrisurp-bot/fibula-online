@@ -3874,6 +3874,7 @@ export class GameEngine {
   private rollProficiencyDropBonus(
     key: ProficiencyKey,
     targetRarity?: ResourceRarity,
+    targetSize?: 'small' | 'medium' | 'large',
   ): { kind: 'same' | 'superior'; rarity?: ResourceRarity } | undefined {
     const level = this.getProficiencyLevel(key);
     if (level <= 0) return undefined;
@@ -3883,7 +3884,12 @@ export class GameEngine {
     const superiorMaxChance = key === 'faca_esfolar'
       ? CONFIG.proficiencyRarityBonus.knifeMaxChance
       : CONFIG.proficiencyRarityBonus.maxChance;
-    const superiorChance = superiorMaxChance * scale;
+    const sizeMultiplier = targetSize === 'medium'
+      ? CONFIG.proficiencyRarityBonus.sizeSuperiorRarityMultiplier.medium
+      : targetSize === 'large'
+        ? CONFIG.proficiencyRarityBonus.sizeSuperiorRarityMultiplier.large
+        : 1;
+    const superiorChance = superiorMaxChance * scale * sizeMultiplier;
     const roll = this.random();
 
     // Uma única rolagem escolhe entre os dois bônus; eles nunca são concedidos juntos.
@@ -4443,7 +4449,7 @@ export class GameEngine {
     const rock = this.state.rocks.find(value => value.id === id);
     if (!rock || rock.hits <= 0) return;
     rock.hits -= 1;
-    const bonus = this.rollProficiencyDropBonus('picareta', rock.rarity);
+    const bonus = this.rollProficiencyDropBonus('picareta', rock.rarity, rock.size);
     if (bonus) {
       const bonusDistance = this.rockFootprintRadius(rock) + 5;
       this.state.stoneDrops.push({
@@ -4462,7 +4468,7 @@ export class GameEngine {
     const plant = this.state.cottonPlants.find(value => value.id === id);
     if (!plant) return;
     plant.hits -= 1;
-    const bonus = this.rollProficiencyDropBonus('foice_mao', plant.rarity);
+    const bonus = this.rollProficiencyDropBonus('foice_mao', plant.rarity, plant.size);
     if (bonus) {
       const bonusDistance = this.cottonFootprintRadius(plant) + 5;
       this.state.cottonDrops.push({
@@ -6081,7 +6087,7 @@ export class GameEngine {
       this.state.treeChopTimer = CONFIG.gathering.toolAnimationDuration;
       this.recordProficiency('machado_madeira');
       targetTree.hits -= 1;
-      const bonus = this.rollProficiencyDropBonus('machado_madeira', targetTree.rarity);
+      const bonus = this.rollProficiencyDropBonus('machado_madeira', targetTree.rarity, targetTree.size);
       if (bonus) {
         const base = this.treeBase(targetTree);
         this.state.woodDrops.push({
