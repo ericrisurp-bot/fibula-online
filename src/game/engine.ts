@@ -1339,6 +1339,13 @@ export class GameEngine {
       return true;
     }
     if (this.campfireCartProductionMode) {
+      // Um lote pausado deixa de comandar o burrinho: o próximo Y libera a
+      // produção restante para a fogueira e volta a ser o chamado normal.
+      if (!this.campfireCartAutomation) {
+        this.campfireCartProductionMode = false;
+        this.emit();
+        return false;
+      }
       const result = this.startCampfireCartAutomation();
       if (result.ok) {
         this.onSound?.({ type: 'cartCall' });
