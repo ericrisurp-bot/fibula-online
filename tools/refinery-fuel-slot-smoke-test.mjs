@@ -135,23 +135,24 @@ try {
     CONFIG.refinery.woodPerBatch);
   emptySlotCart.stop();
 
-  // (i) Um slot de madeira não consome carvão da carroça nem mistura os tipos.
+  // (i) A automação mantém o tipo de combustível escolhido e para sem misturar.
   const woodSlotCart = createRefinery(0x5f100008);
   woodSlotCart.state.refinery.woodStock = CONFIG.refinery.woodPerBatch;
   woodSlotCart.state.cart.stage = 'built';
   woodSlotCart.state.cart.x = 1800;
   woodSlotCart.state.cart.y = 1800;
   woodSlotCart.state.cart.inventory = [
-    { itemId: 'stone', quantity: CONFIG.refinery.stonesPerBatch },
+    { itemId: 'stone', quantity: CONFIG.refinery.stonesPerBatch * 2 },
     { itemId: 'charcoal', quantity: 1 },
   ];
   assert.deepEqual(woodSlotCart.startRefineryCartAutomation(), { ok: true });
+  woodSlotCart.refineryProcessTimer = CONFIG.refinery.batchInterval - 0.04;
   woodSlotCart.step(0.04);
-  assert.equal(woodSlotCart.getRefineryFuelKind(), 'wood');
-  assert.equal(woodSlotCart.state.refinery.woodStock, CONFIG.refinery.woodPerBatch);
+  assert.equal(woodSlotCart.state.refinery.woodStock, 0);
+  woodSlotCart.step(0.04);
+  assert.equal(woodSlotCart.isCartAutomationRunning(), false);
   assert.equal(woodSlotCart.state.refinery.charcoalStock, 0);
   assert.equal(woodSlotCart.state.cart.inventory.find(stack => stack.itemId === 'charcoal')?.quantity, 1);
-  woodSlotCart.stop();
 
   // (j) O estado legado com os dois combustíveis continua priorizando carvão.
   const legacyMixed = createRefinery(0x5f100009);
