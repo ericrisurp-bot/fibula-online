@@ -1912,6 +1912,7 @@ export class GameEngine {
       this.processTecelariaCartAutomation(dt);
       return;
     }
+    if (this.tecelariaCartAutomationWaitingForSpace && this.pendingTecelariaAutomationOutputs !== null) return;
     const building = this.state.tecelaria;
     if (!building.built) {
       this.tecelariaProcessTimer = 0;
@@ -2502,6 +2503,7 @@ export class GameEngine {
       this.processRefineryCartAutomation(dt);
       return;
     }
+    if (this.refineryCartAutomationWaitingForSpace && this.pendingRefineryAutomationOutputs !== null) return;
     const refinery = this.state.refinery;
     const stone = refinery.stoneBuffer.find(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
     const hasCharcoalFuel = refinery.charcoalCharges > 0 || refinery.charcoalStock > 0;

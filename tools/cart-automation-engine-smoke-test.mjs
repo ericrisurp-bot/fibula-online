@@ -242,6 +242,56 @@ try {
   }
   console.log('PASS: refineryManualFallback — após desligar, processamento manual consome o reservatório sem perda/duplicação');
 
+  // Carroça cheia: a refinaria retém o lote completo sem duplicar saída no armazenamento manual.
+  const refineryCartFull = makeRefineryEngine(0x3c000034);
+  try {
+    refineryCartFull.state.cart.stage = 'built';
+    refineryCartFull.state.cart.x = 1800;
+    refineryCartFull.state.cart.y = 1800;
+    refineryCartFull.state.cart.inventory = [
+      { itemId: 'stone:rare', quantity: 10 },
+      { itemId: 'tin:rare', quantity: 1 },
+      { itemId: 'wood', quantity: 1 },
+      { itemId: 'cotton', quantity: 1 },
+      { itemId: 'wolf_hide', quantity: 1 },
+    ];
+    refineryCartFull.state.refinery.charcoalStock = 1;
+    refineryCartFull.setProductionMilestoneProgress({ refineryStones: 40 });
+    refineryCartFull.random = () => 0.99;
+    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true });
+    advanceRefinery(refineryCartFull, CONFIG.refinery.batchInterval + 0.1);
+    assert.equal(refineryCartFull.state.cart.inventory.length, 5,
+      'A carroça deve continuar com os mesmos cinco slots ocupados enquanto o lote aguarda espaço.');
+    assert.equal(refineryCartFull.state.refinery.stoneBuffer.reduce((sum, stack) => sum + stack.quantity, 0), 5,
+      'As cinco pedras do lote devem permanecer retidas no reservatório.');
+    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 0);
+    assert.equal(refineryCartFull.state.refinery.tinProduced, 0);
+    assert.equal(refineryCartFull.state.refinery.outputInventory.length, 0,
+      'O caminho manual não pode receber uma cópia do lote pendente.');
+    assert.deepEqual(refineryCartFull.pendingRefineryAutomationOutputs, [
+      { itemId: 'tin:rare', quantity: 1 },
+      { itemId: 'stone:legendary', quantity: 1 },
+    ], 'A saída sorteada deve permanecer retida até a carroça ter espaço.');
+    refineryCartFull.state.cart.inventory.pop();
+    assert.deepEqual(refineryCartFull.startRefineryCartAutomation(), { ok: true },
+      'Após liberar espaço, Y deve retomar o lote pendente sem sortear novamente.');
+    advanceRefinery(refineryCartFull, 0.08);
+    assert.equal(refineryCartFull.state.refinery.stonesProcessed, 5);
+    assert.equal(refineryCartFull.state.refinery.tinProduced, 1);
+    assert.equal(refineryCartFull.state.refinery.outputInventory.length, 0);
+    assert.equal(refineryCartFull.state.cart.inventory
+      .filter(stack => stack.itemId === 'tin:rare')
+      .reduce((total, stack) => total + stack.quantity, 0), 2,
+    'O estanho raro deve ter a unidade original mais exatamente uma saída do lote.');
+    assert.equal(refineryCartFull.state.cart.inventory
+      .filter(stack => stack.itemId === 'stone:legendary')
+      .reduce((total, stack) => total + stack.quantity, 0), 1,
+    'A pedra lendária do marco deve voltar à carroça exatamente uma vez.');
+  } finally {
+    refineryCartFull.stop();
+  }
+  console.log('PASS: refineryCartFull');
+
   // Tecelaria automática: algodão e couro saem da carroça; produtos voltam diretamente para ela.
   const tecelariaCartCotton = makeTecelariaEngine(0x3c000031);
   try {
@@ -281,7 +331,7 @@ try {
   }
   console.log('PASS: tecelariaCartHide');
 
-  // Carroça sem slot para a nova raridade: mantém o lote e exige novo comando após liberar espaço.
+  // Carroça cheia: o lote de tecelaria fica retido e não pode ser processado manualmente em duplicidade.
   const tecelariaCartFull = makeTecelariaEngine(0x3c000033);
   try {
     tecelariaCartFull.state.cart.stage = 'built';
@@ -291,21 +341,36 @@ try {
       { itemId: 'wood', quantity: 1 },
       { itemId: 'stone', quantity: 1 },
       { itemId: 'charcoal', quantity: 1 },
-      { itemId: 'linen', quantity: 1 },
-      { itemId: 'cotton:rare', quantity: 4 },
+      { itemId: 'linen:rare', quantity: 1 },
+      { itemId: 'cotton:rare', quantity: 7 },
     ];
+    tecelariaCartFull.setProductionMilestoneProgress({ tecelariaCotton: 42 });
     tecelariaCartFull.random = () => 0.99;
     assert.deepEqual(tecelariaCartFull.startTecelariaCartAutomation(), { ok: true });
     advanceTecelaria(tecelariaCartFull, CONFIG.tecelaria.cottonProcessInterval + 0.1);
     assert.equal(tecelariaCartFull.state.tecelaria.cottonProcessed, 0);
     assert.equal(tecelariaCartFull.state.tecelaria.cottonBuffer[0].quantity, 3);
+    assert.equal(tecelariaCartFull.state.tecelaria.outputInventory.length, 0);
+    assert.equal(tecelariaCartFull.getProductionMilestoneProgress().tecelariaCotton, 42);
     assert.equal(tecelariaCartFull.state.cart.inventory.length, 5);
     tecelariaCartFull.state.cart.inventory.pop();
     assert.deepEqual(tecelariaCartFull.startTecelariaCartAutomation(), { ok: true },
-      'Após liberar espaço, novo comando deve retomar o lote pendente.');
+      'Após liberar espaço, novo comando deve retomar o mesmo lote pendente.');
     advanceTecelaria(tecelariaCartFull, 0.08);
     assert.equal(tecelariaCartFull.state.tecelaria.cottonProcessed, 3);
-    assert.equal(tecelariaCartFull.state.cart.inventory.some(stack => stack.itemId === 'linen:rare'), true);
+    assert.equal(tecelariaCartFull.getProductionMilestoneProgress().tecelariaCotton, 0,
+      'O marco deve avançar somente 3 unidades pelo lote retomado.');
+    assert.equal(tecelariaCartFull.state.tecelaria.outputInventory.length, 0);
+    const legendaryCottonInCart = tecelariaCartFull.state.cart.inventory
+      .filter(stack => stack.itemId === 'cotton:legendary')
+      .reduce((total, stack) => total + stack.quantity, 0);
+    const legendaryCottonInStorage = tecelariaCartFull.state.tecelaria.outputInventory
+      .filter(stack => stack.itemId === 'cotton:legendary')
+      .reduce((total, stack) => total + stack.quantity, 0);
+    assert.equal(legendaryCottonInCart + legendaryCottonInStorage, 1,
+      'A garantia de algodão lendário deve existir exatamente uma vez entre carroça e armazenamento.');
+    assert.equal(tecelariaCartFull.state.cart.inventory
+      .some(stack => stack.itemId === 'linen:rare'), true);
   } finally {
     tecelariaCartFull.stop();
   }
@@ -334,8 +399,8 @@ try {
   controlledAutomation.state.cart.x = center + 20;
   controlledAutomation.state.cart.y = center;
   controlledAutomation.state.cart.inventory = [
-    { itemId: 'stone', quantity: 5 },
-    { itemId: 'wood', quantity: 2 },
+    { itemId: 'stone', quantity: 50 },
+    { itemId: 'wood', quantity: 20 },
   ];
   const automationSounds = [];
   controlledAutomation.onSound = event => automationSounds.push(event);
