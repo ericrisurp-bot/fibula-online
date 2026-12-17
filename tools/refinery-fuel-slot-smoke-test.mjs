@@ -135,7 +135,7 @@ try {
     CONFIG.refinery.woodPerBatch);
   emptySlotCart.stop();
 
-  // (l) Slot com madeira não mistura carvão; a automação para quando a madeira acaba.
+  // (l) Slot com madeira não recebe carvão; ao esvaziar, a automação pode abastecer com carvão
   const woodSlotCart = createRefinery(0x5f100008);
   woodSlotCart.state.refinery.woodStock = CONFIG.refinery.woodPerBatch;
   woodSlotCart.state.cart.stage = 'built';
@@ -149,10 +149,31 @@ try {
   woodSlotCart.refineryProcessTimer = CONFIG.refinery.batchInterval - 0.04;
   woodSlotCart.step(0.04);
   assert.equal(woodSlotCart.state.refinery.woodStock, 0);
-  woodSlotCart.step(0.04);
-  assert.equal(woodSlotCart.isCartAutomationRunning(), false);
   assert.equal(woodSlotCart.state.refinery.charcoalStock, 0);
+  assert.equal(woodSlotCart.state.refinery.charcoalCharges, 0);
   assert.equal(woodSlotCart.state.cart.inventory.find(stack => stack.itemId === 'charcoal')?.quantity, 1);
+  assert.equal(
+    woodSlotCart.state.refinery.woodStock > 0
+      && (woodSlotCart.state.refinery.charcoalStock > 0 || woodSlotCart.state.refinery.charcoalCharges > 0),
+    false,
+    'Madeira e carvão nunca podem ocupar o slot simultaneamente.',
+  );
+
+  woodSlotCart.refineryProcessTimer = CONFIG.refinery.batchInterval - 0.04;
+  woodSlotCart.step(0.04);
+  assert(
+    woodSlotCart.state.refinery.charcoalStock === 1 || woodSlotCart.state.refinery.charcoalCharges > 0,
+    'Depois que a madeira sai do slot, a automação pode abastecer com carvão.',
+  );
+  assert.equal(woodSlotCart.state.refinery.woodStock, 0);
+  assert.equal(woodSlotCart.isCartAutomationRunning(), true);
+  assert.equal(
+    woodSlotCart.state.refinery.woodStock > 0
+      && (woodSlotCart.state.refinery.charcoalStock > 0 || woodSlotCart.state.refinery.charcoalCharges > 0),
+    false,
+    'Madeira e carvão nunca podem ocupar o slot simultaneamente.',
+  );
+  woodSlotCart.stop();
 
   // (k) Ao esgotar as cargas do carvão, a automação continua com madeira.
   const charcoalThenWoodCart = createRefinery(0x5f100010);
