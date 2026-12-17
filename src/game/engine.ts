@@ -139,6 +139,14 @@ export type GameSnapshot = {
   activeMeals: ActiveCookingMeal[];
   weapon: WeaponId; classId: ClassId; swordSwingAngle: number; swordSwingTimer: number; treeChopAngle: number; treeChopTimer: number; rockMineAngle: number; rockMineTimer: number; cottonHarvestAngle: number; cottonHarvestTimer: number; knifeSwingAngle: number; knifeSwingTimer: number; gatherX: number; gatherY: number; gatherDepth: number; showRange: boolean; cameraFull: boolean; dead: boolean; kills: number; wolvesKilled?: number; chickensKilled?: number;
 };
+export function getRefineryFuelKindFromState(
+  refinery: Pick<GameSnapshot['refinery'], 'woodStock' | 'charcoalStock' | 'charcoalCharges'>,
+): 'charcoal' | 'wood' | null {
+  if (refinery.charcoalStock > 0 || refinery.charcoalCharges > 0) return 'charcoal';
+  if (refinery.woodStock >= CONFIG.refinery.woodPerBatch) return 'wood';
+  return null;
+}
+
 type InputState = { x: number; y: number };
 type CampMachineBuildResult = { ok: true } | { ok: false; reason: 'nofire' | 'already' | 'resources' | 'outside' | 'blocked' };
 
@@ -2206,10 +2214,7 @@ export class GameEngine {
   }
 
   getRefineryFuelKind(): 'charcoal' | 'wood' | null {
-    const refinery = this.state.refinery;
-    if (refinery.charcoalStock > 0 || refinery.charcoalCharges > 0) return 'charcoal';
-    if (refinery.woodStock > 0) return 'wood';
-    return null;
+    return getRefineryFuelKindFromState(this.state.refinery);
   }
 
   private getRefineryAccessError(): 'notbuilt' | 'far' | 'dead' | null {
@@ -2409,11 +2414,13 @@ export class GameEngine {
       const charcoalRoom = Math.max(0, CONFIG.refinery.charcoalCapacity - refinery.charcoalStock);
       if (charcoalRoom > 0 && this.takeCartResourceForRefinery('charcoal', 1)) {
         refinery.charcoalStock += 1;
-      } else if (this.takeCartResourceForRefinery('wood', CONFIG.refinery.woodPerBatch)) {
-        refinery.woodStock += CONFIG.refinery.woodPerBatch;
       } else {
-        stop();
-        return;
+        const missingWood = Math.max(0, CONFIG.refinery.woodPerBatch - refinery.woodStock);
+        if (missingWood <= 0 || !this.takeCartResourceForRefinery('wood', missingWood)) {
+          stop();
+          return;
+        }
+        refinery.woodStock += missingWood;
       }
     } else if (fuelKind === 'wood' && refinery.woodStock < CONFIG.refinery.woodPerBatch) {
       const missingWood = CONFIG.refinery.woodPerBatch - refinery.woodStock;
