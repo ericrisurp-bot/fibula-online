@@ -2370,7 +2370,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   // A nota da versão instalada precisa aparecer antes da abertura PUSH.
   // O UpdateGate já libera o App somente depois que a atualização obrigatória termina.
   useEffect(() => {
-    if (!pendingAutomaticPatchNotes || !installedPatchVersion || patchNotesOpen) return;
+    if (!pendingAutomaticPatchNotes || !installedPatchVersion || patchNotesOpen || updateGateBlocked) return;
     const note = getPatchNote(installedPatchVersion);
     if (!note) {
       setPendingAutomaticPatchNotes(false);
@@ -2379,7 +2379,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setPatchNotesCurrent(note);
     setPatchNotesOpen(true);
     setPendingAutomaticPatchNotes(false);
-  }, [pendingAutomaticPatchNotes, installedPatchVersion, patchNotesOpen]);
+  }, [pendingAutomaticPatchNotes, installedPatchVersion, patchNotesOpen, updateGateBlocked]);
 
   const openPatchNotesManually = () => {
     const note = installedPatchVersion
