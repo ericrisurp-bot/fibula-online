@@ -34,6 +34,8 @@ for (const note of PATCH_NOTES) {
   }
 }
 assert.equal(getPatchNote('0.2.5')?.version, '0.2.5');
+assert.deepEqual(getPatchNote('0.2.6')?.sections.map(section => section.title), ['O que mudou?', 'O que há de novo?', 'Correções', 'Dicas e orientações']);
+assert.ok(getPatchNote('0.2.6')?.sections.some(section => section.items.some(item => item.includes('indicador roxo'))), 'orientação da carroça incluída');
 assert.deepEqual(getPatchNotesUpTo('0.2.5').map(note => note.version), versions.filter(v => comparePatchVersions(v, '0.2.5') <= 0));
 assert.deepEqual(getPatchNotesUpTo('0.2.4'), []);
 const originalNoteCount = PATCH_NOTES.length;
@@ -91,15 +93,18 @@ assert.match(app, /checkPatchNotesOnInstall\(version, window\.localStorage\)/);
 assert.match(app, /markPatchNotesSeen\(installedPatchVersion, window\.localStorage\)/);
 assert.match(app, /CapacitorApp\.getInfo\(\)/);
 assert.match(app, /Capacitor\.isNativePlatform\(\)/);
-assert.match(app, /activeGameRoute\.page !== 'lobby'/);
-assert.match(app, /updateGateBlocked/);
-assert.match(app, /lobbyTutorialState\.status !== 'closed'/);
-assert.match(app, /document\.querySelector\('\[aria-modal="true"\]'\)/);
+assert.match(app, /setPatchNotesOpen\(true\)/);
+assert.match(app, /if \(!pendingAutomaticPatchNotes \|\| !installedPatchVersion \|\| patchNotesOpen\) return;/);
+assert.doesNotMatch(app, /canOpenAutomaticPatchNotes/);
 assert.match(app, /openPatchNotesManually/);
 assert.match(app, /aria-modal="true"/);
 assert.match(app, /getPatchNotesUpTo\(patchNotesCurrent\.version\)/);
 assert.match(menu, /Novidades/);
+assert.match(modal, /Notas de atualização da versão/);
+assert.match(modal, /Acompanhe o que há de novo e o que mudou no Fíbula Online/);
 assert.match(modal, /role="dialog"/);
+assert.match(modal, /aria-label="Fechar notas de atualização"/);
+assert.match(modal, /Dicas e orientações/);
 assert.match(modal, /aria-modal="true"/);
 assert.match(modal, /event\.key === 'Escape'/);
 assert.doesNotMatch(modal, /dangerouslySetInnerHTML/);
