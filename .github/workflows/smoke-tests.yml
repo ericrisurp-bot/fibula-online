@@ -64,6 +64,8 @@ jobs:
         run: npm install
       - name: Teste dos helpers e automação da fogueira
         run: npm run test:cart-automation
+      - name: Teste do slot único de combustível da refinaria
+        run: npm run test:refinery-fuel-slot
       - name: Testes individuais de refinaria, tecelaria e controle Y
         if: always()
         run: npm run test:cart-automation-engine
