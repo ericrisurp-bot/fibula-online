@@ -799,8 +799,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     };
   }, [refineryOutputTotal, state.refinery.outputInventory]);
   const refineryHasBatch = state.refinery.stoneBuffer.some(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
-  const refineryHasFuel = state.refinery.charcoalCharges > 0 || state.refinery.charcoalStock > 0
-    || state.refinery.woodStock >= CONFIG.refinery.woodPerBatch;
+  const refineryFuelKind = engineRef.current?.getRefineryFuelKind() ?? null;
+  const refineryHasFuel = refineryFuelKind === 'charcoal'
+    || (refineryFuelKind === 'wood' && state.refinery.woodStock >= CONFIG.refinery.woodPerBatch);
   const refineryBatch = state.refinery.stoneBuffer.find(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
   const refineryCanStoreOutput = (itemId: string) => state.refinery.outputInventory.length < CONFIG.refinery.outputCapacity
     || state.refinery.outputInventory.some(stack => stack.itemId === itemId && stack.quantity < CONFIG.inventory.maxPerSlot);
@@ -6557,14 +6558,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       : base === 'wood' ? engine.loadRefineryWoodFromBag(index) : engine.loadRefineryCharcoalFromBag(index);
     if (!result.ok) {
       setRefineryFeedback(result.reason === 'far' ? 'Aproxime-se da refinaria'
-        : result.reason === 'full' ? 'Refinaria cheia' : '');
+        : result.reason === 'full' ? 'Refinaria cheia'
+          : result.reason === 'mixed' ? 'Esvazie o combustível atual antes de trocar' : '');
       return true;
     }
     const remaining = engine.state.inventory[index];
+    const fuelKind = engine.getRefineryFuelKind();
+    const fuelFull = fuelKind === 'wood'
+      ? engine.state.refinery.woodStock >= CONFIG.refinery.woodCapacity
+      : fuelKind === 'charcoal'
+        ? engine.state.refinery.charcoalStock >= CONFIG.refinery.charcoalCapacity : false;
     const full = base === 'stone'
       ? engine.state.refinery.stoneStock >= CONFIG.refinery.stoneCapacity
-      : base === 'wood' ? engine.state.refinery.woodStock >= CONFIG.refinery.woodCapacity
-        : engine.state.refinery.charcoalStock >= CONFIG.refinery.charcoalCapacity;
+      : fuelFull;
     setRefineryFeedback(remaining && full ? 'Refinaria cheia' : '');
     return true;
   };
@@ -8396,28 +8402,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         <span className="refinery-furnace-progress"><i /></span>
       </div>
       <div className="refinery-panel-group refinery-wood-group">
-        <strong>Lenha</strong>
+        <strong>Combustível</strong>
         <div className="quick-slot-grid refinery-wood-slots">
           <div
-            className={`quick-slot refinery-mini-slot refinery-wood-slot ${state.refinery.woodStock > 0 ? 'filled' : ''}`}
-            aria-label={'Lenha ×' + state.refinery.woodStock + ' de ' + CONFIG.refinery.woodCapacity}
+            className={`quick-slot refinery-mini-slot refinery-wood-slot ${refineryFuelKind ? 'filled' : ''}`}
+            aria-label={refineryFuelKind === 'wood'
+              ? 'Combustível: Lenha ×' + state.refinery.woodStock + ' de ' + CONFIG.refinery.woodCapacity
+              : refineryFuelKind === 'charcoal'
+                ? 'Combustível: Carvão ×' + state.refinery.charcoalStock + ' de ' + CONFIG.refinery.charcoalCapacity
+                  + ', ' + state.refinery.charcoalCharges + ' cargas abertas restantes'
+                : 'Combustível vazio'}
           >
-            {state.refinery.woodStock > 0
+            {refineryFuelKind === 'wood'
               ? <><span className="refinery-slot-icon" style={itemRarityGlow('wood')}>{inventoryItemIcon('wood')}</span><b>×{state.refinery.woodStock}/{CONFIG.refinery.woodCapacity}</b></>
-              : <span className="quick-slot-empty" aria-hidden="true">·</span>}
-          </div>
-        </div>
-      </div>
-      <div className="refinery-panel-group refinery-wood-group refinery-charcoal-group">
-        <strong>Carvão</strong>
-        <div className="quick-slot-grid refinery-wood-slots">
-          <div
-            className={`quick-slot refinery-mini-slot refinery-wood-slot ${state.refinery.charcoalStock > 0 || state.refinery.charcoalCharges > 0 ? 'filled' : ''}`}
-            aria-label={'Carvão ×' + state.refinery.charcoalStock + ' de ' + CONFIG.refinery.charcoalCapacity + ', ' + state.refinery.charcoalCharges + ' cargas abertas restantes'}
-          >
-            {state.refinery.charcoalStock > 0 || state.refinery.charcoalCharges > 0
-              ? <><span className="refinery-slot-icon">{inventoryItemIcon('charcoal')}</span><b>×{state.refinery.charcoalStock}/{CONFIG.refinery.charcoalCapacity}</b>{state.refinery.charcoalCharges > 0 && <small>{state.refinery.charcoalCharges} cargas</small>}</>
-              : <span className="quick-slot-empty" aria-hidden="true">·</span>}
+              : refineryFuelKind === 'charcoal'
+                ? <><span className="refinery-slot-icon">{inventoryItemIcon('charcoal')}</span><b>×{state.refinery.charcoalStock}/{CONFIG.refinery.charcoalCapacity}</b>{state.refinery.charcoalCharges > 0 && <small>{state.refinery.charcoalCharges} cargas</small>}</>
+                : <span className="quick-slot-empty" aria-hidden="true">·</span>}
           </div>
         </div>
       </div>
