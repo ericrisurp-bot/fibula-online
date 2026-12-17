@@ -399,8 +399,8 @@ try {
   controlledAutomation.state.cart.x = center + 20;
   controlledAutomation.state.cart.y = center;
   controlledAutomation.state.cart.inventory = [
-    { itemId: 'stone', quantity: 5 },
-    { itemId: 'wood', quantity: 2 },
+    { itemId: 'stone', quantity: 50 },
+    { itemId: 'wood', quantity: 20 },
   ];
   const automationSounds = [];
   controlledAutomation.onSound = event => automationSounds.push(event);
