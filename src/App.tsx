@@ -74,7 +74,7 @@ import { createProfile, deleteProfile, listProfiles, profileCreationChoiceText, 
 import { clearProfileEquipmentSelections, findEquipmentOwnerInOtherProfile, getEquipmentIdsEquippedInOtherProfiles } from './game/profileEquipmentOwnership';
 import LobbyMenu from './ui/LobbyMenu';
 import PatchNotesModal from './ui/PatchNotesModal';
-import { PATCH_NOTES, canOpenAutomaticPatchNotes, checkPatchNotesOnInstall, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen, type PatchNote } from './data/patchNotes';
+import { PATCH_NOTES, checkPatchNotesOnInstall, getPatchNote, getPatchNotesUpTo, markPatchNotesSeen, type PatchNote } from './data/patchNotes';
 import FriendsModal from './ui/FriendsModal';
 import DuoTradeModal from './ui/DuoTradeModal';
 import DuoNoticeCenter, { type DuoNotice } from './ui/DuoNoticeCenter';
@@ -2367,37 +2367,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => { active = false; };
   }, []);
 
+  // A nota da versão instalada precisa aparecer antes da abertura PUSH.
+  // O UpdateGate já libera o App somente depois que a atualização obrigatória termina.
   useEffect(() => {
     if (!pendingAutomaticPatchNotes || !installedPatchVersion || patchNotesOpen) return;
-    const tryOpenWhenLobbyIsFree = () => {
-      const canOpen = canOpenAutomaticPatchNotes({
-        lobbyVisible: activeGameRoute.page === 'lobby',
-        matchActive: activeGameRoute.page !== 'lobby',
-        startVisible: showStart,
-        openingComplete: entryOpeningComplete,
-        transitioning: showLobbyTransition,
-        updateGateBlocked,
-        menuOpen: lobbyMenuOpen,
-        tutorialOpen: lobbyTutorialState.status !== 'closed',
-        otherModalOpen: Boolean(document.querySelector('[aria-modal="true"]')),
-      });
-      if (!canOpen) return;
-      const note = getPatchNote(installedPatchVersion);
-      if (!note) {
-        setPendingAutomaticPatchNotes(false);
-        return;
-      }
-      setPatchNotesCurrent(note);
-      setPatchNotesOpen(true);
+    const note = getPatchNote(installedPatchVersion);
+    if (!note) {
       setPendingAutomaticPatchNotes(false);
-    };
-    tryOpenWhenLobbyIsFree();
-    const observer = new MutationObserver(tryOpenWhenLobbyIsFree);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [pendingAutomaticPatchNotes, installedPatchVersion, patchNotesOpen, showStart,
-    entryOpeningComplete, showLobbyTransition, activeGameRoute.page, updateGateBlocked,
-    lobbyMenuOpen, lobbyTutorialState.status]);
+      return;
+    }
+    setPatchNotesCurrent(note);
+    setPatchNotesOpen(true);
+    setPendingAutomaticPatchNotes(false);
+  }, [pendingAutomaticPatchNotes, installedPatchVersion, patchNotesOpen]);
 
   const openPatchNotesManually = () => {
     const note = installedPatchVersion
