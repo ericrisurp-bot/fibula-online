@@ -139,6 +139,14 @@ export type GameSnapshot = {
   activeMeals: ActiveCookingMeal[];
   weapon: WeaponId; classId: ClassId; swordSwingAngle: number; swordSwingTimer: number; treeChopAngle: number; treeChopTimer: number; rockMineAngle: number; rockMineTimer: number; cottonHarvestAngle: number; cottonHarvestTimer: number; knifeSwingAngle: number; knifeSwingTimer: number; gatherX: number; gatherY: number; gatherDepth: number; showRange: boolean; cameraFull: boolean; dead: boolean; kills: number; wolvesKilled?: number; chickensKilled?: number;
 };
+export function getRefineryFuelKindFromState(
+  refinery: Pick<GameSnapshot['refinery'], 'woodStock' | 'charcoalStock' | 'charcoalCharges'>,
+): 'charcoal' | 'wood' | null {
+  if (refinery.charcoalStock > 0 || refinery.charcoalCharges > 0) return 'charcoal';
+  if (refinery.woodStock >= CONFIG.refinery.woodPerBatch) return 'wood';
+  return null;
+}
+
 type InputState = { x: number; y: number };
 type CampMachineBuildResult = { ok: true } | { ok: false; reason: 'nofire' | 'already' | 'resources' | 'outside' | 'blocked' };
 
@@ -2205,6 +2213,10 @@ export class GameEngine {
     return { ok: true, moved, left };
   }
 
+  getRefineryFuelKind(): 'charcoal' | 'wood' | null {
+    return getRefineryFuelKindFromState(this.state.refinery);
+  }
+
   private getRefineryAccessError(): 'notbuilt' | 'far' | 'dead' | null {
     const refinery = this.state.refinery;
     if (!refinery.built) return 'notbuilt';
@@ -2245,12 +2257,13 @@ export class GameEngine {
     return { ok: true, moved };
   }
 
-  loadRefineryWoodFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
+  loadRefineryWoodFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' | 'mixed' } {
     const accessError = this.getRefineryAccessError();
     if (accessError) return { ok: false, moved: 0, reason: accessError };
     const refinery = this.state.refinery;
     const stack = this.state.inventory[bagIndex];
     if (!stack || getBaseItemId(stack.itemId) !== 'wood') return { ok: false, moved: 0, reason: 'none' };
+    if (this.getRefineryFuelKind() === 'charcoal') return { ok: false, moved: 0, reason: 'mixed' };
     const capacity = this.getRefineryWoodRemainingCapacity();
     if (capacity <= 0) return { ok: false, moved: 0, reason: 'full' };
     const moved = Math.min(stack.quantity, capacity);
@@ -2262,12 +2275,13 @@ export class GameEngine {
     return { ok: true, moved };
   }
 
-  loadRefineryCharcoalFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' } {
+  loadRefineryCharcoalFromBag(bagIndex: number): { ok: true; moved: number } | { ok: false; moved: 0; reason: 'notbuilt' | 'far' | 'dead' | 'full' | 'none' | 'mixed' } {
     const accessError = this.getRefineryAccessError();
     if (accessError) return { ok: false, moved: 0, reason: accessError };
     const refinery = this.state.refinery;
     const stack = this.state.inventory[bagIndex];
     if (!stack || getBaseItemId(stack.itemId) !== 'charcoal') return { ok: false, moved: 0, reason: 'none' };
+    if (this.getRefineryFuelKind() === 'wood') return { ok: false, moved: 0, reason: 'mixed' };
     const capacity = Math.max(0, CONFIG.refinery.charcoalCapacity - refinery.charcoalStock);
     if (capacity <= 0) return { ok: false, moved: 0, reason: 'full' };
     const moved = Math.min(stack.quantity, capacity);
@@ -2395,18 +2409,26 @@ export class GameEngine {
       if (!stone) return;
     }
 
-    const hasCharcoalFuel = refinery.charcoalCharges > 0 || refinery.charcoalStock > 0;
-    const hasWoodFuel = refinery.woodStock >= CONFIG.refinery.woodPerBatch;
-    if (!hasCharcoalFuel && !hasWoodFuel) {
+    const fuelKind = this.getRefineryFuelKind();
+    if (fuelKind === null) {
       const charcoalRoom = Math.max(0, CONFIG.refinery.charcoalCapacity - refinery.charcoalStock);
       if (charcoalRoom > 0 && this.takeCartResourceForRefinery('charcoal', 1)) {
         refinery.charcoalStock += 1;
-      } else if (this.takeCartResourceForRefinery('wood', CONFIG.refinery.woodPerBatch)) {
-        refinery.woodStock += CONFIG.refinery.woodPerBatch;
       } else {
+        const missingWood = Math.max(0, CONFIG.refinery.woodPerBatch - refinery.woodStock);
+        if (missingWood <= 0 || !this.takeCartResourceForRefinery('wood', missingWood)) {
+          stop();
+          return;
+        }
+        refinery.woodStock += missingWood;
+      }
+    } else if (fuelKind === 'wood' && refinery.woodStock < CONFIG.refinery.woodPerBatch) {
+      const missingWood = CONFIG.refinery.woodPerBatch - refinery.woodStock;
+      if (!this.takeCartResourceForRefinery('wood', missingWood)) {
         stop();
         return;
       }
+      refinery.woodStock += missingWood;
     }
 
     this.refineryProcessTimer += dt;
