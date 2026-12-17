@@ -68,7 +68,7 @@ export const PATCH_NOTES: PatchNote[] = [
 
 export function comparePatchVersions(left: string, right: string): number {
   const parse = (value: string) => {
-    const match = /^(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(value);
+    const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
     return match ? match.slice(1).map(Number) : null;
   };
   const a = parse(left);
@@ -113,4 +113,28 @@ export function checkPatchNotesOnInstall(version: string, storage: PatchNotesSto
 export function markPatchNotesSeen(version: string, storage: PatchNotesStorage): void {
   try { storage.setItem(PATCH_NOTES_LAST_SEEN_KEY, version); }
   catch { /* armazenamento opcional */ }
+}
+
+export type PatchNotesLobbyAvailability = {
+  lobbyVisible: boolean;
+  matchActive: boolean;
+  startVisible: boolean;
+  openingComplete: boolean;
+  transitioning: boolean;
+  updateGateBlocked: boolean;
+  menuOpen: boolean;
+  tutorialOpen: boolean;
+  otherModalOpen: boolean;
+};
+
+export function canOpenAutomaticPatchNotes(state: PatchNotesLobbyAvailability): boolean {
+  return state.lobbyVisible
+    && !state.matchActive
+    && state.startVisible
+    && state.openingComplete
+    && !state.transitioning
+    && !state.updateGateBlocked
+    && !state.menuOpen
+    && !state.tutorialOpen
+    && !state.otherModalOpen;
 }
