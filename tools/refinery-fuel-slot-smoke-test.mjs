@@ -165,25 +165,26 @@ try {
     { itemId: 'wood', quantity: 6 },
   ];
   assert.deepEqual(charcoalThenWoodCart.startRefineryCartAutomation(), { ok: true });
-  let previousProcessed = 0;
+  const charcoalBatchCount = CONFIG.refinery.charcoalCyclesPerUnit;
+  const stonesBeforeWood = charcoalBatchCount * CONFIG.refinery.stonesPerBatch;
   for (let tick = 0; tick < 3000
-    && charcoalThenWoodCart.state.refinery.stonesProcessed < 30; tick += 1) {
+    && charcoalThenWoodCart.state.refinery.stonesProcessed < stonesBeforeWood; tick += 1) {
     charcoalThenWoodCart.step(0.04);
     const refinery = charcoalThenWoodCart.state.refinery;
     assert(!(refinery.charcoalStock > 0 || refinery.charcoalCharges > 0)
       || refinery.woodStock === 0,
     'Carvão e madeira não podem ficar preenchidos simultaneamente no slot.');
-    if (refinery.stonesProcessed > previousProcessed) {
-      previousProcessed = refinery.stonesProcessed;
-    }
   }
-  assert.equal(charcoalThenWoodCart.state.refinery.stonesProcessed, 30,
-    'A automação deve processar os 30 minérios usando carvão e depois madeira.');
+  assert.equal(charcoalThenWoodCart.state.refinery.stonesProcessed, stonesBeforeWood,
+    'A automação deve consumir todas as cargas de carvão.');
   assert.equal(charcoalThenWoodCart.state.refinery.charcoalStock, 0);
   assert.equal(charcoalThenWoodCart.state.refinery.charcoalCharges, 0);
+  // O próximo lote deve voltar a considerar o slot vazio e escolher madeira.
+  charcoalThenWoodCart.step(0.04);
   assert.equal(charcoalThenWoodCart.state.refinery.woodStock, CONFIG.refinery.woodPerBatch);
   assert.equal(charcoalThenWoodCart.state.cart.inventory.find(stack => stack.itemId === 'wood')?.quantity, 4);
   assert.equal(charcoalThenWoodCart.isCartAutomationRunning(), true);
+  assert.equal(charcoalThenWoodCart.getRefineryFuelKind(), 'wood');
   charcoalThenWoodCart.stop();
 
   // (j) O estado legado com os dois combustíveis continua priorizando carvão.
