@@ -117,7 +117,7 @@ try {
   assert.equal(looseWoodForWood.state.refinery.woodStock, 2);
   assert.equal(looseWoodForWood.getRefineryFuelKind(), 'wood');
 
-  // (h) Com slot vazio, a carroça prioriza carvão e preserva a madeira.
+  // (m) Slot vazio prioriza carvão e preserva madeira enquanto houver carvão.
   const emptySlotCart = createRefinery(0x5f100007);
   emptySlotCart.state.cart.stage = 'built';
   emptySlotCart.state.cart.x = 1800;
@@ -135,7 +135,7 @@ try {
     CONFIG.refinery.woodPerBatch);
   emptySlotCart.stop();
 
-  // (i) A automação mantém o tipo de combustível escolhido e para sem misturar.
+  // (l) Slot com madeira não mistura carvão; a automação para quando a madeira acaba.
   const woodSlotCart = createRefinery(0x5f100008);
   woodSlotCart.state.refinery.woodStock = CONFIG.refinery.woodPerBatch;
   woodSlotCart.state.cart.stage = 'built';
@@ -153,6 +153,38 @@ try {
   assert.equal(woodSlotCart.isCartAutomationRunning(), false);
   assert.equal(woodSlotCart.state.refinery.charcoalStock, 0);
   assert.equal(woodSlotCart.state.cart.inventory.find(stack => stack.itemId === 'charcoal')?.quantity, 1);
+
+  // (k) Ao esgotar as cargas do carvão, a automação continua com madeira.
+  const charcoalThenWoodCart = createRefinery(0x5f100010);
+  charcoalThenWoodCart.state.cart.stage = 'built';
+  charcoalThenWoodCart.state.cart.x = 1800;
+  charcoalThenWoodCart.state.cart.y = 1800;
+  charcoalThenWoodCart.state.cart.inventory = [
+    { itemId: 'stone', quantity: 30 },
+    { itemId: 'charcoal', quantity: 1 },
+    { itemId: 'wood', quantity: 6 },
+  ];
+  assert.deepEqual(charcoalThenWoodCart.startRefineryCartAutomation(), { ok: true });
+  let previousProcessed = 0;
+  for (let tick = 0; tick < 3000
+    && charcoalThenWoodCart.state.refinery.stonesProcessed < 30; tick += 1) {
+    charcoalThenWoodCart.step(0.04);
+    const refinery = charcoalThenWoodCart.state.refinery;
+    assert(!(refinery.charcoalStock > 0 || refinery.charcoalCharges > 0)
+      || refinery.woodStock === 0,
+    'Carvão e madeira não podem ficar preenchidos simultaneamente no slot.');
+    if (refinery.stonesProcessed > previousProcessed) {
+      previousProcessed = refinery.stonesProcessed;
+    }
+  }
+  assert.equal(charcoalThenWoodCart.state.refinery.stonesProcessed, 30,
+    'A automação deve processar os 30 minérios usando carvão e depois madeira.');
+  assert.equal(charcoalThenWoodCart.state.refinery.charcoalStock, 0);
+  assert.equal(charcoalThenWoodCart.state.refinery.charcoalCharges, 0);
+  assert.equal(charcoalThenWoodCart.state.refinery.woodStock, CONFIG.refinery.woodPerBatch);
+  assert.equal(charcoalThenWoodCart.state.cart.inventory.find(stack => stack.itemId === 'wood')?.quantity, 4);
+  assert.equal(charcoalThenWoodCart.isCartAutomationRunning(), true);
+  charcoalThenWoodCart.stop();
 
   // (j) O estado legado com os dois combustíveis continua priorizando carvão.
   const legacyMixed = createRefinery(0x5f100009);
