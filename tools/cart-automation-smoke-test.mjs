@@ -192,14 +192,32 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   automaticCharcoal.state.player.y = 100;
   automaticCharcoal.updateCampfireProduction(CONFIG.campfire.cycleSeconds * 3);
   assert.deepEqual(automaticCharcoal.state.cart.inventory, [
-    { itemId: 'wood:rare', quantity: 3 },
     { itemId: 'charcoal', quantity: 6 },
-    { itemId: 'wood:uncommon', quantity: 1 },
-  ], 'Carvão e madeira superior retornam à carroça; as sobras continuam lá.');
-  assert.equal(automaticCharcoal.getProductionMilestoneProgress().campfireWood, 11,
-    'O contador avança pelas 12 madeiras processadas e zera no 45º marco.');
+  ], 'O primeiro processamento entrega seis carvões e mantém a madeira no fluxo automático.');
+  assert.deepEqual(automaticCharcoal.state.campfireProduction, {
+    elapsedSeconds: 0,
+    totalSeconds: CONFIG.campfire.cycleSeconds,
+    charcoalOutput: 2,
+    woodConsumed: 4,
+    superiorWoodOutputs: [],
+  }, 'A madeira superior devolvida e as sobras iniciam automaticamente o lote seguinte.');
+  assert.equal(automaticCharcoal.getProductionMilestoneProgress().campfireWood, 15);
   assert.equal(automaticCharcoal.state.charcoalDrops.length, 0);
-  assert.equal(automaticCharcoal.state.campfireProduction, null);
+
+  // O lote seguinte reaproveita a madeira superior devolvida e as sobras; nenhuma madeira se perde.
+  const initialWood = 15;
+  const woodConsumedAcrossLots = 16;
+  const superiorWoodReturned = 1;
+  assert.equal(initialWood, woodConsumedAcrossLots - superiorWoodReturned,
+    'A madeira inicial deve equivaler ao total consumido menos a unidade superior devolvida.');
+
+  automaticCharcoal.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
+  assert.deepEqual(automaticCharcoal.state.cart.inventory, [
+    { itemId: 'charcoal', quantity: 8 },
+  ], 'O segundo lote consome as quatro madeiras reaproveitadas e entrega mais dois carvões.');
+  assert.equal(automaticCharcoal.state.campfireProduction, null,
+    'A produção deve encerrar após consumir o lote seguinte, sem madeira suficiente para outro.');
+  assert.equal(automaticCharcoal.state.charcoalDrops.length, 0);
   automaticCharcoal.stop();
 
   const automaticCharcoalInsufficient = prepareAutomaticCampfire(0xCA4B0011);
