@@ -18,8 +18,6 @@ assert.equal(flag.colorId, 'yellow');
 assert.equal(flag.attachedToCart, true);
 console.log('initial-flags-smoke-test: PASS — a bandeira inicial acompanha a carroça e recebe o marcador de estado.');
 
-assert.equal(getCartStatusColor(false), '#ff4d4d', 'Carroça parada deve ficar vermelha.');
-assert.equal(getCartStatusColor(true), '#39d878', 'Carroça em movimento deve ficar verde.');
-
-assert.equal(getCartStatusColor(false, true), '#a855f7', 'Produção automática ativa deve ficar roxa.');
-assert.equal(getCartStatusColor(true, true), '#a855f7', 'Produção automática tem prioridade sobre movimento.');
+assert.equal(getCartStatusColor('stopped'), '#ff4d4d', 'Carroça parada deve ficar vermelha.');
+assert.equal(getCartStatusColor('moving'), '#39d878', 'Carroça em movimento deve ficar verde.');
+assert.equal(getCartStatusColor('working'), '#a855f7', 'Produção automática ativa deve ficar roxa.');
