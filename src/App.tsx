@@ -25,7 +25,7 @@ import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot
 import { CAMP_CHEST_WOOD, CART_LEVEL, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, getCartLimits, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
-import { GameEngine, type GameSnapshot } from './game/engine';
+import { GameEngine, getRefineryFuelKindFromState, type GameSnapshot } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
 import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, shouldDrawCartStatusAtEdge, type CartIndicatorState } from './game/initialFlags';
@@ -799,7 +799,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     };
   }, [refineryOutputTotal, state.refinery.outputInventory]);
   const refineryHasBatch = state.refinery.stoneBuffer.some(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
-  const refineryFuelKind = engineRef.current?.getRefineryFuelKind() ?? null;
+  const refineryFuelKind = getRefineryFuelKindFromState(state.refinery);
   const refineryHasFuel = refineryFuelKind === 'charcoal'
     || (refineryFuelKind === 'wood' && state.refinery.woodStock >= CONFIG.refinery.woodPerBatch);
   const refineryBatch = state.refinery.stoneBuffer.find(stack => stack.quantity >= CONFIG.refinery.stonesPerBatch);
