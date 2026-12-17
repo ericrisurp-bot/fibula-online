@@ -95,8 +95,9 @@ assert.match(app, /markPatchNotesSeen\(installedPatchVersion, window\.localStora
 assert.match(app, /CapacitorApp\.getInfo\(\)/);
 assert.match(app, /Capacitor\.isNativePlatform\(\)/);
 assert.match(app, /setPatchNotesOpen\(true\)/);
-assert.match(app, /if \(!pendingAutomaticPatchNotes \|\| !installedPatchVersion \|\| patchNotesOpen\) return;/);
+assert.match(app, /if \(!pendingAutomaticPatchNotes \|\| !installedPatchVersion \|\| patchNotesOpen \|\| updateGateBlocked\) return;/);
 assert.doesNotMatch(app, /canOpenAutomaticPatchNotes/);
+assert.match(app, /patchNotesOpen \|\| updateGateBlocked/);
 assert.match(app, /openPatchNotesManually/);
 assert.match(app, /aria-modal="true"/);
 assert.match(app, /getPatchNotesUpTo\(patchNotesCurrent\.version\)/);
