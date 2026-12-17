@@ -34,6 +34,8 @@ for (const note of PATCH_NOTES) {
   }
 }
 assert.equal(getPatchNote('0.2.5')?.version, '0.2.5');
+assert.deepEqual(getPatchNote('0.2.6')?.sections.map(section => section.title), ['O que mudou?', 'O que há de novo?', 'Correções', 'Dicas e orientações']);
+assert.ok(getPatchNote('0.2.6')?.sections.some(section => section.items.some(item => item.includes('indicador roxo'))), 'orientação da carroça incluída');
 assert.deepEqual(getPatchNotesUpTo('0.2.5').map(note => note.version), versions.filter(v => comparePatchVersions(v, '0.2.5') <= 0));
 assert.deepEqual(getPatchNotesUpTo('0.2.4'), []);
 const originalNoteCount = PATCH_NOTES.length;
@@ -77,7 +79,7 @@ markPatchNotesSeen('0.2.5', upgradeStorage);
 assert.equal(checkPatchNotesOnInstall('0.2.5', upgradeStorage), null);
 // Versão sem nota não abre e não altera o último registro visto.
 upgradeStorage.setItem(PATCH_NOTES_LAST_SEEN_KEY, '0.2.4');
-assert.equal(checkPatchNotesOnInstall('0.2.6', upgradeStorage), null);
+assert.equal(checkPatchNotesOnInstall('0.2.7', upgradeStorage), null);
 assert.equal(upgradeStorage.getItem(PATCH_NOTES_LAST_SEEN_KEY), '0.2.4');
 // Falhas de localStorage são toleradas.
 const brokenStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
@@ -86,20 +88,25 @@ markPatchNotesSeen('0.2.5', brokenStorage);
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const modal = readFileSync(new URL('../src/ui/PatchNotesModal.tsx', import.meta.url), 'utf8');
+const data = readFileSync(new URL('../src/data/patchNotes.ts', import.meta.url), 'utf8');
 const menu = readFileSync(new URL('../src/ui/LobbyMenu.tsx', import.meta.url), 'utf8');
 assert.match(app, /checkPatchNotesOnInstall\(version, window\.localStorage\)/);
 assert.match(app, /markPatchNotesSeen\(installedPatchVersion, window\.localStorage\)/);
 assert.match(app, /CapacitorApp\.getInfo\(\)/);
 assert.match(app, /Capacitor\.isNativePlatform\(\)/);
-assert.match(app, /activeGameRoute\.page !== 'lobby'/);
-assert.match(app, /updateGateBlocked/);
-assert.match(app, /lobbyTutorialState\.status !== 'closed'/);
-assert.match(app, /document\.querySelector\('\[aria-modal="true"\]'\)/);
+assert.match(app, /setPatchNotesOpen\(true\)/);
+assert.match(app, /if \(!pendingAutomaticPatchNotes \|\| !installedPatchVersion \|\| patchNotesOpen \|\| updateGateBlocked\) return;/);
+assert.doesNotMatch(app, /canOpenAutomaticPatchNotes/);
+assert.match(app, /patchNotesOpen \|\| updateGateBlocked/);
 assert.match(app, /openPatchNotesManually/);
 assert.match(app, /aria-modal="true"/);
 assert.match(app, /getPatchNotesUpTo\(patchNotesCurrent\.version\)/);
 assert.match(menu, /Novidades/);
+assert.match(modal, /Notas de atualização da versão/);
+assert.match(modal, /Acompanhe o que há de novo e o que mudou no Fíbula Online/);
 assert.match(modal, /role="dialog"/);
+assert.match(modal, /aria-label="Fechar notas de atualização"/);
+assert.match(data, /Dicas e orientações/);
 assert.match(modal, /aria-modal="true"/);
 assert.match(modal, /event\.key === 'Escape'/);
 assert.doesNotMatch(modal, /dangerouslySetInnerHTML/);

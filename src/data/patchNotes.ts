@@ -1,6 +1,4 @@
-// Formato: cada versão contém data AAAA-MM-DD e seções com itens de texto simples.
-// Inclua somente mudanças que realmente estejam presentes no APK daquela versão.
-// As notas são empacotadas no app; não são consultadas na main nem remotamente.
+// Notas exibidas no próprio aplicativo. Inclua somente informações confirmadas para a versão.
 export type PatchNote = {
   version: string;
   date: string;
@@ -13,13 +11,30 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-14',
     sections: [
       {
-        title: 'Proficiências de sobrevivência',
+        title: 'O que mudou?',
         items: [
-          'Machado, picareta e foice: no nível máximo, os golpes de coleta acontecem 25% mais rápido, sem reduzir a quantidade de golpes necessária para cada recurso.',
-          'Essas ferramentas também ganham 15% de chance de material extra da mesma raridade e 7% de chance de material de raridade superior por golpe.',
-          'Faca de esfolar: 15% de chance de recompensa extra da mesma raridade e 14% de chance de recompensa de raridade superior no nível máximo. A velocidade e os golpes necessários contra os animais não mudam.',
-          'No Duo, as chances de recompensa recebem o multiplicador de sorte já usado pelo modo cooperativo.',
-          'Os bônus de material extra da mesma raridade e de raridade superior são exclusivos: não saem juntos no mesmo golpe.',
+          'Machado, picareta e foice ficam 25% mais rápidos para coletar no nível máximo, sem diminuir a quantidade de golpes necessária para cada recurso.',
+          'A faca de esfolar também recebeu novos bônus de recompensa no nível máximo, sem alterar a velocidade nem os golpes necessários contra os animais.',
+        ],
+      },
+      {
+        title: 'O que há de novo?',
+        items: [
+          'Machado, picareta e foice têm 15% de chance de conseguir um material extra da mesma raridade e 7% de chance de conseguir um material de raridade superior por golpe.',
+          'A faca de esfolar tem 15% de chance de recompensa extra da mesma raridade e 14% de chance de recompensa de raridade superior no nível máximo.',
+          'No Duo, as chances de recompensa recebem o multiplicador de sorte do modo cooperativo. Os bônus de mesma raridade e raridade superior não acontecem juntos no mesmo golpe.',
+        ],
+      },
+      {
+        title: 'Correções',
+        items: ['Nenhuma correção específica foi destacada nas notas desta versão.'],
+      },
+      {
+        title: 'Dicas e orientações',
+        items: [
+          'Como fazer a carroça trabalhar sozinha: coloque dentro dela os materiais que deseja transportar e mantenha esses materiais na carroça.',
+          'Leve a carroça até perto da construção que precisa receber os materiais e aperte Y para iniciar o trabalho.',
+          'Aguarde o burrinho responder ao comando. Quando você se afastar, o indicador roxo mostrará que a carroça está trabalhando automaticamente.',
         ],
       },
     ],
@@ -29,14 +44,23 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-13',
     sections: [
       {
-        title: 'Novidades',
+        title: 'O que mudou?',
         items: [
-          'Seta da carroça na borda da tela, igual à da bandeira, com a distância. Ela some quando a carroça está visível.',
-          'Dano e cura sobre o personagem agora são somados em um número só, em vez de vários números empilhados.',
-          'A janela de informações das armas no Arsenal mostra o dano estimado, para todas as classes.',
-          'O alvo do controle só aparece quando há um controle conectado.',
-          'Novo botão Novidades no menu do lobby. O aviso abre sozinho uma vez a cada versão.',
+          'A seta da carroça aparece na borda da tela junto com a distância e some quando a carroça fica visível.',
+          'Os números de dano e cura sobre o personagem agora são somados em um único indicador.',
         ],
+      },
+      {
+        title: 'O que há de novo?',
+        items: [
+          'A janela de informações das armas no Arsenal mostra o dano estimado para todas as classes.',
+          'O alvo do controle aparece somente quando há um controle conectado.',
+          'O menu do lobby ganhou o botão Novidades, e as notas da versão são exibidas automaticamente uma vez após a atualização.',
+        ],
+      },
+      {
+        title: 'Correções',
+        items: ['Nenhuma correção específica foi destacada nas notas desta versão.'],
       },
     ],
   },

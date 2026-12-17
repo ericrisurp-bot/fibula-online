@@ -16,7 +16,7 @@ try {
   if (!ready) throw new Error('Vite não iniciou para a captura visual.');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto('http://127.0.0.1:5173/tools/patch-notes-playwright.html');
-  const dialog = page.getByRole('dialog', { name: 'Novidades' });
+  const dialog = page.getByRole('dialog', { name: /Notas de atualização da versão/ });
   await dialog.waitFor({ state: 'visible' });
   await page.screenshot({ path: 'artifacts/patch-notes/portrait.png', fullPage: true });
   await page.setViewportSize({ width: 844, height: 390 });
