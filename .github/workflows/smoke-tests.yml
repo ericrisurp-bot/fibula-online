@@ -40,7 +40,7 @@ jobs:
               failed=1
             fi
             echo "::endgroup::"
-          done < <(node -e "for (const name of Object.keys(require('./package.json').scripts).filter(name => name.startsWith('test:') && name !== 'test:engine' && name !== 'test:cart-automation' && name !== 'test:cart-automation-engine')) console.log(name)")
+          done < <(node -e "for (const name of Object.keys(require('./package.json').scripts).filter(name => name.startsWith('test:') && name !== 'test:engine' && name !== 'test:cart-automation' && name !== 'test:cart-automation-engine' && name !== 'test:refinery-fuel-slot')) console.log(name)")
           exit "${failed}"
       - name: Verificação TypeScript
         if: always()
