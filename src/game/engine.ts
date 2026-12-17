@@ -423,7 +423,6 @@ export class GameEngine {
   private paused = false;
   private refineryProcessTimer = 0;
   private refineryCartAutomation = false;
-  private refineryAutomationFuelKind: 'charcoal' | 'wood' | null = null;
   private refineryCartAutomationWaitingForSpace = false;
   private pendingRefineryAutomationOutputs: InventoryStack[] | null = null;
   private refineryAutomationInputBudget = new Map<string, number>();
@@ -2339,7 +2338,6 @@ export class GameEngine {
       this.refineryProcessTimer = 0;
       this.refineryAutomationInputBudget = this.snapshotCartAutomationBudget(['stone', 'wood', 'charcoal']);
       this.refineryAutomationBufferedStone.clear();
-      this.refineryAutomationFuelKind = this.getRefineryFuelKind();
     }
     this.refineryCartAutomationWaitingForSpace = false;
     cart.following = false;
@@ -2378,7 +2376,6 @@ export class GameEngine {
       this.refineryCartAutomationWaitingForSpace = false;
       this.pendingRefineryAutomationOutputs = null;
       this.refineryProcessTimer = 0;
-      this.refineryAutomationFuelKind = null;
     };
     if (this.state.dead || !refinery.built || cart.stage !== 'built' || cart.carried || cart.moving
       || Math.hypot(cart.x - refinery.x, cart.y - refinery.y) > CONFIG.refinery.interactRadius) {
@@ -2412,12 +2409,11 @@ export class GameEngine {
       if (!stone) return;
     }
 
-    const fuelKind = this.refineryAutomationFuelKind ?? this.getRefineryFuelKind();
+    const fuelKind = this.getRefineryFuelKind();
     if (fuelKind === null) {
       const charcoalRoom = Math.max(0, CONFIG.refinery.charcoalCapacity - refinery.charcoalStock);
       if (charcoalRoom > 0 && this.takeCartResourceForRefinery('charcoal', 1)) {
         refinery.charcoalStock += 1;
-        this.refineryAutomationFuelKind = 'charcoal';
       } else {
         const missingWood = Math.max(0, CONFIG.refinery.woodPerBatch - refinery.woodStock);
         if (missingWood <= 0 || !this.takeCartResourceForRefinery('wood', missingWood)) {
@@ -2425,7 +2421,6 @@ export class GameEngine {
           return;
         }
         refinery.woodStock += missingWood;
-        this.refineryAutomationFuelKind = 'wood';
       }
     } else if (fuelKind === 'wood' && refinery.woodStock < CONFIG.refinery.woodPerBatch) {
       const missingWood = CONFIG.refinery.woodPerBatch - refinery.woodStock;
@@ -2434,12 +2429,6 @@ export class GameEngine {
         return;
       }
       refinery.woodStock += missingWood;
-    } else if (fuelKind === 'charcoal' && refinery.charcoalStock <= 0 && refinery.charcoalCharges <= 0) {
-      if (!this.takeCartResourceForRefinery('charcoal', 1)) {
-        stop();
-        return;
-      }
-      refinery.charcoalStock += 1;
     }
 
     this.refineryProcessTimer += dt;
