@@ -88,6 +88,7 @@ markPatchNotesSeen('0.2.5', brokenStorage);
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const modal = readFileSync(new URL('../src/ui/PatchNotesModal.tsx', import.meta.url), 'utf8');
+const data = readFileSync(new URL('../src/data/patchNotes.ts', import.meta.url), 'utf8');
 const menu = readFileSync(new URL('../src/ui/LobbyMenu.tsx', import.meta.url), 'utf8');
 assert.match(app, /checkPatchNotesOnInstall\(version, window\.localStorage\)/);
 assert.match(app, /markPatchNotesSeen\(installedPatchVersion, window\.localStorage\)/);
@@ -104,7 +105,7 @@ assert.match(modal, /Notas de atualização da versão/);
 assert.match(modal, /Acompanhe o que há de novo e o que mudou no Fíbula Online/);
 assert.match(modal, /role="dialog"/);
 assert.match(modal, /aria-label="Fechar notas de atualização"/);
-assert.match(modal, /Dicas e orientações/);
+assert.match(data, /Dicas e orientações/);
 assert.match(modal, /aria-modal="true"/);
 assert.match(modal, /event\.key === 'Escape'/);
 assert.doesNotMatch(modal, /dangerouslySetInnerHTML/);
