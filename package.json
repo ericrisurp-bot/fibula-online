@@ -77,6 +77,7 @@
     "test:fps-disabled-playwright": "node tools/fps-disabled-playwright.mjs",
     "test:perf-telemetry": "node --experimental-strip-types tools/perf-telemetry-smoke-test.mjs",
     "test:christmas": "node tools/christmas-smoke-test.mjs",
+    "test:christmas-gift-opening": "node --experimental-strip-types tools/christmas-gift-opening-smoke-test.mjs",
     "test:christmas-tree": "node tools/christmas-tree-smoke-test.mjs",
     "test:christmas-min-night": "node --experimental-strip-types tools/christmas-min-night-smoke-test.mjs",
     "test:christmas-tree-playwright": "node tools/christmas-tree-playwright.mjs",

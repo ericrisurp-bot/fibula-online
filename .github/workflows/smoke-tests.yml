@@ -206,6 +206,10 @@ jobs:
       - name: Teste do evento de Natal e transferência pelo Baú
         run: npm run test:christmas
 
+      - name: Teste da abertura de presentes de Natal no cliente
+        if: always()
+        run: npm run test:christmas-gift-opening
+
       - name: Teste das datas e fuso da abertura de Natal
         run: npm run test:christmas-splash
 

@@ -15,11 +15,12 @@ import { drawOrbNightGlow, drawOrbSprite, drawOrbTrail } from './game/orbSpriteC
 import { drawHealingHalo, HEALING_HALO_DURATION } from './game/healingHaloCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
 import { isChristmasOpeningOpen } from './game/christmas';
+import { CHRISTMAS_GIFT_RARITY_COLORS, CHRISTMAS_GIFT_RARITY_LABELS, christmasGiftIcon, christmasGiftMaterialName, christmasGiftTitle, parseChristmasGiftOpenResult, type ChristmasGiftOpenResult } from './game/christmasGifts';
 import { findDirectionalGamepadTarget, type GamepadNavigationDirection } from './game/gamepadInput';
 import { createChristmasHitQueue, resolveChristmasMinNight, type ChristmasTreeHitResult } from './game/christmasTree';
 import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from './game/christmasTreeCanvas';
 import { isMatchChestItem } from './game/houseMatchItems';
-import { parseCoreItemId } from './game/cores';
+import { coreToItemId, parseCoreItemId } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
 import { CAMP_CHEST_WOOD, CART_LEVEL, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, getCartLimits, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
@@ -1408,6 +1409,21 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   >(null);
   const [bauDeleteQuantity,setBauDeleteQuantity] = useState('1');
   const [bauDeleteBusy,setBauDeleteBusy] = useState(false);
+  const [christmasGiftOpeningBusy,setChristmasGiftOpeningBusy] = useState(false);
+  const christmasGiftOpeningLockRef = useRef(false);
+  const [christmasGiftResult,setChristmasGiftResult] = useState<ChristmasGiftOpenResult | null>(null);
+
+  useEffect(() => {
+    if (!christmasGiftResult) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setChristmasGiftResult(null);
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [christmasGiftResult]);
   const [selectedJewelryCoreId, setSelectedJewelryCoreId] = useState<string | null>(null);
   const [jewelryCottonSelection, setJewelryCottonSelection] = useState(0);
   const [jewelryAccessoryLining, setJewelryAccessoryLining] = useState<'linho' | 'couro_refinado'>('linho');
@@ -5543,6 +5559,77 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     applyCookingServerState(result);
     return result;
   };
+
+  const openChristmasGift = async () => {
+    if (christmasGiftOpeningLockRef.current) return;
+    if (!isChristmasOpeningOpen(new Date())) {
+      setBauAction(current => current?.kind === 'item'
+        ? { ...current, christmasMessage: 'Aguarde o Natal' } : current);
+      return;
+    }
+    if (!cookingOnline || !fibulaSupabase) {
+      setBauAction(current => current?.kind === 'item'
+        ? { ...current, christmasMessage: 'Sem internet: abrir presentes exige conexão.' } : current);
+      return;
+    }
+    if (lobbyChestStatus !== 'ready') {
+      setBauAction(current => current?.kind === 'item'
+        ? { ...current, christmasMessage: 'Aguarde a sincronização do Baú.' } : current);
+      return;
+    }
+    christmasGiftOpeningLockRef.current = true;
+    setChristmasGiftOpeningBusy(true);
+    setBauAction(current => current?.kind === 'item' ? { ...current, christmasMessage: '' } : current);
+    try {
+      // Primeiro confirma todas as operações locais pendentes e, em seguida,
+      // substitui o snapshot pelo inventário autoritativo da nuvem.
+      await prepareHouseBeforeCraft();
+      if (!await refreshLobbyChestFromCloud()) {
+        throw new Error('Não foi possível sincronizar o Baú com o servidor. Tente novamente quando a conexão estiver estável.');
+      }
+      const { data, error } = await fibulaSupabase.rpc('fibula_christmas_open_gift');
+      if (error) throw new Error(error.message || 'Não foi possível abrir o presente.');
+      const result = parseChristmasGiftOpenResult(data);
+      applyCookingInventory(result.inventory);
+      applyCookingServerState(result.cooking);
+      if (result.kind === 'equipment') {
+        if ('weapon' in result.reward) {
+          const giftedWeaponId = (result.reward as { weapon: CraftedWeapon }).weapon.id;
+          try {
+            const weapons = await listMyWeapons(fibulaSupabase);
+            setCraftedWeapons(weapons);
+            if (!weapons.some(item => item.id === giftedWeaponId)) {
+              setWeaponFeedback('O presente foi aberto, mas a arma ainda não apareceu na lista do Arsenal. Atualize o Arsenal para conferir.');
+            }
+          } catch {
+            setWeaponFeedback('O presente foi aberto, mas não foi possível atualizar a lista de armas do Arsenal.');
+          }
+        } else {
+          const giftedArmorId = (result.reward as { armor: CraftedArmor }).armor.id;
+          try {
+            const armors = await listMyArmors(fibulaSupabase);
+            setCraftedArmors(armors);
+            if (!armors.some(item => item.id === giftedArmorId)) {
+              setAnvilArmorFeedback('O presente foi aberto, mas a armadura ainda não apareceu na lista do Arsenal. Atualize o Arsenal para conferir.');
+            }
+          } catch {
+            setAnvilArmorFeedback('O presente foi aberto, mas não foi possível atualizar a lista de armaduras do Arsenal.');
+          }
+        }
+      }
+      setChristmasGiftResult(result);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Não foi possível abrir o presente.';
+      if (message.includes('Nenhum presente no Baú')) {
+        await refreshLobbyChestFromCloud();
+      }
+      setBauAction(current => current?.kind === 'item'
+        ? { ...current, christmasMessage: message } : current);
+    } finally {
+      christmasGiftOpeningLockRef.current = false;
+      setChristmasGiftOpeningBusy(false);
+    }
+  };
   useEffect(() => {
     if (!showStart && activeGameRoute.page !== 'fogao' && !chestOpen) return;
     let active = true;
@@ -8546,8 +8633,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='presente_natal'?<>
-                <button type="button" className="bau-action-button" autoFocus onClick={()=>setBauAction(current=>current?.kind==='item'?{...current,christmasMessage:isChristmasOpeningOpen(new Date())?'Em breve':'Aguarde o Natal'}:current)}>Abrir</button>
+                <button type="button" className="bau-action-button" autoFocus disabled={christmasGiftOpeningBusy || (isChristmasOpeningOpen(new Date()) && (!cookingOnline || lobbyChestStatus !== 'ready'))} onClick={()=>{void openChristmasGift();}}>{christmasGiftOpeningBusy?<LoadingSpinner size={18} label="Abrindo presente"/>:'Abrir'}</button>
                 {bauAction.christmasMessage&&<p role="status" className="bau-action-hint">{bauAction.christmasMessage}</p>}
+                {isChristmasOpeningOpen(new Date())&&!cookingOnline&&!bauAction.christmasMessage&&<p role="status" className="bau-action-hint">Sem internet: abrir presentes exige conexão.</p>}
+                {isChristmasOpeningOpen(new Date())&&lobbyChestStatus!=='ready'&&!bauAction.christmasMessage&&<p role="status" className="bau-action-hint">Aguarde a sincronização do Baú.</p>}
                 <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='jabuticaba'?<>
@@ -8590,6 +8679,47 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             </>}
           </section>
         </div>, document.body)}
+    {christmasGiftResult && (() => {
+      const result = christmasGiftResult;
+      const canOpenAnother = result.available > 0
+        && lobbyChestItems.some(item => item.itemId === 'presente_natal' && item.quantity > 0);
+      const closeGiftResult = () => setChristmasGiftResult(null);
+      const openAnotherGift = () => { setChristmasGiftResult(null); void openChristmasGift(); };
+      const rarityStyle = { color: CHRISTMAS_GIFT_RARITY_COLORS[result.rarity], fontWeight: 700 };
+      const giftActions = <div className="forge-production-actions">
+        <button type="button" className="bau-action-button" autoFocus={!canOpenAnother} onClick={closeGiftResult}>Fechar</button>
+        {canOpenAnother && <button type="button" className="bau-action-button" autoFocus={canOpenAnother} disabled={christmasGiftOpeningBusy} onClick={openAnotherGift}>Abrir outro</button>}
+      </div>;
+      if (result.kind === 'equipment') {
+        return 'weapon' in result.reward
+          ? <ForgeProductionPreview kind="weapon" weapon={result.reward.weapon} materials={[]} onClose={closeGiftResult}
+              heading="Presente aberto!" description="Equipamento salvo no seu Arsenal." footer={giftActions}/>
+          : <ForgeProductionPreview kind="armor" armor={result.reward.armor} onClose={closeGiftResult}
+              heading="Presente aberto!" description="Equipamento salvo no seu Arsenal." footer={giftActions}/>;
+      }
+      return createPortal(<div className="forge-production-backdrop" role="presentation" onClick={closeGiftResult}>
+        <section className="forge-production-result" role="dialog" aria-modal="true" aria-label="Presente aberto!" aria-live="polite" onClick={event=>event.stopPropagation()}>
+          <button type="button" className="forge-production-close" aria-label="Fechar presente" onClick={closeGiftResult}>×</button>
+          <h2 className="forge-production-modal-title">Presente aberto!</h2>
+          <div className="forge-production-result-main">
+            <div className="forge-production-result-art"><span aria-hidden="true">{christmasGiftIcon(result)}</span></div>
+            <div className="forge-production-result-copy">
+              <strong>{christmasGiftTitle(result)}</strong>
+              <span style={rarityStyle}>{CHRISTMAS_GIFT_RARITY_LABELS[result.rarity]}</span>
+              {result.kind === 'material' && <small>Quantidade: {result.reward.quantity}</small>}
+            </div>
+          </div>
+          {result.kind === 'meal' && <>
+            <h3>Efeitos</h3>
+            <ul>{bauMealEffects(result.reward.meal).map((effect,index)=><li key={effect+'-'+index}>{effect}</li>)}</ul>
+            <p>A refeição foi para o seu Baú.</p>
+          </>}
+          {result.kind === 'core' && <CoreDetail itemId={coreToItemId(result.reward.core)} armorTypes={['couro','bronze']}/>}
+          {result.kind === 'material' && <p>{christmasGiftMaterialName(result.reward.itemId)} × {result.reward.quantity}</p>}
+          {giftActions}
+        </section>
+      </div>, document.body);
+    })()}
     {classChoice === 'chosen' && !entryOpeningComplete && <SwordOpening mode="entry" onComplete={() => setEntryOpeningComplete(true)} />}
     {showLobbyTransition && <SwordOpening mode="transition" onComplete={() => setShowLobbyTransition(false)} />}
   </>;
