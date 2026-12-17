@@ -62,12 +62,13 @@ export default function PatchNotesModal({ note, previousNotes, onClose, triggerR
       <section className="patch-notes-dialog" role="dialog" aria-modal="true"
         aria-labelledby="patch-notes-title" tabIndex={-1}>
         <header className="patch-notes-header">
-          <div>
+          <div className="patch-notes-heading">
             <span className="patch-notes-eyebrow">FÍBULA ONLINE</span>
-            <h2 id="patch-notes-title">Novidades</h2>
-            <p>Versão {note.version} <span aria-hidden="true">·</span> <time dateTime={note.date}>{formatDate(note.date)}</time></p>
+            <h2 id="patch-notes-title">Notas de atualização da versão {note.version}</h2>
+            <p>Acompanhe o que há de novo e o que mudou no Fíbula Online!</p>
+            <time dateTime={note.date}>{formatDate(note.date)}</time>
           </div>
-          <button type="button" className="patch-notes-close" onClick={onClose} aria-label="Fechar novidades">×</button>
+          <button type="button" className="patch-notes-close" onClick={onClose} aria-label="Fechar notas de atualização">×</button>
         </header>
         <div className="patch-notes-content">
           {note.sections.map((section, index) => (
