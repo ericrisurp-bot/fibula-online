@@ -336,11 +336,11 @@ export function coalescePendingOperations<T extends CoalescibleHouseOperation>(
     const net = Array.from(totals, ([itemId, quantity]) => ({ itemId, quantity }))
       .filter(entry => entry.quantity !== 0);
     const batches = splitIntoBatches(net, DEFAULT_MAX_ENTRIES);
-    const stableDeltaKey = JSON.stringify(net);
+    const sourceIds = group.operations.map(operation => operation.opId).join('|');
     const generated = group.operations.length === 1
       ? group.operations
       : batches.map((delta, index) => ({
-      opId: deriveOpId('house-outbox-coalesce:' + sessionKey + ':' + stableDeltaKey, index),
+      opId: deriveOpId('house-outbox-coalesce:' + sessionKey + ':' + sourceIds, index),
       delta,
       ...(sessionKey ? { sessionId: sessionKey } : {}),
       attempted: false,
