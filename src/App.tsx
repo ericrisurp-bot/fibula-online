@@ -143,6 +143,12 @@ let proficiencyStorageWarningShown = false;
 
 type OrbGlowCandidate = { orb: { id: number; kind: 'xp' | 'cura'; x: number; y: number } | null; distanceSquared: number };
 const nearestOrbGlowCandidates: OrbGlowCandidate[] = Array.from({ length: 40 }, () => ({ orb: null, distanceSquared: Infinity }));
+const ORB_GLOW_CANDIDATE_REFRESH_SECONDS = 0.12;
+const ORB_GLOW_PLAYER_REFRESH_DISTANCE_SQUARED = 24 * 24;
+let lastOrbGlowCandidateRefresh = Number.NEGATIVE_INFINITY;
+let lastOrbGlowCandidatePlayerX = 0;
+let lastOrbGlowCandidatePlayerY = 0;
+let lastOrbGlowCandidateCount = -1;
 
 // Sprites dos indicadores de borda: a sombra é rasterizada uma única vez por cor/DPR.
 const flagEdgeIndicatorSprites = new Map<string, HTMLCanvasElement>();
@@ -3704,28 +3710,42 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ? 1
         : Math.max(0, Math.min(1, (s.phaseElapsed - (CONFIG.dayNight.dayDuration - transition)) / transition));
       const orbRadius = CONFIG.xp.radius * CONFIG.orbs.orbVisualScale;
-      // Seleciona os 40 orbes mais próximos sem ordenar nem alocar listas por frame.
+      // Recalcula os 40 orbes próximos em intervalos curtos; a animação do halo continua por frame.
       if (darkness > 0) {
-        for (const candidate of nearestOrbGlowCandidates) {
-          candidate.orb = null;
-          candidate.distanceSquared = Infinity;
-        }
-        for (const orb of s.xpOrbs) {
-          const dx = orb.x - s.player.x;
-          const dy = orb.y - s.player.y;
-          const distanceSquared = dx * dx + dy * dy;
-          let insertAt = -1;
-          for (let index = 0; index < nearestOrbGlowCandidates.length; index++) {
-            if (distanceSquared < nearestOrbGlowCandidates[index].distanceSquared) { insertAt = index; break; }
+        const playerDx = s.player.x - lastOrbGlowCandidatePlayerX;
+        const playerDy = s.player.y - lastOrbGlowCandidatePlayerY;
+        const playerMoved = playerDx * playerDx + playerDy * playerDy >= ORB_GLOW_PLAYER_REFRESH_DISTANCE_SQUARED;
+        const elapsedReset = s.elapsed < lastOrbGlowCandidateRefresh;
+        const shouldRefreshCandidates = elapsedReset
+          || s.elapsed - lastOrbGlowCandidateRefresh >= ORB_GLOW_CANDIDATE_REFRESH_SECONDS
+          || playerMoved
+          || s.xpOrbs.length !== lastOrbGlowCandidateCount;
+        if (shouldRefreshCandidates) {
+          for (const candidate of nearestOrbGlowCandidates) {
+            candidate.orb = null;
+            candidate.distanceSquared = Infinity;
           }
-          if (insertAt >= 0) {
-            for (let index = nearestOrbGlowCandidates.length - 1; index > insertAt; index--) {
-              nearestOrbGlowCandidates[index].orb = nearestOrbGlowCandidates[index - 1].orb;
-              nearestOrbGlowCandidates[index].distanceSquared = nearestOrbGlowCandidates[index - 1].distanceSquared;
+          for (const orb of s.xpOrbs) {
+            const dx = orb.x - s.player.x;
+            const dy = orb.y - s.player.y;
+            const distanceSquared = dx * dx + dy * dy;
+            let insertAt = -1;
+            for (let index = 0; index < nearestOrbGlowCandidates.length; index++) {
+              if (distanceSquared < nearestOrbGlowCandidates[index].distanceSquared) { insertAt = index; break; }
             }
-            nearestOrbGlowCandidates[insertAt].orb = orb;
-            nearestOrbGlowCandidates[insertAt].distanceSquared = distanceSquared;
+            if (insertAt >= 0) {
+              for (let index = nearestOrbGlowCandidates.length - 1; index > insertAt; index--) {
+                nearestOrbGlowCandidates[index].orb = nearestOrbGlowCandidates[index - 1].orb;
+                nearestOrbGlowCandidates[index].distanceSquared = nearestOrbGlowCandidates[index - 1].distanceSquared;
+              }
+              nearestOrbGlowCandidates[insertAt].orb = orb;
+              nearestOrbGlowCandidates[insertAt].distanceSquared = distanceSquared;
+            }
           }
+          lastOrbGlowCandidateRefresh = s.elapsed;
+          lastOrbGlowCandidatePlayerX = s.player.x;
+          lastOrbGlowCandidatePlayerY = s.player.y;
+          lastOrbGlowCandidateCount = s.xpOrbs.length;
         }
         for (const candidate of nearestOrbGlowCandidates) {
           const orb = candidate.orb;
