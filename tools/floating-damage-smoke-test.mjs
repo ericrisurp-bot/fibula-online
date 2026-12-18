@@ -15,6 +15,7 @@ try {
     game.enemyFloatingDamageBatchCount = 0;
     game.enemyFloatingDamageHitCount = 0;
     game.enemyFloatingDamageHitCounts.fill(0);
+    for (let index = 0; index < 5; index++) game.enemyFloatingDamageBatch[index] = undefined;
     game.updatingFloatingDamage = true;
     callback();
     game.updatingFloatingDamage = false;
