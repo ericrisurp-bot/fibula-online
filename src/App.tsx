@@ -4280,11 +4280,22 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 8, draw: () => {
           const baseItemId = getBaseItemId(drop.itemId);
-          const rarity = getItemRarity(drop.itemId);
+          const parsedCore = parseCoreItemId(drop.itemId);
+          const rarity = parsedCore
+            ? parsedCore.kind === 'closed' ? parsedCore.rarity : parsedCore.core.rarity
+            : getItemRarity(drop.itemId);
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 19, rarity);
           ctx.save(); ctx.translate(drop.x, drop.y);
+          const coreSpriteFile = parsedCore
+            ? parsedCore.kind === 'closed' ? CORE_SPRITE_FILES.closed : CORE_SPRITE_FILES[parsedCore.core.category]
+            : null;
           if (baseItemId === 'presente_natal') {
             drawChristmasGift(ctx, 0, 0, 24);
+          } else if (coreSpriteFile) {
+            if (!drawCoreSprite(ctx, coreSpriteFile, 0, 0, 24)) {
+              ctx.font = '21px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(itemIcon(drop.itemId), 0, 0);
+            }
           } else if (!drawItemSprite(ctx, baseItemId, 0, 0, 24)) {
             ctx.font = '21px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(itemIcon(drop.itemId), 0, 0);
