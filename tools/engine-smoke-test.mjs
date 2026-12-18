@@ -2219,6 +2219,7 @@ try {
   const rockRarityGrowth = makeGrowthEngine(0x4a000007);
   try {
     rockRarityGrowth.state.nightNumber = 1;
+    rockRarityGrowth.nightNumber = 1;
     rockRarityGrowth.random = () => 0;
     rockRarityGrowth.state.rocks = [
       { id: 4451, x: 1500, y: 1500, size: 'small', hits: 7, clusterId: 1 },
@@ -2241,6 +2242,7 @@ try {
   const rarityGrowth = makeGrowthEngine(0x4a000005);
   try {
     rarityGrowth.state.nightNumber = 1;
+    rarityGrowth.nightNumber = 1;
     rarityGrowth.random = () => 0;
     rarityGrowth.state.trees = [{ id: 4501, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
     rarityGrowth.state.cottonPlants = [{ id: 4502, x: 2200, y: 2200, size: 'medium', hits: CONFIG.cotton.hitsToBreak.medium, grownAt: 0 }];
