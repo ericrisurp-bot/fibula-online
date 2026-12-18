@@ -11,12 +11,16 @@ const stubCores = 'data:text/javascript;base64,' + Buffer.from(
 const stubMatchStats = 'data:text/javascript;base64,' + Buffer.from(
   'export const isValidMatchStatsPayload = () => true;',
 ).toString('base64');
+const stubHouseOutbox = 'data:text/javascript;base64,' + Buffer.from(
+  'export const coalescePendingOperations = operations => operations;',
+).toString('base64');
 const transpiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText
   .replace(/from\s+["']\.\/cores["']/, "from '" + stubCores + "'")
-  .replace(/from\s+["']\.\/matchStats["']/, "from '" + stubMatchStats + "'");
-assert.ok(!/from ["']\.\/(?:cores|matchStats)["']/.test(transpiled), 'stubs das dependências foram aplicados');
+  .replace(/from\s+["']\.\/matchStats["']/, "from '" + stubMatchStats + "'")
+  .replace(/from\s+["']\.\/houseOutbox["']/, "from '" + stubHouseOutbox + "'");
+assert.ok(!/from ["']\.\/(?:cores|matchStats|houseOutbox)["']/.test(transpiled), 'stubs das dependências foram aplicados');
 const persistenceUrl = 'data:text/javascript;base64,' + Buffer.from(transpiled).toString('base64');
 const persistence = await import(persistenceUrl);
 
