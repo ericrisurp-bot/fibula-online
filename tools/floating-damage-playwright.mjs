@@ -169,8 +169,9 @@ try {
     });
     return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot), boxes };
   });
-  assert.equal(explosion.count, 40);
-  assert.ok(explosion.slots.includes(4) && explosion.slots.includes(5), 'explosão deve exercitar deslocamento horizontal');
+  assert.equal(explosion.count, 5, '40 acertos em um lote devem ser representados por no máximo cinco números');
+  assert.equal(explosion.boxes.length, 5);
+  assert.ok(explosion.slots.includes(4), 'cinco grupos devem exercitar o quinto slot visual');
   for (let left = 0; left < explosion.boxes.length; left++) for (let right = left + 1; right < explosion.boxes.length; right++) {
     const a = explosion.boxes[left], b = explosion.boxes[right];
     assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2,

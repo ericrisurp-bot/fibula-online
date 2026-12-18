@@ -12,6 +12,10 @@ try {
 
   const create = seed => new GameEngine(() => {}, { seed, headless: true });
   const batch = (game, callback) => {
+    game.enemyFloatingDamageBatchCount = 0;
+    game.enemyFloatingDamageHitCount = 0;
+    game.enemyFloatingDamageHitCounts.fill(0);
+    for (let index = 0; index < 5; index++) game.enemyFloatingDamageBatch[index] = undefined;
     game.updatingFloatingDamage = true;
     callback();
     game.updatingFloatingDamage = false;
@@ -78,12 +82,10 @@ try {
     for (let amount = 1; amount <= 6; amount++) explosion.addFloatingDamage(900, 600, amount, '#9c8be8');
   });
   const explosionBySlot = [...explosion.state.floatingDamage].sort((a, b) => a.slot - b.slot);
-  assert.deepEqual(explosionBySlot.map(item => item.amount), [6, 5, 4, 3, 2, 1]);
-  assert.deepEqual(explosionBySlot.map(item => item.slot), [0, 1, 2, 3, 4, 5]);
-  assert.equal(explosionBySlot[4].x, 870, 'quinto número desloca 30 px para a esquerda');
-  assert.equal(explosionBySlot[5].x, 930, 'sexto número alterna 30 px para a direita');
-  assert.ok(explosionBySlot[4].scale < explosionBySlot[3].scale);
-  assert.equal(explosionBySlot[5].scale, explosionBySlot[4].scale, 'slots a partir do quinto mantêm a escala mínima de 0,55');
+  assert.equal(explosionBySlot.length, 5, 'um ataque nunca exibe mais de cinco números de dano');
+  assert.equal(explosionBySlot.reduce((total, item) => total + item.amount, 0), 21, 'os cinco números preservam todo o dano dos seis alvos');
+  assert.deepEqual(explosionBySlot.map(item => item.slot), [0, 1, 2, 3, 4]);
+  assert.ok(explosionBySlot[0].scale > explosionBySlot[4].scale, 'o total de dano maior recebe fonte maior');
   explosion.stop();
 
   const specialScales = create(0x5CA1E);
@@ -176,12 +178,13 @@ try {
     }
   });
   const elapsedMs = performance.now() - startedAt;
-  assert.equal(benchmark.state.floatingDamage.length, 40);
-  assert.ok(elapsedMs < 12, 'layout de 40 números excedeu 12 ms no runtime de teste: ' + elapsedMs.toFixed(3));
-  console.log('FLOATING_DAMAGE_BENCHMARK: 40 números simultâneos = ' + elapsedMs.toFixed(3) + ' ms (Node/CI).');
+  assert.equal(benchmark.state.floatingDamage.length, 5, '40 acertos no mesmo lote devem produzir no máximo cinco números');
+  assert.equal(benchmark.state.floatingDamage.reduce((total, item) => total + item.amount, 0), 820, 'o lote mantém a soma de todos os 40 danos');
+  assert.ok(elapsedMs < 12, 'layout de 40 acertos agrupados excedeu 12 ms no runtime de teste: ' + elapsedMs.toFixed(3));
+  console.log('FLOATING_DAMAGE_BENCHMARK: 40 acertos agrupados em 5 números = ' + elapsedMs.toFixed(3) + ' ms (Node/CI).');
   benchmark.stop();
 
-  console.log('PASS: ordenação, slots, escalas, diferença de 0,3 s, alvos distantes, explosão, halo verde e limite maxActive.');
+  console.log('PASS: agregação de dano em até cinco números, soma integral, escalas por magnitude, cura/dano do jogador e limite maxActive.');
 } finally {
   await server.close();
 }
