@@ -386,6 +386,10 @@ export class GameEngine {
   private nextId = 1;
   private floatingDamageBatch: FloatingDamage[] = new Array(CONFIG.floatingText.maxActive);
   private floatingDamageBatchCount = 0;
+  private enemyFloatingDamageBatch: FloatingDamage[] = new Array(5);
+  private enemyFloatingDamageHitCounts: number[] = [0, 0, 0, 0, 0];
+  private enemyFloatingDamageBatchCount = 0;
+  private enemyFloatingDamageHitCount = 0;
   private updatingFloatingDamage = false;
   private hordeTarget = 0;
   private hordeSpawned = 0;
@@ -3463,6 +3467,9 @@ export class GameEngine {
 
   private update(dt: number) {
     this.floatingDamageBatchCount = 0;
+    this.enemyFloatingDamageBatchCount = 0;
+    this.enemyFloatingDamageHitCount = 0;
+    this.enemyFloatingDamageHitCounts.fill(0);
     this.updatingFloatingDamage = true;
     this.state.activeMeals = this.state.activeMeals
       .map(meal => ({ ...meal, remainingSeconds: Math.max(0, meal.remainingSeconds - dt) }))
@@ -6646,8 +6653,43 @@ export class GameEngine {
     return false;
   }
 
+  private accumulateEnemyFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale: number): void {
+    const bucketIndex = this.enemyFloatingDamageBatchCount < 5
+      ? this.enemyFloatingDamageBatchCount
+      : this.enemyFloatingDamageHitCount % 5;
+    this.enemyFloatingDamageHitCount += 1;
+    let text = this.enemyFloatingDamageBatch[bucketIndex];
+    if (!text) {
+      const magnitudeScale = Math.min(1.25, Math.max(0.75, 0.75 + Math.log10(Math.max(1, amount)) * 0.2));
+      text = {
+        id: this.nextId++, x, y, anchorX: x, anchorY: y, slot: 0,
+        amount, color, scale: scale * magnitudeScale, baseScale: scale * magnitudeScale,
+        sortAmount: amount, age: 0, duration: 0.72,
+      };
+      this.enemyFloatingDamageBatch[bucketIndex] = text;
+      this.enemyFloatingDamageHitCounts[bucketIndex] = 1;
+      this.enemyFloatingDamageBatchCount += 1;
+      this.enqueueFloatingDamage(text);
+      return;
+    }
+    const previousHits = this.enemyFloatingDamageHitCounts[bucketIndex];
+    const nextHits = previousHits + 1;
+    text.x = text.anchorX = (text.anchorX * previousHits + x) / nextHits;
+    text.y = text.anchorY = (text.anchorY * previousHits + y) / nextHits;
+    text.amount += amount;
+    text.sortAmount = text.amount;
+    const magnitudeScale = Math.min(1.25, Math.max(0.75, 0.75 + Math.log10(Math.max(1, text.amount)) * 0.2));
+    text.baseScale = scale * magnitudeScale;
+    text.scale = text.baseScale;
+    this.enemyFloatingDamageHitCounts[bucketIndex] = nextHits;
+  }
+
   private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1, playerAnchored = false) {
     if (playerAnchored && this.accumulatePlayerFloatingText('damage', amount)) return;
+    if (!playerAnchored && this.updatingFloatingDamage) {
+      this.accumulateEnemyFloatingDamage(x, y, amount, color, scale);
+      return;
+    }
     const player = this.state.player;
     const offsetY = y - player.y;
     this.enqueueFloatingDamage({
