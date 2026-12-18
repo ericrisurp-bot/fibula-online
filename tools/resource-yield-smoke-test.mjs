@@ -73,6 +73,7 @@ try {
     instance.cottonFootprintRadius = () => 10;
     instance.vegetableFootprintRadius = () => 10;
     instance.rollProficiencyRarityBonus = () => undefined;
+    instance.rollProficiencyDropBonus = () => undefined;
     instance.random = () => 0.999;
     return instance;
   };
