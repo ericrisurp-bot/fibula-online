@@ -6855,7 +6855,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
     // Snapshot pontual antes de qualquer espera; Duo permanece fora desta telemetria.
     const exitSnapshot = duoStartedMatchIdRef.current ? undefined : engineRef.current?.state;
-    const exitStatsPayload = exitSnapshot ? captureSoloMatchStats(exitSnapshot, 'exit') : null;
     const engineAtExit = engineRef.current;
     engineAtExit?.freezeForExit();
 
