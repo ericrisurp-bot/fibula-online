@@ -20,6 +20,7 @@
     "test:cart-automation-engine": "node tools/cart-automation-engine-smoke-test.mjs",
     "test:game-zoom": "node --experimental-strip-types tools/game-zoom-smoke-test.mjs",
     "test:render-budget": "node --experimental-strip-types tools/render-budget-smoke-test.mjs",
+    "test:adaptive-render-scale": "node --experimental-strip-types tools/adaptive-render-scale-smoke-test.mjs",
     "test:initial-flags": "node --experimental-strip-types tools/initial-flags-smoke-test.mjs",
     "test:donkey-nearby-obstacles": "node tools/donkey-nearby-obstacles-smoke-test.mjs",
     "test:donkey-lake": "node tools/donkey-lake-detour-smoke-test.mjs",
