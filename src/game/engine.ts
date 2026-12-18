@@ -4165,7 +4165,7 @@ export class GameEngine {
         const rock = plant as Rock;
         if (rock.rarityCheckedAt !== event.grownAt || rock.size === 'large') continue;
         rock.rarityCheckedAt = this.elapsed;
-        if (rock.rarity === undefined) rock.rarity = this.rollResourceRarity(rock.size, true);
+        if (rock.rarity === undefined) rock.rarity = this.rollResourceRarity('medium', true);
         if (rock.rarity === undefined) this.scheduleRockRarity(rock);
         else this.growthResourceById.delete(rock.id);
         continue;
