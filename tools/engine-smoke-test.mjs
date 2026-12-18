@@ -2216,6 +2216,28 @@ try {
     assert.equal(jabuticaba.hits, CONFIG.jabuticaba.hitsToHarvest);
   } finally { excludedGrowth.stop(); }
 
+  const rockRarityGrowth = makeGrowthEngine(0x4a000007);
+  try {
+    rockRarityGrowth.state.nightNumber = 1;
+    rockRarityGrowth.random = () => 0;
+    rockRarityGrowth.state.rocks = [
+      { id: 4451, x: 1500, y: 1500, size: 'small', hits: 7, clusterId: 1 },
+      { id: 4452, x: 1800, y: 1800, size: 'medium', hits: 12, clusterId: 2 },
+      { id: 4453, x: 2100, y: 2100, size: 'large', hits: 22, clusterId: 3 },
+    ];
+    rockRarityGrowth.rebuildResourceGrowthSchedule();
+    advanceGrowth(rockRarityGrowth, 419);
+    assert.equal(rockRarityGrowth.state.rocks[0].rarity, undefined,
+      'Pedras pequenas e médias aguardam o intervalo de 7 minutos.');
+    advanceGrowth(rockRarityGrowth, 2);
+    assert.equal(rockRarityGrowth.state.rocks[0].rarity, 'common',
+      'Pedra pequena recebe tentativa periódica após 7 minutos.');
+    assert.equal(rockRarityGrowth.state.rocks[1].rarity, 'common',
+      'Pedra média recebe tentativa periódica após 7 minutos.');
+    assert.equal(rockRarityGrowth.state.rocks[2].rarity, undefined,
+      'Pedra grande não recebe novas tentativas de raridade.');
+  } finally { rockRarityGrowth.stop(); }
+
   const rarityGrowth = makeGrowthEngine(0x4a000005);
   try {
     rarityGrowth.state.nightNumber = 1;
