@@ -6867,6 +6867,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     // Snapshot pontual antes de qualquer espera; Duo permanece fora desta telemetria.
     const exitSnapshot = duoStartedMatchIdRef.current ? undefined : engineRef.current?.state;
     const exitStatsPayload = exitSnapshot ? captureSoloMatchStats(exitSnapshot, 'exit') : null;
+    const engineAtExit = engineRef.current;
+    const wasPausedBeforeExit = engineAtExit?.freezeForExit() ?? false;
 
     // Fecha novas alterações locais do Baú enquanto o servidor confirma o encerramento.
     // A fila permanece intacta até cada operação ser confirmada ou explicitamente rejeitada.
@@ -6918,6 +6920,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       // Se o servidor não confirmou o encerramento, a partida continua ativa.
       // Não drenar nem iniciar rede do Baú neste catch.
       houseMatchClosedRef.current = false;
+      engineAtExit?.restoreAfterExitFailure(wasPausedBeforeExit);
 
       const errorMessage = cause instanceof Error
         ? cause.message
