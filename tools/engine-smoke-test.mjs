@@ -2145,7 +2145,7 @@ try {
   };
   const growthEngine = makeGrowthEngine(0x4a000001);
   try {
-    assert.deepEqual(CONFIG.growth, { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 });
+    assert.deepEqual(CONFIG.growth, { smallToMediumSeconds: 420, mediumToLargeSeconds: 600, rockRarityIntervalSeconds: 420, tickSeconds: 1 });
     assert.deepEqual(CONFIG.trees.hitsToCut, { small: 5, medium: 8, large: 14 });
     assert.deepEqual(CONFIG.cotton.hitsToBreak, { small: 5, medium: 8, large: 14 });
     assert.deepEqual(CONFIG.vegetables.hitsToBreak, { small: 5, medium: 8, large: 14 });
@@ -2153,7 +2153,7 @@ try {
     growthEngine.state.cottonPlants = [{ id: 4102, x: 2200, y: 2200, size: 'small', hits: 3, grownAt: 0 }];
     growthEngine.state.vegetablePlants = [{ id: 4103, x: 2800, y: 2800, kind: 'tomato', size: 'small', hits: 3, grownAt: 0, rarity: 'rare' }];
     growthEngine.rebuildResourceGrowthSchedule();
-    advanceGrowth(growthEngine, 209);
+    advanceGrowth(growthEngine, 419);
     assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['small', 'small', 'small']);
     advanceGrowth(growthEngine, 2);
     assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['medium', 'medium', 'medium']);
@@ -2170,7 +2170,7 @@ try {
       ...growthEngine.state.cottonPlants.map(item => item.id),
       ...growthEngine.state.vegetablePlants.map(item => item.id),
     ];
-    advanceGrowth(growthEngine, 210);
+    advanceGrowth(growthEngine, 601);
     assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['large', 'large', 'large']);
     assert.deepEqual([
       ...growthEngine.state.trees.map(item => item.id),
@@ -2185,8 +2185,8 @@ try {
   try {
     mediumGrowth.state.trees = [{ id: 4201, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
     mediumGrowth.rebuildResourceGrowthSchedule();
-    advanceGrowth(mediumGrowth, 211);
-    assert.equal(mediumGrowth.state.trees[0].size, 'large', 'Árvore média deve crescer em 210 s.');
+    advanceGrowth(mediumGrowth, 601);
+    assert.equal(mediumGrowth.state.trees[0].size, 'large', 'Árvore média deve crescer em 600 s.');
   } finally { mediumGrowth.stop(); }
 
   const blockedGrowth = makeGrowthEngine(0x4a000003);
@@ -2196,7 +2196,7 @@ try {
     blockedGrowth.state.trees = [tree];
     blockedGrowth.state.rocks = [{ id: 4302, x: base.x + 50, y: base.y, size: 'small', hits: 7, clusterId: 1 }];
     blockedGrowth.rebuildResourceGrowthSchedule();
-    advanceGrowth(blockedGrowth, 211);
+    advanceGrowth(blockedGrowth, 421);
     assert.equal(tree.size, 'small', 'O crescimento deve aguardar quando o novo footprint colide.');
     blockedGrowth.state.rocks = [];
     advanceGrowth(blockedGrowth, 1);
@@ -2210,21 +2210,45 @@ try {
     const jabuticaba = { id: 4402, x: 1800, y: 1800, hits: CONFIG.jabuticaba.hitsToHarvest };
     excludedGrowth.state.rocks = [rock];
     excludedGrowth.state.jabuticabaTree = jabuticaba;
-    advanceGrowth(excludedGrowth, 421);
+    advanceGrowth(excludedGrowth, 841);
     assert.equal(rock.size, 'small');
     assert.equal(excludedGrowth.state.jabuticabaTree, jabuticaba);
     assert.equal(jabuticaba.hits, CONFIG.jabuticaba.hitsToHarvest);
   } finally { excludedGrowth.stop(); }
 
+  const rockRarityGrowth = makeGrowthEngine(0x4a000007);
+  try {
+    rockRarityGrowth.state.nightNumber = 1;
+    rockRarityGrowth.nightNumber = 1;
+    rockRarityGrowth.random = () => 0;
+    rockRarityGrowth.state.rocks = [
+      { id: 4451, x: 1500, y: 1500, size: 'small', hits: 7, clusterId: 1 },
+      { id: 4452, x: 1800, y: 1800, size: 'medium', hits: 12, clusterId: 2 },
+      { id: 4453, x: 2100, y: 2100, size: 'large', hits: 22, clusterId: 3 },
+    ];
+    rockRarityGrowth.rebuildResourceGrowthSchedule();
+    advanceGrowth(rockRarityGrowth, 419);
+    assert.equal(rockRarityGrowth.state.rocks[0].rarity, undefined,
+      'Pedras pequenas e médias aguardam o intervalo de 7 minutos.');
+    advanceGrowth(rockRarityGrowth, 2);
+    assert.equal(rockRarityGrowth.state.rocks[0].rarity, 'common',
+      'Pedra pequena recebe tentativa periódica após 7 minutos.');
+    assert.equal(rockRarityGrowth.state.rocks[1].rarity, 'common',
+      'Pedra média recebe tentativa periódica após 7 minutos.');
+    assert.equal(rockRarityGrowth.state.rocks[2].rarity, undefined,
+      'Pedra grande não recebe novas tentativas de raridade.');
+  } finally { rockRarityGrowth.stop(); }
+
   const rarityGrowth = makeGrowthEngine(0x4a000005);
   try {
     rarityGrowth.state.nightNumber = 1;
+    rarityGrowth.nightNumber = 1;
     rarityGrowth.random = () => 0;
     rarityGrowth.state.trees = [{ id: 4501, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
     rarityGrowth.state.cottonPlants = [{ id: 4502, x: 2200, y: 2200, size: 'medium', hits: CONFIG.cotton.hitsToBreak.medium, grownAt: 0 }];
     rarityGrowth.state.vegetablePlants = [{ id: 4503, x: 2800, y: 2800, kind: 'herbs', size: 'medium', hits: CONFIG.vegetables.hitsToBreak.medium, grownAt: 0, rarity: 'uncommon' }];
     rarityGrowth.rebuildResourceGrowthSchedule();
-    advanceGrowth(rarityGrowth, 211);
+    advanceGrowth(rarityGrowth, 601);
     assert.equal(rarityGrowth.state.trees[0].rarity, 'common');
     assert.equal(rarityGrowth.state.cottonPlants[0].rarity, 'common');
     assert.equal(rarityGrowth.state.vegetablePlants[0].rarity, 'uncommon');

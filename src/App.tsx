@@ -4281,9 +4281,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         worldDrawables.push({ depth: drop.y + 8, draw: () => {
           const baseItemId = getBaseItemId(drop.itemId);
           const parsedCore = parseCoreItemId(drop.itemId);
-          const rarity = parsedCore
+          const resolvedRarity = parsedCore
             ? parsedCore.kind === 'closed' ? parsedCore.rarity : parsedCore.core.rarity
             : getItemRarity(drop.itemId);
+          const rarity = resolvedRarity === 'normal' ? undefined : resolvedRarity;
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 19, rarity);
           ctx.save(); ctx.translate(drop.x, drop.y);
           const coreSpriteFile = parsedCore
