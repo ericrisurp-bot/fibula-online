@@ -103,6 +103,7 @@
     "test:chicken-herb-eating": "node --experimental-strip-types tools/chicken-herb-eating-smoke-test.mjs",
     "test:house-death-lobby-sync": "node --experimental-strip-types tools/house-death-lobby-sync-smoke-test.mjs",
     "test:house-outbox-retry": "node tools/house-outbox-retry-smoke-test.mjs",
+    "test:house-outbox-coalesce": "node tools/house-outbox-coalesce-test.mjs",
     "test:cart-indicator": "node --experimental-strip-types tools/cart-indicator-smoke-test.mjs"
   },
   "dependencies": {

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ClassId } from './config';
 import { closedCoreStackItemId, parseCoreItemId, type CoreRarity } from './cores';
 import { isValidMatchStatsPayload, type MatchStatsPayload } from './matchStats';
+import { coalescePendingOperations } from './houseOutbox';
 
 export type PersistedHouseStack = { itemId: string; quantity: number };
 export type SoloMatchResult = {
@@ -46,7 +47,7 @@ export function normalizeHouseInventory(value: unknown): PersistedHouseStack[] {
 }
 
 export type HouseDeltaEntry = { itemId: string; quantity: number };
-export type HouseOutboxOperation = { opId: string; delta: HouseDeltaEntry[]; sessionId?: string };
+export type HouseOutboxOperation = { opId: string; delta: HouseDeltaEntry[]; sessionId?: string; attempted?: boolean };
 export type HouseDeltaApplyResult =
   | { kind: 'ok'; inventory: PersistedHouseStack[]; applied: boolean; overflow: HouseDeltaEntry[]; shortfall: HouseDeltaEntry[] }
   | { kind: 'rejected'; message: string }
@@ -113,7 +114,7 @@ export function readHouseOutbox(): HouseOutboxOperation[] {
       if (!entry || typeof entry.opId !== 'string' || !entry.opId) return [];
       const delta = normalizeHouseDelta(entry.delta);
       return delta.length > 0 && delta.length <= 100
-        ? [{ opId: entry.opId, delta, ...(isValidHouseSessionId(entry.sessionId) ? { sessionId: entry.sessionId } : {}) }]
+        ? [{ opId: entry.opId, delta, ...(isValidHouseSessionId(entry.sessionId) ? { sessionId: entry.sessionId } : {}), ...(typeof entry.attempted === 'boolean' ? { attempted: entry.attempted } : {}) }]
         : [];
     });
   } catch {
@@ -130,6 +131,7 @@ export function addHouseOutboxOperation(delta: HouseDeltaEntry[], sessionId?: st
     const operation: HouseOutboxOperation = {
       opId: window.crypto.randomUUID(),
       delta: delta.map(entry => ({ ...entry })),
+      attempted: false,
       ...(isValidHouseSessionId(sessionId) ? { sessionId } : {}),
     };
     const outbox = readHouseOutbox();
@@ -138,6 +140,38 @@ export function addHouseOutboxOperation(delta: HouseDeltaEntry[], sessionId?: st
     return operation;
   } catch {
     return null;
+  }
+}
+
+/** Substitui toda a fila em uma única gravação local, sem janela de perda parcial. */
+export function coalesceHouseOutboxPendingOperations(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const current = readHouseOutbox();
+    const next = coalescePendingOperations(current);
+    if (JSON.stringify(current) === JSON.stringify(next)) return true;
+    window.localStorage.setItem(HOUSE_OUTBOX_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Marca antes da primeira RPC; falha ao persistir impede o envio. */
+export function markHouseOutboxOperationAttempted(opId: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const outbox = readHouseOutbox();
+    const index = outbox.findIndex(operation => operation.opId === opId);
+    if (index < 0) return false;
+    if (outbox[index].attempted !== false) return true;
+    const next = outbox.map((operation, currentIndex) => currentIndex === index
+      ? { ...operation, attempted: true }
+      : operation);
+    window.localStorage.setItem(HOUSE_OUTBOX_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
   }
 }
 

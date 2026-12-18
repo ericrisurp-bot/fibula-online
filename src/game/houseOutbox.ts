@@ -298,3 +298,63 @@ export function getUnconfirmedBatches(
 export function isFullyConfirmed(pending: PendingHouseMatch): boolean {
   return pending.batches.every((batch) => pending.confirmedOpIds.includes(batch.opId));
 }
+
+
+export type CoalescibleHouseOperation = {
+  opId: string;
+  delta: HouseDeltaEntry[];
+  sessionId?: string;
+  attempted?: boolean;
+};
+
+/**
+ * Agrupa somente operações explicitamente marcadas como nunca tentadas.
+ * Operações legadas sem attempted são preservadas como tentadas para não
+ * alterar o significado de um opId que talvez já tenha chegado ao servidor.
+ */
+export function coalescePendingOperations<T extends CoalescibleHouseOperation>(
+  operations: readonly T[],
+): T[] {
+  if (operations.length === 0) return [];
+  const groups = new Map<string, { firstIndex: number; operations: T[] }>();
+  operations.forEach((operation, index) => {
+    if (operation.attempted !== false) return;
+    const key = operation.sessionId ?? '';
+    const group = groups.get(key);
+    if (group) group.operations.push(operation);
+    else groups.set(key, { firstIndex: index, operations: [operation] });
+  });
+
+  const replacements = new Map<number, T[]>();
+  for (const [sessionKey, group] of groups) {
+    const totals = new Map<string, number>();
+    for (const operation of group.operations) {
+      for (const entry of operation.delta) {
+        totals.set(entry.itemId, (totals.get(entry.itemId) ?? 0) + entry.quantity);
+      }
+    }
+    const net = Array.from(totals, ([itemId, quantity]) => ({ itemId, quantity }))
+      .filter(entry => entry.quantity !== 0);
+    const batches = splitIntoBatches(net, DEFAULT_MAX_ENTRIES);
+    const sourceIds = group.operations.map(operation => operation.opId).join('|');
+    const generated = batches.map((delta, index) => ({
+      opId: deriveOpId('house-outbox-coalesce:' + sessionKey + ':' + sourceIds, index),
+      delta,
+      ...(sessionKey ? { sessionId: sessionKey } : {}),
+      attempted: false,
+    } as T));
+    replacements.set(group.firstIndex, generated);
+  }
+
+  const eligible = new Set(Array.from(groups.values()).flatMap(group => group.operations));
+  const result: T[] = [];
+  operations.forEach((operation, index) => {
+    if (eligible.has(operation)) {
+      const replacement = replacements.get(index);
+      if (replacement) result.push(...replacement);
+      return;
+    }
+    result.push(operation);
+  });
+  return result;
+}
