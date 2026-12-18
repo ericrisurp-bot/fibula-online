@@ -6898,16 +6898,27 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     } catch (cause) {
       // O abandono é terminal no cliente: uma falha de rede não reabre a partida.
       // A fila do Baú permanece local e será reenviada quando houver conexão.
-      if (!duoStartedMatchIdRef.current) {
-        matchSessionIdRef.current = null;
-        soloMatchHeartbeatStopRef.current?.();
-        soloMatchHeartbeatStopRef.current = null;
-      }
       const errorMessage = cause instanceof Error
         ? cause.message
         : cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string'
           ? cause.message
           : 'A partida foi encerrada neste dispositivo; a confirmação do servidor ficou pendente.';
+
+      // Se a falha ocorreu antes de guardar o resultado, tente gravar a derrota localmente
+      // antes de desmontar a partida. Falha de rede é segura: o outbox permite reenviar.
+      if (duoStartedMatchIdRef.current) {
+        setExitConfirmationError(errorMessage);
+        return;
+      }
+      if (matchSessionIdRef.current) {
+        const resultSaved = !!exitSnapshot && await submitSoloMatchResult(exitSnapshot, 'exit');
+        if (!resultSaved) {
+          setExitConfirmationError('Não foi possível guardar a derrota neste dispositivo. A partida continua congelada; tente novamente.');
+          return;
+        }
+      }
+      soloMatchHeartbeatStopRef.current?.();
+      soloMatchHeartbeatStopRef.current = null;
       setExitConfirmationError(errorMessage);
 
       houseMatchActiveRef.current = false;
