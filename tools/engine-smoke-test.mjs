@@ -535,17 +535,17 @@ try {
   });
   assert.deepEqual(charcoalEngine.state.inventory, [],
     'As quinze madeiras são consumidas de uma vez.');
-  assert.equal(charcoalEngine.state.campfireProduction.totalSeconds, CONFIG.dayNight.cycle * 3);
+  assert.equal(charcoalEngine.state.campfireProduction.totalSeconds, CONFIG.campfire.cycleSeconds * 3);
   charcoalEngine.state.inventory.push({ itemId: 'wood', quantity: 4 });
   assert.deepEqual(charcoalEngine.startCampfireCharcoalProduction(), { ok: false, reason: 'busy' },
     'A Fogueira ocupada não aceita outra carga.');
   assert.deepEqual(charcoalEngine.state.inventory, [{ itemId: 'wood', quantity: 4 }],
     'A tentativa durante a produção não consome a nova madeira.');
-  charcoalEngine.updateCampfireProduction(CONFIG.dayNight.cycle * 2);
-  assert.equal(charcoalEngine.state.campfireProduction.elapsedSeconds, CONFIG.dayNight.cycle * 2);
+  charcoalEngine.updateCampfireProduction(CONFIG.campfire.cycleSeconds * 2);
+  assert.equal(charcoalEngine.state.campfireProduction.elapsedSeconds, CONFIG.campfire.cycleSeconds * 2);
   assert.deepEqual(charcoalEngine.state.charcoalDrops, [],
     'Os dois primeiros dias não entregam carvão parcial.');
-  charcoalEngine.updateCampfireProduction(CONFIG.dayNight.cycle);
+  charcoalEngine.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
   assert.equal(charcoalEngine.state.campfireProduction, null,
     'A Fogueira fica livre quando termina a produção completa.');
   assert.deepEqual(charcoalEngine.state.charcoalDrops.map(drop => drop.quantity), [6],
@@ -1453,6 +1453,8 @@ try {
       refineryAcrossMatches.state.refinery.stoneBuffer = [{ itemId: 'stone', quantity: 5 }];
       refineryAcrossMatches.state.refinery.stoneStock = 5;
       refineryAcrossMatches.state.refinery.woodStock = 2;
+      refineryAcrossMatches.state.player.hp = refineryAcrossMatches.state.player.maxHp;
+      refineryAcrossMatches.state.enemies = [];
       advanceRefinery(refineryAcrossMatches, CONFIG.refinery.batchInterval + 0.1);
     }
     const output = refineryAcrossMatches.state.refinery.outputInventory;
@@ -1804,8 +1806,8 @@ try {
     restartKeepsProductionMilestones.setProductionMilestoneProgress({ refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6, campfireWood: 24 });
     restartKeepsProductionMilestones.restart();
     assert.deepEqual(restartKeepsProductionMilestones.getProductionMilestoneProgress(), {
-      refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6,
-    }, 'Os três contadores persistidos devem sobreviver ao reinício da partida no mesmo motor.');
+      refineryStones: 10, tecelariaCotton: 12, tecelariaHide: 6, campfireWood: 24,
+    }, 'Os quatro contadores persistidos devem sobreviver ao reinício da partida no mesmo motor.');
   } finally {
     restartKeepsProductionMilestones.stop();
   }
@@ -1925,9 +1927,12 @@ try {
     tecHideRareBonus.state.tecelaria.hideBuffer = [{ itemId: 'wolf_hide:rare', quantity: 3 }];
     advanceTecelaria(tecHideRareBonus, CONFIG.tecelaria.hideProcessInterval);
     assert.equal(tecHideRareBonus.state.tecelaria.outputInventory.reduce((sum, item) => sum + item.quantity, 0), 4);
-    assert.ok(tecHideRareBonus.state.tecelaria.outputInventory.every(item => item.itemId === 'refined_leather:rare'));
+    assert.deepEqual(tecHideRareBonus.state.tecelaria.outputInventory, [
+      { itemId: 'refined_leather:rare', quantity: 1 },
+      { itemId: 'wolf_hide:legendary', quantity: 3 },
+    ]);
     assert.equal(tecHideRareBonus.state.tecelaria.hideProcessed, 3);
-    assert.equal(tecHideRareBonus.state.tecelaria.refinedLeatherProduced, 4);
+    assert.equal(tecHideRareBonus.state.tecelaria.refinedLeatherProduced, 1);
   } finally {
     tecHideRareBonus.stop();
   }
@@ -2141,7 +2146,7 @@ try {
   const growthEngine = makeGrowthEngine(0x4a000001);
   try {
     assert.deepEqual(CONFIG.growth, { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 });
-    assert.deepEqual(CONFIG.trees.hitsToCut, { small: 5, medium: 8, large: 12 });
+    assert.deepEqual(CONFIG.trees.hitsToCut, { small: 5, medium: 8, large: 14 });
     assert.deepEqual(CONFIG.cotton.hitsToBreak, { small: 5, medium: 8, large: 14 });
     assert.deepEqual(CONFIG.vegetables.hitsToBreak, { small: 5, medium: 8, large: 14 });
     growthEngine.state.trees = [{ id: 4101, x: 1600, y: 1600, size: 'small', hits: 2, grownAt: 0 }];
@@ -2365,7 +2370,7 @@ try {
     assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 1 });
     const authorizedCopy = c3Engine.getAuthorizedHouseWithdrawals();
     authorizedCopy.wood = 0;
-    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 5 }, 'Getter retorna uma cópia.');
+    assert.deepEqual(c3Engine.getAuthorizedHouseWithdrawals(), { wood: 1 }, 'Getter retorna uma cópia.');
     const firstWithdrawal = filterUnauthorizedHouseDelta([{ itemId: 'wood', quantity: -1 }], c3Engine.getAuthorizedHouseWithdrawals());
     assert.deepEqual(firstWithdrawal.allowed, [{ itemId: 'wood', quantity: -1 }]);
     c3Engine.acknowledgeHouseWithdrawals(firstWithdrawal.allowed);
@@ -2775,6 +2780,8 @@ try {
   ], 'O X deve criar um drop no chão sem perder a identidade do item.');
   discardEngine.state.inventory.push({ itemId: 'bronze', quantity: 1 });
   discardEngine.state.discardedDrops[0].quantity = 7;
+  discardEngine.state.player.x = discardEngine.state.discardedDrops[0].x;
+  discardEngine.state.player.y = discardEngine.state.discardedDrops[0].y - CONFIG.player.footOffset;
   discardEngine.attractMaterials(0.1, 0);
   assert.equal(discardEngine.state.discardedDrops[0].quantity, 7,
     'Mochila cheia não pode recolher nem apagar o item descartado.');
