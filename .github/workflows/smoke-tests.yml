@@ -331,6 +331,8 @@ jobs:
 
       - name: Teste do orçamento de renderização
         run: npm run test:render-budget
+      - name: Adaptive render scale
+        run: npm run test:adaptive-render-scale
 
       - name: Teste determinístico e benchmark da separação de inimigos
         run: npm run test:separate-enemies

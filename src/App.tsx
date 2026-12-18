@@ -5,6 +5,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { playerFeet } from './game/ground';
 import { isWorldRectVisible } from './game/viewportCulling';
 import { computeRenderBudget } from './game/renderBudget';
+import { createAdaptiveRenderScaleController } from './game/adaptiveRenderScale';
 import { shouldDrawNightLayer } from './game/nightLayerDiagnostic';
 import { getNightFogProfile, resolveNightFogPreset } from './game/nightFog';
 import { computeDayNightDial } from './game/dayNightDial';
@@ -3609,6 +3610,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       pendingCloudHouseInventoryRef.current = null;
     }
     let frame = 0;
+    let previousRenderRafTimestamp = 0;
+    const adaptiveRenderScale = createAdaptiveRenderScaleController();
     // Reutiliza a fila de profundidade entre quadros para evitar alocar um array por frame.
     const worldDrawables: Array<{ depth: number; draw: () => void }> = [];
     // O terreno estático é preparado uma vez antes de liberar o início da partida.
@@ -3642,6 +3645,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const overlayScale = 0.0625;
     const render = (rafNow: number) => {
       if (engine.isPaused) { frame = requestAnimationFrame(render); return; }
+      const frameDeltaMs = previousRenderRafTimestamp > 0 ? rafNow - previousRenderRafTimestamp : 0;
+      previousRenderRafTimestamp = rafNow;
+      const adaptiveScale = adaptiveRenderScale.update(frameDeltaMs);
       const s = engine.state;
       if (audioDiagnostics.enabled) audioDiagnostics.recordFrame(rafNow, s.elapsed);
       const telemetry = perfTelemetryRef.current;
@@ -3670,7 +3676,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       const w = canvas.clientWidth, h = canvas.clientHeight;
       // Limita o buffer interno sem alterar o tamanho visual nem a câmera.
-      const { bufferDpr: dpr } = computeRenderBudget({ cssW: w, cssH: h, dpr: window.devicePixelRatio || 1 });
+      const { bufferDpr: baseDpr } = computeRenderBudget({ cssW: w, cssH: h, dpr: window.devicePixelRatio || 1 });
+      const dpr = baseDpr * adaptiveScale;
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       }
