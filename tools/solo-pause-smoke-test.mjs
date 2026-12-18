@@ -73,23 +73,16 @@ try {
   exitEngine.phaseElapsed = 3;
   exitEngine.state.elapsed = 5;
   exitEngine.state.phaseElapsed = 3;
-  const wasPausedBeforeExit = exitEngine.freezeForExit();
-  assert.equal(wasPausedBeforeExit, false, 'registra que a partida estava ativa antes do abandono');
+  exitEngine.freezeForExit();
   assert.equal(exitEngine.isPaused, true, 'abandono congela o motor imediatamente');
   assert.equal(exitEngine.local.keys.size, 0, 'abandono limpa teclas pressionadas');
   const frozenElapsed = exitEngine.state.elapsed;
+  const framesAfterExitFreeze = rafCallbacks.length;
   exitEngine.step(0.04);
-  assert.equal(exitEngine.state.elapsed, frozenElapsed, 'a simulação não avança durante a confirmação do abandono');
-  exitEngine.restoreAfterExitFailure(wasPausedBeforeExit);
-  assert.equal(exitEngine.isPaused, false, 'falha de confirmação restaura uma partida que estava ativa');
-  assert.equal(rafCallbacks.length, framesBeforeExitFreeze + 1, 'restaura exatamente um loop após falha');
-  exitEngine.pause();
-  const framesBeforePausedExit = rafCallbacks.length;
-  const wasAlreadyPaused = exitEngine.freezeForExit();
-  assert.equal(wasAlreadyPaused, true, 'preserva a pausa que já estava aberta antes do abandono');
-  exitEngine.restoreAfterExitFailure(wasAlreadyPaused);
-  assert.equal(exitEngine.isPaused, true, 'falha mantém aberta a pausa anterior');
-  assert.equal(rafCallbacks.length, framesBeforePausedExit, 'não agenda loop ao restaurar uma partida que já estava pausada');
+  exitEngine.resume();
+  exitEngine.start();
+  assert.equal(exitEngine.state.elapsed, frozenElapsed, 'a simulação não avança depois do abandono');
+  assert.equal(rafCallbacks.length, framesAfterExitFreeze, 'start e resume não reabrem uma partida abandonada');
   exitEngine.restart();
   assert.equal(exitEngine.isPaused, false, 'nova partida limpa o congelamento de abandono');
 
@@ -115,7 +108,9 @@ try {
 
   const exitHandler = app.slice(app.indexOf('const confirmExitToLobby'), app.indexOf('const restart =', app.indexOf('const confirmExitToLobby')));
   assert.match(exitHandler, /freezeForExit\(\)/, 'o abandono congela o motor antes de qualquer espera');
-  assert.match(exitHandler, /restoreAfterExitFailure\(wasPausedBeforeExit\)/, 'uma recusa do servidor restaura o estado anterior');
+  assert.doesNotMatch(exitHandler, /restoreAfterExitFailure/, 'uma falha de confirmação nunca reabre a partida abandonada');
+  assert.match(exitHandler, /finalizeHouseAtMatchEnd\(10_000\)/, 'o encerramento tenta sincronizar o Baú mesmo quando a confirmação do abandono falha');
+  assert.match(exitHandler, /await returnToLobby\(\)/, 'a falha de confirmação não impede o retorno ao lobby');
   assert.ok(exitHandler.indexOf('freezeForExit()') < exitHandler.indexOf('if (inFlightSync) await'), 'o congelamento acontece antes de aguardar sincronizações');
 
   assert.match(app, /engine\.pause\(\)/, 'a interface pausa o motor');
