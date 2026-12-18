@@ -44,7 +44,7 @@ try {
       ctx.strokeText(value, 0, 0); ctx.fillStyle = damage.color; ctx.fillText(value, 0, 0); ctx.restore();
     }
     const boxes = game.state.floatingDamage.map(item => { const metrics = ctx.measureText(item.label ?? String(item.amount)); const scale = item.scale; return { x: item.x, y: item.y, width: metrics.width * scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale }; });
-    return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot), boxes };
+    return { count: game.state.floatingDamage.length, amount: game.state.floatingDamage.reduce((total, item) => total + item.amount, 0), slots: game.state.floatingDamage.map(item => item.slot), boxes };
   });
   assert.equal(first.count, 2);
   assert.deepEqual([...first.slots].sort(), [0, 1]);
@@ -58,12 +58,12 @@ try {
     const game = new GameEngine(() => {}, { seed: 0x51A1E, headless: true });
     game.state.player.x = 480;
     game.state.player.y = 300;
-    game.state.player.maxHp = 1000;
-    game.state.player.hp = 1000;
-    for (let index = 0; index < 6; index += 1) {
-      game.addFloatingDamage(game.state.player.x, game.state.player.y - 52, 9, '#ff4545', 1, true);
+    game.updatingFloatingDamage = true;
+    for (let index = 0; index < 10; index += 1) {
+      game.addFloatingDamage(350 + index * 24, 220 + (index % 3) * 18, 9, '#ffffff');
     }
-    const text = game.state.floatingDamage[0];
+    game.updatingFloatingDamage = false;
+    game.layoutFloatingDamageBatch();
     const canvas = document.querySelector('#floating-preview');
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -72,40 +72,28 @@ try {
     ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 1;
     for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
     for (let y = 0; y < 540; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(960, y); ctx.stroke(); }
-    const playerX = game.state.player.x;
-    const playerY = game.state.player.y;
-    const slimePositions = [
-      [playerX - 68, playerY - 18], [playerX - 42, playerY - 65],
-      [playerX + 12, playerY - 76], [playerX + 68, playerY - 28],
-      [playerX + 52, playerY + 48], [playerX - 48, playerY + 55],
-    ];
-    for (const [x, y] of slimePositions) {
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 15, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#71d86d'; ctx.strokeStyle = '#327b45'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, 20, Math.PI, 0); ctx.quadraticCurveTo(x + 21, y + 22, x, y + 18);
-      ctx.quadraticCurveTo(x - 21, y + 22, x - 20, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#173d2b'; ctx.beginPath(); ctx.arc(x - 6, y + 2, 2.5, 0, Math.PI * 2); ctx.arc(x + 6, y + 2, 2.5, 0, Math.PI * 2); ctx.fill();
+    for (const damage of game.state.floatingDamage) {
+      const floatingX = damage.x;
+      const floatingY = damage.y + damage.slot * 24;
+      ctx.font = '900 29px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,12,14,.92)';
+      ctx.strokeText(String(Math.round(damage.amount)), floatingX, floatingY);
+      ctx.fillStyle = damage.color;
+      ctx.fillText(String(Math.round(damage.amount)), floatingX, floatingY);
     }
-    ctx.fillStyle = '#c6d5a8'; ctx.beginPath(); ctx.arc(playerX, playerY, 27, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#263c2b'; ctx.beginPath(); ctx.arc(playerX, playerY, 22, 0, Math.PI * 2); ctx.fill();
-    const floatingX = game.state.player.x + (text.offsetX ?? 0);
-    const floatingY = game.state.player.y + (text.offsetY ?? 0) + text.slot * 24;
-    ctx.font = '900 29px ui-sans-serif, system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,12,14,.92)';
-    ctx.strokeText(String(Math.round(text.amount)), floatingX, floatingY - (text.age / text.duration) * 46);
-    ctx.fillStyle = text.color;
-    ctx.fillText(String(Math.round(text.amount)), floatingX, floatingY - (text.age / text.duration) * 46);
-    const initialX = floatingX;
-    game.state.player.x += 37;
-    const movedX = game.state.player.x + (text.offsetX ?? 0);
-    return { count: game.state.floatingDamage.length, amount: text.amount, initialX, movedX, playerX: game.state.player.x, offsetX: text.offsetX };
+    return {
+      count: game.state.floatingDamage.length,
+      amount: game.state.floatingDamage.reduce((total, item) => total + item.amount, 0),
+      slots: game.state.floatingDamage.map(item => item.slot),
+      playerAnchored: game.state.floatingDamage.some(item => item.playerTextKind !== undefined),
+    };
   });
-  assert.equal(sixSlimes.count, 1, 'seis slimes batendo juntos devem produzir um único número sobre o personagem');
-  assert.equal(sixSlimes.amount, 54, 'o número deve somar o dano dos seis slimes');
-  assert.equal(sixSlimes.offsetX, 0, 'o número não pode ter deslocamento horizontal');
-  assert.equal(sixSlimes.movedX, sixSlimes.playerX, 'o número deve acompanhar o personagem sem se soltar na tela');
-  await page.screenshot({ path: 'artifacts/floating-damage/six-slimes-single-player-damage.png' });
+  assert.equal(sixSlimes.count, 5, 'dez slimes atingidos devem produzir no máximo cinco números');
+  assert.equal(sixSlimes.amount, 90, 'os números devem somar todo o dano dos dez slimes');
+  assert.deepEqual([...sixSlimes.slots].sort(), [0, 1, 2, 3, 4]);
+  assert.equal(sixSlimes.playerAnchored, false, 'dano causado aos slimes não deve acompanhar o jogador');
+  await page.screenshot({ path: 'artifacts/floating-damage/ten-slimes-five-damage-numbers.png' });
   const delayedAnimationBoxes = await page.evaluate(async () => {
     const { GameEngine } = await import('/src/game/engine.ts');
     const game = new GameEngine(() => {}, { seed: 0xD31A, headless: true });
@@ -169,9 +157,9 @@ try {
     });
     return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot), boxes };
   });
-  assert.equal(explosion.count, 5, '40 acertos em um lote devem ser representados por no máximo cinco números');
-  assert.equal(explosion.boxes.length, 5);
-  assert.ok(explosion.slots.includes(4), 'cinco grupos devem exercitar o quinto slot visual');
+  assert.equal(explosion.count, 5, 'quarenta acertos devem ser representados por cinco números');
+  assert.equal(explosion.amount, 820, 'os cinco números devem preservar os quarenta valores');
+  assert.deepEqual([...explosion.slots].sort(), [0, 1, 2, 3, 4]);
   for (let left = 0; left < explosion.boxes.length; left++) for (let right = left + 1; right < explosion.boxes.length; right++) {
     const a = explosion.boxes[left], b = explosion.boxes[right];
     assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2,
