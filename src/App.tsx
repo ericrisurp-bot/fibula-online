@@ -6797,7 +6797,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       color: color.color,
       x: attachToCart && cart ? cart.x : player.x,
       y: attachToCart && cart ? cart.y - 34 : player.y,
-      ...(attachToCart ? { attachedToCart: true } : {}),
+      ...(attachToCart ? { attachedToCart: true, cartStatusMarker: true } : {}),
     }];
     flagsRef.current = next;
     setFlags(next);
@@ -7049,7 +7049,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         colorId: color.id, color: color.color,
         x: attachToCart && cart ? cart.x : player.x,
         y: attachToCart && cart ? cart.y - 34 : player.y,
-        ...(attachToCart ? { attachedToCart: true } : {}),
+        ...(attachToCart ? { attachedToCart: true, cartStatusMarker: true } : {}),
       }];
       flagsRef.current = next; setFlags(next);
     }
