@@ -108,6 +108,7 @@ try {
 
   const exitHandler = app.slice(app.indexOf('const confirmExitToLobby'), app.indexOf('const restart =', app.indexOf('const confirmExitToLobby')));
   assert.match(exitHandler, /freezeForExit\(\)/, 'o abandono congela o motor antes de qualquer espera');
+  assert.match(exitHandler, /submitSoloMatchResult\(exitSnapshot, 'exit'\)/, 'o abandono registra uma derrota igual à morte');
   assert.doesNotMatch(exitHandler, /restoreAfterExitFailure/, 'uma falha de confirmação nunca reabre a partida abandonada');
   assert.match(exitHandler, /finalizeHouseAtMatchEnd\(10_000\)/, 'o encerramento tenta sincronizar o Baú mesmo quando a confirmação do abandono falha');
   assert.match(exitHandler, /await returnToLobby\(\)/, 'a falha de confirmação não impede o retorno ao lobby');
