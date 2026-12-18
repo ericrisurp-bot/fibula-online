@@ -315,20 +315,20 @@ export type CoalescibleHouseOperation = {
 export function coalescePendingOperations<T extends CoalescibleHouseOperation>(
   operations: readonly T[],
 ): T[] {
-  if (operations.length === 0) return [];
-  const groups = new Map<string, { firstIndex: number; operations: T[] }>();
-  operations.forEach((operation, index) => {
-    if (operation.attempted !== false) return;
-    const key = operation.sessionId ?? '';
-    const group = groups.get(key);
-    if (group) group.operations.push(operation);
-    else groups.set(key, { firstIndex: index, operations: [operation] });
-  });
+  const result: T[] = [];
+  let group: T[] = [];
+  let groupSession = '';
 
-  const replacements = new Map<number, T[]>();
-  for (const [sessionKey, group] of groups) {
+  const flush = (): void => {
+    if (group.length === 0) return;
+    if (group.length === 1) {
+      result.push(group[0]);
+      group = [];
+      return;
+    }
+
     const totals = new Map<string, number>();
-    for (const operation of group.operations) {
+    for (const operation of group) {
       for (const entry of operation.delta) {
         totals.set(entry.itemId, (totals.get(entry.itemId) ?? 0) + entry.quantity);
       }
@@ -336,27 +336,29 @@ export function coalescePendingOperations<T extends CoalescibleHouseOperation>(
     const net = Array.from(totals, ([itemId, quantity]) => ({ itemId, quantity }))
       .filter(entry => entry.quantity !== 0);
     const batches = splitIntoBatches(net, DEFAULT_MAX_ENTRIES);
-    const sourceIds = group.operations.map(operation => operation.opId).join('|');
-    const generated = group.operations.length === 1
-      ? group.operations
-      : batches.map((delta, index) => ({
-      opId: deriveOpId('house-outbox-coalesce:' + sessionKey + ':' + sourceIds, index),
+    const sourceIds = group.map(operation => operation.opId).join('|');
+    result.push(...batches.map((delta, index) => ({
+      opId: deriveOpId('house-outbox-coalesce:' + groupSession + ':' + sourceIds, index),
       delta,
-      ...(sessionKey ? { sessionId: sessionKey } : {}),
+      ...(groupSession ? { sessionId: groupSession } : {}),
       attempted: false,
-    } as unknown as T));
-    replacements.set(group.firstIndex, generated);
-  }
+    } as unknown as T)));
+    group = [];
+  };
 
-  const eligible = new Set(Array.from(groups.values()).flatMap(group => group.operations));
-  const result: T[] = [];
-  operations.forEach((operation, index) => {
-    if (eligible.has(operation)) {
-      const replacement = replacements.get(index);
-      if (replacement) result.push(...replacement);
-      return;
+  for (const operation of operations) {
+    // Somente false é prova explícita de que a operação nunca foi tentada.
+    // Ausência do campo (fila antiga) e true interrompem o agrupamento.
+    if (operation.attempted !== false) {
+      flush();
+      result.push(operation);
+      continue;
     }
-    result.push(operation);
-  });
+    const sessionKey = operation.sessionId ?? '';
+    if (group.length > 0 && sessionKey !== groupSession) flush();
+    if (group.length === 0) groupSession = sessionKey;
+    group.push(operation);
+  }
+  flush();
   return result;
 }
