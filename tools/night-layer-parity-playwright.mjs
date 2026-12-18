@@ -27,8 +27,12 @@ assert.ok(appCanvasIndex >= 0 && appCanvasIndex < appLayerIndex && appLayerIndex
   'A camada CSS deve ficar depois do canvas e antes do HUD.');
 assert.match(componentSource, /input\.darkness > 0\.01[\s\S]*?nextDisplay = visible \? 'block' : 'none'/,
   'A camada precisa usar display:none quando darkness <= 0.01.');
-assert.match(componentSource, /fog\.style\.transform !== fogTransform[\s\S]*?vignette\.style\.opacity !== opacity/,
-  'A atualização por quadro deve escrever transform e opacity diretamente nos elementos.');
+assert.match(componentSource, /transformChanged[\s\S]*?getNightLayerTransforms[\s\S]*?transformPlayerXRef\.current = input\.playerScreenX/,
+  'Os transforms só devem ser recalculados quando posição ou dimensões mudarem.');
+assert.match(componentSource, /opacityRef\.current !== input\.darkness[\s\S]*?opacityRef\.current = input\.darkness/,
+  'A opacidade só deve ser convertida e escrita quando darkness mudar.');
+assert.match(componentSource, /geometryChanged[\s\S]*?geometryWidthRef\.current = input\.width/,
+  'A geometria só deve ser reconstruída quando dimensões, escala ou preset mudarem.');
 assert.doesNotMatch(componentSource, /useState|setState/,
   'A atualização da camada não pode provocar renders React.');
 const outputDir = join(root, 'artifacts/night-layer-parity');
