@@ -1,5 +1,5 @@
-import { getBaseItemId, normalizeCartInventory, type InventoryStack } from './inventory';
-import { CART_REPAIR_WOOD } from './config';
+import { normalizeCartInventory, type InventoryStack } from './inventory';
+import { CART_REPAIR_COTTON, CART_REPAIR_WOOD } from './config';
 
 /** O burrinho e a carroça formam uma única entidade do mundo. */
 export type DonkeyCartStage = 'broken' | 'built';
@@ -67,20 +67,20 @@ export function createDonkeyCartState(
 
 /** Custo para construir ou consertar o conjunto burrinho-carroça. */
 export function getDonkeyCartConstructionCost(_state: DonkeyCartState): DonkeyCartConstructionCost {
-  return { wood: CART_REPAIR_WOOD, cotton: 0 };
+  return { wood: CART_REPAIR_WOOD, cotton: _state.everBuilt ? CART_REPAIR_COTTON : 0 };
 }
 
-function countBaseItem(inventory: InventoryStack[], itemId: string): number {
+function countExactItem(inventory: InventoryStack[], itemId: string): number {
   return inventory.reduce(
-    (total, stack) => total + (getBaseItemId(stack.itemId) === itemId ? stack.quantity : 0),
+    (total, stack) => total + (stack.itemId === itemId ? stack.quantity : 0),
     0,
   );
 }
 
-function consumeBaseItem(inventory: InventoryStack[], itemId: string, requested: number): InventoryStack[] {
+function consumeExactItem(inventory: InventoryStack[], itemId: string, requested: number): InventoryStack[] {
   let remaining = requested;
   return inventory.flatMap(stack => {
-    if (getBaseItemId(stack.itemId) !== itemId || remaining <= 0) return [{ ...stack }];
+    if (stack.itemId !== itemId || remaining <= 0) return [{ ...stack }];
     const used = Math.min(stack.quantity, remaining);
     remaining -= used;
     const left = stack.quantity - used;
@@ -90,7 +90,7 @@ function consumeBaseItem(inventory: InventoryStack[], itemId: string, requested:
 
 /**
  * Constrói ou reconstrói o conjunto de forma atômica.
- * A construção e todo conserto usam o custo centralizado de madeira.
+ * A primeira construção usa madeira; reparos exigem madeira e algodão comuns.
  */
 export function constructDonkeyCart(
   state: DonkeyCartState,
@@ -105,12 +105,12 @@ export function constructDonkeyCart(
   });
 
   if (state.stage === 'built') return unchanged();
-  if (countBaseItem(inventory, 'wood') < cost.wood) return unchanged();
-  if (countBaseItem(inventory, 'cotton') < cost.cotton) return unchanged();
+  if (countExactItem(inventory, 'wood') < cost.wood) return unchanged();
+  if (countExactItem(inventory, 'cotton') < cost.cotton) return unchanged();
 
   let remaining = inventory.map(stack => ({ ...stack }));
-  remaining = consumeBaseItem(remaining, 'wood', cost.wood);
-  if (cost.cotton > 0) remaining = consumeBaseItem(remaining, 'cotton', cost.cotton);
+  remaining = consumeExactItem(remaining, 'wood', cost.wood);
+  if (cost.cotton > 0) remaining = consumeExactItem(remaining, 'cotton', cost.cotton);
 
   return {
     built: true,

@@ -2277,8 +2277,8 @@ try {
     stepFor(duskEngine, 0.2);
     assert.equal(duskEvents.filter(phase => phase === 'dusk').length, 2,
       'A flag deve reiniciar para emitir dusk no dia seguinte.');
-    assert.equal(CONFIG.dayNight.cycle, 90);
-    assert.equal(CONFIG.dayNight.dayDuration, 60);
+    assert.equal(CONFIG.dayNight.cycle, 120);
+    assert.equal(CONFIG.dayNight.dayDuration, 90);
     assert.equal(CONFIG.dayNight.nightSpawnDuration, 30);
   } finally { duskEngine.stop(); }
 
