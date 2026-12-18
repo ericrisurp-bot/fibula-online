@@ -1,4 +1,4 @@
-export type ResourceGrowthKind = 'tree' | 'cotton' | 'vegetable';
+export type ResourceGrowthKind = 'tree' | 'cotton' | 'vegetable' | 'rock';
 
 export type ResourceGrowthEvent = {
   at: number;
