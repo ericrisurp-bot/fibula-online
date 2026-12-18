@@ -5049,6 +5049,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const finalizePromise = (async () => {
       let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
       let drainCompleted = false;
+      let drainPromise: Promise<'done' | 'network' | 'closed'> | null = null;
       try {
         // O prazo cobre tanto a RPC já em andamento quanto os lotes restantes.
         const drainAfterInFlight = async () => {
@@ -5057,8 +5058,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           if (!coalesceHouseOutboxPendingOperations()) return 'network';
           return houseOutboxDrainRef.current(true);
         };
+        drainPromise = drainAfterInFlight();
         const result = await Promise.race([
-          drainAfterInFlight().then(outcome => ({ kind: 'result' as const, outcome })),
+          drainPromise.then(outcome => ({ kind: 'result' as const, outcome })),
           new Promise<{ kind: 'timeout' }>(resolve => {
             timeoutHandle = setTimeout(() => resolve({ kind: 'timeout' }), timeoutMs);
           }),
@@ -5073,6 +5075,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (!drainCompleted || readHouseOutbox().length > 0) {
         houseNeedsReconcileRef.current = true;
         setCookingFeedback('Sincronizando o Baú...');
+        // Cobre a corrida em que o drain termina imediatamente após o timeout,
+        // antes de a flag de reconciliação ter sido marcada.
+        if (drainPromise) {
+          void drainPromise.then(outcome => {
+            if (outcome !== 'done' || readHouseOutbox().length > 0) return;
+            const latestSnapshot = lastSyncedHouseInventoryRef.current || JSON.stringify(readConfirmedHouseInventory());
+            applyCookingInventory(JSON.parse(latestSnapshot) as HouseStorageStack[]);
+            houseNeedsReconcileRef.current = false;
+            setCookingFeedback('Baú salvo e sincronizado.');
+          }).catch(() => undefined);
+        }
       } else {
         const confirmedSnapshot = lastSyncedHouseInventoryRef.current || JSON.stringify(readConfirmedHouseInventory());
         const confirmedInventory = JSON.parse(confirmedSnapshot) as HouseStorageStack[];
