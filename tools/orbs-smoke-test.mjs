@@ -18,9 +18,9 @@ try {
   assert.match(orbSource, /FRAME_HALO_INTENSITY = \[0\.7, 1, 0\.7\]/);
   assert.match(orbSource, /if \(darkness <= 0\) return false/, 'halo noturno não desenha sem escuridão');
   assert.match(appSource, /nearestOrbGlowCandidates: OrbGlowCandidate\[\] = Array\.from\(\{ length: 40 \}/);
-  assert.match(appSource, /ORB_GLOW_CANDIDATE_REFRESH_SECONDS = 0\\.12/, 'seleção dos halos é cacheada por 120 ms');
-  assert.match(appSource, /s\\.elapsed - lastOrbGlowCandidateRefresh >= ORB_GLOW_CANDIDATE_REFRESH_SECONDS/);
-  assert.match(appSource, /playerMoved \\|\\| s\\.xpOrbs\\.length !== lastOrbGlowCandidateCount/,
+  assert.match(appSource, /ORB_GLOW_CANDIDATE_REFRESH_SECONDS = 0\.12/, 'seleção dos halos é cacheada por 120 ms');
+  assert.match(appSource, /s\.elapsed - lastOrbGlowCandidateRefresh >= ORB_GLOW_CANDIDATE_REFRESH_SECONDS/);
+  assert.match(appSource, /playerMoved \|\| s\.xpOrbs\.length !== lastOrbGlowCandidateCount/,
     'movimento relevante e mudanças na quantidade de orbes antecipam a atualização');
   const orbDrawBlock = appSource.slice(appSource.indexOf('// Seleciona os 40 orbes'), appSource.indexOf('for (const effect of s.explosions)'));
   assert.doesNotMatch(orbSource + orbDrawBlock, /shadowBlur|\bfilter\s*=/, 'desenho de bolinhas não usa shadowBlur nem filter');
