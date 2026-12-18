@@ -4164,12 +4164,14 @@ export class GameEngine {
       if (event.kind === 'rock') {
         const rock = plant as Rock;
         if (rock.rarityCheckedAt !== event.grownAt || rock.size === 'large') continue;
+        rock.rarityCheckedAt = this.elapsed;
         if (rock.rarity === undefined) rock.rarity = this.rollResourceRarity(rock.size, true);
         if (rock.rarity === undefined) this.scheduleRockRarity(rock);
         else this.growthResourceById.delete(rock.id);
         continue;
       }
-      if (plant.grownAt !== event.grownAt) continue;
+      const growingPlant = plant as Tree | CottonPlant | VegetablePlant;
+      if (growingPlant.grownAt !== event.grownAt) continue;
       const targetSize = event.size === 'small' ? 'medium' : 'large';
       let canGrow: boolean;
       if (event.kind === 'tree') {
@@ -4203,7 +4205,7 @@ export class GameEngine {
         vegetable.size = targetSize; vegetable.grownAt = this.elapsed;
         if (vegetable.rarity === undefined) vegetable.rarity = this.vegetableRarity(targetSize);
       }
-      this.scheduleResourceGrowth(event.kind, plant);
+      this.scheduleResourceGrowth(event.kind, growingPlant);
       changed = true;
     }
     if (changed) this.growthRevision += 1;
