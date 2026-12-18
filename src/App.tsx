@@ -1099,34 +1099,23 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
   };
 
-  const submitSoloMatchResult = async (snapshot: GameSnapshot): Promise<boolean> => {
+  const submitSoloMatchResult = async (
+    snapshot: GameSnapshot,
+    endedBy: 'death' | 'exit' = 'death',
+  ): Promise<boolean> => {
     const sessionId = matchSessionIdRef.current;
     if (!sessionId) return true;
-    // Sair vivo abandona no servidor; não cria resultado de ranking.
-    if (!snapshot.dead) {
-      if (!fibulaSupabase) return false;
-      try {
-        const abandoned = await abandonSoloMatchSession(fibulaSupabase, sessionId);
-        if (abandoned === 'rejected') return false;
-        matchSessionIdRef.current = null;
-        soloMatchHeartbeatStopRef.current?.();
-        soloMatchHeartbeatStopRef.current = null;
-        return true;
-      } catch {
-        return false;
-      }
-    }
     if (!session.user.sub) return false;
     const survivalNights = Math.max(0, snapshot.nightNumber - (snapshot.dayNight === 'night' ? 1 : 0));
-    // A gravação local acontece antes de limpar o ID ou depender da rede.
+    // Morte e abandono confirmado são derrotas: ambos guardam o resultado antes de depender da rede.
     if (!enqueueSoloMatchResult(session.user.sub, sessionId, {
       kills: snapshot.kills,
       survivalNights,
-    }, snapshot.dead)) {
+    }, true)) {
       window.alert('Não foi possível guardar o resultado desta partida neste dispositivo. Mantenha esta tela aberta e tente novamente.');
       return false;
     }
-    const statsPayload = captureSoloMatchStats(snapshot, 'death');
+    const statsPayload = captureSoloMatchStats(snapshot, endedBy);
     if (statsPayload) enqueueSoloMatchStats(session.user.sub, sessionId, statsPayload, false);
     matchSessionIdRef.current = null;
     const rejected = await drainSoloMatchResults();
@@ -6887,19 +6876,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           throw new Error('O servidor não confirmou sua saída da partida Duo. Você continua na partida.');
         }
       } else {
-        const sessionId = matchSessionIdRef.current;
-        if (sessionId) {
-          if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor para finalizar a partida.');
-          const result = await abandonSoloMatchSession(fibulaSupabase, sessionId);
-          if (result === 'rejected') {
-            throw new Error('O Supabase não confirmou o encerramento desta partida. Você continua nela.');
+        if (matchSessionIdRef.current) {
+          if (!exitSnapshot || !(await submitSoloMatchResult(exitSnapshot, 'exit'))) {
+            throw new Error('Não foi possível guardar a derrota desta partida neste dispositivo. Mantenha esta tela aberta e tente novamente.');
           }
-          if (exitStatsPayload && session.user.sub) {
-            // accepted/duplicate do abandono libera a telemetria; a falha dela é isolada.
-            enqueueSoloMatchStats(session.user.sub, sessionId, exitStatsPayload, true);
-            void drainSoloMatchResults();
-          }
-          matchSessionIdRef.current = null;
           soloMatchHeartbeatStopRef.current?.();
           soloMatchHeartbeatStopRef.current = null;
         }
