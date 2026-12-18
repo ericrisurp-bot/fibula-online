@@ -707,7 +707,7 @@ try {
   // G2: a onda do Guerreiro é um leque frontal de 180° e alcance 140.
   assert.equal(CONFIG.warriorShockwave.radius, 140);
   assert.equal(CONFIG.warriorShockwave.arc, Math.PI);
-  assert.equal(CONFIG.warriorShockwave.maxTargets, 15, 'a onda deve limitar o dano aos 15 alvos mais próximos');
+  assert.equal(CONFIG.warriorShockwave.maxTargets, 7, 'a onda deve limitar o dano aos 7 alvos mais próximos');
   const shockwaveEngine = createEngine(0x13572468);
   const playerPosition = () => ({ x: shockwaveEngine.state.player.x, y: shockwaveEngine.state.player.y });
   const enemyAt = (id, distance, angle, extra = {}) => {
@@ -781,14 +781,14 @@ try {
   assert.ok(Math.abs(knockbackHit.y - hitStart.y) < 1e-6);
   assert.deepEqual({ x: knockbackMiss.x, y: knockbackMiss.y }, missStart);
 
-  // A onda continua empurrando todos os alvos do leque, mas só causa dano nos 15 mais próximos.
+  // A onda continua empurrando todos os alvos do leque, mas só causa dano nos 7 mais próximos.
   const cappedTargets = Array.from({ length: 17 }, (_, index) => enemyAt(200 + index, 30 + index * 5, 0));
   const cappedStarts = cappedTargets.map(enemy => ({ x: enemy.x, y: enemy.y }));
   strikeShockwave(cappedTargets);
   for (let index = 0; index < cappedTargets.length; index++) {
     const enemy = cappedTargets[index];
-    if (index < 15) {
-      assert.ok(enemy.hp < 1000, `um dos 15 alvos mais próximos deve receber dano (índice ${index})`);
+    if (index < 7) {
+      assert.ok(enemy.hp < 1000, `um dos 7 alvos mais próximos deve receber dano (índice ${index})`);
     } else {
       assert.equal(enemy.hp, 1000, `alvos além do limite não recebem dano (índice ${index})`);
     }
