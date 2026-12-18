@@ -66,6 +66,26 @@ try {
   assert.ok(engine.state.elapsed > pausedSnapshot.elapsed, 'o primeiro quadro após retomar avança normalmente');
   assert.ok(engine.state.elapsed - pausedSnapshot.elapsed <= 0.02, 'o primeiro quadro não acumula o tempo da pausa');
 
+  const exitEngine = new GameEngine(() => {}, { seed: 20261218 });
+  exitEngine.start();
+  const framesBeforeExitFreeze = rafCallbacks.length;
+  exitEngine.elapsed = 5;
+  exitEngine.phaseElapsed = 3;
+  exitEngine.state.elapsed = 5;
+  exitEngine.state.phaseElapsed = 3;
+  exitEngine.freezeForExit();
+  assert.equal(exitEngine.isPaused, true, 'abandono congela o motor imediatamente');
+  assert.equal(exitEngine.local.keys.size, 0, 'abandono limpa teclas pressionadas');
+  const frozenElapsed = exitEngine.state.elapsed;
+  const framesAfterExitFreeze = rafCallbacks.length;
+  exitEngine.step(0.04);
+  exitEngine.resume();
+  exitEngine.start();
+  assert.equal(exitEngine.state.elapsed, frozenElapsed, 'a simulação não avança depois do abandono');
+  assert.equal(rafCallbacks.length, framesAfterExitFreeze, 'start e resume não reabrem uma partida abandonada');
+  exitEngine.restart();
+  assert.equal(exitEngine.isPaused, false, 'nova partida limpa o congelamento de abandono');
+
   const deadEngine = new GameEngine(() => {}, { seed: 20261215 });
   deadEngine.state.dead = true;
   deadEngine.pause();
@@ -85,6 +105,14 @@ try {
   const controls = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
   const audio = await readFile(new URL('../src/audio/audioManager.ts', import.meta.url), 'utf8');
   const ambience = await readFile(new URL('../src/audio/ambience.ts', import.meta.url), 'utf8');
+
+  const exitHandler = app.slice(app.indexOf('const confirmExitToLobby'), app.indexOf('const restart =', app.indexOf('const confirmExitToLobby')));
+  assert.match(exitHandler, /freezeForExit\(\)/, 'o abandono congela o motor antes de qualquer espera');
+  assert.match(exitHandler, /submitSoloMatchResult\(exitSnapshot, 'exit'\)/, 'o abandono registra uma derrota igual à morte');
+  assert.doesNotMatch(exitHandler, /restoreAfterExitFailure/, 'uma falha de confirmação nunca reabre a partida abandonada');
+  assert.match(exitHandler, /finalizeHouseAtMatchEnd\(10_000\)/, 'o encerramento tenta sincronizar o Baú mesmo quando a confirmação do abandono falha');
+  assert.match(exitHandler, /await returnToLobby\(\)/, 'a falha de confirmação não impede o retorno ao lobby');
+  assert.ok(exitHandler.indexOf('freezeForExit()') < exitHandler.indexOf('if (inFlightSync) await'), 'o congelamento acontece antes de aguardar sincronizações');
 
   assert.match(app, /engine\.pause\(\)/, 'a interface pausa o motor');
   assert.match(app, /if \(engine\.isPaused\) \{ frame = requestAnimationFrame\(render\); return; \}/, 'a renderização do mundo também congela durante a pausa');

@@ -428,6 +428,7 @@ export class GameEngine {
   private lastTime = 0;
   private animation = 0;
   private paused = false;
+  private exitFrozenForAbandon = false;
   private refineryProcessTimer = 0;
   private refineryCartAutomation = false;
   private refineryCartAutomationWaitingForSpace = false;
@@ -895,7 +896,7 @@ export class GameEngine {
 
   start() {
     this.authorizedHouseWithdrawals = {};
-    if (this.state.dead || this.headless || this.paused) return;
+    if (this.state.dead || this.headless || this.paused || this.exitFrozenForAbandon) return;
     this.lastTime = performance.now();
     this.animation = requestAnimationFrame(this.loop);
   }
@@ -905,7 +906,7 @@ export class GameEngine {
     this.stop();
   }
   resume(): void {
-    if (!this.paused || this.state.dead || this.headless) return;
+    if (!this.paused || this.state.dead || this.headless || this.exitFrozenForAbandon) return;
     this.paused = false;
     this.local.keys.clear();
     this.local.input = { x: 0, y: 0 };
@@ -916,6 +917,16 @@ export class GameEngine {
   }
   get isPaused(): boolean { return this.paused; }
   get isCooperative(): boolean { return this.cooperativeOptions !== undefined; }
+  /** Congela definitivamente a simulação após a confirmação local de abandono. */
+  freezeForExit(): void {
+    this.exitFrozenForAbandon = true;
+    this.paused = true;
+    this.stop();
+    this.local.keys.clear();
+    this.local.input = { x: 0, y: 0 };
+    this.aim = null;
+    this.state.player.moving = false;
+  }
   stop() {
     if (this.animation) cancelAnimationFrame(this.animation);
     this.animation = 0;
@@ -923,7 +934,7 @@ export class GameEngine {
 
   /** Avança a simulação por um passo controlado, sem depender do relógio do navegador. */
   step(dt: number) {
-    if (this.state.dead || this.paused || !Number.isFinite(dt) || dt <= 0) return;
+    if (this.state.dead || this.paused || this.exitFrozenForAbandon || !Number.isFinite(dt) || dt <= 0) return;
     const previousVisibleState = this.visibleStateKey();
     const usageClassId = this.state.classId;
     const stepDt = Math.min(dt, 0.04);
@@ -3359,6 +3370,7 @@ export class GameEngine {
     return { ...this.aim };
   }
   restart(startingMeals: CookingMeal[] = []) {
+    this.exitFrozenForAbandon = false;
     this.paused = false;
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
@@ -3387,7 +3399,7 @@ export class GameEngine {
   }
 
   private loop = (now: number) => {
-    if (this.state.dead || this.paused) return;
+    if (this.state.dead || this.paused || this.exitFrozenForAbandon) return;
     const dt = Math.min((now - this.lastTime) / 1000, 0.04); this.lastTime = now;
     this.step(dt);
     if (this.state.dead) { this.stop(); return; }

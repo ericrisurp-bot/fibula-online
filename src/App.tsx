@@ -1099,34 +1099,23 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
   };
 
-  const submitSoloMatchResult = async (snapshot: GameSnapshot): Promise<boolean> => {
+  const submitSoloMatchResult = async (
+    snapshot: GameSnapshot,
+    endedBy: 'death' | 'exit' = 'death',
+  ): Promise<boolean> => {
     const sessionId = matchSessionIdRef.current;
     if (!sessionId) return true;
-    // Sair vivo abandona no servidor; não cria resultado de ranking.
-    if (!snapshot.dead) {
-      if (!fibulaSupabase) return false;
-      try {
-        const abandoned = await abandonSoloMatchSession(fibulaSupabase, sessionId);
-        if (abandoned === 'rejected') return false;
-        matchSessionIdRef.current = null;
-        soloMatchHeartbeatStopRef.current?.();
-        soloMatchHeartbeatStopRef.current = null;
-        return true;
-      } catch {
-        return false;
-      }
-    }
     if (!session.user.sub) return false;
     const survivalNights = Math.max(0, snapshot.nightNumber - (snapshot.dayNight === 'night' ? 1 : 0));
-    // A gravação local acontece antes de limpar o ID ou depender da rede.
+    // Morte e abandono confirmado são derrotas: ambos guardam o resultado antes de depender da rede.
     if (!enqueueSoloMatchResult(session.user.sub, sessionId, {
       kills: snapshot.kills,
       survivalNights,
-    }, snapshot.dead)) {
+    }, true)) {
       window.alert('Não foi possível guardar o resultado desta partida neste dispositivo. Mantenha esta tela aberta e tente novamente.');
       return false;
     }
-    const statsPayload = captureSoloMatchStats(snapshot, 'death');
+    const statsPayload = captureSoloMatchStats(snapshot, endedBy);
     if (statsPayload) enqueueSoloMatchStats(session.user.sub, sessionId, statsPayload, false);
     matchSessionIdRef.current = null;
     const rejected = await drainSoloMatchResults();
@@ -6866,7 +6855,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
     // Snapshot pontual antes de qualquer espera; Duo permanece fora desta telemetria.
     const exitSnapshot = duoStartedMatchIdRef.current ? undefined : engineRef.current?.state;
-    const exitStatsPayload = exitSnapshot ? captureSoloMatchStats(exitSnapshot, 'exit') : null;
+    const engineAtExit = engineRef.current;
+    engineAtExit?.freezeForExit();
 
     // Fecha novas alterações locais do Baú enquanto o servidor confirma o encerramento.
     // A fila permanece intacta até cada operação ser confirmada ou explicitamente rejeitada.
@@ -6885,19 +6875,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           throw new Error('O servidor não confirmou sua saída da partida Duo. Você continua na partida.');
         }
       } else {
-        const sessionId = matchSessionIdRef.current;
-        if (sessionId) {
-          if (!fibulaSupabase) throw new Error('Não foi possível conectar ao servidor para finalizar a partida.');
-          const result = await abandonSoloMatchSession(fibulaSupabase, sessionId);
-          if (result === 'rejected') {
-            throw new Error('O Supabase não confirmou o encerramento desta partida. Você continua nela.');
+        if (matchSessionIdRef.current) {
+          if (!exitSnapshot || !(await submitSoloMatchResult(exitSnapshot, 'exit'))) {
+            throw new Error('Não foi possível guardar a derrota desta partida neste dispositivo. Mantenha esta tela aberta e tente novamente.');
           }
-          if (exitStatsPayload && session.user.sub) {
-            // accepted/duplicate do abandono libera a telemetria; a falha dela é isolada.
-            enqueueSoloMatchStats(session.user.sub, sessionId, exitStatsPayload, true);
-            void drainSoloMatchResults();
-          }
-          matchSessionIdRef.current = null;
           soloMatchHeartbeatStopRef.current?.();
           soloMatchHeartbeatStopRef.current = null;
         }
@@ -6915,16 +6896,43 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setExitConfirmationOpen(false);
       await returnToLobby();
     } catch (cause) {
-      // Se o servidor não confirmou o encerramento, a partida continua ativa.
-      // Não drenar nem iniciar rede do Baú neste catch.
-      houseMatchClosedRef.current = false;
-
+      // O abandono é terminal no cliente: uma falha de rede não reabre a partida.
+      // A fila do Baú permanece local e será reenviada quando houver conexão.
       const errorMessage = cause instanceof Error
         ? cause.message
         : cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string'
           ? cause.message
-          : 'Não foi possível finalizar a partida. Você continua nela.';
+          : 'A partida foi encerrada neste dispositivo; a confirmação do servidor ficou pendente.';
+
+      // Se a falha ocorreu antes de guardar o resultado, tente gravar a derrota localmente
+      // antes de desmontar a partida. Falha de rede é segura: o outbox permite reenviar.
+      if (duoStartedMatchIdRef.current) {
+        setExitConfirmationError(errorMessage);
+        return;
+      }
+      if (matchSessionIdRef.current) {
+        const resultSaved = !!exitSnapshot && await submitSoloMatchResult(exitSnapshot, 'exit');
+        if (!resultSaved) {
+          setExitConfirmationError('Não foi possível guardar a derrota neste dispositivo. A partida continua congelada; tente novamente.');
+          return;
+        }
+      }
+      soloMatchHeartbeatStopRef.current?.();
+      soloMatchHeartbeatStopRef.current = null;
       setExitConfirmationError(errorMessage);
+
+      houseMatchActiveRef.current = false;
+      const chestSynced = await finalizeHouseAtMatchEnd(10_000);
+      if (!chestSynced) {
+        setCookingFeedback('Baú pendente: as alterações continuam guardadas neste dispositivo e serão reenviadas quando houver conexão.');
+      }
+      const confirmedSnapshot = lastSyncedHouseInventoryRef.current
+        || JSON.stringify(readConfirmedHouseInventory());
+      const confirmedInventory = JSON.parse(confirmedSnapshot) as HouseStorageStack[];
+      houseSyncBaselineRef.current = confirmedSnapshot;
+      applyCookingInventory(confirmedInventory);
+      setExitConfirmationOpen(false);
+      await returnToLobby();
     } finally {
       exitConfirmationBusyRef.current = false;
       setExitConfirmationBusy(false);
