@@ -43,12 +43,13 @@ export class SpatialIndex<T extends SpatialPoint> {
     this.maxRadius = Math.max(this.maxRadius, halfWidth, halfHeight);
   }
 
-  queryRect(minX: number, minY: number, maxX: number, maxY: number): T[] {
+  queryRectInto(minX: number, minY: number, maxX: number, maxY: number, result: T[], found: Set<T>): T[] {
+    result.length = 0;
+    found.clear();
     const minCellX = Math.floor(minX / this.cellSize);
     const minCellY = Math.floor(minY / this.cellSize);
     const maxCellX = Math.floor(maxX / this.cellSize);
     const maxCellY = Math.floor(maxY / this.cellSize);
-    const found = new Set<T>();
 
     for (let cellY = minCellY; cellY <= maxCellY; cellY++) {
       for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
@@ -60,10 +61,16 @@ export class SpatialIndex<T extends SpatialPoint> {
           if (!bounds || bounds.maxX < minX || bounds.minX > maxX
             || bounds.maxY < minY || bounds.minY > maxY) continue;
           found.add(item);
+          result.push(item);
         }
       }
     }
-    return Array.from(found).sort((a, b) =>
+    result.sort((a, b) =>
       (this.insertionOrder.get(a as object) ?? 0) - (this.insertionOrder.get(b as object) ?? 0));
+    return result;
+  }
+
+  queryRect(minX: number, minY: number, maxX: number, maxY: number): T[] {
+    return this.queryRectInto(minX, minY, maxX, maxY, [], new Set<T>());
   }
 }

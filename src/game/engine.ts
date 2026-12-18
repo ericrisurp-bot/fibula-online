@@ -397,6 +397,9 @@ export class GameEngine {
   private separationHostilesBuffer: Enemy[] = [];
   private separationGrid = new Map<number, Enemy[]>();
   private separationGridCells: Enemy[][] = [];
+  /** Buffers reutilizados para a consulta de desvio de cada slime no passo atual. */
+  private readonly enemySteeringObstacleBuffer: Array<Vec & { radius: number }> = [];
+  private readonly enemySteeringObstacleSeen = new Set<Vec & { radius: number }>();
   private perfDiagnosticsEnabled = false;
   private perfDiagnostics = {
     moveEnemiesMs: 0, moveEnemiesCalls: 0, separateEnemiesMs: 0, separateCalls: 0,
@@ -5519,8 +5522,9 @@ export class GameEngine {
         CONFIG.enemy.obstacleAvoidanceDistance + obstacleClearance,
         obstacleClearance,
       );
-      const steeringObstacles = steeringIndex.queryRect(
+      const steeringObstacles = steeringIndex.queryRectInto(
         e.x - steeringRange, e.y - steeringRange, e.x + steeringRange, e.y + steeringRange,
+        this.enemySteeringObstacleBuffer, this.enemySteeringObstacleSeen,
       );
       const visibleRadius = MAX_CAMERA_VIEW_RADIUS + CONFIG.enemy.phaseVisibilityMargin;
       const visibleToPlayer = this.state.cameraFull
