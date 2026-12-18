@@ -3609,6 +3609,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       pendingCloudHouseInventoryRef.current = null;
     }
     let frame = 0;
+    // Reutiliza a fila de profundidade entre quadros para evitar alocar um array por frame.
+    const worldDrawables: Array<{ depth: number; draw: () => void }> = [];
     // O terreno estático é preparado uma vez antes de liberar o início da partida.
     const terrainScale = 0.5;
     const terrainCanvas = document.createElement('canvas');
@@ -3827,7 +3829,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       });
       // Mantém 25% do brilho durante o dia e sobe suavemente até 100% com a escuridão.
       const fireGlowFactor = 0.25 + 0.75 * darkness;
-      const worldDrawables: Array<{ depth: number; draw: () => void }> = [];
+      worldDrawables.length = 0;
       if (s.classId === 'druida') {
         s.healingOrbs.forEach((_, index) => {
           const angle = s.elapsed * 1.4 + index * (Math.PI * 2 / Math.max(1, s.healingOrbs.length));
