@@ -21,6 +21,18 @@ const acrossCells = index.queryRect(90, 90, 310, 150);
 assert.equal(acrossCells.length, 2,
   'Um obstáculo distribuído por várias células deve aparecer uma única vez.');
 
+const reusedResults = [];
+const reusedSeen = new Set();
+const firstInto = index.queryRectInto(90, 90, 310, 150, reusedResults, reusedSeen);
+assert.equal(firstInto, reusedResults, 'A consulta reutilizável deve devolver o próprio buffer recebido.');
+assert.deepEqual(firstInto.map(item => item.id), acrossCells.map(item => item.id),
+  'A consulta reutilizável deve preservar os mesmos resultados e a mesma ordem.');
+const secondInto = index.queryRectInto(128, 100, 160, 140, reusedResults, reusedSeen);
+assert.equal(secondInto, reusedResults, 'Consultas sucessivas devem reutilizar a mesma lista.');
+assert.deepEqual(secondInto.map(item => item.id), ['near'],
+  'A lista reutilizada deve ser limpa e não pode manter resultados da consulta anterior.');
+assert.equal(reusedSeen.size, 1, 'O conjunto auxiliar reutilizado deve conter somente os resultados atuais.');
+
 const rockIndex = new SpatialIndex(128);
 const rock = { id: 'rock', x: 256, y: 256 };
 rockIndex.insert(rock, 34, 34);
