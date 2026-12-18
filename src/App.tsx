@@ -4280,7 +4280,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (!isWorldRectVisible(drop.x, drop.y, 90, left, top, viewW, viewH)) continue;
         worldDrawables.push({ depth: drop.y + 8, draw: () => {
           const baseItemId = getBaseItemId(drop.itemId);
-          const rarity = getItemRarity(drop.itemId);
+          const parsedCore = parseCoreItemId(drop.itemId);
+          const rarity = parsedCore
+            ? parsedCore.kind === 'closed' ? parsedCore.rarity : parsedCore.core.rarity
+            : getItemRarity(drop.itemId);
           drawResourceRarityAura(ctx, drop.x, drop.y + 3, 19, rarity === 'normal' ? undefined : rarity);
           ctx.save(); ctx.translate(drop.x, drop.y);
           if (baseItemId === 'presente_natal') {
