@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-const renderer = app.match(/for \(const drop of s\.discardedDrops\) \{([\\s\\S]*?)\n      for \(const drop of s\.woodDrops\)/);
+const renderer = app.match(/for \(const drop of s\.discardedDrops\) \{([\s\S]*?)\n      for \(const drop of s\.woodDrops\)/);
 
 assert.ok(renderer, 'renderer de itens descartados existe');
 const source = renderer[1];
