@@ -21,7 +21,7 @@ try {
     server.ssrLoadModule('/src/game/engine.ts'),
     server.ssrLoadModule('/src/game/config.ts'),
   ]);
-  const { CONFIG, CART_LEVEL, getCartLimits, CART_REPAIR_WOOD, CAMP_CHEST_WOOD, clampGuideWoodRemaining } = config;
+  const { CONFIG, CART_LEVEL, getCartLimits, CART_REPAIR_WOOD, CART_REPAIR_COTTON, CAMP_CHEST_WOOD, clampGuideWoodRemaining } = config;
   const { addToCartInventory, addToInventory, normalizeCartInventory } = await server.ssrLoadModule('/src/game/inventory.ts');
   const { getCartLoadFraction } = await server.ssrLoadModule('/src/game/cart.ts');
   const { computeHouseDelta } = await server.ssrLoadModule('/src/game/persistence.ts');
@@ -54,7 +54,11 @@ try {
   assert.equal(getCartStatusColor('stopped'), '#ff4d4d');
   assert.equal(resolveCartIndicatorState('stopped', 'working', 239), 'stopped');
   assert.equal(resolveCartIndicatorState('stopped', 'working', 240), 'working');
-  assert.equal(CART_REPAIR_WOOD, 10, 'custo central da carroça deve ser o novo valor');
+  assert.equal(CART_REPAIR_WOOD, 10, 'custo central de madeira da carroça deve ser 10');
+  assert.equal(CART_REPAIR_COTTON, 10, 'custo central de algodão para reparo deve ser 10');
+  assert.equal(CONFIG.dayNight.cycle, 120, 'ciclo completo deve refletir 90 s de dia e 30 s de noite');
+  assert.equal(CONFIG.dayNight.dayDuration, 90, 'dia deve durar 90 segundos');
+  assert.equal(CONFIG.dayNight.nightSpawnDuration, 30, 'duração da noite permanece em 30 segundos');
   assert.equal(CAMP_CHEST_WOOD, 15, 'custo central do baú deve ser o novo valor');
   assert.equal(CONFIG.campChest.woodCost, CAMP_CHEST_WOOD, 'custo real do baú deve usar a constante');
   assert.equal(CART_LEVEL, 1, 'nível atual da carroça permanece fixo em 1');
@@ -334,22 +338,48 @@ try {
   assert.equal(broken.carried, false);
   assert.equal(broken.following, false, 'carroça quebrada deve parar de seguir');
   assert.deepEqual(broken.inventory, [{ itemId: 'stone', quantity: 2 }, { itemId: 'wood', quantity: 1 }], 'todos os itens devem permanecer na carroça ao quebrar');
-  assert.deepEqual(getDonkeyCartConstructionCost(broken), { wood: CART_REPAIR_WOOD, cotton: 0 });
+  assert.deepEqual(getDonkeyCartConstructionCost(broken), { wood: CART_REPAIR_WOOD, cotton: CART_REPAIR_COTTON });
 
   const missingRepairMaterials = constructDonkeyCart(broken, [
     { itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 },
+    { itemId: 'cotton', quantity: CART_REPAIR_COTTON },
   ]);
-  assert.equal(missingRepairMaterials.built, false, 'conserto exige o total centralizado de madeira');
-  assert.deepEqual(missingRepairMaterials.inventory, [{ itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 }]);
+  assert.equal(missingRepairMaterials.built, false, 'conserto exige 10 madeiras comuns');
+  assert.deepEqual(missingRepairMaterials.inventory, [
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD - 1 },
+    { itemId: 'cotton', quantity: CART_REPAIR_COTTON },
+  ]);
+
+  const missingCottonRepairMaterials = constructDonkeyCart(broken, [
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
+    { itemId: 'cotton', quantity: CART_REPAIR_COTTON - 1 },
+  ]);
+  assert.equal(missingCottonRepairMaterials.built, false, 'conserto exige 10 algodões comuns');
+
+  const rarityOnlyRepair = constructDonkeyCart(broken, [
+    { itemId: 'wood:rare', quantity: CART_REPAIR_WOOD },
+    { itemId: 'cotton:rare', quantity: CART_REPAIR_COTTON },
+  ]);
+  assert.equal(rarityOnlyRepair.built, false, 'madeira e algodão raros não podem substituir os comuns');
+  assert.deepEqual(rarityOnlyRepair.inventory, [
+    { itemId: 'wood:rare', quantity: CART_REPAIR_WOOD },
+    { itemId: 'cotton:rare', quantity: CART_REPAIR_COTTON },
+  ], 'raridades devem permanecer intactas quando o reparo é recusado');
 
   const rebuilt = constructDonkeyCart(broken, [
-    { itemId: 'wood:rare', quantity: CART_REPAIR_WOOD },
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
+    { itemId: 'cotton', quantity: CART_REPAIR_COTTON },
+    { itemId: 'wood:rare', quantity: 3 },
+    { itemId: 'cotton:rare', quantity: 2 },
   ]);
   assert.equal(rebuilt.built, true);
   assert.equal(rebuilt.state.stage, 'built');
   assert.equal(rebuilt.state.health, 75);
   assert.equal(rebuilt.state.following, true);
-  assert.deepEqual(rebuilt.inventory, []);
+  assert.deepEqual(rebuilt.inventory, [
+    { itemId: 'wood:rare', quantity: 3 },
+    { itemId: 'cotton:rare', quantity: 2 },
+  ], 'reparo consome somente os 10 materiais comuns e preserva as raridades');
 
   const alreadyBuilt = constructDonkeyCart(rebuilt.state, [{ itemId: 'wood', quantity: 1 }]);
   assert.equal(alreadyBuilt.built, false);
@@ -516,12 +546,27 @@ try {
   assert.deepEqual(engine.state.inventory, [{ itemId: 'wood', quantity: 1 }, { itemId: 'stone', quantity: 2 }], 'jogador pode retirar itens da carroça quebrada');
   engine.state.inventory = [
     { itemId: 'wood', quantity: CART_REPAIR_WOOD },
-    { itemId: 'cotton', quantity: 5 },
+    { itemId: 'cotton', quantity: CART_REPAIR_COTTON - 5 },
   ];
   engine.state.cart.inventory = [{ itemId: 'stone', quantity: 2 }];
   engine.buildCart();
-  assert.equal(engine.state.cart.stage, 'built', 'o custo centralizado em madeira permite reparar sem algodão');
-  assert.deepEqual(engine.state.inventory, [{ itemId: 'cotton', quantity: 5 }], 'reparar não deve consumir algodão');
+  assert.equal(engine.state.cart.stage, 'broken', 'reparo deve ser recusado sem 10 algodões comuns');
+  assert.deepEqual(engine.state.inventory, [
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
+    { itemId: 'cotton', quantity: CART_REPAIR_COTTON - 5 },
+  ], 'tentativa incompleta não deve consumir materiais');
+  engine.state.inventory = [
+    { itemId: 'wood', quantity: CART_REPAIR_WOOD },
+    { itemId: 'cotton', quantity: CART_REPAIR_COTTON },
+    { itemId: 'wood:legendary', quantity: 2 },
+    { itemId: 'cotton:rare', quantity: 3 },
+  ];
+  engine.buildCart();
+  assert.equal(engine.state.cart.stage, 'built', 'reparo deve aceitar 10 madeiras e 10 algodões comuns');
+  assert.deepEqual(engine.state.inventory, [
+    { itemId: 'wood:legendary', quantity: 2 },
+    { itemId: 'cotton:rare', quantity: 3 },
+  ], 'reparar deve consumir somente madeira e algodão comuns');
   assert.equal(engine.state.cart.health, 75);
   assert.deepEqual(engine.state.cart.inventory, [{ itemId: 'stone', quantity: 2 }], 'reparo não deve apagar os itens que ficaram na carroça');
 
