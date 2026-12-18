@@ -3470,6 +3470,7 @@ export class GameEngine {
     this.enemyFloatingDamageBatchCount = 0;
     this.enemyFloatingDamageHitCount = 0;
     this.enemyFloatingDamageHitCounts.fill(0);
+    for (let index = 0; index < 5; index++) this.enemyFloatingDamageBatch[index] = undefined as unknown as FloatingDamage;
     this.updatingFloatingDamage = true;
     this.state.activeMeals = this.state.activeMeals
       .map(meal => ({ ...meal, remainingSeconds: Math.max(0, meal.remainingSeconds - dt) }))
