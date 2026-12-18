@@ -917,9 +917,8 @@ export class GameEngine {
   }
   get isPaused(): boolean { return this.paused; }
   get isCooperative(): boolean { return this.cooperativeOptions !== undefined; }
-  /** Congela a simulação durante a confirmação de abandono, sem marcar morte. */
-  freezeForExit(): boolean {
-    const wasPaused = this.paused;
+  /** Congela definitivamente a simulação após a confirmação local de abandono. */
+  freezeForExit(): void {
     this.exitFrozenForAbandon = true;
     this.paused = true;
     this.stop();
@@ -927,14 +926,6 @@ export class GameEngine {
     this.local.input = { x: 0, y: 0 };
     this.aim = null;
     this.state.player.moving = false;
-    return wasPaused;
-  }
-  /** Restaura a partida somente quando o servidor não confirmou o abandono. */
-  restoreAfterExitFailure(wasPaused: boolean): void {
-    if (!this.exitFrozenForAbandon) return;
-    this.exitFrozenForAbandon = false;
-    this.paused = wasPaused;
-    if (!wasPaused) this.start();
   }
   stop() {
     if (this.animation) cancelAnimationFrame(this.animation);
