@@ -6868,7 +6868,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const exitSnapshot = duoStartedMatchIdRef.current ? undefined : engineRef.current?.state;
     const exitStatsPayload = exitSnapshot ? captureSoloMatchStats(exitSnapshot, 'exit') : null;
     const engineAtExit = engineRef.current;
-    const wasPausedBeforeExit = engineAtExit?.freezeForExit() ?? false;
+    engineAtExit?.freezeForExit();
 
     // Fecha novas alterações locais do Baú enquanto o servidor confirma o encerramento.
     // A fila permanece intacta até cada operação ser confirmada ou explicitamente rejeitada.
@@ -6917,17 +6917,32 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setExitConfirmationOpen(false);
       await returnToLobby();
     } catch (cause) {
-      // Se o servidor não confirmou o encerramento, a partida continua ativa.
-      // Não drenar nem iniciar rede do Baú neste catch.
-      houseMatchClosedRef.current = false;
-      engineAtExit?.restoreAfterExitFailure(wasPausedBeforeExit);
-
+      // O abandono é terminal no cliente: uma falha de rede não reabre a partida.
+      // A fila do Baú permanece local e será reenviada quando houver conexão.
+      if (!duoStartedMatchIdRef.current) {
+        matchSessionIdRef.current = null;
+        soloMatchHeartbeatStopRef.current?.();
+        soloMatchHeartbeatStopRef.current = null;
+      }
       const errorMessage = cause instanceof Error
         ? cause.message
         : cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string'
           ? cause.message
-          : 'Não foi possível finalizar a partida. Você continua nela.';
+          : 'A partida foi encerrada neste dispositivo; a confirmação do servidor ficou pendente.';
       setExitConfirmationError(errorMessage);
+
+      houseMatchActiveRef.current = false;
+      const chestSynced = await finalizeHouseAtMatchEnd(10_000);
+      if (!chestSynced) {
+        setCookingFeedback('Baú pendente: as alterações continuam guardadas neste dispositivo e serão reenviadas quando houver conexão.');
+      }
+      const confirmedSnapshot = lastSyncedHouseInventoryRef.current
+        || JSON.stringify(readConfirmedHouseInventory());
+      const confirmedInventory = JSON.parse(confirmedSnapshot) as HouseStorageStack[];
+      houseSyncBaselineRef.current = confirmedSnapshot;
+      applyCookingInventory(confirmedInventory);
+      setExitConfirmationOpen(false);
+      await returnToLobby();
     } finally {
       exitConfirmationBusyRef.current = false;
       setExitConfirmationBusy(false);
