@@ -86,7 +86,7 @@ function persistHouseStorage(inventory: InventoryStack[]) {
 }
 type Enemy = Vec & { id: number; hp: number; hitWait: number; wobble: number; stuckBestDistance?: number; stuckElapsed?: number; stuckTargetCart?: boolean; ghostMode?: boolean; attributeMultiplier?: number; cartTarget?: boolean; slowRemaining?: number; poisonRemaining?: number; poisonTick?: number; poisonDamage?: number; poisonSource?: WeaponId; animalKind?: 'wolf' | 'chicken'; rarity?: ResourceRarity; wanderAngle?: number; wanderTimer?: number; facingX?: 1 | -1; walkPhase?: number; moving?: boolean; fleeing?: boolean; fleeTimer?: number; wolfRecoilRemaining?: number; hits?: number; eatTargetPlantId?: number; eatSearchTimer?: number; eatPeckRemaining?: number; eatCooldownRemaining?: number };
 type Tree = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
-type Rock = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; clusterId: number; rarity?: ResourceRarity };
+type Rock = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; clusterId: number; rarity?: ResourceRarity; rarityCheckedAt?: number };
 type CottonPlant = Vec & { id: number; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity };
 type VegetableKind = 'tomato' | 'cabbage' | 'herbs';
 type VegetablePlant = Vec & { id: number; kind: VegetableKind; hits: number; size: 'small' | 'medium' | 'large'; grownAt: number; rarity?: ResourceRarity; reservedByChickenId?: number };
@@ -421,7 +421,7 @@ export class GameEngine {
   private growthTickAccumulator = 0;
   private growthRevision = 0;
   private resourceGrowthQueue = new ResourceGrowthQueue();
-  private growthResourceById = new Map<number, Tree | CottonPlant | VegetablePlant>();
+  private growthResourceById = new Map<number, Tree | CottonPlant | VegetablePlant | Rock>();
   private campSlotObstructionRevision = 0;
   private campSlotStaticBlockedCache = new Map<'bau' | 'refinery' | 'tecelaria', { revision: number; blocked: boolean }>();
   private inventoryResourceTotalsCache: { bag: InventoryStack[]; cart: InventoryStack[]; totals: Map<string, number> } | null = null;
@@ -445,6 +445,7 @@ export class GameEngine {
   private tecelariaHideProcessTimer = 0;
   private campfireCartAutomation = false;
   private campfireCartProductionMode = false;
+  private campfireAutomationOutputReserve = new Map<string, number>();
   private randomState: number;
   private headless: boolean;
   private cooperativeOptions: GameEngineOptions['cooperative'];
@@ -1190,8 +1191,25 @@ export class GameEngine {
     | { ok: true; woodConsumed: number; charcoalProduced: number }
     | { ok: false; reason: 'none' | 'full' } {
     const cart = this.state.cart;
-    const woodAvailable = cart.inventory.reduce((total, stack) =>
-      total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
+    const reserveLeft = new Map<string, number>();
+    const reserveRemaining = new Map(this.campfireAutomationOutputReserve);
+    const reservedByStack = new Map<InventoryStack, number>();
+    for (const stack of cart.inventory) {
+      const reserved = Math.min(reserveRemaining.get(stack.itemId) ?? 0, stack.quantity);
+      if (reserved > 0) {
+        reserveLeft.set(stack.itemId, (reserveLeft.get(stack.itemId) ?? 0) + reserved);
+        reserveRemaining.set(stack.itemId, (reserveRemaining.get(stack.itemId) ?? 0) - reserved);
+        reservedByStack.set(stack, reserved);
+      }
+    }
+    this.campfireAutomationOutputReserve = reserveLeft;
+    const workableInventory = cart.inventory.flatMap(stack => {
+      if (getBaseItemId(stack.itemId) !== 'wood') return [];
+      const reserved = reservedByStack.get(stack) ?? 0;
+      const quantity = stack.quantity - reserved;
+      return quantity > 0 ? [{ ...stack, quantity }] : [];
+    });
+    const woodAvailable = workableInventory.reduce((total, stack) => total + stack.quantity, 0);
     const batch = calculateCampfireAutomationBatch(Math.min(15, woodAvailable));
     if (batch.woodConsumed <= 0 || batch.charcoalProduced <= 0) {
       this.campfireCartAutomation = false;
@@ -1200,7 +1218,7 @@ export class GameEngine {
     }
 
     const superiorWood = calculateCampfireSuperiorWoodRewards(
-      cart.inventory, batch.woodConsumed, this.productionMilestoneProgress.campfireWood, () => this.random(),
+      workableInventory, batch.woodConsumed, this.productionMilestoneProgress.campfireWood, () => this.random(),
     );
     const limits = getCartLimits(CART_LEVEL);
     const output = [
@@ -1210,7 +1228,8 @@ export class GameEngine {
     let remaining = batch.woodConsumed;
     const inventoryAfterWoodConsumption = cart.inventory.flatMap(stack => {
       if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
-      const consumed = Math.min(stack.quantity, remaining);
+      const reserved = reservedByStack.get(stack) ?? 0;
+      const consumed = Math.min(stack.quantity - reserved, remaining);
       remaining -= consumed;
       const left = stack.quantity - consumed;
       return left > 0 ? [{ ...stack, quantity: left }] : [];
@@ -1280,6 +1299,7 @@ export class GameEngine {
       return { ok: true };
     }
 
+    this.campfireAutomationOutputReserve.clear();
     const started = this.beginCampfireCartAutomationBatch();
     if (!started.ok) {
       this.emit();
@@ -3375,7 +3395,7 @@ export class GameEngine {
     const classId = this.state.classId;
     this.stop(); this.clearAim(); this.authorizedHouseWithdrawals = {}; this.randomState = this.seed; this.state = this.freshState(classId); this.pendingRockRemovalId = null; this.classUsage = createEmptyClassUsage(); this.state.house.inventory = readHouseStorage(); this.jabuticabaSunsetChecked = false; this.local.mageAttackCount = 0; this.local.warriorAttackCount = 0; this.local.archerHealArrowCount = 0; this.nextId = 1; this.nextRockClusterId = 1; this.hordeTarget = 0; this.hordeSpawned = 0; this.hordeScheduled = 0; this.nightNumber = 0; this.phase = 'day'; this.phaseElapsed = 0; this.duskSignaled = false; this.treeSpawnCountdown = 0; this.rockSpawnCountdown = 0; this.cottonSpawnCountdown = 0; this.chickenSpawnCountdown = 0; this.wolfSpawnCountdown = 0; this.local.attackTimer = 0; this.local.combatLockTimer = 0; this.local.gatheringTimer = 0; this.local.knifeHitTimer = 0; this.local.stepSpeed = 0;
     this.donkeySpeed = 0; this.donkeyMovingUntil = 0; this.state.cart.moving = false; this.donkeyCalled = false; this.donkeyCallCooldownUntil = 0; this.donkeyNeighAt = null; this.donkeyWorkNeighAt = null; this.donkeyAvoidSide = 1; this.donkeyAvoidTimer = 0; this.donkeyProgressSamples = []; this.donkeyStalled = false; this.donkeyStallDistance = 0; this.donkeyClock = 0; this.cartProficiencyDistanceRemainder = 0; this.weaponKillProficiencyRemainders = {};
-    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.campfireCartAutomation = false; this.campfireCartProductionMode = false; this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
+    this.elapsed = 0; this.growthTickAccumulator = 0; this.growthRevision = 0; this.resourceGrowthQueue.clear(); this.growthResourceById.clear(); this.campSlotObstructionRevision = 0; this.campSlotStaticBlockedCache.clear(); this.inventoryResourceTotalsCache = null; this.refineryProcessTimer = 0; this.tecelariaProcessTimer = 0; this.tecelariaHideProcessTimer = 0; this.campfireCartAutomation = false; this.campfireCartProductionMode = false; this.campfireAutomationOutputReserve.clear(); this.local.healthTransitionRemaining = 0; this.local.healthTransitionRate = 0;
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
@@ -3440,6 +3460,12 @@ export class GameEngine {
       }
 
       cart.inventory = returned.inventory;
+      for (const output of production.superiorWoodOutputs) {
+        this.campfireAutomationOutputReserve.set(
+          output.itemId,
+          (this.campfireAutomationOutputReserve.get(output.itemId) ?? 0) + output.quantity,
+        );
+      }
       this.state.campfireProduction = null;
       const next = this.beginCampfireCartAutomationBatch();
       if (!next.ok) {
@@ -4121,6 +4147,18 @@ export class GameEngine {
     for (const tree of this.state.trees) this.scheduleResourceGrowth('tree', tree);
     for (const plant of this.state.cottonPlants) this.scheduleResourceGrowth('cotton', plant);
     for (const plant of this.state.vegetablePlants) this.scheduleResourceGrowth('vegetable', plant);
+    for (const rock of this.state.rocks) this.scheduleRockRarity(rock);
+  }
+
+  private scheduleRockRarity(rock: Rock) {
+    if (rock.size === 'large' || rock.rarity !== undefined) {
+      this.growthResourceById.delete(rock.id);
+      return;
+    }
+    const checkedAt = rock.rarityCheckedAt ?? this.elapsed;
+    rock.rarityCheckedAt = checkedAt;
+    this.growthResourceById.set(rock.id, rock);
+    this.resourceGrowthQueue.push({ at: checkedAt + CONFIG.growth.rockRarityIntervalSeconds, id: rock.id, kind: 'rock', size: rock.size, grownAt: checkedAt });
   }
 
   private updateResourceGrowth(dt: number) {
@@ -4142,13 +4180,24 @@ export class GameEngine {
     }
     // Preserva a ordem anterior do motor (árvores, algodão, vegetais e ID crescente),
     // inclusive a sequência das rolagens aleatórias quando vários recursos vencem juntos.
-    const kindOrder: Record<ResourceGrowthKind, number> = { tree: 0, cotton: 1, vegetable: 2 };
+    const kindOrder: Record<ResourceGrowthKind, number> = { tree: 0, cotton: 1, vegetable: 2, rock: 3 };
     dueEvents.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.id - b.id);
 
     let changed = false;
     for (const event of dueEvents) {
       const plant = this.growthResourceById.get(event.id);
-      if (!plant || plant.size !== event.size || plant.grownAt !== event.grownAt) continue;
+      if (!plant || plant.size !== event.size) continue;
+      if (event.kind === 'rock') {
+        const rock = plant as Rock;
+        if (rock.rarityCheckedAt !== event.grownAt || rock.size === 'large') continue;
+        rock.rarityCheckedAt = this.elapsed;
+        if (rock.rarity === undefined) rock.rarity = this.rollResourceRarity('medium', true);
+        if (rock.rarity === undefined) this.scheduleRockRarity(rock);
+        else this.growthResourceById.delete(rock.id);
+        continue;
+      }
+      const growingPlant = plant as Tree | CottonPlant | VegetablePlant;
+      if (growingPlant.grownAt !== event.grownAt) continue;
       const targetSize = event.size === 'small' ? 'medium' : 'large';
       let canGrow: boolean;
       if (event.kind === 'tree') {
@@ -4169,19 +4218,20 @@ export class GameEngine {
         const tree = plant as Tree;
         tree.hits = preserveDamage(tree.hits, CONFIG.trees.hitsToCut[tree.size], CONFIG.trees.hitsToCut[targetSize]);
         tree.size = targetSize; tree.grownAt = this.elapsed;
-        if (targetSize === 'large' && tree.rarity === undefined) tree.rarity = this.rollResourceRarity('large');
+        if (tree.rarity === undefined) tree.rarity = this.rollResourceRarity(targetSize);
         this.invalidateCampSlotObstructions();
       } else if (event.kind === 'cotton') {
         const cotton = plant as CottonPlant;
         cotton.hits = preserveDamage(cotton.hits, CONFIG.cotton.hitsToBreak[cotton.size], CONFIG.cotton.hitsToBreak[targetSize]);
         cotton.size = targetSize; cotton.grownAt = this.elapsed;
-        if (targetSize === 'large' && cotton.rarity === undefined) cotton.rarity = this.rollResourceRarity('large');
+        if (cotton.rarity === undefined) cotton.rarity = this.rollResourceRarity(targetSize);
       } else {
         const vegetable = plant as VegetablePlant;
         vegetable.hits = preserveDamage(vegetable.hits, CONFIG.vegetables.hitsToBreak[vegetable.size], CONFIG.vegetables.hitsToBreak[targetSize]);
         vegetable.size = targetSize; vegetable.grownAt = this.elapsed;
+        if (vegetable.rarity === undefined) vegetable.rarity = this.vegetableRarity(targetSize);
       }
-      this.scheduleResourceGrowth(event.kind, plant);
+      this.scheduleResourceGrowth(event.kind, growingPlant);
       changed = true;
     }
     if (changed) this.growthRevision += 1;
@@ -4490,7 +4540,9 @@ export class GameEngine {
     }
     if (!position) return false;
     if (clusterId === null) clusterId = this.nextRockClusterId++;
-    this.state.rocks.push({ id: this.nextId++, x: position.x, y: position.y, hits: CONFIG.rocks.hitsToBreak[size], size, clusterId, rarity: this.rollResourceRarity(size, true) });
+    const rock: Rock = { id: this.nextId++, x: position.x, y: position.y, hits: CONFIG.rocks.hitsToBreak[size], size, clusterId, rarity: this.rollResourceRarity(size, true) };
+    this.state.rocks.push(rock);
+    this.scheduleRockRarity(rock);
     this.invalidateCampSlotObstructions();
     return true;
   }
@@ -4549,6 +4601,8 @@ export class GameEngine {
     const angle = this.random() * Math.PI * 2;
     const distance = this.rockFootprintRadius(rock) + 5;
     this.state.stoneDrops.push({ id: this.nextId++, x: rock.x + Math.cos(angle) * distance, y: rock.y + Math.sin(angle) * distance, amount, age: 0, rarity: rock.rarity });
+    this.growthResourceById.delete(rock.id);
+    this.resourceGrowthQueue?.remove(rock.id);
   }
 
   private hitCottonPlant(id: number) {

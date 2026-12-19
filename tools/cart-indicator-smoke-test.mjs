@@ -49,6 +49,8 @@ assert.equal(resolveCartIndicatorState('moving', 'stopped', 240), 'stopped', 'Pa
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 assert.match(app, /shouldDrawCartFlagEdgeIndicator\(true, s\.cart\.everBuilt, s\.cart\.carried\)/, 'A renderização aplica o predicado de visibilidade da bandeira da carroça.');
+assert.equal((app.match(/\.\.\.\(attachToCart \? \{ attachedToCart: true, cartStatusMarker: true \} : \{\}\),/g) || []).length, 2, 'Os dois caminhos de recolocação da bandeira na carroça reativam a bolinha de status.');
+assert.equal((app.match(/\.\.\.\(attachToCart \? \{ attachedToCart: true \} : \{\}\),/g) || []).length, 0, 'Nenhum caminho deve anexar a bandeira à carroça sem reativar a bolinha.');
 assert.match(app, /drawCartStatusDot\(indicatorCtx, dotX, dotY, stableCartIndicatorState\)/, 'A bolinha está junto à seta, usando o estado estabilizado.');
 assert.match(app, /towardCenterX = w \/ 2 - x/, 'A bolinha é posicionada em direção ao centro da tela.');
 assert.doesNotMatch(app, /updateCartOffscreenIndicator|drawCartOffscreenIndicator|cartIndicatorA11yRef|cartIndicatorMemoryRef|cartIndicatorResultRef/, 'O indicador independente de distância/acessibilidade não deve existir.');

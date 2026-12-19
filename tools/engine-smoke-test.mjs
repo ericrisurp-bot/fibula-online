@@ -625,7 +625,7 @@ try {
 
   // A seed escolhida começa de dia; o avanço controlado deve alcançar a noite.
   assert.equal(first.state.dayNight, 'day');
-  for (let elapsed = 0; elapsed < 60.04; elapsed += 0.04) {
+  for (let elapsed = 0; elapsed < CONFIG.dayNight.dayDuration + 0.04; elapsed += 0.04) {
     first.step(0.04);
   }
   assert.equal(first.state.dayNight, 'night', 'O ciclo deve sair do dia e entrar na noite.');
@@ -642,7 +642,7 @@ try {
     },
   });
   assert.equal(cooperative.state.dayNight, 'day');
-  for (let elapsed = 0; elapsed < 60.04; elapsed += 0.04) {
+  for (let elapsed = 0; elapsed < CONFIG.dayNight.dayDuration + 0.04; elapsed += 0.04) {
     cooperative.step(0.04);
   }
   assert.equal(cooperative.state.dayNight, 'night');
@@ -707,7 +707,7 @@ try {
   // G2: a onda do Guerreiro é um leque frontal de 180° e alcance 140.
   assert.equal(CONFIG.warriorShockwave.radius, 140);
   assert.equal(CONFIG.warriorShockwave.arc, Math.PI);
-  assert.equal(CONFIG.warriorShockwave.maxTargets, 15, 'a onda deve limitar o dano aos 15 alvos mais próximos');
+  assert.equal(CONFIG.warriorShockwave.maxTargets, 7, 'a onda deve limitar o dano aos 7 alvos mais próximos');
   const shockwaveEngine = createEngine(0x13572468);
   const playerPosition = () => ({ x: shockwaveEngine.state.player.x, y: shockwaveEngine.state.player.y });
   const enemyAt = (id, distance, angle, extra = {}) => {
@@ -781,14 +781,14 @@ try {
   assert.ok(Math.abs(knockbackHit.y - hitStart.y) < 1e-6);
   assert.deepEqual({ x: knockbackMiss.x, y: knockbackMiss.y }, missStart);
 
-  // A onda continua empurrando todos os alvos do leque, mas só causa dano nos 15 mais próximos.
+  // A onda continua empurrando todos os alvos do leque, mas só causa dano nos 7 mais próximos.
   const cappedTargets = Array.from({ length: 17 }, (_, index) => enemyAt(200 + index, 30 + index * 5, 0));
   const cappedStarts = cappedTargets.map(enemy => ({ x: enemy.x, y: enemy.y }));
   strikeShockwave(cappedTargets);
   for (let index = 0; index < cappedTargets.length; index++) {
     const enemy = cappedTargets[index];
-    if (index < 15) {
-      assert.ok(enemy.hp < 1000, `um dos 15 alvos mais próximos deve receber dano (índice ${index})`);
+    if (index < 7) {
+      assert.ok(enemy.hp < 1000, `um dos 7 alvos mais próximos deve receber dano (índice ${index})`);
     } else {
       assert.equal(enemy.hp, 1000, `alvos além do limite não recebem dano (índice ${index})`);
     }
@@ -2145,7 +2145,7 @@ try {
   };
   const growthEngine = makeGrowthEngine(0x4a000001);
   try {
-    assert.deepEqual(CONFIG.growth, { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 });
+    assert.deepEqual(CONFIG.growth, { smallToMediumSeconds: 420, mediumToLargeSeconds: 600, rockRarityIntervalSeconds: 420, tickSeconds: 1 });
     assert.deepEqual(CONFIG.trees.hitsToCut, { small: 5, medium: 8, large: 14 });
     assert.deepEqual(CONFIG.cotton.hitsToBreak, { small: 5, medium: 8, large: 14 });
     assert.deepEqual(CONFIG.vegetables.hitsToBreak, { small: 5, medium: 8, large: 14 });
@@ -2153,7 +2153,7 @@ try {
     growthEngine.state.cottonPlants = [{ id: 4102, x: 2200, y: 2200, size: 'small', hits: 3, grownAt: 0 }];
     growthEngine.state.vegetablePlants = [{ id: 4103, x: 2800, y: 2800, kind: 'tomato', size: 'small', hits: 3, grownAt: 0, rarity: 'rare' }];
     growthEngine.rebuildResourceGrowthSchedule();
-    advanceGrowth(growthEngine, 209);
+    advanceGrowth(growthEngine, 419);
     assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['small', 'small', 'small']);
     advanceGrowth(growthEngine, 2);
     assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['medium', 'medium', 'medium']);
@@ -2170,7 +2170,7 @@ try {
       ...growthEngine.state.cottonPlants.map(item => item.id),
       ...growthEngine.state.vegetablePlants.map(item => item.id),
     ];
-    advanceGrowth(growthEngine, 210);
+    advanceGrowth(growthEngine, 601);
     assert.deepEqual([growthEngine.state.trees[0].size, growthEngine.state.cottonPlants[0].size, growthEngine.state.vegetablePlants[0].size], ['large', 'large', 'large']);
     assert.deepEqual([
       ...growthEngine.state.trees.map(item => item.id),
@@ -2185,8 +2185,8 @@ try {
   try {
     mediumGrowth.state.trees = [{ id: 4201, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
     mediumGrowth.rebuildResourceGrowthSchedule();
-    advanceGrowth(mediumGrowth, 211);
-    assert.equal(mediumGrowth.state.trees[0].size, 'large', 'Árvore média deve crescer em 210 s.');
+    advanceGrowth(mediumGrowth, 601);
+    assert.equal(mediumGrowth.state.trees[0].size, 'large', 'Árvore média deve crescer em 600 s.');
   } finally { mediumGrowth.stop(); }
 
   const blockedGrowth = makeGrowthEngine(0x4a000003);
@@ -2196,7 +2196,7 @@ try {
     blockedGrowth.state.trees = [tree];
     blockedGrowth.state.rocks = [{ id: 4302, x: base.x + 50, y: base.y, size: 'small', hits: 7, clusterId: 1 }];
     blockedGrowth.rebuildResourceGrowthSchedule();
-    advanceGrowth(blockedGrowth, 211);
+    advanceGrowth(blockedGrowth, 421);
     assert.equal(tree.size, 'small', 'O crescimento deve aguardar quando o novo footprint colide.');
     blockedGrowth.state.rocks = [];
     advanceGrowth(blockedGrowth, 1);
@@ -2210,21 +2210,45 @@ try {
     const jabuticaba = { id: 4402, x: 1800, y: 1800, hits: CONFIG.jabuticaba.hitsToHarvest };
     excludedGrowth.state.rocks = [rock];
     excludedGrowth.state.jabuticabaTree = jabuticaba;
-    advanceGrowth(excludedGrowth, 421);
+    advanceGrowth(excludedGrowth, 841);
     assert.equal(rock.size, 'small');
     assert.equal(excludedGrowth.state.jabuticabaTree, jabuticaba);
     assert.equal(jabuticaba.hits, CONFIG.jabuticaba.hitsToHarvest);
   } finally { excludedGrowth.stop(); }
 
+  const rockRarityGrowth = makeGrowthEngine(0x4a000007);
+  try {
+    rockRarityGrowth.state.nightNumber = 1;
+    rockRarityGrowth.nightNumber = 1;
+    rockRarityGrowth.random = () => 0;
+    rockRarityGrowth.state.rocks = [
+      { id: 4451, x: 1500, y: 1500, size: 'small', hits: 7, clusterId: 1 },
+      { id: 4452, x: 1800, y: 1800, size: 'medium', hits: 12, clusterId: 2 },
+      { id: 4453, x: 2100, y: 2100, size: 'large', hits: 22, clusterId: 3 },
+    ];
+    rockRarityGrowth.rebuildResourceGrowthSchedule();
+    advanceGrowth(rockRarityGrowth, 419);
+    assert.equal(rockRarityGrowth.state.rocks[0].rarity, undefined,
+      'Pedras pequenas e médias aguardam o intervalo de 7 minutos.');
+    advanceGrowth(rockRarityGrowth, 2);
+    assert.equal(rockRarityGrowth.state.rocks[0].rarity, 'common',
+      'Pedra pequena recebe tentativa periódica após 7 minutos.');
+    assert.equal(rockRarityGrowth.state.rocks[1].rarity, 'common',
+      'Pedra média recebe tentativa periódica após 7 minutos.');
+    assert.equal(rockRarityGrowth.state.rocks[2].rarity, undefined,
+      'Pedra grande não recebe novas tentativas de raridade.');
+  } finally { rockRarityGrowth.stop(); }
+
   const rarityGrowth = makeGrowthEngine(0x4a000005);
   try {
     rarityGrowth.state.nightNumber = 1;
+    rarityGrowth.nightNumber = 1;
     rarityGrowth.random = () => 0;
     rarityGrowth.state.trees = [{ id: 4501, x: 1600, y: 1600, size: 'medium', hits: CONFIG.trees.hitsToCut.medium, grownAt: 0 }];
     rarityGrowth.state.cottonPlants = [{ id: 4502, x: 2200, y: 2200, size: 'medium', hits: CONFIG.cotton.hitsToBreak.medium, grownAt: 0 }];
     rarityGrowth.state.vegetablePlants = [{ id: 4503, x: 2800, y: 2800, kind: 'herbs', size: 'medium', hits: CONFIG.vegetables.hitsToBreak.medium, grownAt: 0, rarity: 'uncommon' }];
     rarityGrowth.rebuildResourceGrowthSchedule();
-    advanceGrowth(rarityGrowth, 211);
+    advanceGrowth(rarityGrowth, 601);
     assert.equal(rarityGrowth.state.trees[0].rarity, 'common');
     assert.equal(rarityGrowth.state.cottonPlants[0].rarity, 'common');
     assert.equal(rarityGrowth.state.vegetablePlants[0].rarity, 'uncommon');
@@ -2277,8 +2301,8 @@ try {
     stepFor(duskEngine, 0.2);
     assert.equal(duskEvents.filter(phase => phase === 'dusk').length, 2,
       'A flag deve reiniciar para emitir dusk no dia seguinte.');
-    assert.equal(CONFIG.dayNight.cycle, 90);
-    assert.equal(CONFIG.dayNight.dayDuration, 60);
+    assert.equal(CONFIG.dayNight.cycle, 120);
+    assert.equal(CONFIG.dayNight.dayDuration, 90);
     assert.equal(CONFIG.dayNight.nightSpawnDuration, 30);
   } finally { duskEngine.stop(); }
 

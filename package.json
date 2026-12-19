@@ -104,7 +104,8 @@
     "test:house-death-lobby-sync": "node --experimental-strip-types tools/house-death-lobby-sync-smoke-test.mjs",
     "test:house-outbox-retry": "node tools/house-outbox-retry-smoke-test.mjs",
     "test:house-outbox-coalesce": "node tools/house-outbox-coalesce-test.mjs",
-    "test:cart-indicator": "node --experimental-strip-types tools/cart-indicator-smoke-test.mjs"
+    "test:cart-indicator": "node --experimental-strip-types tools/cart-indicator-smoke-test.mjs",
+    "test:core-drop-sprite": "node tools/core-drop-sprite-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",

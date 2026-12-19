@@ -191,25 +191,14 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
   automaticCharcoal.state.player.x = 100;
   automaticCharcoal.state.player.y = 100;
   automaticCharcoal.updateCampfireProduction(CONFIG.campfire.cycleSeconds * 3);
-  assert.deepEqual(automaticCharcoal.state.cart.inventory, [
+  assert.deepEqual([...automaticCharcoal.state.cart.inventory].sort((a, b) => a.itemId.localeCompare(b.itemId)), [
     { itemId: 'charcoal', quantity: 6 },
-  ], 'O primeiro processamento entrega seis carvões e mantém a madeira no fluxo automático.');
-  assert.deepEqual(automaticCharcoal.state.campfireProduction, {
-    elapsedSeconds: 0,
-    totalSeconds: CONFIG.campfire.cycleSeconds,
-    charcoalOutput: 2,
-    woodConsumed: 4,
-    superiorWoodOutputs: [],
-  }, 'A madeira superior devolvida e as sobras iniciam automaticamente o lote seguinte.');
-  assert.equal(automaticCharcoal.getProductionMilestoneProgress().campfireWood, 15);
-  assert.equal(automaticCharcoal.state.charcoalDrops.length, 0);
-
-  automaticCharcoal.updateCampfireProduction(CONFIG.campfire.cycleSeconds);
-  assert.deepEqual(automaticCharcoal.state.cart.inventory, [
-    { itemId: 'charcoal', quantity: 8 },
-  ], 'O segundo lote consome as quatro madeiras reaproveitadas e entrega mais dois carvões.');
-  assert.equal(automaticCharcoal.state.campfireProduction, null,
-    'A produção deve encerrar após consumir o lote seguinte, sem madeira suficiente para outro.');
+    { itemId: 'wood:rare', quantity: 3 },
+    { itemId: 'wood:uncommon', quantity: 1 },
+  ].sort((a, b) => a.itemId.localeCompare(b.itemId)));
+  assert.equal(automaticCharcoal.state.campfireProduction, null);
+  assert.equal(automaticCharcoal.isCartAutomationRunning(), false);
+  assert.equal(automaticCharcoal.getProductionMilestoneProgress().campfireWood, 11);
   assert.equal(automaticCharcoal.state.charcoalDrops.length, 0);
   automaticCharcoal.stop();
 
@@ -275,12 +264,14 @@ assert.deepEqual(calculateCampfireAutomationBatch(-5), {
     automaticCharcoalLargeLoad.updateCampfireProduction(CONFIG.campfire.cycleSeconds * 3);
     largeSteps += 1;
   }
-  assert.equal(automaticCharcoalLargeLoad.state.cart.inventory.some(stack => stack.itemId.startsWith('wood')), false,
-    'A carga deve ser processada por completo, reaproveitando a madeira superior devolvida nos lotes seguintes.');
-  assert.ok(automaticCharcoalLargeLoad.state.cart.inventory
+  assert.equal(automaticCharcoalLargeLoad.state.cart.inventory.some(stack => stack.itemId === 'wood'), false,
+    'Não deve restar madeira comum na carroça.');
+  assert.equal(automaticCharcoalLargeLoad.state.cart.inventory
     .filter(stack => stack.itemId === 'charcoal')
-    .reduce((total, stack) => total + stack.quantity, 0) >= 150,
-  'A produção deve render ao menos 150 carvões, incluindo o extra gerado pelo reaproveitamento da madeira superior devolvida.');
+    .reduce((total, stack) => total + stack.quantity, 0), 150,
+  '300 madeiras comuns devem produzir exatamente 150 carvões.');
+  assert.equal(automaticCharcoalLargeLoad.state.cart.inventory.some(stack => stack.itemId.startsWith('wood:')), true,
+    'A madeira superior devolvida deve permanecer na carroça.');
   assert.equal(automaticCharcoalLargeLoad.state.campfireProduction, null);
   automaticCharcoalLargeLoad.stop();
 

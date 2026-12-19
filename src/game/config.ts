@@ -3,6 +3,7 @@
 export const BALANCE_VERSION = '2026-11-c';
 
 export const CART_REPAIR_WOOD = 10;
+export const CART_REPAIR_COTTON = 10;
 export const CAMP_CHEST_WOOD = 15;
 export const CART_LEVEL = 1;
 export const KILL_PROFICIENCY_POINTS = 1.1;
@@ -48,7 +49,7 @@ export const CONFIG_PROFICIENCY_RARITY_BONUS = {
 
 export const CONFIG = {
   floatingText: { groupRadiusX: 44, groupMaxAge: 0.5, slotSpacing: 24, maxActive: 60, accumulateWindow: 0.4 },
-  growth: { smallToMediumSeconds: 210, mediumToLargeSeconds: 210, tickSeconds: 1 },
+  growth: { smallToMediumSeconds: 420, mediumToLargeSeconds: 600, rockRarityIntervalSeconds: 420, tickSeconds: 1 },
   rulesV2: { enabled: true, armorCraftingEnabled: true, armorPercentPerPoint: 1, armorMaxReduction: 0.6 },
   proficiencyRarityBonus: CONFIG_PROFICIENCY_RARITY_BONUS,
   map: { size: 4320, wall: 34, grid: 80 },
@@ -118,7 +119,7 @@ export const CONFIG = {
     coreDropLifetime: 60,
   },
   waves: { firstCount: 5, addedPerWave: 3, addedIncrease: 2, increaseEveryWaves: 5, cycle: 60, hordaDuration: 12, maxAlive: 150 },
-  dayNight: { dayAmbienceLevel: 0.7, nightSight: { radius: NIGHT_SIGHT_RADIUS, readableMaxAlpha: 0.70, presets: { a: [[0, 0.10], [0.35, 0.28], [0.70, 0.45], [1.00, 0.58], [1.25, 0.82], [1.50, 0.93]], b: [[0, 0.14], [0.35, 0.36], [0.70, 0.55], [1.00, 0.68], [1.25, 0.90], [1.50, 0.97]] }, defaultPreset: 'a' }, cycle: 90, dayDuration: 60, nightSpawnDuration: 30, duskAudioSeconds: 8, transitionDuration: 5, dayDamageVulnerability: 1, spawnMinDistance: 800, spawnMaxDistance: 1000, visibilityRange: 420, nightOverlayStrength: 0.9, maxAlive: 250, firstNightSpawnCount: 5, addedPerNight: 5, spawnWaveDistribution: [0.3, 0.2, 0.25, 0.15, 0.1] },
+  dayNight: { dayAmbienceLevel: 0.7, nightSight: { radius: NIGHT_SIGHT_RADIUS, readableMaxAlpha: 0.70, presets: { a: [[0, 0.10], [0.35, 0.28], [0.70, 0.45], [1.00, 0.58], [1.25, 0.82], [1.50, 0.93]], b: [[0, 0.14], [0.35, 0.36], [0.70, 0.55], [1.00, 0.68], [1.25, 0.90], [1.50, 0.97]] }, defaultPreset: 'a' }, cycle: 120, dayDuration: 90, nightSpawnDuration: 30, duskAudioSeconds: 8, transitionDuration: 5, dayDamageVulnerability: 1, spawnMinDistance: 800, spawnMaxDistance: 1000, visibilityRange: 420, nightOverlayStrength: 0.9, maxAlive: 250, firstNightSpawnCount: 5, addedPerNight: 5, spawnWaveDistribution: [0.3, 0.2, 0.25, 0.15, 0.1] },
   trees: {
     max: 50, startCount: 15, spawnInterval: 15, spawnBatch: 2, spawnBase: 25,
     spawnReductionPerTree: 1.2, spawnMin: 15, noSpawnRadius: 600, attractionRadius: 300,
@@ -244,7 +245,7 @@ export const CONFIG = {
     effectPerPointGained: { vida: 8, armadura: 0.4, velocidadeMovimento: 1.5, velocidadeAtaque: 0.045, esquiva: 0.008 },
   },
   mageExplosion: { everyAttack: 3, radius: 120, damageMultiplier: 1.5, maxTargets: 999 },
-  warriorShockwave: { everyAttack: 3, radius: 140, arc: Math.PI, damageMultiplier: 1.5, maxTargets: 15, knockbackMultiplier: 2 },
+  warriorShockwave: { everyAttack: 3, radius: 140, arc: Math.PI, damageMultiplier: 1.5, maxTargets: 7, knockbackMultiplier: 2 },
   druidSlow: { speedMultiplier: 0.7, duration: 2, radius: 100 },
   druidPoison: { duration: 4, tickInterval: 1, damagePerTickFactor: 0.2 },
   druidContagion: { radius: 40, maxPoisoned: 5, checkInterval: 0.25 },
