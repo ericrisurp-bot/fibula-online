@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const radius = CONFIG.dayNight.nightSight.radius;
 const maxWeaponRange = Math.max(...Object.values(CONFIG.weapons).map((weapon) => weapon.range));
 assert.ok(radius >= maxWeaponRange, 'nightSight.radius deve cobrir o maior alcance de todas as armas.');
-for (const presetId of ['a', 'b'] as const) {
+for (const presetId of ['a', 'b']) {
   const { readableMaxAlpha } = CONFIG.dayNight.nightSight;
   assert.ok(nightFogAlphaAt(radius, presetId) <= readableMaxAlpha,
     presetId + ': a opacidade no alcance máximo da arma excede readableMaxAlpha.');
@@ -32,7 +32,7 @@ const outputDir = join(root, 'artifacts/night-fog');
 mkdirSync(outputDir, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 try {
-  for (const presetId of ['a', 'b'] as const) {
+  for (const presetId of ['a', 'b']) {
     const profile = getNightFogProfile(presetId);
     const page = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
     const points = [0.35, 0.70, 1.00, 1.25, 1.50];
