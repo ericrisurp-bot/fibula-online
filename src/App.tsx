@@ -103,6 +103,7 @@ import TailorScene from './ui/TailorScene';
 import TailorCraftSlots from './ui/TailorCraftSlots';
 import CoreDetail from './ui/CoreDetail';
 import CoreDetailOverlay from './ui/CoreDetailOverlay';
+import { planCoreReveal, type CoreRevealRarity } from './game/coreRevealPlan';
 import { ArmorActionDialogs, ArmorBonusSummary, ArmorInventoryCard, ArmorPieceIcon } from './ui/ArmorArsenal';
 import { AccessoryDetailsDialog, AccessoryInventoryCard } from './ui/AccessoryArsenal';
 import StationNav from './ui/StationNav';
@@ -1430,6 +1431,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [jewelryRevealAnimating, setJewelryRevealAnimating] = useState(false);
   const [jewelryActionBusy, setJewelryActionBusy] = useState(false);
   const [jewelryFeedback, setJewelryFeedback] = useState('');
+  const [bauReveal, setBauReveal] = useState<{ sourceItemId: string; rarity: CoreRevealRarity } | null>(null);
+  const [bauRevealBusy, setBauRevealBusy] = useState(false);
+  const [bauRevealMessage, setBauRevealMessage] = useState('');
+  const [bauRevealResultId, setBauRevealResultId] = useState<string | null>(null);
+  const bauRevealBusyRef = useRef(false);
   const [jewelryProductionPreview, setJewelryProductionPreview] = useState<ForgeProductionPreviewState | null>(null);
   const jewelryPreviewSessionRef = useRef(0);
   const jewelrySlotCoreId = selectedJewelryCoreId ?? jewelryResultCoreId;
@@ -2639,6 +2645,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     window.addEventListener('keydown',closeOnEscape);
     return () => window.removeEventListener('keydown',closeOnEscape);
   },[bauAction,bauDeleteBusy]);
+
+  useEffect(() => {
+    if (!bauReveal && !bauRevealResultId) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || bauRevealBusy) return;
+      setBauReveal(null);
+      setBauRevealResultId(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [bauReveal, bauRevealResultId, bauRevealBusy]);
 
   useEffect(() => {
     if (!arsenalActionItem) return;
@@ -5442,6 +5459,58 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => { active = false; };
   }, [session.user.sub, cookingOnline, statusOpen, characterPreferences[0], characterPreferences[1]]);
 
+  // Único ponto que chama o RPC de revelação; usado pela Joalheria e pelo Baú.
+  const revealClosedCoreOnServer = async (sourceItemId: string): Promise<string> => {
+    if (!fibulaSupabase) throw new Error('Entre na sua conta e conecte-se para salvar a revelação.');
+    const { data, error } = await fibulaSupabase.rpc('fibula_core_reveal', {
+      p_item_id: sourceItemId,
+    });
+    if (error) throw new Error(error.message);
+    if (!data || !Array.isArray(data.inventory) || typeof data.itemId !== 'string' || !data.itemId) {
+      throw new Error('O servidor retornou uma revelação inválida.');
+    }
+    applyCookingInventory(data.inventory as HouseStorageStack[]);
+    return data.itemId as string;
+  };
+
+  const openBauReveal = (item: HouseStorageStack) => {
+    const parsed = parseCoreItemId(item.itemId);
+    if (parsed?.kind !== 'closed') return;
+    setBauReveal({ sourceItemId: item.itemId, rarity: parsed.rarity });
+    setBauRevealMessage('');
+    setBauAction(null);
+  };
+
+  const submitBauReveal = async () => {
+    if (!bauReveal || bauRevealBusyRef.current) return;
+    const plan = planCoreReveal({ rarity: bauReveal.rarity, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready' });
+    if (plan.blocked) {
+      setBauRevealMessage(plan.message);
+      return;
+    }
+    const stillThere = lobbyChestItems.some(item => item.itemId === bauReveal.sourceItemId && item.quantity > 0);
+    if (!stillThere) {
+      setBauRevealMessage('Este núcleo não está mais no Baú.');
+      return;
+    }
+    bauRevealBusyRef.current = true;
+    setBauRevealBusy(true);
+    setBauRevealMessage('Salvando a revelação…');
+    try {
+      const revealedItemId = await revealClosedCoreOnServer(bauReveal.sourceItemId);
+      setBauReveal(null);
+      setBauRevealMessage('');
+      setBauRevealResultId(revealedItemId);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Não foi possível salvar a revelação.';
+      await refreshLobbyChestFromCloud();
+      setBauRevealMessage(message);
+    } finally {
+      bauRevealBusyRef.current = false;
+      setBauRevealBusy(false);
+    }
+  };
+
   const revealCoreFromChest = async (itemId: string) => {
     if (jewelryActionBusy || lobbyChestStatus !== 'ready') return;
     if (!cookingOnline) {
@@ -5473,16 +5542,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setJewelryActionBusy(true);
     setJewelryFeedback('Salvando a revelação…');
     try {
-      const { data, error } = await fibulaSupabase.rpc('fibula_core_reveal', {
-        p_item_id: source.itemId,
-      });
-      if (error) throw new Error(error.message);
-      if (!data || !Array.isArray(data.inventory) || typeof data.itemId !== 'string' || !data.itemId) {
-        throw new Error('O servidor retornou uma revelação inválida.');
-      }
-      const nextInventory = data.inventory as HouseStorageStack[];
-      const revealedItemId = data.itemId as string;
-      applyCookingInventory(nextInventory);
+      const revealedItemId = await revealClosedCoreOnServer(source.itemId);
       setSelectedJewelryCoreId(revealedItemId);
       setJewelryCottonSelection(0);
       setJewelryAccessoryBronzeSelection(0);
@@ -8710,6 +8770,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <button type="button" className="bau-action-button" autoFocus disabled={bauAction.useDisabled || !bauAction.onUse} onClick={()=>{if(bauAction.kind==='item'){bauAction.onUse?.();setBauAction(null);}}}>Usar</button>
                 <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
+              </>:parseCoreItemId(bauAction.item.itemId)?.kind==='closed'?<>
+                <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauReveal(bauAction.item);}}>Revelar</button>
+                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='presente_natal'?<>
                 <button type="button" className="bau-action-button" autoFocus disabled={christmasGiftOpeningBusy || (isChristmasOpeningOpen(new Date()) && (!cookingOnline || lobbyChestStatus !== 'ready'))} onClick={()=>{void openChristmasGift();}}>{christmasGiftOpeningBusy?<LoadingSpinner size={18} label="Abrindo presente"/>:'Abrir'}</button>
                 {bauAction.christmasMessage&&<p role="status" className="bau-action-hint">{bauAction.christmasMessage}</p>}
@@ -8757,6 +8821,38 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             </>}
           </section>
         </div>, document.body)}
+    {bauReveal && (() => {
+      const plan = planCoreReveal({ rarity: bauReveal.rarity, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready', busy: bauRevealBusy });
+      const rarityLabel = JEWELRY_RARITY_LABELS[bauReveal.rarity] ?? bauReveal.rarity;
+      return createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauRevealBusy)setBauReveal(null);}}>
+        <section className="bau-action-dialog bau-reveal-dialog" role="dialog" aria-modal="true" aria-label="Revelar núcleo" onClick={event=>event.stopPropagation()}>
+          <header><strong>Revelar núcleo</strong><button type="button" aria-label="Fechar" disabled={bauRevealBusy} onClick={()=>setBauReveal(null)}>×</button></header>
+          <div className="bau-reveal-core" data-rarity={itemRarityKey(bauReveal.sourceItemId)}>
+            <span style={itemRarityGlow(bauReveal.sourceItemId)}><img src="/assets/cores/nucleo-fechado.png" alt="" aria-hidden="true" /></span>
+            <small>Núcleo fechado · {rarityLabel}</small>
+          </div>
+          <div className="bau-reveal-materials" aria-label="Materiais necessários">
+            <strong>Materiais</strong>
+            <div className="bau-reveal-material" data-rarity={itemRarityKey(plan.cottonItemId)}>
+              <span style={itemRarityGlow(plan.cottonItemId)}>{inventoryItemIcon(plan.cottonItemId)}</span>
+              <div><b>{itemLabel(plan.cottonItemId)}</b><small>{rarityLabel}</small></div>
+              <em>{Math.min(plan.available, plan.required)}/{plan.required}</em>
+            </div>
+            <small>Você tem {plan.available}</small>
+          </div>
+          {(plan.message || bauRevealMessage) && <p role="status" className="bau-action-hint">{bauRevealBusy ? bauRevealMessage : (bauRevealMessage || plan.message)}</p>}
+          <button type="button" className="bau-action-button" autoFocus disabled={!!plan.blocked} onClick={()=>{void submitBauReveal();}}>{bauRevealBusy ? 'Produzindo…' : 'Produzir'}</button>
+          <button type="button" className="bau-action-button" disabled={bauRevealBusy} onClick={()=>setBauReveal(null)}>Cancelar</button>
+        </section>
+      </div>, document.body);
+    })()}
+    {bauRevealResultId && createPortal(<div className="bau-action-backdrop" role="presentation">
+      <section className="bau-action-dialog bau-action-details bau-action-core-details" role="dialog" aria-modal="true" aria-label="Núcleo revelado" onClick={event=>event.stopPropagation()}>
+        <header><strong>Núcleo revelado</strong></header>
+        <CoreDetail itemId={bauRevealResultId} armorTypes={['couro','bronze']}/>
+        <button type="button" className="bau-action-button" autoFocus onClick={()=>setBauRevealResultId(null)}>OK</button>
+      </section>
+    </div>, document.body)}
     {christmasGiftResult && (() => {
       const result = christmasGiftResult;
       const canOpenAnother = result.available > 0
