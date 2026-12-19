@@ -12,7 +12,7 @@ assert.equal((geometry.background.match(/radial-gradient\(/g) || []).length, 2);
 assert.doesNotMatch(geometry.background, /vmax|box-shadow/i);
 assert.doesNotMatch(component, /boxShadow|box-shadow|vmax|will-change:\s*transform|\.style\.transform|getNightLayerTransforms/);
 assert.match(component, /className="night-layer__overlay"/);
-assert.match(component, /geometryKeyRef\.current !== geometry\.key[\s\S]*?geometryKeyRef\.current = geometry\.key/);
+assert.match(component, /nextGeometryKey[\s\S]*?geometryKeyRef\.current = nextGeometryKey/);
 assert.match(component, /if \(opacityRef\.current !== input\.darkness\)[\s\S]*?overlay\.style\.opacity = opacity[\s\S]*?opacityRef\.current = input\.darkness/);
 assert.doesNotMatch(component, /overlay\.style\.(?:left|top|transform|filter|boxShadow)\s*=/);
 assert.match(styles, /\.night-layer__overlay\{[^}]*will-change:opacity[^}]*pointer-events:none/);
