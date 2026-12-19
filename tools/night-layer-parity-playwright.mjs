@@ -21,17 +21,17 @@ assert.match(appSource, /canvasNightMode \? ctx : topCtx/,
   'O modo canvas deve desenhar os indicadores no canvas principal após a noite.');
 assert.match(styleSource, /\.game-canvas-top\{[^}]*pointer-events:none/,
   'O canvas superior precisa ignorar eventos de ponteiro.');
-assert.match(styleSource, /\\.night-layer__overlay\\{[^}]*will-change:opacity/,
+assert.match(styleSource, /\.night-layer__overlay\{[^}]*will-change:opacity/,
   'O overlay único deve promover apenas opacity.');
 assert.ok(appCanvasIndex >= 0 && appCanvasIndex < appLayerIndex && appLayerIndex < appHudIndex,
   'A camada CSS deve ficar depois do canvas e antes do HUD.');
-assert.match(componentSource, /input\\.darkness > 0\\.01[\\s\\S]*?nextDisplay = visible \\? 'block' : 'none'/,
+assert.match(componentSource, /input\.darkness > 0\.01[\s\S]*?nextDisplay = visible \? 'block' : 'none'/,
   'A camada precisa usar display:none quando darkness <= 0.01.');
-assert.doesNotMatch(componentSource, /getNightLayerTransforms|\\.style\\.transform/,
+assert.doesNotMatch(componentSource, /getNightLayerTransforms|\.style\.transform/,
   'Não deve haver transforms por quadro.');
-assert.match(componentSource, /opacityRef\\.current !== input\\.darkness[\\s\\S]*?opacityRef\\.current = input\\.darkness/,
+assert.match(componentSource, /opacityRef\.current !== input\.darkness[\s\S]*?opacityRef\.current = input\.darkness/,
   'A opacidade só deve ser convertida e escrita quando darkness mudar.');
-assert.match(componentSource, /nextGeometryKey[\\s\\S]*?geometryKeyRef\\.current = nextGeometryKey/,
+assert.match(componentSource, /nextGeometryKey[\s\S]*?geometryKeyRef\.current = nextGeometryKey/,
   'A geometria só deve ser reconstruída quando dimensões, escala, preset ou posição inteira mudarem.');
 assert.doesNotMatch(componentSource, /useState|setState/,
   'A atualização da camada não pode provocar renders React.');
