@@ -51,6 +51,7 @@ import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/
 import { drawLadino, ladinoFeetY, ladinoTopY } from './game/ladino';
 import { planWeaponCraft, type WeaponCraftSelection, type WeaponSlot } from './game/weaponCraftPlan';
 import { planArmorCraft, armorPieceFromCore, type ArmorCraftSelection, type ArmorSlot } from './game/armorCraftPlan';
+import { planAccessoryCraft, type AccessoryCraftSelection, type AccessorySlot } from './game/accessoryCraftPlan';
 import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, WEAPON_RECIPES, weaponCoreCompatibility, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
 import { armorMaterialItemIds, craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
 import { ARMOR_CORE_EQUIPMENT_TO_PIECE, type ArmorLining } from './game/armor';
@@ -1445,6 +1446,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [bauArmorMessage, setBauArmorMessage] = useState('');
   const [bauArmorResult, setBauArmorResult] = useState<CraftedArmor | null>(null);
   const bauArmorBusyRef = useRef(false);
+  const [bauAccessory, setBauAccessory] = useState<{ sourceItemId: string; selection: AccessoryCraftSelection; pickerSlot: AccessorySlot | null } | null>(null);
+  const [bauAccessoryBusy, setBauAccessoryBusy] = useState(false);
+  const [bauAccessoryMessage, setBauAccessoryMessage] = useState('');
+  const [bauAccessoryResult, setBauAccessoryResult] = useState<CraftedAccessory | null>(null);
+  const bauAccessoryBusyRef = useRef(false);
   const [bauRevealMessage, setBauRevealMessage] = useState('');
   const [bauRevealResultId, setBauRevealResultId] = useState<string | null>(null);
   const bauRevealBusyRef = useRef(false);
@@ -2657,6 +2663,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     window.addEventListener('keydown',closeOnEscape);
     return () => window.removeEventListener('keydown',closeOnEscape);
   },[bauAction,bauDeleteBusy]);
+
+  useEffect(() => {
+    if (!bauAccessory) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape' && !bauAccessoryBusy) setBauAccessory(null); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [bauAccessory, bauAccessoryBusy]);
 
   useEffect(() => {
     if (!bauArmor) return;
@@ -5591,6 +5604,57 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     } finally {
       bauArmorBusyRef.current = false;
       setBauArmorBusy(false);
+    }
+  };
+
+  const openBauAccessoryCraft = (item: HouseStorageStack) => {
+    const parsed = parseCoreItemId(item.itemId);
+    if (parsed?.kind !== 'revealed' || parsed.core.category !== 'accessory' || !JEWELRY_ACCESSORY_TYPE_LABELS[parsed.core.equipmentType ?? '']) return;
+    setBauAccessory({ sourceItemId: item.itemId, selection: {}, pickerSlot: null });
+    setBauAccessoryMessage('');
+    setBauAction(null);
+  };
+
+  const submitBauAccessoryCraft = async () => {
+    if (!bauAccessory || bauAccessoryBusyRef.current || !fibulaSupabase || !session.user.sub) return;
+    const parsed = parseCoreItemId(bauAccessory.sourceItemId);
+    if (parsed?.kind !== 'revealed' || parsed.core.category !== 'accessory') return;
+    const plan = planAccessoryCraft({ core: parsed.core, selection: bauAccessory.selection, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready' });
+    if (plan.blocked || !plan.type || !plan.lining) {
+      setBauAccessoryMessage(plan.message || 'Escolha os materiais nos espaços da receita.');
+      return;
+    }
+    if (!lobbyChestItems.some(item => item.itemId === bauAccessory.sourceItemId && item.quantity > 0)) {
+      setBauAccessoryMessage('Este núcleo não está mais no Baú.');
+      return;
+    }
+    bauAccessoryBusyRef.current = true;
+    setBauAccessoryBusy(true);
+    setBauAccessoryMessage('Fabricando…');
+    let serverCallMade = false;
+    try {
+      await prepareHouseBeforeCraft();
+      serverCallMade = true;
+      const result = await craftAccessory(fibulaSupabase, plan.lining, bauAccessory.sourceItemId);
+      if (result.accessory.type !== plan.type) throw new Error('O tipo do acessório retornado não corresponde ao núcleo selecionado.');
+      applyCookingInventory(result.inventory as HouseStorageStack[]);
+      setCraftedAccessories(current => [result.accessory, ...current.filter(item => item.id !== result.accessory.id)].slice(0, 50));
+      setBauAccessory(null);
+      setBauAccessoryMessage('');
+      setBauAccessoryResult(result.accessory);
+      void listMyAccessories(fibulaSupabase).then(items => {
+        setCraftedAccessories(items);
+        setAccessoriesLoaded(true);
+        setAccessoriesLoadedForUserId(session.user.sub);
+      }).catch(() => {
+        setCookingFeedback('Acessório salvo no servidor, mas não foi possível atualizar a lista do Arsenal agora.');
+      });
+    } catch (cause) {
+      setBauAccessoryMessage(cause instanceof Error ? cause.message : 'Não foi possível fabricar o acessório.');
+      if (serverCallMade) await refreshLobbyChestFromCloud();
+    } finally {
+      bauAccessoryBusyRef.current = false;
+      setBauAccessoryBusy(false);
     }
   };
 
@@ -8903,6 +8967,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauArmorCraft(bauAction.item);}}>Criar</button>
                 <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
+              </>:(()=>{const parsedCore=parseCoreItemId(bauAction.item.itemId);return parsedCore?.kind==='revealed'&&parsedCore.core.category==='accessory'&&!!JEWELRY_ACCESSORY_TYPE_LABELS[parsedCore.core.equipmentType??''];})()?<>
+                <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauAccessoryCraft(bauAction.item);}}>Criar</button>
+                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='presente_natal'?<>
                 <button type="button" className="bau-action-button" autoFocus disabled={christmasGiftOpeningBusy || (isChristmasOpeningOpen(new Date()) && (!cookingOnline || lobbyChestStatus !== 'ready'))} onClick={()=>{void openChristmasGift();}}>{christmasGiftOpeningBusy?<LoadingSpinner size={18} label="Abrindo presente"/>:'Abrir'}</button>
                 {bauAction.christmasMessage&&<p role="status" className="bau-action-hint">{bauAction.christmasMessage}</p>}
@@ -9017,6 +9085,51 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         </section>
       </div>, document.body);
     })()}
+    {bauAccessory && (() => {
+      const parsed = parseCoreItemId(bauAccessory.sourceItemId);
+      if (parsed?.kind !== 'revealed' || parsed.core.category !== 'accessory') return null;
+      const plan = planAccessoryCraft({ core: parsed.core, selection: bauAccessory.selection, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready', busy: bauAccessoryBusy });
+      const pickerRow = plan.rows.find(row => row.slot === bauAccessory.pickerSlot) ?? null;
+      const rarityLabel = JEWELRY_RARITY_LABELS[plan.rarity] ?? plan.rarity;
+      return createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauAccessoryBusy)setBauAccessory(null);}}>
+        <section className="bau-action-dialog bau-reveal-dialog" role="dialog" aria-modal="true" aria-label="Criar acessório" onClick={event=>event.stopPropagation()}>
+          <header><strong>Criar {plan.type ? JEWELRY_ACCESSORY_TYPE_LABELS[plan.type] : 'acessório'}</strong><button type="button" aria-label="Fechar" disabled={bauAccessoryBusy} onClick={()=>setBauAccessory(null)}>×</button></header>
+          <div className="bau-reveal-core" data-rarity={itemRarityKey(bauAccessory.sourceItemId)}>
+            <span style={itemRarityGlow(bauAccessory.sourceItemId)}>{inventoryItemIcon(bauAccessory.sourceItemId)}</span>
+            <small>Núcleo revelado · {rarityLabel}</small>
+          </div>
+          <div className="bau-craft-slots" role="group" aria-label="Espaços da receita">
+            {plan.rows.map(row => <button type="button" key={row.slot}
+              className={'bau-craft-slot' + (row.filled ? ' filled' : '') + (bauAccessory.pickerSlot === row.slot ? ' open' : '')}
+              data-rarity={row.selectedItemId ? itemRarityKey(row.selectedItemId) : undefined}
+              aria-expanded={bauAccessory.pickerSlot === row.slot} disabled={bauAccessoryBusy}
+              onClick={()=>setBauAccessory(current=>current?{...current,pickerSlot:current.pickerSlot===row.slot?null:row.slot}:current)}>
+              <span style={row.selectedItemId ? itemRarityGlow(row.selectedItemId) : undefined}>{row.selectedItemId ? inventoryItemIcon(row.selectedItemId) : '+'}</span>
+              <b>{row.label}</b>
+              <small>{row.selectedItemId ? itemLabel(row.selectedItemId) + ' · ' + Math.min(row.selectedAvailable, row.required) + '/' + row.required : 'Escolher · ' + row.required}</small>
+            </button>)}
+          </div>
+          {pickerRow && <div className="bau-craft-picker" aria-label={'Materiais para ' + pickerRow.label}>
+            {pickerRow.options.length
+              ? <div className="forge-material-grid forge-chest-grid">{pickerRow.options.map(option => <button type="button" key={option.itemId}
+                className={'forge-material-item forge-chest-item' + (pickerRow.selectedItemId === option.itemId ? ' selected' : '') + (!option.enough ? ' incompatible' : '')}
+                data-rarity={itemRarityKey(option.itemId)} disabled={!option.enough || bauAccessoryBusy}
+                onClick={()=>setBauAccessory(current=>current?{...current,selection:{...current.selection,[pickerRow.slot]:option.itemId},pickerSlot:null}:current)}>
+                <span style={itemRarityGlow(option.itemId)}>{inventoryItemIcon(option.itemId)}</span>
+                <strong>{itemLabel(option.itemId)}</strong>
+                <small>×{option.available}{!option.enough ? ' · faltam ' + (option.required - option.available) : ''}</small>
+              </button>)}</div>
+              : <p className="bau-action-hint">Você não tem material para este espaço.</p>}
+          </div>}
+          {(plan.message || bauAccessoryMessage) && <p role="status" className="bau-action-hint">{bauAccessoryBusy ? bauAccessoryMessage : (bauAccessoryMessage || plan.message)}</p>}
+          <button type="button" className="bau-action-button" autoFocus disabled={!!plan.blocked} onClick={()=>{void submitBauAccessoryCraft();}}>{bauAccessoryBusy ? 'Produzindo…' : 'Produzir'}</button>
+          <button type="button" className="bau-action-button" disabled={bauAccessoryBusy} onClick={()=>setBauAccessory(null)}>Cancelar</button>
+        </section>
+      </div>, document.body);
+    })()}
+    {bauAccessoryResult && <ForgeProductionPreview kind="accessory" accessory={bauAccessoryResult}
+      heading="Acessório fabricado" onClose={()=>setBauAccessoryResult(null)}
+      footer={<button type="button" className="bau-action-button" autoFocus onClick={()=>setBauAccessoryResult(null)}>OK</button>} />}
     {bauArmor && (() => {
       const parsed = parseCoreItemId(bauArmor.sourceItemId);
       if (parsed?.kind !== 'revealed' || parsed.core.category !== 'armor') return null;
