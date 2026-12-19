@@ -16760,7 +16760,7 @@ body:has(.tailor-page) {
 
 /* A noite fica em uma camada DOM entre o canvas e a interface interativa. */
 .night-layer{position:absolute;inset:0;z-index:0;display:none;pointer-events:none;overflow:visible}
-.night-layer__overlay{position:absolute;left:0;top:0;will-change:opacity;pointer-events:none}
+.night-layer__fog,.night-layer__vignette{position:absolute;left:0;top:0;will-change:opacity;pointer-events:none}.night-layer__fog{z-index:1}.night-layer__vignette{z-index:2}
 
 .game-canvas-top{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
 .day-night-dial{
