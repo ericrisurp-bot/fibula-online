@@ -506,6 +506,75 @@ try {
     'Liberar o chamado não pode descartar o lote de produção já iniciado.');
   pausedCampfire.stop();
   console.log('PASS: pausedCampfireYFallback — após parar, Y chama o burrinho sem perder o lote');
+
+  const prepareCampfireEngine = seed => {
+    const engine = createEngine(seed);
+    const center = CONFIG.map.size / 2;
+    engine.state.campfire = { x: center, y: center };
+    engine.state.house.built = true;
+    engine.state.refinery.built = true;
+    engine.state.refinery.x = center + 1000;
+    engine.state.refinery.y = center;
+    engine.state.tecelaria.built = true;
+    engine.state.tecelaria.x = center + 2000;
+    engine.state.tecelaria.y = center;
+    engine.state.player.x = center;
+    engine.state.player.y = center - CONFIG.player.footOffset;
+    engine.state.cart.stage = 'built';
+    engine.state.cart.carried = false;
+    engine.state.cart.moving = false;
+    engine.state.cart.following = false;
+    engine.state.cart.x = center;
+    engine.state.cart.y = center;
+    return engine;
+  };
+  const advanceCampfire = (engine, seconds) => {
+    const steps = Math.round(seconds * 25);
+    for (let index = 0; index < steps; index += 1) {
+      engine.state.player.hp = engine.state.player.maxHp;
+      engine.state.enemies = [];
+      engine.step(0.04);
+    }
+  };
+  for (const seed of [4, 5, 8]) {
+    const noSelfFeed = prepareCampfireEngine(seed);
+    try {
+      noSelfFeed.state.cart.inventory = [{ itemId: 'wood', quantity: 240 }];
+      assert.deepEqual(noSelfFeed.startCampfireCartAutomation(), { ok: true });
+      advanceCampfire(noSelfFeed, 1400);
+      const charcoal = noSelfFeed.state.cart.inventory
+        .filter(stack => stack.itemId === 'charcoal')
+        .reduce((total, stack) => total + stack.quantity, 0);
+      assert.equal(charcoal, 120, `seed ${seed}: 240 madeiras devem render exatamente 120 carvões.`);
+      assert.equal(noSelfFeed.state.cart.inventory.some(stack => stack.itemId === 'wood'), false,
+        `seed ${seed}: não deve sobrar madeira comum.`);
+      assert.equal(noSelfFeed.state.cart.inventory.some(stack => stack.itemId.startsWith('wood:')), true,
+        `seed ${seed}: a madeira superior devolvida deve permanecer na carroça.`);
+    } finally {
+      noSelfFeed.stop();
+    }
+  }
+  console.log('PASS: campfireNoSelfFeed — seeds 4, 5 e 8 processam somente a madeira carregada');
+
+  const campfireFillDuringWork = prepareCampfireEngine(4);
+  try {
+    campfireFillDuringWork.state.cart.inventory = [{ itemId: 'wood', quantity: 60 }];
+    assert.deepEqual(campfireFillDuringWork.startCampfireCartAutomation(), { ok: true });
+    advanceCampfire(campfireFillDuringWork, 100);
+    const commonWood = campfireFillDuringWork.state.cart.inventory.find(stack => stack.itemId === 'wood');
+    if (commonWood) commonWood.quantity += 24;
+    else campfireFillDuringWork.state.cart.inventory.push({ itemId: 'wood', quantity: 24 });
+    advanceCampfire(campfireFillDuringWork, 1200);
+    const charcoal = campfireFillDuringWork.state.cart.inventory
+      .filter(stack => stack.itemId === 'charcoal')
+      .reduce((total, stack) => total + stack.quantity, 0);
+    assert.equal(charcoal, 42, 'A madeira abastecida durante o trabalho também deve ser consumida.');
+    assert.equal(campfireFillDuringWork.state.cart.inventory.some(stack => stack.itemId === 'wood'), false,
+      'Não deve sobrar madeira comum após consumir a carga inicial e o abastecimento.');
+  } finally {
+    campfireFillDuringWork.stop();
+  }
+  console.log('PASS: campfireFillDuringWork — madeira adicionada durante o trabalho é elegível');
 } finally {
   await server.close();
 }
