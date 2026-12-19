@@ -422,9 +422,9 @@ export function drawResourceRarityAura(
   x: number,
   footY: number,
   radius: number,
-  rarity?: import('./config').ResourceRarity,
+  rarity?: import('./config').ResourceRarity | 'normal',
 ) {
-  if (!rarity) return;
+  if (!rarity || rarity === 'normal') return;
   const styles = {
     common: { color: '#36d66f', opacity: 0.25, blur: 15 },
     uncommon: { color: '#348cff', opacity: 0.28, blur: 17 },

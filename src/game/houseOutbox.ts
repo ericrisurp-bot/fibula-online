@@ -298,3 +298,67 @@ export function getUnconfirmedBatches(
 export function isFullyConfirmed(pending: PendingHouseMatch): boolean {
   return pending.batches.every((batch) => pending.confirmedOpIds.includes(batch.opId));
 }
+
+
+export type CoalescibleHouseOperation = {
+  opId: string;
+  delta: HouseDeltaEntry[];
+  sessionId?: string;
+  attempted?: boolean;
+};
+
+/**
+ * Agrupa somente operações explicitamente marcadas como nunca tentadas.
+ * Operações legadas sem attempted são preservadas como tentadas para não
+ * alterar o significado de um opId que talvez já tenha chegado ao servidor.
+ */
+export function coalescePendingOperations<T extends CoalescibleHouseOperation>(
+  operations: readonly T[],
+): T[] {
+  const result: T[] = [];
+  let group: T[] = [];
+  let groupSession = '';
+
+  const flush = (): void => {
+    if (group.length === 0) return;
+    if (group.length === 1) {
+      result.push(group[0]);
+      group = [];
+      return;
+    }
+
+    const totals = new Map<string, number>();
+    for (const operation of group) {
+      for (const entry of operation.delta) {
+        totals.set(entry.itemId, (totals.get(entry.itemId) ?? 0) + entry.quantity);
+      }
+    }
+    const net = Array.from(totals, ([itemId, quantity]) => ({ itemId, quantity }))
+      .filter(entry => entry.quantity !== 0);
+    const batches = splitIntoBatches(net, DEFAULT_MAX_ENTRIES);
+    const sourceIds = group.map(operation => operation.opId).join('|');
+    result.push(...batches.map((delta, index) => ({
+      opId: deriveOpId('house-outbox-coalesce:' + groupSession + ':' + sourceIds, index),
+      delta,
+      ...(groupSession ? { sessionId: groupSession } : {}),
+      attempted: false,
+    } as unknown as T)));
+    group = [];
+  };
+
+  for (const operation of operations) {
+    // Somente false é prova explícita de que a operação nunca foi tentada.
+    // Ausência do campo (fila antiga) e true interrompem o agrupamento.
+    if (operation.attempted !== false) {
+      flush();
+      result.push(operation);
+      continue;
+    }
+    const sessionKey = operation.sessionId ?? '';
+    if (group.length > 0 && sessionKey !== groupSession) flush();
+    if (group.length === 0) groupSession = sessionKey;
+    group.push(operation);
+  }
+  flush();
+  return result;
+}

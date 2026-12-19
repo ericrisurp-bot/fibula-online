@@ -40,7 +40,7 @@ import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { startSoloMatchHeartbeat } from './game/SoloMatchHeartbeat';
 import { filterUnauthorizedHouseDelta } from './game/houseDeltaGuard';
 import { nextHouseOutboxRetryDelay } from './game/houseOutboxRetry';
-import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, reportHighestPd, fetchPdLoadout, savePdLoadout, type PdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
+import { abandonSoloMatchSession, addHouseOutboxOperation, applyHouseDelta, applyHouseDeltaLocally, computeHouseDelta, enqueueSoloMatchResult, enqueueSoloMatchStats, flushSoloMatchResultOutbox, loadCloudHouseInventory, loadHouseInventory, normalizeHouseInventory, readConfirmedHouseInventory, readHouseOutbox, readLocalHouseInventory, removeHouseOutboxOperation, coalesceHouseOutboxPendingOperations, markHouseOutboxOperationAttempted, reportHighestPd, fetchPdLoadout, savePdLoadout, type PdLoadout, fetchClassChoice, chooseClasses, startSoloMatchSession, type HouseDeltaEntry } from './game/persistence';
 import { buildMatchStatsPayload } from './game/matchStats';
 import { applyHouseInventoryToSnapshot, drainHouseOutboxBeforeCraft, evaluateHouseSyncGuard, isHouseInventoryGenerationCurrent, type HouseServerSnapshotGuard } from './game/houseSyncGuard';
 import { waitForHouseDeathSync } from './game/houseDeathLobbySync';
@@ -4830,6 +4830,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         return;
       }
       houseOutboxStartupReadyRef.current = true;
+      if (!coalesceHouseOutboxPendingOperations()) {
+        setCookingFeedback('Não foi possível reorganizar as operações pendentes do Baú neste dispositivo.');
+        return;
+      }
       await houseOutboxDrainRef.current();
     })();
     return () => {
@@ -4950,6 +4954,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (!operation) {
           if (houseNeedsReconcileRef.current && lastServerInventory) {
             applyCookingInventory(lastServerInventory);
+            setCookingFeedback('Baú salvo e sincronizado.');
             houseSyncBaselineRef.current = JSON.stringify(lastServerInventory);
             houseNeedsReconcileRef.current = false;
           }
@@ -4961,6 +4966,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           beforeInventory = JSON.parse(lastSyncedHouseInventoryRef.current || '[]') as HouseStorageStack[];
         } catch { /* O inventário confirmado será reconciliado pela resposta do servidor. */ }
         const expectedInventory = applyHouseDeltaLocally(beforeInventory, operation.delta);
+        if (!markHouseOutboxOperationAttempted(operation.opId)) return 'network';
         const result = await applyHouseDelta(fibulaSupabase, operation.opId, operation.delta, operation.sessionId);
 
         if (result.kind === 'network') {
@@ -5055,15 +5061,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     const finalizePromise = (async () => {
       let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
       let drainCompleted = false;
+      let drainPromise: Promise<'done' | 'network' | 'closed'> | null = null;
       try {
         // O prazo cobre tanto a RPC já em andamento quanto os lotes restantes.
         const drainAfterInFlight = async () => {
           const inFlightSync = houseSyncInFlightRef.current;
           if (inFlightSync) await inFlightSync;
+          if (!coalesceHouseOutboxPendingOperations()) return 'network';
           return houseOutboxDrainRef.current(true);
         };
+        drainPromise = drainAfterInFlight();
         const result = await Promise.race([
-          drainAfterInFlight().then(outcome => ({ kind: 'result' as const, outcome })),
+          drainPromise.then(outcome => ({ kind: 'result' as const, outcome })),
           new Promise<{ kind: 'timeout' }>(resolve => {
             timeoutHandle = setTimeout(() => resolve({ kind: 'timeout' }), timeoutMs);
           }),
@@ -5075,10 +5084,30 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         if (timeoutHandle !== null) clearTimeout(timeoutHandle);
       }
 
-      if (!drainCompleted || readHouseOutbox().length > 0) houseNeedsReconcileRef.current = true;
-      const confirmedSnapshot = lastSyncedHouseInventoryRef.current || JSON.stringify(readConfirmedHouseInventory());
-      const confirmedInventory = JSON.parse(confirmedSnapshot) as HouseStorageStack[];
-      applyCookingInventory(confirmedInventory);
+      if (!drainCompleted || readHouseOutbox().length > 0) {
+        houseNeedsReconcileRef.current = true;
+        setCookingFeedback('Sincronizando o Baú...');
+        // Cobre a corrida em que o drain termina imediatamente após o timeout,
+        // antes de a flag de reconciliação ter sido marcada.
+        if (drainPromise) {
+          void drainPromise.then(outcome => {
+            if (outcome !== 'done' || readHouseOutbox().length > 0) return;
+            const latestSnapshot = lastSyncedHouseInventoryRef.current || JSON.stringify(readConfirmedHouseInventory());
+            applyCookingInventory(JSON.parse(latestSnapshot) as HouseStorageStack[]);
+            houseNeedsReconcileRef.current = false;
+            setCookingFeedback('Baú salvo e sincronizado.');
+          }).catch(() => undefined);
+        }
+      } else {
+        const confirmedSnapshot = lastSyncedHouseInventoryRef.current || JSON.stringify(readConfirmedHouseInventory());
+        const confirmedInventory = JSON.parse(confirmedSnapshot) as HouseStorageStack[];
+        applyCookingInventory(confirmedInventory);
+        if (houseOutboxRetryTimerRef.current !== null) {
+          clearTimeout(houseOutboxRetryTimerRef.current);
+          houseOutboxRetryTimerRef.current = null;
+        }
+        houseOutboxRetryAttemptRef.current = 0;
+      }
       houseMatchClosedRef.current = false;
       if (houseNeedsAuthoritativeRealignRef.current && drainCompleted && readHouseOutbox().length === 0) {
         const realigned = await refreshLobbyChestFromCloud();
