@@ -33,8 +33,8 @@ try {
 
   // Tabela de fase e tempo.
   check('day', 0, false, { body: 'sun', progress: 0, warmth: 0, holding: false, opacity: 1 }, 'dia no início');
-  check('day', 30, false, { body: 'sun', progress: 0.5, warmth: 1, holding: false, opacity: 1 }, 'dia na metade');
-  check('day', 60, false, { body: 'sun', progress: 1, warmth: 1, holding: false, opacity: 1 }, 'dia no fim');
+  check('day', dialConfig.dayDuration * 0.5, false, { body: 'sun', progress: 0.5, warmth: 1, holding: false, opacity: 1 }, 'dia na metade');
+  check('day', dialConfig.dayDuration, false, { body: 'sun', progress: 1, warmth: 1, holding: false, opacity: 1 }, 'dia no fim');
   check('night', 0, false, { body: 'moon', progress: 0, warmth: 0, holding: false, opacity: 1 }, 'noite no início');
   check('night', 15, false, { body: 'moon', progress: 0.25, warmth: 0, holding: false, opacity: 1 }, 'noite na metade do spawn');
   check('night', 30, false, { body: 'moon', progress: 0.5, warmth: 0, holding: false, opacity: 1 }, 'noite após spawn');
