@@ -17145,3 +17145,14 @@ body:has(.tailor-page) {
 @media(max-width:600px){.patch-notes-backdrop{padding:10px}.patch-notes-dialog{max-height:calc(100dvh - 20px);border-radius:15px}.patch-notes-header{padding:15px 16px 13px}.patch-notes-content{padding:14px 16px}.patch-notes-footer{padding:10px 16px 14px}}
 @media(orientation:landscape) and (max-height:520px){.patch-notes-backdrop{padding:8px}.patch-notes-dialog{width:min(700px,100%);max-height:calc(100dvh - 16px);display:grid;grid-template-rows:auto minmax(0,1fr) auto}.patch-notes-header{padding:10px 16px}.patch-notes-header h2{font-size:21px}.patch-notes-content{padding:10px 16px}.patch-notes-section{margin-bottom:10px}.patch-notes-footer{padding:8px 16px}}
 .patch-notes-empty{margin:0;color:#60799d;font-size:12px;line-height:1.5}
+
+
+/* Criar equipamento pelo Baú: espaços da receita que abrem um mini-Baú */
+.bau-craft-slots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0}
+.bau-craft-slot{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;padding:8px 10px;border:1px dashed rgba(255,255,255,.35);border-radius:10px;background:rgba(0,0,0,.25);color:inherit;font:inherit;cursor:pointer}
+.bau-craft-slot.filled{border-style:solid;border-color:rgba(255,214,120,.7)}
+.bau-craft-slot.open{outline:2px solid rgba(255,214,120,.9)}
+.bau-craft-slot>span{font-size:1.5rem;line-height:1.2}
+.bau-craft-slot small{opacity:.85}
+.bau-craft-slot:disabled{opacity:.6;cursor:default}
+.bau-craft-picker{margin:6px 0}
