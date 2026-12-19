@@ -32,4 +32,4 @@ console.log('Night layer diagnostic smoke test: OK');
 
 assert.match(nightLayerSource, /className="night-layer__overlay"/);
 assert.doesNotMatch(nightLayerSource, /getNightLayerTransforms|transformPlayer|\.style\.transform/);
-assert.match(nightLayerSource, /geometryKeyRef\.current !== geometry\.key/);
+assert.match(nightLayerSource, /geometryKeyRef\.current !== nextGeometryKey/);
