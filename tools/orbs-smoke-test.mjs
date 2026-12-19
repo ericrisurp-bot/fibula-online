@@ -20,9 +20,12 @@ try {
   assert.match(appSource, /nearestOrbGlowCandidates: OrbGlowCandidate\[\] = Array\.from\(\{ length: 40 \}/);
   assert.match(appSource, /ORB_GLOW_CANDIDATE_REFRESH_SECONDS = 0\.12/, 'seleção dos halos é cacheada por 120 ms');
   assert.match(appSource, /s\.elapsed - lastOrbGlowCandidateRefresh >= ORB_GLOW_CANDIDATE_REFRESH_SECONDS/);
-  assert.match(appSource, /playerMoved \|\| s\.xpOrbs\.length !== lastOrbGlowCandidateCount/,
+  assert.match(appSource, /playerMoved\s*\|\|\s*s\.xpOrbs\.length\s*!==\s*lastOrbGlowCandidateCount/,
     'movimento relevante e mudanças na quantidade de orbes antecipam a atualização');
-  const orbDrawBlock = appSource.slice(appSource.indexOf('// Seleciona os 40 orbes'), appSource.indexOf('for (const effect of s.explosions)'));
+  const orbDrawStart = appSource.indexOf('// Recalcula os 40 orbes próximos');
+  const orbDrawEnd = appSource.indexOf('for (const effect of s.explosions)', orbDrawStart);
+  assert.ok(orbDrawStart >= 0 && orbDrawEnd > orbDrawStart, 'bloco de desenho dos halos deve existir');
+  const orbDrawBlock = appSource.slice(orbDrawStart, orbDrawEnd);
   assert.doesNotMatch(orbSource + orbDrawBlock, /shadowBlur|\bfilter\s*=/, 'desenho de bolinhas não usa shadowBlur nem filter');
   assert.match(orbDrawBlock, /if \(darkness > 0\)/, 'halo extra só é selecionado com escuridão ativa');
   assert.match(engineSource, /const orbKind: Orb\['kind'\] = this\.random\(\) < CONFIG\.orbs\.healChance/);
