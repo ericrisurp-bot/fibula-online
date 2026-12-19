@@ -1192,15 +1192,20 @@ export class GameEngine {
     | { ok: false; reason: 'none' | 'full' } {
     const cart = this.state.cart;
     const reserveLeft = new Map<string, number>();
+    const reserveRemaining = new Map(this.campfireAutomationOutputReserve);
+    const reservedByStack = new Map<InventoryStack, number>();
     for (const stack of cart.inventory) {
-      const reserve = this.campfireAutomationOutputReserve.get(stack.itemId) ?? 0;
-      const reserved = Math.min(reserve, stack.quantity);
-      if (reserved > 0) reserveLeft.set(stack.itemId, (reserveLeft.get(stack.itemId) ?? 0) + reserved);
+      const reserved = Math.min(reserveRemaining.get(stack.itemId) ?? 0, stack.quantity);
+      if (reserved > 0) {
+        reserveLeft.set(stack.itemId, (reserveLeft.get(stack.itemId) ?? 0) + reserved);
+        reserveRemaining.set(stack.itemId, (reserveRemaining.get(stack.itemId) ?? 0) - reserved);
+        reservedByStack.set(stack, reserved);
+      }
     }
     this.campfireAutomationOutputReserve = reserveLeft;
     const workableInventory = cart.inventory.flatMap(stack => {
       if (getBaseItemId(stack.itemId) !== 'wood') return [];
-      const reserved = reserveLeft.get(stack.itemId) ?? 0;
+      const reserved = reservedByStack.get(stack) ?? 0;
       const quantity = stack.quantity - reserved;
       return quantity > 0 ? [{ ...stack, quantity }] : [];
     });
@@ -1223,7 +1228,7 @@ export class GameEngine {
     let remaining = batch.woodConsumed;
     const inventoryAfterWoodConsumption = cart.inventory.flatMap(stack => {
       if (getBaseItemId(stack.itemId) !== 'wood' || remaining <= 0) return [stack];
-      const reserved = reserveLeft.get(stack.itemId) ?? 0;
+      const reserved = reservedByStack.get(stack) ?? 0;
       const consumed = Math.min(stack.quantity - reserved, remaining);
       remaining -= consumed;
       const left = stack.quantity - consumed;
