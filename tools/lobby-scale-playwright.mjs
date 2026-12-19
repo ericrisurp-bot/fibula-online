@@ -9,7 +9,9 @@ import { computeLobbyScale } from '../src/ui/lobbyScale.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const prCss = readFileSync(join(root, 'src/style.css'), 'utf8');
-const mainCss = execFileSync('git', ['show', 'origin/main:src/style.css'], {
+// O checkout do Actions pode ser raso e não trazer a ref remota origin/main.
+execFileSync('git', ['fetch', '--no-tags', 'origin', 'main'], { cwd: root, stdio: 'ignore' });
+const mainCss = execFileSync('git', ['show', 'FETCH_HEAD:src/style.css'], {
   cwd: root,
   encoding: 'utf8',
 });

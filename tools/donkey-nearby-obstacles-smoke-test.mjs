@@ -4,7 +4,9 @@ import { unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
 const legacyEnginePath = new URL('../src/game/engine.legacy-donkey-obstacles-smoke.ts', import.meta.url);
-const legacySource = execFileSync('git', ['show', 'origin/main:src/game/engine.ts'], { encoding: 'utf8' });
+// O checkout do Actions pode ser raso e não trazer a ref remota origin/main.
+execFileSync('git', ['fetch', '--no-tags', 'origin', 'main'], { stdio: 'ignore' });
+const legacySource = execFileSync('git', ['show', 'FETCH_HEAD:src/game/engine.ts'], { encoding: 'utf8' });
 await writeFile(legacyEnginePath, legacySource, 'utf8');
 
 const server = await createServer({
