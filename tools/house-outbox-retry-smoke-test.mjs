@@ -77,8 +77,11 @@ try {
   const networkBranch = app.slice(app.indexOf("if (result.kind === 'network')"), app.indexOf("if (result.kind === 'rejected')"));
   assert.match(networkBranch, /return 'network'/);
   assert.doesNotMatch(networkBranch, /removeHouseOutboxOperation|refreshLobbyChestFromCloud|applyCookingInventory/);
-  const rejectedBranch = app.slice(app.indexOf("if (result.kind === 'rejected')"), app.indexOf("removeHouseOutboxOperation(operation.opId);", app.indexOf("if (result.kind === 'rejected')") + 1));
-  assert.match(rejectedBranch, /removeHouseOutboxOperation\\(operation\\.opId\\)/);
+  const rejectedStart = app.indexOf("if (result.kind === 'rejected')");
+  const rejectedEnd = app.indexOf('const refreshed = await refreshLobbyChestFromCloud();', rejectedStart);
+  const rejectedBranch = app.slice(rejectedStart, rejectedEnd);
+  assert.ok(rejectedBranch.includes('removeHouseOutboxOperation(operation.opId);'),
+    'operações rejeitadas são removidas antes da reconciliação com o servidor');
   assert.match(app, /O salvamento do Baú está pendente\\. Seus itens estão guardados neste aparelho e serão enviados quando o servidor responder\\./);
   console.log(mutationEnabled
     ? 'NEGATIVE CONTROL: mutation PGRST202 was applied; the expected assertion below must fail.'
