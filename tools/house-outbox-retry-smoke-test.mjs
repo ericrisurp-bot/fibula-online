@@ -82,7 +82,8 @@ try {
   const rejectedBranch = app.slice(rejectedStart, rejectedEnd);
   assert.ok(rejectedBranch.includes('removeHouseOutboxOperation(operation.opId);'),
     'operações rejeitadas são removidas antes da reconciliação com o servidor');
-  assert.match(app, /O salvamento do Baú está pendente\\. Seus itens estão guardados neste aparelho e serão enviados quando o servidor responder\\./);
+  assert.ok(app.includes('O salvamento do Baú está pendente. Seus itens estão guardados neste aparelho e serão enviados quando o servidor responder.'),
+    'aviso de salvamento pendente deve informar que os itens continuam guardados localmente');
   console.log(mutationEnabled
     ? 'NEGATIVE CONTROL: mutation PGRST202 was applied; the expected assertion below must fail.'
     : 'House outbox retry: classificação, retenção, opId, cache local e backoff passaram.');
