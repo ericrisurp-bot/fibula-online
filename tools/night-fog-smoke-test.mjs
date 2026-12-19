@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { CONFIG } from '../src/game/config.ts';
 import { getNightFogProfile, nightFogAlphaAt, resolveNightFogPreset } from '../src/game/nightFog.ts';
+import { getNightLayerGeometry } from '../src/ui/nightLayerStyles.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const radius = CONFIG.dayNight.nightSight.radius;
@@ -28,6 +29,13 @@ for (const presetId of ['a', 'b']) {
 assert.equal(resolveNightFogPreset('?fog=b'), 'b');
 assert.equal(resolveNightFogPreset('?fog=invalid'), CONFIG.dayNight.nightSight.defaultPreset);
 
+const geometry = getNightLayerGeometry({ playerScreenX: 205.6, playerScreenY: 799.4, width: 412, height: 915, scale: 1, fogPresetId: 'a' });
+assert.equal(geometry.width, 412);
+assert.equal(geometry.height, 915);
+assert.match(geometry.fogBackground, /at 206px 799px/);
+assert.equal(geometry.fogBackground.split('radial-gradient(').length - 1, 1);
+assert.match(geometry.vignetteBackground, /at 206px 799px/);
+assert.equal(geometry.vignetteBackground.split('radial-gradient(').length - 1, 1);
 const outputDir = join(root, 'artifacts/night-fog');
 mkdirSync(outputDir, { recursive: true });
 const browser = await chromium.launch({ headless: true });

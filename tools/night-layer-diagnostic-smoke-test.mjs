@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { shouldDrawNightLayer } from '../src/game/nightLayerDiagnostic.ts';
 
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const nightLayerSource = await readFile(new URL('../src/ui/NightLayer.tsx', import.meta.url), 'utf8');
 const controlsSource = await readFile(new URL('../src/ui/Controls.tsx', import.meta.url), 'utf8');
 assert.match(appSource, /const nightLayerEnabledRef = useRef\(true\)/,
   'O ref da camada de noite deve iniciar ligado por padrão.');
@@ -28,3 +29,8 @@ assert.equal(shouldDrawNightLayer(defaultEnabled, 0.5, false), false,
   'A ausência do contexto deve continuar impedindo o bloco visual.');
 
 console.log('Night layer diagnostic smoke test: OK');
+
+assert.match(nightLayerSource, /className="night-layer__fog"/);
+assert.match(nightLayerSource, /className="night-layer__vignette"/);
+assert.doesNotMatch(nightLayerSource, /getNightLayerTransforms|transformPlayer|\.style\.transform/);
+assert.match(nightLayerSource, /geometryKeyRef\.current !== nextGeometryKey/);

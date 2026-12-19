@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { getNightLayerGeometry, getNightLayerTransforms } from '../src/ui/nightLayerStyles.ts';
+import { getNightLayerGeometry } from '../src/ui/nightLayerStyles.ts';
 import { CONFIG } from '../src/game/config.ts';
 import { getNightFogProfile } from '../src/game/nightFog.ts';
 
@@ -21,18 +21,18 @@ assert.match(appSource, /canvasNightMode \? ctx : topCtx/,
   'O modo canvas deve desenhar os indicadores no canvas principal após a noite.');
 assert.match(styleSource, /\.game-canvas-top\{[^}]*pointer-events:none/,
   'O canvas superior precisa ignorar eventos de ponteiro.');
-assert.doesNotMatch(styleSource, /\.night-layer__fog,\.night-layer__vignette\{[^}]*border-radius/,
-  'Neblina e vinheta não podem ter bordas arredondadas.');
+assert.match(styleSource, /\.night-layer__fog,\.night-layer__vignette\{[^}]*will-change:opacity/,
+  'As duas camadas devem promover apenas opacity.');
 assert.ok(appCanvasIndex >= 0 && appCanvasIndex < appLayerIndex && appLayerIndex < appHudIndex,
   'A camada CSS deve ficar depois do canvas e antes do HUD.');
 assert.match(componentSource, /input\.darkness > 0\.01[\s\S]*?nextDisplay = visible \? 'block' : 'none'/,
   'A camada precisa usar display:none quando darkness <= 0.01.');
-assert.match(componentSource, /transformChanged[\s\S]*?getNightLayerTransforms[\s\S]*?transformPlayerXRef\.current = input\.playerScreenX/,
-  'Os transforms só devem ser recalculados quando posição ou dimensões mudarem.');
+assert.doesNotMatch(componentSource, /getNightLayerTransforms|\.style\.transform/,
+  'Não deve haver transforms por quadro.');
 assert.match(componentSource, /opacityRef\.current !== input\.darkness[\s\S]*?opacityRef\.current = input\.darkness/,
   'A opacidade só deve ser convertida e escrita quando darkness mudar.');
-assert.match(componentSource, /geometryChanged[\s\S]*?geometryWidthRef\.current = input\.width/,
-  'A geometria só deve ser reconstruída quando dimensões, escala ou preset mudarem.');
+assert.match(componentSource, /nextGeometryKey[\s\S]*?geometryKeyRef\.current = nextGeometryKey/,
+  'A geometria só deve ser reconstruída quando dimensões, escala, preset ou posição inteira mudarem.');
 assert.doesNotMatch(componentSource, /useState|setState/,
   'A atualização da camada não pode provocar renders React.');
 const outputDir = join(root, 'artifacts/night-layer-parity');
@@ -57,23 +57,13 @@ const htmlBase = '<!doctype html><html><head><meta name="viewport" content="widt
   + '.stage{position:relative;width:412px;height:915px;overflow:hidden;isolation:isolate;'
   + 'background:conic-gradient(#d0d0d0 25%,#fff 0 50%,#d0d0d0 0 75%,#fff 0);background-size:32px 32px}'
   + '.night-layer{position:absolute;inset:0;z-index:0;display:block;pointer-events:none;overflow:visible}'
-  + '.night-layer__fog,.night-layer__vignette{position:absolute;left:50%;top:50%;pointer-events:none}'
+  + '.night-layer__fog,.night-layer__vignette{position:absolute;left:0;top:0;pointer-events:none}.night-layer__fog{z-index:1}.night-layer__vignette{z-index:2}'
   + '.hud-test{position:absolute;z-index:5;left:24px;top:24px;width:40px;height:24px;background:#ff00aa}'
   + '</style></head><body><main class="stage">';
 
 const cssPageHtml = (item) => {
-  const geometry = getNightLayerGeometry({
-    width, height, scale, fogPresetId,
-  });
-  const transforms = getNightLayerTransforms(item.playerScreenX, item.playerScreenY, width, height);
-  const fog = geometry.fog;
-  const vignette = geometry.vignette;
-  return htmlBase
-    + '<div class="night-layer"><div class="night-layer__fog" style="width:' + fog.size + 'px;height:' + fog.size
-    + 'px;background:' + fog.background + ';box-shadow:' + fog.boxShadow + ';transform:' + transforms.fog + ';opacity:' + item.darkness
-    + '"></div><div class="night-layer__vignette" style="width:' + vignette.size + 'px;height:' + vignette.size
-    + 'px;background:' + vignette.background + ';box-shadow:' + vignette.boxShadow + ';transform:' + transforms.vignette + ';opacity:' + item.darkness
-    + '"></div></div><div class="hud-test"></div></main></body></html>';
+  const geometry = getNightLayerGeometry({ playerScreenX: item.playerScreenX, playerScreenY: item.playerScreenY, width, height, scale, fogPresetId });
+  return htmlBase + '<div class="night-layer"><div class="night-layer__fog" style="width:' + geometry.width + 'px;height:' + geometry.height + 'px;background:' + geometry.fogBackground + ';opacity:' + item.darkness + '"></div><div class="night-layer__vignette" style="width:' + geometry.width + 'px;height:' + geometry.height + 'px;background:' + geometry.vignetteBackground + ';opacity:' + item.darkness + '"></div></div><div class="hud-test"></div></main></body></html>';
 };
 
 const canvasPageHtml = (item) => htmlBase
