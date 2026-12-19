@@ -106,6 +106,7 @@
     "test:house-outbox-retry": "node tools/house-outbox-retry-smoke-test.mjs",
     "test:house-outbox-coalesce": "node tools/house-outbox-coalesce-test.mjs",
     "test:bau-reveal": "node tools/bau-reveal-smoke-test.mjs",
+    "test:bau-craft-weapon": "node tools/bau-craft-weapon-smoke-test.mjs",
     "test:cart-indicator": "node --experimental-strip-types tools/cart-indicator-smoke-test.mjs",
     "test:core-drop-sprite": "node tools/core-drop-sprite-smoke-test.mjs"
   },
