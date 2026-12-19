@@ -625,7 +625,7 @@ try {
 
   // A seed escolhida começa de dia; o avanço controlado deve alcançar a noite.
   assert.equal(first.state.dayNight, 'day');
-  for (let elapsed = 0; elapsed < 60.04; elapsed += 0.04) {
+  for (let elapsed = 0; elapsed < CONFIG.dayNight.dayDuration + 0.04; elapsed += 0.04) {
     first.step(0.04);
   }
   assert.equal(first.state.dayNight, 'night', 'O ciclo deve sair do dia e entrar na noite.');
@@ -642,7 +642,7 @@ try {
     },
   });
   assert.equal(cooperative.state.dayNight, 'day');
-  for (let elapsed = 0; elapsed < 60.04; elapsed += 0.04) {
+  for (let elapsed = 0; elapsed < CONFIG.dayNight.dayDuration + 0.04; elapsed += 0.04) {
     cooperative.step(0.04);
   }
   assert.equal(cooperative.state.dayNight, 'night');
