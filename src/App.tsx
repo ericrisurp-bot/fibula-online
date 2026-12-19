@@ -49,6 +49,7 @@ import { readAdventurerGuideEnabled, readGameZoom, readLandscapeMode, stepGameZo
 import { isNativeLockAvailable, lockLandscape, lockPortrait } from './game/screenOrientation';
 import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/classUsage';
 import { drawLadino, ladinoFeetY, ladinoTopY } from './game/ladino';
+import { planWeaponCraft, defaultWeaponMineral, type WeaponMineral } from './game/weaponCraftPlan';
 import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, WEAPON_RECIPES, weaponCoreCompatibility, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
 import { armorMaterialItemIds, craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
 import { ARMOR_CORE_EQUIPMENT_TO_PIECE, type ArmorLining } from './game/armor';
@@ -1433,6 +1434,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [jewelryFeedback, setJewelryFeedback] = useState('');
   const [bauReveal, setBauReveal] = useState<{ sourceItemId: string; rarity: CoreRevealRarity } | null>(null);
   const [bauRevealBusy, setBauRevealBusy] = useState(false);
+  const [bauCraft, setBauCraft] = useState<{ sourceItemId: string; mineral: WeaponMineral } | null>(null);
+  const [bauCraftBusy, setBauCraftBusy] = useState(false);
+  const [bauCraftMessage, setBauCraftMessage] = useState('');
+  const [bauCraftResult, setBauCraftResult] = useState<{ weapon: CraftedWeapon; materials: string[] } | null>(null);
+  const bauCraftBusyRef = useRef(false);
   const [bauRevealMessage, setBauRevealMessage] = useState('');
   const [bauRevealResultId, setBauRevealResultId] = useState<string | null>(null);
   const bauRevealBusyRef = useRef(false);
@@ -2645,6 +2651,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     window.addEventListener('keydown',closeOnEscape);
     return () => window.removeEventListener('keydown',closeOnEscape);
   },[bauAction,bauDeleteBusy]);
+
+  useEffect(() => {
+    if (!bauCraft) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape' && !bauCraftBusy) setBauCraft(null); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [bauCraft, bauCraftBusy]);
 
   useEffect(() => {
     if (!bauReveal && !bauRevealResultId) return;
@@ -5471,6 +5484,58 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
     applyCookingInventory(data.inventory as HouseStorageStack[]);
     return data.itemId as string;
+  };
+
+  const openBauCraft = (item: HouseStorageStack) => {
+    const parsed = parseCoreItemId(item.itemId);
+    if (parsed?.kind !== 'revealed' || parsed.core.category !== 'weapon') return;
+    setBauCraft({ sourceItemId: item.itemId, mineral: defaultWeaponMineral(parsed.core, lobbyChestItems) });
+    setBauCraftMessage('');
+    setBauAction(null);
+  };
+
+  const submitBauCraft = async () => {
+    if (!bauCraft || bauCraftBusyRef.current || !fibulaSupabase) return;
+    const parsed = parseCoreItemId(bauCraft.sourceItemId);
+    if (parsed?.kind !== 'revealed' || parsed.core.category !== 'weapon') return;
+    const plan = planWeaponCraft({ core: parsed.core, mineral: bauCraft.mineral, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready' });
+    if (plan.blocked) {
+      setBauCraftMessage(plan.message);
+      return;
+    }
+    if (!lobbyChestItems.some(item => item.itemId === bauCraft.sourceItemId && item.quantity > 0)) {
+      setBauCraftMessage('Este núcleo não está mais no Baú.');
+      return;
+    }
+    bauCraftBusyRef.current = true;
+    setBauCraftBusy(true);
+    setBauCraftMessage('Fabricando…');
+    let serverCallMade = false;
+    try {
+      await prepareHouseBeforeCraft();
+      serverCallMade = true;
+      const result = await craftWeapon(fibulaSupabase, plan.model, plan.tier, bauCraft.sourceItemId);
+      applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
+      const materials = plan.rows.map(row => itemLabel(row.itemId));
+      setBauCraft(null);
+      setBauCraftMessage('');
+      setBauCraftResult({ weapon: result.weapon, materials });
+      try {
+        const refreshedWeapons = await listMyWeapons(fibulaSupabase);
+        if (!refreshedWeapons.some(weapon => weapon.id === result.weapon.id)) {
+          throw new Error('A fabricação foi confirmada, mas a arma recém-criada não apareceu na lista do servidor. Não tente fabricá-la novamente; atualize o Arsenal e confira o inventário.');
+        }
+        setCraftedWeapons(refreshedWeapons);
+      } catch (cause) {
+        setCookingFeedback(cause instanceof Error ? cause.message : 'Não foi possível atualizar a lista de armas.');
+      }
+    } catch (cause) {
+      setBauCraftMessage(cause instanceof Error ? cause.message : 'Não foi possível fabricar a arma.');
+      if (serverCallMade) await refreshLobbyChestFromCloud();
+    } finally {
+      bauCraftBusyRef.current = false;
+      setBauCraftBusy(false);
+    }
   };
 
   const openBauReveal = (item: HouseStorageStack) => {
@@ -8774,6 +8839,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauReveal(bauAction.item);}}>Revelar</button>
                 <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
+              </>:(()=>{const parsedCore=parseCoreItemId(bauAction.item.itemId);return parsedCore?.kind==='revealed'&&parsedCore.core.category==='weapon';})()?<>
+                <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauCraft(bauAction.item);}}>Criar</button>
+                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='presente_natal'?<>
                 <button type="button" className="bau-action-button" autoFocus disabled={christmasGiftOpeningBusy || (isChristmasOpeningOpen(new Date()) && (!cookingOnline || lobbyChestStatus !== 'ready'))} onClick={()=>{void openChristmasGift();}}>{christmasGiftOpeningBusy?<LoadingSpinner size={18} label="Abrindo presente"/>:'Abrir'}</button>
                 {bauAction.christmasMessage&&<p role="status" className="bau-action-hint">{bauAction.christmasMessage}</p>}
@@ -8846,6 +8915,42 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         </section>
       </div>, document.body);
     })()}
+    {bauCraft && (() => {
+      const parsed = parseCoreItemId(bauCraft.sourceItemId);
+      if (parsed?.kind !== 'revealed' || parsed.core.category !== 'weapon') return null;
+      const plan = planWeaponCraft({ core: parsed.core, mineral: bauCraft.mineral, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready', busy: bauCraftBusy });
+      const rarityLabel = JEWELRY_RARITY_LABELS[plan.rarity] ?? plan.rarity;
+      return createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauCraftBusy)setBauCraft(null);}}>
+        <section className="bau-action-dialog bau-reveal-dialog" role="dialog" aria-modal="true" aria-label="Criar arma" onClick={event=>event.stopPropagation()}>
+          <header><strong>Criar {arsenalWeaponLabels[plan.model]}</strong><button type="button" aria-label="Fechar" disabled={bauCraftBusy} onClick={()=>setBauCraft(null)}>×</button></header>
+          <div className="bau-reveal-core" data-rarity={itemRarityKey(bauCraft.sourceItemId)}>
+            <span style={itemRarityGlow(bauCraft.sourceItemId)}>{inventoryItemIcon(bauCraft.sourceItemId)}</span>
+            <small>Núcleo revelado · {rarityLabel}</small>
+          </div>
+          <div className="bau-reveal-materials" aria-label="Materiais necessários">
+            <strong>Materiais</strong>
+            {plan.rows.map(row => <div key={row.slot} className="bau-reveal-material" data-rarity={itemRarityKey(row.itemId)}>
+              <span style={itemRarityGlow(row.itemId)}>{inventoryItemIcon(row.itemId)}</span>
+              <div><b>{itemLabel(row.itemId)}</b><small>{rarityLabel}</small></div>
+              <em>{Math.min(row.available, row.required)}/{row.required}</em>
+            </div>)}
+          </div>
+          <div className="bau-craft-mineral" role="group" aria-label="Mineral da arma">
+            {plan.mineralOptions.map(option => <button type="button" key={option.base} className={'bau-action-button' + (option.base === plan.mineral ? ' selected' : '')}
+              aria-pressed={option.base === plan.mineral} disabled={bauCraftBusy}
+              onClick={()=>setBauCraft(current=>current?{...current,mineral:option.base}:current)}>
+              {option.base === 'stone' ? 'Pedra (nível 1)' : 'Bronze (nível 2)'} · ×{option.available}
+            </button>)}
+          </div>
+          {(plan.message || bauCraftMessage) && <p role="status" className="bau-action-hint">{bauCraftBusy ? bauCraftMessage : (bauCraftMessage || plan.message)}</p>}
+          <button type="button" className="bau-action-button" autoFocus disabled={!!plan.blocked} onClick={()=>{void submitBauCraft();}}>{bauCraftBusy ? 'Produzindo…' : 'Produzir'}</button>
+          <button type="button" className="bau-action-button" disabled={bauCraftBusy} onClick={()=>setBauCraft(null)}>Cancelar</button>
+        </section>
+      </div>, document.body);
+    })()}
+    {bauCraftResult && <ForgeProductionPreview kind="weapon" weapon={bauCraftResult.weapon} materials={bauCraftResult.materials}
+      heading="Arma fabricada" onClose={()=>setBauCraftResult(null)}
+      footer={<button type="button" className="bau-action-button" autoFocus onClick={()=>setBauCraftResult(null)}>OK</button>} />}
     {bauRevealResultId && createPortal(<div className="bau-action-backdrop" role="presentation">
       <section className="bau-action-dialog bau-action-details bau-action-core-details" role="dialog" aria-modal="true" aria-label="Núcleo revelado" onClick={event=>event.stopPropagation()}>
         <header><strong>Núcleo revelado</strong></header>
