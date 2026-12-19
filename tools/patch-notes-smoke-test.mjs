@@ -79,7 +79,7 @@ markPatchNotesSeen('0.2.5', upgradeStorage);
 assert.equal(checkPatchNotesOnInstall('0.2.5', upgradeStorage), null);
 // Versão sem nota não abre e não altera o último registro visto.
 upgradeStorage.setItem(PATCH_NOTES_LAST_SEEN_KEY, '0.2.4');
-assert.equal(checkPatchNotesOnInstall('0.2.7', upgradeStorage), null);
+assert.equal(checkPatchNotesOnInstall('99.0.0', upgradeStorage), null);
 assert.equal(upgradeStorage.getItem(PATCH_NOTES_LAST_SEEN_KEY), '0.2.4');
 // Falhas de localStorage são toleradas.
 const brokenStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
