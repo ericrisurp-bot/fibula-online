@@ -21,8 +21,8 @@ assert.match(appSource, /canvasNightMode \? ctx : topCtx/,
   'O modo canvas deve desenhar os indicadores no canvas principal após a noite.');
 assert.match(styleSource, /\.game-canvas-top\{[^}]*pointer-events:none/,
   'O canvas superior precisa ignorar eventos de ponteiro.');
-assert.match(styleSource, /\.night-layer__overlay\{[^}]*will-change:opacity/,
-  'O overlay único deve promover apenas opacity.');
+assert.match(styleSource, /\\.night-layer__fog,\\.night-layer__vignette\\{[^}]*will-change:opacity/,
+  'As duas camadas devem promover apenas opacity.');
 assert.ok(appCanvasIndex >= 0 && appCanvasIndex < appLayerIndex && appLayerIndex < appHudIndex,
   'A camada CSS deve ficar depois do canvas e antes do HUD.');
 assert.match(componentSource, /input\.darkness > 0\.01[\s\S]*?nextDisplay = visible \? 'block' : 'none'/,
@@ -57,13 +57,13 @@ const htmlBase = '<!doctype html><html><head><meta name="viewport" content="widt
   + '.stage{position:relative;width:412px;height:915px;overflow:hidden;isolation:isolate;'
   + 'background:conic-gradient(#d0d0d0 25%,#fff 0 50%,#d0d0d0 0 75%,#fff 0);background-size:32px 32px}'
   + '.night-layer{position:absolute;inset:0;z-index:0;display:block;pointer-events:none;overflow:visible}'
-  + '.night-layer__overlay{position:absolute;left:0;top:0;pointer-events:none}'
+  + '.night-layer__fog,.night-layer__vignette{position:absolute;left:0;top:0;pointer-events:none}.night-layer__fog{z-index:1}.night-layer__vignette{z-index:2}'
   + '.hud-test{position:absolute;z-index:5;left:24px;top:24px;width:40px;height:24px;background:#ff00aa}'
   + '</style></head><body><main class="stage">';
 
 const cssPageHtml = (item) => {
   const geometry = getNightLayerGeometry({ playerScreenX: item.playerScreenX, playerScreenY: item.playerScreenY, width, height, scale, fogPresetId });
-  return htmlBase + '<div class="night-layer"><div class="night-layer__overlay" style="width:' + geometry.width + 'px;height:' + geometry.height + 'px;background:' + geometry.background + ';opacity:' + item.darkness + '"></div></div><div class="hud-test"></div></main></body></html>';
+  return htmlBase + '<div class="night-layer"><div class="night-layer__fog" style="width:' + geometry.width + 'px;height:' + geometry.height + 'px;background:' + geometry.fogBackground + ';opacity:' + item.darkness + '"></div><div class="night-layer__vignette" style="width:' + geometry.width + 'px;height:' + geometry.height + 'px;background:' + geometry.vignetteBackground + ';opacity:' + item.darkness + '"></div></div><div class="hud-test"></div></main></body></html>';
 };
 
 const canvasPageHtml = (item) => htmlBase
