@@ -328,6 +328,9 @@ jobs:
         if: always()
         run: npm run test:day-night-dial
 
+      - name: Teste de composição e orçamento da camada noturna CSS
+        run: npm run test:night-layer-compositing
+
       - name: Teste de paridade da camada CSS e canvas da noite
         run: npm run test:night-layer-parity
 
