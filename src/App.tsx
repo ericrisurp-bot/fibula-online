@@ -49,7 +49,7 @@ import { readAdventurerGuideEnabled, readGameZoom, readLandscapeMode, stepGameZo
 import { isNativeLockAvailable, lockLandscape, lockPortrait } from './game/screenOrientation';
 import { readClassUsage, recordClassUsage, type ClassUsageRecord } from './game/classUsage';
 import { drawLadino, ladinoFeetY, ladinoTopY } from './game/ladino';
-import { planWeaponCraft, defaultWeaponMineral, type WeaponMineral } from './game/weaponCraftPlan';
+import { planWeaponCraft, type WeaponCraftSelection, type WeaponSlot } from './game/weaponCraftPlan';
 import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, WEAPON_RECIPES, weaponCoreCompatibility, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
 import { armorMaterialItemIds, craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
 import { ARMOR_CORE_EQUIPMENT_TO_PIECE, type ArmorLining } from './game/armor';
@@ -1434,7 +1434,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [jewelryFeedback, setJewelryFeedback] = useState('');
   const [bauReveal, setBauReveal] = useState<{ sourceItemId: string; rarity: CoreRevealRarity } | null>(null);
   const [bauRevealBusy, setBauRevealBusy] = useState(false);
-  const [bauCraft, setBauCraft] = useState<{ sourceItemId: string; mineral: WeaponMineral } | null>(null);
+  const [bauCraft, setBauCraft] = useState<{ sourceItemId: string; selection: WeaponCraftSelection; pickerSlot: WeaponSlot | null } | null>(null);
   const [bauCraftBusy, setBauCraftBusy] = useState(false);
   const [bauCraftMessage, setBauCraftMessage] = useState('');
   const [bauCraftResult, setBauCraftResult] = useState<{ weapon: CraftedWeapon; materials: string[] } | null>(null);
@@ -5489,7 +5489,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const openBauCraft = (item: HouseStorageStack) => {
     const parsed = parseCoreItemId(item.itemId);
     if (parsed?.kind !== 'revealed' || parsed.core.category !== 'weapon') return;
-    setBauCraft({ sourceItemId: item.itemId, mineral: defaultWeaponMineral(parsed.core, lobbyChestItems) });
+    setBauCraft({ sourceItemId: item.itemId, selection: {}, pickerSlot: null });
     setBauCraftMessage('');
     setBauAction(null);
   };
@@ -5498,7 +5498,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!bauCraft || bauCraftBusyRef.current || !fibulaSupabase) return;
     const parsed = parseCoreItemId(bauCraft.sourceItemId);
     if (parsed?.kind !== 'revealed' || parsed.core.category !== 'weapon') return;
-    const plan = planWeaponCraft({ core: parsed.core, mineral: bauCraft.mineral, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready' });
+    const plan = planWeaponCraft({ core: parsed.core, selection: bauCraft.selection, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready' });
     if (plan.blocked) {
       setBauCraftMessage(plan.message);
       return;
@@ -5516,7 +5516,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       serverCallMade = true;
       const result = await craftWeapon(fibulaSupabase, plan.model, plan.tier, bauCraft.sourceItemId);
       applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
-      const materials = plan.rows.map(row => itemLabel(row.itemId));
+      const materials = plan.rows.map(row => itemLabel(row.selectedItemId ?? ''));
       setBauCraft(null);
       setBauCraftMessage('');
       setBauCraftResult({ weapon: result.weapon, materials });
@@ -8918,7 +8918,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     {bauCraft && (() => {
       const parsed = parseCoreItemId(bauCraft.sourceItemId);
       if (parsed?.kind !== 'revealed' || parsed.core.category !== 'weapon') return null;
-      const plan = planWeaponCraft({ core: parsed.core, mineral: bauCraft.mineral, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready', busy: bauCraftBusy });
+      const plan = planWeaponCraft({ core: parsed.core, selection: bauCraft.selection, inventory: lobbyChestItems, online: cookingOnline, chestReady: lobbyChestStatus === 'ready', busy: bauCraftBusy });
+      const pickerRow = plan.rows.find(row => row.slot === bauCraft.pickerSlot) ?? null;
       const rarityLabel = JEWELRY_RARITY_LABELS[plan.rarity] ?? plan.rarity;
       return createPortal(<div className="bau-action-backdrop" role="presentation" onClick={()=>{if(!bauCraftBusy)setBauCraft(null);}}>
         <section className="bau-action-dialog bau-reveal-dialog" role="dialog" aria-modal="true" aria-label="Criar arma" onClick={event=>event.stopPropagation()}>
@@ -8927,21 +8928,29 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <span style={itemRarityGlow(bauCraft.sourceItemId)}>{inventoryItemIcon(bauCraft.sourceItemId)}</span>
             <small>Núcleo revelado · {rarityLabel}</small>
           </div>
-          <div className="bau-reveal-materials" aria-label="Materiais necessários">
-            <strong>Materiais</strong>
-            {plan.rows.map(row => <div key={row.slot} className="bau-reveal-material" data-rarity={itemRarityKey(row.itemId)}>
-              <span style={itemRarityGlow(row.itemId)}>{inventoryItemIcon(row.itemId)}</span>
-              <div><b>{itemLabel(row.itemId)}</b><small>{rarityLabel}</small></div>
-              <em>{Math.min(row.available, row.required)}/{row.required}</em>
-            </div>)}
-          </div>
-          <div className="bau-craft-mineral" role="group" aria-label="Mineral da arma">
-            {plan.mineralOptions.map(option => <button type="button" key={option.base} className={'bau-action-button' + (option.base === plan.mineral ? ' selected' : '')}
-              aria-pressed={option.base === plan.mineral} disabled={bauCraftBusy}
-              onClick={()=>setBauCraft(current=>current?{...current,mineral:option.base}:current)}>
-              {option.base === 'stone' ? 'Pedra (nível 1)' : 'Bronze (nível 2)'} · ×{option.available}
+          <div className="bau-craft-slots" role="group" aria-label="Espaços da receita">
+            {plan.rows.map(row => <button type="button" key={row.slot}
+              className={'bau-craft-slot' + (row.filled ? ' filled' : '') + (bauCraft.pickerSlot === row.slot ? ' open' : '')}
+              data-rarity={row.selectedItemId ? itemRarityKey(row.selectedItemId) : undefined}
+              aria-expanded={bauCraft.pickerSlot === row.slot} disabled={bauCraftBusy}
+              onClick={()=>setBauCraft(current=>current?{...current,pickerSlot:current.pickerSlot===row.slot?null:row.slot}:current)}>
+              <span style={row.selectedItemId ? itemRarityGlow(row.selectedItemId) : undefined}>{row.selectedItemId ? inventoryItemIcon(row.selectedItemId) : '+'}</span>
+              <b>{row.label}</b>
+              <small>{row.selectedItemId ? itemLabel(row.selectedItemId) + ' · ' + Math.min(row.selectedAvailable, row.required) + '/' + row.required : 'Escolher · ' + row.required}</small>
             </button>)}
           </div>
+          {pickerRow && <div className="bau-craft-picker" aria-label={'Materiais para ' + pickerRow.label}>
+            {pickerRow.options.length
+              ? <div className="forge-material-grid forge-chest-grid">{pickerRow.options.map(option => <button type="button" key={option.itemId}
+                className={'forge-material-item forge-chest-item' + (pickerRow.selectedItemId === option.itemId ? ' selected' : '') + (!option.enough ? ' incompatible' : '')}
+                data-rarity={itemRarityKey(option.itemId)} disabled={!option.enough || bauCraftBusy}
+                onClick={()=>setBauCraft(current=>current?{...current,selection:{...current.selection,[pickerRow.slot]:option.itemId},pickerSlot:null}:current)}>
+                <span style={itemRarityGlow(option.itemId)}>{inventoryItemIcon(option.itemId)}</span>
+                <strong>{itemLabel(option.itemId)}</strong>
+                <small>×{option.available}{!option.enough ? ' · faltam ' + (pickerRow.required - option.available) : ''}</small>
+              </button>)}</div>
+              : <p className="bau-action-hint">Você não tem material para este espaço.</p>}
+          </div>}
           {(plan.message || bauCraftMessage) && <p role="status" className="bau-action-hint">{bauCraftBusy ? bauCraftMessage : (bauCraftMessage || plan.message)}</p>}
           <button type="button" className="bau-action-button" autoFocus disabled={!!plan.blocked} onClick={()=>{void submitBauCraft();}}>{bauCraftBusy ? 'Produzindo…' : 'Produzir'}</button>
           <button type="button" className="bau-action-button" disabled={bauCraftBusy} onClick={()=>setBauCraft(null)}>Cancelar</button>
