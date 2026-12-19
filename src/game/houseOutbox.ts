@@ -98,6 +98,59 @@ export function splitIntoBatches(
   return batches;
 }
 
+/** Limite do servidor: soma dos ganhos (quantidades positivas) por operação. */
+export const MAX_POSITIVE_PER_OPERATION = 3000;
+
+/**
+ * Divide o delta líquido em operações aceitas pela RPC: no máximo maxEntries
+ * entradas e no máximo maxPositive de soma das quantidades positivas
+ * (retiradas não contam). Entradas maiores que o limite são repartidas.
+ */
+export function splitIntoOperationBatches(
+  delta: readonly HouseDeltaEntry[],
+  maxEntries = DEFAULT_MAX_ENTRIES,
+  maxPositive = MAX_POSITIVE_PER_OPERATION,
+): HouseDeltaEntry[][] {
+  if (!Number.isInteger(maxEntries) || maxEntries < 1) {
+    throw new RangeError('maxEntries deve ser um inteiro maior que zero.');
+  }
+  if (!Number.isInteger(maxPositive) || maxPositive < 1 || maxPositive > MAX_ENTRY_QUANTITY) {
+    throw new RangeError('maxPositive deve ser um inteiro entre 1 e o limite por entrada.');
+  }
+
+  const batches: HouseDeltaEntry[][] = [];
+  let batch: HouseDeltaEntry[] = [];
+  let positiveInBatch = 0;
+
+  const pushEntry = (entry: HouseDeltaEntry): void => {
+    const gain = entry.quantity > 0 ? entry.quantity : 0;
+    if (batch.length >= maxEntries || positiveInBatch + gain > maxPositive) {
+      if (batch.length > 0) batches.push(batch);
+      batch = [];
+      positiveInBatch = 0;
+    }
+    batch.push(entry);
+    positiveInBatch += gain;
+  };
+
+  for (const entry of delta) {
+    if (!Number.isSafeInteger(entry.quantity) || entry.quantity === 0) {
+      throw new RangeError('A quantidade do delta deve ser um inteiro seguro diferente de zero.');
+    }
+    const limit = entry.quantity > 0 ? Math.min(maxPositive, MAX_ENTRY_QUANTITY) : MAX_ENTRY_QUANTITY;
+    let remaining = entry.quantity;
+    while (remaining !== 0) {
+      const sign = remaining < 0 ? -1 : 1;
+      const quantity = sign * Math.min(Math.abs(remaining), limit);
+      pushEntry({ itemId: entry.itemId, quantity });
+      remaining -= quantity;
+    }
+  }
+
+  if (batch.length > 0) batches.push(batch);
+  return batches;
+}
+
 function fnv1a32(value: string, seed: number): number {
   let hash = seed >>> 0;
   for (let index = 0; index < value.length; index += 1) {
@@ -335,7 +388,7 @@ export function coalescePendingOperations<T extends CoalescibleHouseOperation>(
     }
     const net = Array.from(totals, ([itemId, quantity]) => ({ itemId, quantity }))
       .filter(entry => entry.quantity !== 0);
-    const batches = splitIntoBatches(net, DEFAULT_MAX_ENTRIES);
+    const batches = splitIntoOperationBatches(net);
     const sourceIds = group.map(operation => operation.opId).join('|');
     result.push(...batches.map((delta, index) => ({
       opId: deriveOpId('house-outbox-coalesce:' + groupSession + ':' + sourceIds, index),
