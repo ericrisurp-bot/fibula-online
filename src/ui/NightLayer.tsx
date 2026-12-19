@@ -17,14 +17,16 @@ const NightLayer = forwardRef<NightLayerHandle>(function NightLayer(_props, forw
       const nextDisplay = visible ? 'block' : 'none';
       if (root.style.display !== nextDisplay) root.style.display = nextDisplay;
       if (!visible) return;
-      const geometry = getNightLayerGeometry(input);
-      if (geometryKeyRef.current !== geometry.key) {
+      const nextGeometryKey = [input.width, input.height, input.scale, input.fogPresetId,
+        Math.round(input.playerScreenX), Math.round(input.playerScreenY)].join(':');
+      if (geometryKeyRef.current !== nextGeometryKey) {
+        const geometry = getNightLayerGeometry(input);
         const width = `${geometry.width}px`;
         const height = `${geometry.height}px`;
         if (overlay.style.width !== width) overlay.style.width = width;
         if (overlay.style.height !== height) overlay.style.height = height;
         if (overlay.style.background !== geometry.background) overlay.style.background = geometry.background;
-        geometryKeyRef.current = geometry.key;
+        geometryKeyRef.current = nextGeometryKey;
       }
       if (opacityRef.current !== input.darkness) {
         const opacity = String(input.darkness);
