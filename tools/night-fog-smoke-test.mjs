@@ -32,8 +32,10 @@ assert.equal(resolveNightFogPreset('?fog=invalid'), CONFIG.dayNight.nightSight.d
 const geometry = getNightLayerGeometry({ playerScreenX: 205.6, playerScreenY: 799.4, width: 412, height: 915, scale: 1, fogPresetId: 'a' });
 assert.equal(geometry.width, 412);
 assert.equal(geometry.height, 915);
-assert.match(geometry.background, /at 206px 799px/);
-assert.equal(geometry.background.split('radial-gradient(').length - 1, 2);
+assert.match(geometry.fogBackground, /at 206px 799px/);
+assert.equal(geometry.fogBackground.split('radial-gradient(').length - 1, 1);
+assert.match(geometry.vignetteBackground, /at 206px 799px/);
+assert.equal(geometry.vignetteBackground.split('radial-gradient(').length - 1, 1);
 const outputDir = join(root, 'artifacts/night-fog');
 mkdirSync(outputDir, { recursive: true });
 const browser = await chromium.launch({ headless: true });
