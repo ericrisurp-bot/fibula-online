@@ -7,6 +7,50 @@ export type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.7',
+    date: '2026-12-18',
+    sections: [
+      {
+        title: 'O que há de novo?',
+        items: [
+          'Os presentes de Natal poderão ser abertos no dia 25 de dezembro! 🎄',
+          'O dia passou de 60 para 90 segundos, dando mais tempo para explorar e coletar recursos.',
+        ],
+      },
+      {
+        title: 'Combate',
+        items: [
+          'O terceiro golpe do Guerreiro agora atinge no máximo 7 inimigos.',
+          'Abandonar uma partida enquanto estiver vivo agora conta como derrota no ranking.',
+        ],
+      },
+      {
+        title: 'Carroça e construções',
+        items: [
+          'Corrigidos problemas da carroça automática com recompensas duplicadas, reparos e indicação da bandeira.',
+          'A Refinaria agora aceita madeira ou carvão em um único espaço de combustível.',
+          'A Fogueira não usa mais a própria madeira superior como combustível.',
+          'O Baú sincroniza os materiais de uma só vez ao final da partida. Durante o processo, aparece a mensagem “Sincronizando o Baú...”.',
+        ],
+      },
+      {
+        title: 'Mundo e recursos',
+        items: [
+          'Plantas e rochas receberam melhorias no crescimento entre estágios de raridade, incluindo uma correção na fila de crescimento das rochas.',
+          'Corrigida a exibição do sprite e da raridade dos Núcleos.',
+        ],
+      },
+      {
+        title: 'Desempenho',
+        items: [
+          'Reduzido o processamento de efeitos visuais durante a noite.',
+          'Melhorias na resolução adaptativa da tela e nos cálculos de inimigos e números de dano.',
+          'As melhorias ajudam a reduzir a lentidão, mas ainda não eliminam completamente o lag durante a noite.',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.6',
     date: '2026-12-14',
     sections: [
