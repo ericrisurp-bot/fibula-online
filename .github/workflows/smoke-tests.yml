@@ -167,6 +167,8 @@ jobs:
         run: npm run test:bau-craft-weapon
       - name: Criar armadura direto pelo Baú do lobby
         run: npm run test:bau-craft-armor
+      - name: Criar acessório direto pelo Baú do lobby
+        run: npm run test:bau-craft-accessory
       - name: 'Controle negativo: teste deve detectar PGRST202 como recusa indevida'
         shell: bash
         run: |
