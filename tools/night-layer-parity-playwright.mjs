@@ -21,7 +21,7 @@ assert.match(appSource, /canvasNightMode \? ctx : topCtx/,
   'O modo canvas deve desenhar os indicadores no canvas principal após a noite.');
 assert.match(styleSource, /\.game-canvas-top\{[^}]*pointer-events:none/,
   'O canvas superior precisa ignorar eventos de ponteiro.');
-assert.match(styleSource, /\\.night-layer__fog,\\.night-layer__vignette\\{[^}]*will-change:opacity/,
+assert.match(styleSource, /\.night-layer__fog,\.night-layer__vignette\{[^}]*will-change:opacity/,
   'As duas camadas devem promover apenas opacity.');
 assert.ok(appCanvasIndex >= 0 && appCanvasIndex < appLayerIndex && appLayerIndex < appHudIndex,
   'A camada CSS deve ficar depois do canvas e antes do HUD.');
