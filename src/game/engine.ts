@@ -4576,7 +4576,7 @@ export class GameEngine {
     const distance = this.rockFootprintRadius(rock) + 5;
     this.state.stoneDrops.push({ id: this.nextId++, x: rock.x + Math.cos(angle) * distance, y: rock.y + Math.sin(angle) * distance, amount, age: 0, rarity: rock.rarity });
     this.growthResourceById.delete(rock.id);
-    this.resourceGrowthQueue.remove(rock.id);
+    this.resourceGrowthQueue?.remove(rock.id);
   }
 
   private hitCottonPlant(id: number) {
