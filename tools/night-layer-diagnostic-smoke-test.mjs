@@ -30,6 +30,7 @@ assert.equal(shouldDrawNightLayer(defaultEnabled, 0.5, false), false,
 
 console.log('Night layer diagnostic smoke test: OK');
 
-assert.match(nightLayerSource, /className="night-layer__fog"/);\nassert.match(nightLayerSource, /className="night-layer__vignette"/);
+assert.match(nightLayerSource, /className="night-layer__fog"/);
+assert.match(nightLayerSource, /className="night-layer__vignette"/);
 assert.doesNotMatch(nightLayerSource, /getNightLayerTransforms|transformPlayer|\.style\.transform/);
 assert.match(nightLayerSource, /geometryKeyRef\.current !== nextGeometryKey/);
