@@ -17,7 +17,10 @@ try {
   assert.match(engineSource, /this\.applyHealing\(state\.player\.maxHp \* CONFIG\.druidBlessing\.healPerOrb \* orbCount, 'druid-blessing'\)/);
   assert.match(engineSource, /CONFIG\.druidHeal\.orbHealDamageFraction, 'druid-orb'\)/);
   assert.match(engineSource, /currentHitDamage \* CONFIG\.druidHeal\.basicHitDamageFraction, 'druid-basic-hit'\)/);
-  assert.match(engineSource, /this\.healPlayer\(CONFIG\.archerHeal\.amount, 'archer-heal-arrow'\)/);
+  assert.equal(CONFIG.weapons.arco.damage, 16, 'dano-base do Arqueiro deve ser 16');
+  assert.equal(CONFIG.archerHeal.arrowsPerHeal, 6, 'cura do Arqueiro acontece a cada seis flechas acertadas');
+  assert.equal(CONFIG.archerHeal.damageFraction, 0.20, 'cura do Arqueiro equivale a 20% do dano atual da flecha');
+  assert.match(engineSource, /this\.healPlayer\(damage \* CONFIG\.archerHeal\.damageFraction, 'archer-heal-arrow'\)/);
   assert.match(engineSource, /this\.healPlayer\(healthGain, 'level-up'\)/);
   assert.match(engineSource, /this\.healPlayer\(healed, 'healing-orb'\)/);
   assert.match(engineSource, /this\.healPlayer\(appliedHealing, 'tomato-soup'\)/);
