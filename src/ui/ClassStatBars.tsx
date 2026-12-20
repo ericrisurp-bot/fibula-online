@@ -23,8 +23,8 @@ type DuelKey = typeof DUEL_DEFINITIONS[number]['key'];
 type DuelShare = { left: number; right: number };
 export type ClassDuelPercentages = Record<ClassId, Record<DuelKey, DuelShare>>;
 
-// O orbe de cura do Druida vale 14 HP; killEnemy() no engine confirma esse valor.
-const DRUID_HEALING_ORB_VALUE = 14;
+// A estimativa de cura usa o dano-base do Bastão da Natureza no nível zero.
+const DRUID_BASE_HIT_DAMAGE = CONFIG.weapons.bastao.damage;
 
 const BASE_LEVEL = 0;
 const FIRST_NIGHT = 1;
@@ -78,7 +78,7 @@ function getRawDuelValues() {
   const defensiveBase = (id: ClassId) => (multipliers[id].vida + multipliers[id].armadura) / 2;
   // Cura simples por ação: Druida cura por acertos básicos e orbes; Arqueiro por flechas.
   const healingRate = (id: ClassId) => id === 'druida'
-    ? CONFIG.druidHeal.basicHitAmount / CONFIG.druidHeal.basicHitsPerHeal + DRUID_HEALING_ORB_VALUE / CONFIG.druidHeal.killsPerOrb
+    ? DRUID_BASE_HIT_DAMAGE * (CONFIG.druidHeal.basicHitDamageFraction + CONFIG.druidHeal.orbHealDamageFraction) / CONFIG.druidHeal.basicHitsPerHeal
     : id === 'arqueiro' ? CONFIG.archerHeal.amount / CONFIG.archerHeal.arrowsPerHeal : 0;
   const maxHealing = Math.max(...CLASS_IDS.map(healingRate));
   const maxDefense = Math.max(...CLASS_IDS.map(defensiveBase));
