@@ -1,4 +1,4 @@
-export type StationRouteId = 'bigorna' | 'fogao' | 'costura' | 'joalheria';
+export type StationRouteId = 'fogao' | 'costura' | 'joalheria';
 export type ReservedPageId = 'arsenal' | 'bau' | 'amigos' | 'classes' | 'status' | 'ranking' | 'jogador';
 export type StaticPageId = 'lobby' | StationRouteId | ReservedPageId;
 export type GameRoute =
@@ -7,7 +7,6 @@ export type GameRoute =
 
 export const PAGE_PATH_BY_ID: Record<StaticPageId, string> = {
   lobby: '/',
-  bigorna: '/bigorna',
   fogao: '/fogao',
   costura: '/alfaiataria',
   joalheria: '/joalheria',
