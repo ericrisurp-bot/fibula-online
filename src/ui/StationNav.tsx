@@ -7,13 +7,12 @@ type StationNavProps = {
 };
 
 const STATION_LABELS: Record<StationRouteId, string> = {
-  bigorna: 'Bigorna',
   costura: 'Alfaiataria',
   joalheria: 'Joalheria',
   fogao: 'Cozinha',
 };
 
-const STATION_NAV_ORDER: StationRouteId[] = ['bigorna', 'costura', 'joalheria', 'fogao'];
+const STATION_NAV_ORDER: StationRouteId[] = ['costura', 'joalheria', 'fogao'];
 
 export default function StationNav({ current, onLobby, onOpenStation }: StationNavProps) {
   return <nav className="station-nav" aria-label="Navegação entre estações">
