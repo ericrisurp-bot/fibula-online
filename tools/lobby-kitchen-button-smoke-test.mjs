@@ -46,4 +46,18 @@ assert.equal(app.includes('Tailor'), false);
 assert.equal(stationRoute.includes('costura'), false, 'rota /alfaiataria removida');
 assert.equal(stationRoute.includes('alfaiataria'), false);
 assert.equal(stationNav.includes('Alfaiataria'), false, 'aba Alfaiataria removida');
+// Etapa 5d: a Joalheria foi apagada; revelação e criação continuam pelo Baú.
+assert.equal(existsSync('src/ui/JewelryScene.tsx'), false, 'JewelryScene foi removida');
+assert.equal(app.includes("'joalheria'"), false, 'App.tsx não referencia mais a estação joalheria');
+assert.equal(app.includes('JewelryScene'), false);
+assert.equal(app.includes('selectedJewelryCoreId'), false);
+assert.equal(app.includes('jewelryActionBusy'), false);
+assert.equal(app.includes('openBauCoreActions'), false);
+assert.equal(app.includes('revealCoreFromChest'), false);
+assert.equal(app.includes('craftAccessoryFromChest'), false);
+assert.ok(app.includes('revealClosedCoreOnServer'), 'revelação continua usando o RPC compartilhado pelo Baú');
+assert.equal(stationRoute.includes('joalheria'), false, 'rota /joalheria removida');
+assert.equal(stationNav.includes('Joalheria'), false, 'aba Joalheria removida');
+assert.equal((app.match(/jewelry-closed:/g) ?? []).length, 4, 'as quatro compatibilidades jewelry-closed do Baú são preservadas');
+
 console.log('lobby-kitchen-button smoke test OK');
