@@ -6347,14 +6347,14 @@ export class GameEngine {
         }
         const firstHit = hitIds.length === 0;
         hitIds.push(target.id);
+        const damage = shot.damage * CONFIG.archerPierce.damageFactors[hitIndex] * (1 + this.getDayNightState().vulnerability);
         if (firstHit && this.state.classId === 'arqueiro') {
           this.local.archerHealArrowCount += 1;
           if (this.local.archerHealArrowCount >= CONFIG.archerHeal.arrowsPerHeal) {
             this.local.archerHealArrowCount = 0;
-            this.healPlayer(CONFIG.archerHeal.amount, 'archer-heal-arrow');
+            this.healPlayer(damage * CONFIG.archerHeal.damageFraction, 'archer-heal-arrow');
           }
         }
-        const damage = shot.damage * CONFIG.archerPierce.damageFactors[hitIndex] * (1 + this.getDayNightState().vulnerability);
         this.recordClassDamage(target, damage);
         target.hp -= damage;
         this.addFloatingDamage(target.x, target.y - CONFIG.enemy.radius * 1.7, damage, firstHit ? '#ffffff' : '#d7b66e', firstHit ? 1 : 2 / 3);
