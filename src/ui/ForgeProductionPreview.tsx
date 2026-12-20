@@ -111,7 +111,7 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
         {accessory && <div><span>Alça</span><strong>{accessory.lining === 'linho' ? 'Linho' : 'Couro refinado'}</strong></div>}
       </div>
     </details>
-        <p>{props.description ?? (isArmor ? 'Armadura salva no Arsenal. Feche a Alfaiataria para acessá-la.' : accessory ? 'Acessório salvo no Arsenal. Feche a Joalheria para acessá-lo.' : 'Equipamento salvo no Arsenal. Feche a Bigorna para acessá-lo.')}</p>
+        <p>{props.description ?? (isArmor ? 'Armadura salva no Arsenal.' : accessory ? 'Acessório salvo no Arsenal.' : 'Arma salva no Arsenal.')}</p>
         {props.footer}
       </section>
     </div>,
