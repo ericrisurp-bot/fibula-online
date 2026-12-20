@@ -1357,7 +1357,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [lobbyChestItems, setLobbyChestItems] = useState<HouseStorageStack[]>(readSavedHouseStorage);
   const [chestCloudReady, setChestCloudReady] = useState(false);
   const [bauAction, setBauAction] = useState<
-    | { kind:'item'; item:HouseStorageStack; view:'actions'|'details'|'confirm'; productionCore?: boolean; onUse?: () => void; useDisabled?: boolean; coreArmorTypes?: ('couro'|'bronze')[]; christmasMessage?: string }
+    | { kind:'item'; item:HouseStorageStack; view:'actions'|'details'|'confirm'; christmasMessage?: string }
     | { kind:'meal'; meal:CookingMeal; view:'actions'|'details'|'confirm' }
     | null
   >(null);
@@ -7796,10 +7796,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <button type="button" className="bau-action-button" autoFocus={!cookingOnline} onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={requestBauActionDeletion}>Excluir</button>
                 {!cookingOnline&&<p className="bau-action-hint">Sem conexão: excluir refeições exige internet.</p>}
-              </>:bauAction.productionCore?<>
-                <button type="button" className="bau-action-button" autoFocus disabled={bauAction.useDisabled || !bauAction.onUse} onClick={()=>{if(bauAction.kind==='item'){bauAction.onUse?.();setBauAction(null);}}}>Usar</button>
-                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
-                <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:parseCoreItemId(bauAction.item.itemId)?.kind==='closed'?<>
                 <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauReveal(bauAction.item);}}>Revelar</button>
                 <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
@@ -7841,7 +7837,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               </>:bauAction.item.itemId==='jabuticaba'?<>
                 <p><b>Propriedade:</b> experiência</p><p><b>Uso:</b> consumida para subir o nível geral.</p>
               </>:(parseCoreItemId(bauAction.item.itemId) || bauAction.item.itemId.startsWith('jewelry-closed:'))?<>
-                <CoreDetail itemId={bauAction.item.itemId} armorTypes={bauAction.coreArmorTypes ?? ['couro','bronze']}/>
+                <CoreDetail itemId={bauAction.item.itemId} armorTypes={['couro','bronze']}/>
               </>:<>
                 {bauItemDetails(bauAction.item.itemId).property&&<p>{bauItemDetails(bauAction.item.itemId).property}</p>}
                 <p>{bauItemDetails(bauAction.item.itemId).usage}</p>
