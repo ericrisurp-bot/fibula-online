@@ -7304,7 +7304,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && <p>{stationPresentation.description}</p>}
                               {lobbyChestStatus === 'loading' ? <div className="fibula-loading-inline"><LoadingSpinner size={24} /></div>
                 : lobbyChestStatus === 'error' ? <div role="alert"><p>Não foi possível carregar o Baú.</p><button type="button" onClick={() => void refreshLobbyChestFromCloud()}>Tentar de novo</button></div>
-                : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">              </div> : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">
+                : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">
                 <div className="jewelry-stage">
                   <JewelryScene revealAnimating={jewelryRevealAnimating} />
                   {jewelrySlotCore?.kind === 'revealed' && jewelrySlotCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}>
