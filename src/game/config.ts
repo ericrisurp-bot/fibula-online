@@ -17,7 +17,7 @@ const SWORD_REACH_BEYOND_AURA = 50;
 const WEAPONS = {
   espada: { label: 'Espada', range: AURA_RADIUS + SWORD_REACH_BEYOND_AURA, damage: 20, attackSpeed: 1.0, knockback: 12, kind: 'melee' as const, projectileSpeed: 0 },
   cajado: { label: 'Cajado', range: 290, damage: 20, attackSpeed: 0.92, kind: 'orb' as const, projectileSpeed: 390 },
-  arco: { label: 'Arco', range: 420, damage: 13, attackSpeed: 1.15, kind: 'arrow' as const, projectileSpeed: 560 },
+  arco: { label: 'Arco', range: 420, damage: 16, attackSpeed: 1.15, kind: 'arrow' as const, projectileSpeed: 560 },
   bastao: { label: 'Cajado da Natureza', range: 290, damage: 19, attackSpeed: 0.92, kind: 'orb' as const, projectileSpeed: 390 },
 } as const;
 const NIGHT_SIGHT_RADIUS = Math.max(...Object.values(WEAPONS).map((weapon) => weapon.range));
@@ -250,7 +250,7 @@ export const CONFIG = {
   druidPoison: { duration: 4, tickInterval: 1, damagePerTickFactor: 0.2 },
   druidContagion: { radius: 40, maxPoisoned: 10, checkInterval: 0.25 },
   archerPierce: { damageFactors: [1, 0.8, 0.8, 0.7, 0.6], speedFactors: [0.9, 0.75, 0.6, 0.45, 0.3] },
-  archerHeal: { arrowsPerHeal: 15, amount: 1 },
+  archerHeal: { arrowsPerHeal: 6, damageFraction: 0.20 },
   druidHeal: { basicHitsPerHeal: 4, basicHitDamageFraction: 0.15, orbHealDamageFraction: 0.25, killsPerOrb: 4, maxOrbs: 5 },
   druidBlessing: { healPerOrb: 0.04, duration: 6, speedPerOrb: { guerreiro: 0.016, mago: 0.008, arqueiro: 0.004 }, damageReductionPerOrb: 0.03 },
   aimAssist: { classes: ['guerreiro', 'mago', 'arqueiro', 'druida'] as const, preferredConeDeg: 90, deadzone: 0.25 },

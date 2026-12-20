@@ -79,7 +79,7 @@ function getRawDuelValues() {
   // Cura simples por ação: Druida cura por acertos básicos e orbes; Arqueiro por flechas.
   const healingRate = (id: ClassId) => id === 'druida'
     ? DRUID_BASE_HIT_DAMAGE * (CONFIG.druidHeal.basicHitDamageFraction / CONFIG.druidHeal.basicHitsPerHeal + CONFIG.druidHeal.orbHealDamageFraction / CONFIG.druidHeal.killsPerOrb)
-    : id === 'arqueiro' ? CONFIG.archerHeal.amount / CONFIG.archerHeal.arrowsPerHeal : 0;
+    : id === 'arqueiro' ? CONFIG.weapons.arco.damage * CONFIG.archerHeal.damageFraction / CONFIG.archerHeal.arrowsPerHeal : 0;
   const maxHealing = Math.max(...CLASS_IDS.map(healingRate));
   const maxDefense = Math.max(...CLASS_IDS.map(defensiveBase));
   const survival = (id: ClassId) => defensiveBase(id) + (maxHealing > 0 ? healingRate(id) / maxHealing * maxDefense * 0.25 : 0);
