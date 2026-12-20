@@ -251,7 +251,7 @@ export const CONFIG = {
   druidContagion: { radius: 40, maxPoisoned: 5, checkInterval: 0.25 },
   archerPierce: { damageFactors: [1, 0.8, 0.8, 0.7, 0.6], speedFactors: [0.9, 0.75, 0.6, 0.45, 0.3] },
   archerHeal: { arrowsPerHeal: 15, amount: 1 },
-  druidHeal: { basicHitsPerHeal: 4, basicHitAmount: 2, killsPerOrb: 4, maxOrbs: 5 },
+  druidHeal: { basicHitsPerHeal: 4, basicHitDamageFraction: 0.15, orbHealDamageFraction: 0.25, killsPerOrb: 4, maxOrbs: 5 },
   druidBlessing: { healPerOrb: 0.04, duration: 6, speedPerOrb: { guerreiro: 0.016, mago: 0.008, arqueiro: 0.004 }, damageReductionPerOrb: 0.03 },
   aimAssist: { classes: ['guerreiro', 'mago', 'arqueiro', 'druida'] as const, preferredConeDeg: 90, deadzone: 0.25 },
   weapons: WEAPONS,
