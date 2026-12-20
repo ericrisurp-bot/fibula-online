@@ -3680,7 +3680,7 @@ export class GameEngine {
     if (this.state.classId === 'druida') {
       this.local.druidOrbHealTimer -= dt;
       if (p.hp > 0 && p.hp / p.maxHp < 0.4 && this.state.healingOrbs.length > 0 && this.local.druidOrbHealTimer <= 0) {
-        this.state.healingOrbs.shift(); this.healPlayer(14, 'druid-orb'); this.local.druidOrbHealTimer = 0.65;
+        this.state.healingOrbs.shift(); this.healPlayer(this.getWeaponBaseDamage() * this.getCookingDamageMultiplier() * (1 + this.getDayNightState().vulnerability) * CONFIG.druidHeal.orbHealDamageFraction, 'druid-orb'); this.local.druidOrbHealTimer = 0.65;
       }
     } else {
       // Invariante: nenhuma habilidade/órbe do Druida pode sobreviver fora dessa classe.
@@ -6052,7 +6052,7 @@ export class GameEngine {
         this.recordClassDamage(enemy, damage);
         enemy.hp -= damage;
         this.addFloatingDamage(enemy.x, enemy.y - CONFIG.enemy.radius * 1.7, damage, '#ffffff');
-        this.registerDruidBasicHit();
+        this.registerDruidBasicHit(damage);
       }
       for (const enemy of damageTargets.filter(e => e.hp <= 0)) this.killEnemy(enemy.id, true, 'player', 'espada');
       // Mantém o empurrão em todos os inimigos sobreviventes dentro do arco, inclusive os sem dano.
@@ -6414,7 +6414,7 @@ export class GameEngine {
             target.poisonRemaining = CONFIG.druidPoison.duration;
             target.poisonTick = CONFIG.druidPoison.tickInterval;
           }
-          this.registerDruidBasicHit();
+          this.registerDruidBasicHit(effectiveDamage);
           if (target.hp <= 0) this.killEnemy(target.id, true, 'player', shot.weapon);
         }
       } else if (shot.life <= 0) {
@@ -6473,12 +6473,12 @@ export class GameEngine {
     }
   }
 
-  private registerDruidBasicHit() {
-    if (this.state.classId !== 'druida') return;
+  private registerDruidBasicHit(currentHitDamage: number) {
+    if (this.state.classId !== 'druida' || !Number.isFinite(currentHitDamage) || currentHitDamage <= 0) return;
     this.local.druidBasicHitCount += 1;
     if (this.local.druidBasicHitCount >= CONFIG.druidHeal.basicHitsPerHeal) {
       this.local.druidBasicHitCount = 0;
-      this.healPlayer(CONFIG.druidHeal.basicHitAmount, 'druid-basic-hit');
+      this.healPlayer(currentHitDamage * CONFIG.druidHeal.basicHitDamageFraction, 'druid-basic-hit');
     }
   }
 
