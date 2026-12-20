@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const app = readFileSync('src/App.tsx', 'utf8');
 const preview = readFileSync('src/ui/ForgeProductionPreview.tsx', 'utf8');
@@ -23,4 +23,16 @@ for (const station of ['Bigorna', 'Alfaiataria', 'Joalheria']) {
 assert.ok(preview.includes('Armadura salva no Arsenal.'));
 assert.ok(preview.includes('Acessório salvo no Arsenal.'));
 assert.ok(preview.includes('Arma salva no Arsenal.'));
+// Etapa 5b: a Bigorna foi apagada de vez (criar arma/armadura é pelo Baú).
+const stationRoute = readFileSync('src/ui/stationRoute.ts', 'utf8');
+const stationNav = readFileSync('src/ui/StationNav.tsx', 'utf8');
+assert.equal(existsSync('src/ui/ForgeScene.tsx'), false, 'ForgeScene foi removida');
+assert.equal(app.includes("'bigorna'"), false, 'App.tsx não referencia mais a estação bigorna');
+assert.equal(app.includes('craftAnvil'), false);
+assert.equal(app.includes('anvilArmor'), false);
+assert.equal(app.includes('ForgeScene'), false);
+assert.equal(stationRoute.includes('bigorna'), false, 'rota /bigorna removida');
+assert.equal(stationNav.includes('Bigorna'), false, 'aba Bigorna removida');
+assert.equal(app.includes('Leve à Joalheria para revelar'), false);
+assert.ok(app.includes('openBauCraft') && app.includes('openBauArmorCraft') && app.includes('openBauAccessoryCraft'), 'criação continua pelo Baú');
 console.log('lobby-kitchen-button smoke test OK');
