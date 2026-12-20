@@ -127,7 +127,7 @@ function CoreDetailContent({ core, armorTypes }: { core: Core; armorTypes: Armor
         <b>{formatWeaponPoints(attribute.value)}</b>
       </li>)}
     </ul>
-    <p className="core-detail-note">Valores exibidos no mesmo formato atual da Joalheria</p>
+    <p className="core-detail-note">Valores exibidos no formato atual do jogo</p>
   </>;
 }
 
@@ -136,7 +136,7 @@ export default function CoreDetail({ itemId, armorTypes = ['couro', 'bronze'] }:
   if (parsed?.kind === 'closed' || itemId.startsWith('jewelry-closed:')) {
     return <section className="core-detail-card" aria-label="Propriedades do núcleo fechado">
       <strong className="core-detail-heading">DETALHES DO NÚCLEO</strong>
-      <p className="core-detail-note">Núcleo fechado. Os atributos aparecem depois de revelar na Joalheria.</p>
+      <p className="core-detail-note">Núcleo fechado. Os atributos aparecem depois de revelar no Baú.</p>
     </section>;
   }
   if (parsed?.kind !== 'revealed') return null;
