@@ -53,8 +53,7 @@ import { planWeaponCraft, type WeaponCraftSelection, type WeaponSlot } from './g
 import { planArmorCraft, armorPieceFromCore, type ArmorCraftSelection, type ArmorSlot } from './game/armorCraftPlan';
 import { planAccessoryCraft, type AccessoryCraftSelection, type AccessorySlot } from './game/accessoryCraftPlan';
 import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
-import { armorMaterialItemIds, craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
-import { ARMOR_CORE_EQUIPMENT_TO_PIECE, type ArmorLining } from './game/armor';
+import { craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
 import { craftAccessory, deleteAccessory, listMyAccessories, type AccessoryType, type CraftedAccessory } from './game/accessoryCrafting';
 import { computeAccessoryAttributeBonuses, equipAccessoryForClass, readEquippedAccessorySelections, removeAccessoryFromSelections, resolveEquippedAccessories, sanitizeEquippedAccessorySelections, unequipAccessoryForClass, writeEquippedAccessorySelections, type EquippedAccessorySelections } from './game/accessoryEquipment';
 import WeaponInfoDialog from './ui/WeaponInfoDialog';
@@ -101,8 +100,6 @@ import PageFrame from './ui/PageFrame';
 import LoadingSpinner from './ui/LoadingSpinner';
 import ForgeProductionPreview from './ui/ForgeProductionPreview';
 import JewelryScene from './ui/JewelryScene';
-import TailorScene from './ui/TailorScene';
-import TailorCraftSlots from './ui/TailorCraftSlots';
 import CoreDetail from './ui/CoreDetail';
 import CoreDetailOverlay from './ui/CoreDetailOverlay';
 import { planCoreReveal, type CoreRevealRarity } from './game/coreRevealPlan';
@@ -522,7 +519,6 @@ const jabuticabaLevelCost = (level: number) => {
 };
 
 const LOBBY_CRAFTING_STATIONS = [
-  { id: 'costura', label: 'COSTURA', icon: '🧵', title: 'Alfaiataria', description: 'Mesa de costura para trabalhar tecidos e materiais flexíveis.', products: 'Luvas, botas e peças de tecido' },
   { id: 'joalheria', label: 'JOIAS', icon: '💎', title: 'Joalheria', description: 'Revele núcleos fechados e descubra os atributos de armas, armaduras e acessórios.', products: 'Revelação de núcleos' },
   { id: 'fogao', label: 'FOGÃO', icon: '🍲', title: 'Fogão e Panela', description: 'Escolha os ingredientes do Baú e coloque cada unidade na panela para preparar sua refeição.', products: 'Sopas, grelhados, guisados e ensopados' },
 ] as const;
@@ -1587,21 +1583,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [panCookingSelections, setPanCookingSelections] = useState<Array<{ itemId: string; quantity: number }>>([]);
   const [cookingFeedback, setCookingFeedback] = useState('');
   const [cookingClock, setCookingClock] = useState(() => Date.now());
-  const [selectedTailorCoreId, setSelectedTailorCoreId] = useState<string | null>(null);
   const [coreDetailOpen, setCoreDetailOpen] = useState(false);
-  const [tailorHideSelection, setTailorHideSelection] = useState<{ itemId: string; quantity: number } | null>(null);
-  const [tailorLiningSelection, setTailorLiningSelection] = useState<{ itemId: string; quantity: number; lining: ArmorLining } | null>(null);
-  const [tailorCraftBusy, setTailorCraftBusy] = useState(false);
-  const [tailorFeedback, setTailorFeedback] = useState('');
-  const tailorCraftLockRef = useRef(false);
-  const [tailorProductionPreview, setTailorProductionPreview] = useState<ForgeProductionPreviewState | null>(null);
-  const tailorPreviewSessionRef = useRef(0);
-  useEffect(() => {
-    if (activeGameRoute.page !== 'costura') {
-      tailorPreviewSessionRef.current += 1;
-      setTailorProductionPreview(null);
-    }
-  }, [activeGameRoute.page]);
   const [craftedWeapons, setCraftedWeapons] = useState<CraftedWeapon[]>([]);
   const [equipmentHydratedUserId, setEquipmentHydratedUserId] = useState<string | null>(null);
   const [equipmentHydrationRetry, setEquipmentHydrationRetry] = useState(0);
@@ -1921,26 +1903,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const activeCraftingStation = LOBBY_CRAFTING_STATIONS.find(station => station.id === activeGameRoute.page) ?? null;
   const openStation = (id: StationRouteId) => {
     if (bauAction && !bauDeleteBusy) setBauAction(null);
-    if (activeGameRoute.page === 'costura' && id !== 'costura') {
-      tailorPreviewSessionRef.current += 1;
-      setTailorProductionPreview(null);
-    }
     if (activeGameRoute.page === 'joalheria' && id !== 'joalheria') {
       jewelryPreviewSessionRef.current += 1; setJewelryProductionPreview(null);
     }
-    if (id === 'fogao' || id === 'joalheria' || id === 'costura') {
+    if (id === 'fogao' || id === 'joalheria') {
       void refreshLobbyChestFromCloud();
     }
     navigateToStation(id);
     setActiveGameRoute({ page: id });
-    if (id === 'costura') tailorPreviewSessionRef.current += 1;
     if (id === 'joalheria') jewelryPreviewSessionRef.current += 1;
-    setSelectedTailorCoreId(null);
-    setTailorHideSelection(null);
-    setTailorLiningSelection(null);
-    setTailorCraftBusy(tailorCraftLockRef.current);
-    setTailorFeedback('');
-    setTailorProductionPreview(null);
     setWeaponFeedback('');
     setSelectedJewelryCoreId(null);
     setJewelryCottonSelection(0);
@@ -1967,13 +1938,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileSwitcherOpen(true);
     }
     if (bauAction && !bauDeleteBusy) setBauAction(null);
-    tailorPreviewSessionRef.current += 1;
-    setTailorProductionPreview(null);
-    setSelectedTailorCoreId(null);
-    setTailorHideSelection(null);
-    setTailorLiningSelection(null);
-    setTailorCraftBusy(tailorCraftLockRef.current);
-    setTailorFeedback('');
     setSelectedJewelryCoreId(null);
     setJewelryCottonSelection(0);
     setJewelryResultCoreId(null);
@@ -2091,49 +2055,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (jewelryAccessoryCore) return item.itemId === jewelryAccessoryBronzeItemId || item.itemId === jewelryAccessoryLiningItemId;
     return getBaseItemId(item.itemId) === 'cotton';
   });
-  const tailorFabricStacks = sortHouseStorageStacks(lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
-    const base = getBaseItemId(item.itemId);
-    if (!['cotton', 'linen', 'refined_leather'].includes(base) || item.quantity <= 0) return stacks;
-    const existing = stacks.find(stack => stack.itemId === item.itemId);
-    if (existing) existing.quantity += item.quantity;
-    else stacks.push({ itemId: item.itemId, quantity: item.quantity });
-    return stacks;
-  }, []), 'alphabetical');
-  const tailorChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
-    if (item.quantity <= 0) return stacks;
-    const parsed = parseCoreItemId(item.itemId);
-    const base = getBaseItemId(item.itemId);
-    const isCore = parsed?.kind === 'revealed' || parsed?.kind === 'closed';
-    if (!isCore && !['wolf_hide', 'cotton', 'linen', 'refined_leather'].includes(base)) return stacks;
-    const existing = stacks.find(stack => stack.itemId === item.itemId);
-    if (existing) existing.quantity += item.quantity;
-    else stacks.push({ itemId: item.itemId, quantity: item.quantity });
-    return stacks;
-  }, []);
-  const sortedTailorChestStacks = sortStationStorageStacks(tailorChestStacks, itemId => {
-    const kind = parseCoreItemId(itemId)?.kind;
-    return kind === 'revealed' || kind === 'closed' ? 0 : 1;
-  });
-  const selectedTailorCoreParsed = selectedTailorCoreId ? parseCoreItemId(selectedTailorCoreId) : null;
-  const selectedTailorCore = CONFIG.rulesV2.armorCraftingEnabled && selectedTailorCoreParsed?.kind === 'revealed'
-    && selectedTailorCoreParsed.core.category === 'armor' && !!selectedTailorCoreParsed.core.equipmentType
-    ? selectedTailorCoreParsed.core : null;
-  const selectedTailorPiece = selectedTailorCore?.equipmentType
-    && Object.prototype.hasOwnProperty.call(ARMOR_CORE_EQUIPMENT_TO_PIECE, selectedTailorCore.equipmentType)
-    ? ARMOR_CORE_EQUIPMENT_TO_PIECE[selectedTailorCore.equipmentType as keyof typeof ARMOR_CORE_EQUIPMENT_TO_PIECE]
+  const coreDetailSelectionKey = activeCraftingStation?.id === 'joalheria'
+    ? (jewelrySlotCore?.kind === 'revealed' ? jewelrySlotCoreId : null)
     : null;
-  const tailorBaseRecipe = selectedTailorCore && selectedTailorPiece
-    ? armorMaterialItemIds('couro', selectedTailorPiece, 'algodao', selectedTailorCore.rarity) : null;
-  const tailorHideRequired = tailorBaseRecipe?.base.quantity ?? 0;
-  const tailorLiningRequired = tailorBaseRecipe?.lining.quantity ?? 5;
-  const tailorHideReady = !!tailorHideSelection && tailorHideSelection.quantity === tailorHideRequired;
-  const tailorLiningReady = !!tailorLiningSelection && tailorLiningSelection.quantity === tailorLiningRequired;
-  const tailorMaterialsReady = !!selectedTailorCore && tailorHideReady && tailorLiningReady;
-  const coreDetailSelectionKey = activeCraftingStation?.id === 'costura'
-    ? selectedTailorCoreId
-    : activeCraftingStation?.id === 'joalheria'
-      ? (jewelrySlotCore?.kind === 'revealed' ? jewelrySlotCoreId : null)
-      : null;
   useEffect(() => { setCoreDetailOpen(false); }, [activeCraftingStation?.id, coreDetailSelectionKey]);
   useEffect(() => {
     window.localStorage.removeItem('fibula-prepared-meals');
@@ -5137,75 +5061,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setBauDeleteBusy(false);
     }
   };
-  const selectTailorCore = (itemId: string) => {
-    if (tailorCraftLockRef.current || tailorCraftBusy) return;
-    setSelectedTailorCoreId(current => current === itemId ? null : itemId);
-    setTailorHideSelection(null);
-    setTailorLiningSelection(null);
-    setTailorFeedback('');
-    setTailorProductionPreview(null);
-  };
-  const selectTailorMaterial = (item: HouseStorageStack) => {
-    if (!selectedTailorCore || !selectedTailorPiece || tailorCraftLockRef.current || tailorCraftBusy) return;
-    const rarity = getItemRarity(item.itemId) ?? 'normal';
-    if (rarity !== selectedTailorCore.rarity) return;
-    const base = getBaseItemId(item.itemId);
-    if (base === 'wolf_hide') {
-      if (tailorHideSelection?.itemId === item.itemId) setTailorHideSelection(null);
-      else if (!tailorHideSelection) {
-        const required = armorMaterialItemIds('couro', selectedTailorPiece, 'algodao', selectedTailorCore.rarity).base.quantity;
-        setTailorHideSelection({ itemId: item.itemId, quantity: Math.min(required, item.quantity) });
-      }
-    } else if (['cotton', 'linen', 'refined_leather'].includes(base)) {
-      if (tailorLiningSelection?.itemId === item.itemId) setTailorLiningSelection(null);
-      else if (!tailorLiningSelection) {
-        const lining: ArmorLining = base === 'cotton' ? 'algodao' : base === 'linen' ? 'linho' : 'couro_refinado';
-        const required = armorMaterialItemIds('couro', selectedTailorPiece, lining, selectedTailorCore.rarity).lining.quantity;
-        setTailorLiningSelection({ itemId: item.itemId, quantity: Math.min(required, item.quantity), lining });
-      }
-    }
-    setTailorFeedback('');
-  };
-  const craftTailorArmor = async () => {
-    if (!cookingOnline || !fibulaSupabase) {
-      setTailorFeedback('Sem conexão: fabricar exige internet.');
-      return;
-    }
-    if (tailorCraftLockRef.current || tailorCraftBusy) return;
-    if (lobbyChestStatus !== 'ready') {
-      setTailorFeedback('Aguarde o Baú terminar de carregar.');
-      return;
-    }
-    if (!selectedTailorCoreId || !selectedTailorCore || !selectedTailorPiece || !tailorLiningSelection || !tailorMaterialsReady) {
-      setTailorFeedback('Preencha o núcleo, o couro de lobo e o forro da receita.');
-      return;
-    }
-    const previewSession = tailorPreviewSessionRef.current;
-    tailorCraftLockRef.current = true;
-    setTailorCraftBusy(true);
-    setTailorFeedback('');
-    setTailorProductionPreview(null);
-    let serverCallMade = false;
-    try {
-      await prepareHouseBeforeCraft();
-      serverCallMade = true;
-      const result = await craftArmor(fibulaSupabase, selectedTailorPiece, 'couro', tailorLiningSelection.lining, selectedTailorCoreId);
-      applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
-      setCraftedArmors(current => [result.armor, ...current.filter(item => item.id !== result.armor.id)].slice(0, 50));
-      if (tailorPreviewSessionRef.current === previewSession) setTailorProductionPreview({ kind: 'armor', armor: result.armor });
-      setSelectedTailorCoreId(null);
-      setTailorHideSelection(null);
-      setTailorLiningSelection(null);
-    } catch (cause) {
-      setTailorFeedback(cause instanceof Error ? cause.message : 'Não foi possível fabricar a armadura.');
-      if (serverCallMade && !await refreshLobbyChestFromCloud()) {
-        setTailorFeedback(current => current + ' Não foi possível recarregar o Baú da nuvem.');
-      }
-    } finally {
-      tailorCraftLockRef.current = false;
-      setTailorCraftBusy(false);
-    }
-  };
   useEffect(() => {
     let active = true;
     const savedSelections = readEquippedWeaponSelections(session.user.sub);
@@ -7441,114 +7296,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       <canvas ref={lobbyGrassCanvasRef} className="lobby-grass-floor"/>
       <i className="lobby-ground-light"/>
       <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas"/></div>
-    </div><PageFrame eyebrow="ESTAÇÃO DE CRIAÇÃO" title={activeCraftingStation.title} onBack={closeGamePage} hideHeader={activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria' || activeCraftingStation.id === 'costura'} stateClassName={activeCraftingStation.id === 'joalheria' ? 'jewelry-page' : activeCraftingStation.id === 'costura' ? 'tailor-page' : activeCraftingStation.id === 'fogao' ? (preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : 'is-idle') : undefined}>
+    </div><PageFrame eyebrow="ESTAÇÃO DE CRIAÇÃO" title={activeCraftingStation.title} onBack={closeGamePage} hideHeader={activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria'} stateClassName={activeCraftingStation.id === 'joalheria' ? 'jewelry-page' : activeCraftingStation.id === 'fogao' ? (preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : 'is-idle') : undefined}>
       <div className="station-page-content">
         <div className="lobby-crafting-content">
 
-              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <div className="lobby-crafting-emblem" aria-hidden="true">{stationPresentation.icon}</div>}
-              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <p>{stationPresentation.description}</p>}
-              {activeCraftingStation.id === 'costura' && CONFIG.rulesV2.armorCraftingEnabled ? <div className="tailor-workspace tailor-forge-workspace" data-crafted-count={craftedArmors.length}>
-                    <div className="station-scene-frame tailor-scene-frame">
-                      <TailorScene>
-                        {tailorProductionPreview?.kind === 'armor' && <ForgeProductionPreview {...tailorProductionPreview} onClose={() => setTailorProductionPreview(null)} />}
-                      </TailorScene>
-                      {selectedTailorCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}>
-                        <CoreDetail itemId={selectedTailorCoreId} armorTypes={['couro']}/>
-                      </CoreDetailOverlay>}
-                    </div>
-                    <div className="forge-lower-panel tailor-forge-lower">
-                      <TailorCraftSlots
-                        type="couro"
-                        stationName="Alfaiataria"
-                        coreItemId={selectedTailorCoreId}
-                        showCoreDetail={!!selectedTailorCoreId}
-                        coreDetailOpen={coreDetailOpen}
-                        onShowCoreDetail={() => setCoreDetailOpen(true)}
-                        baseItemId={tailorHideSelection?.itemId ?? null}
-                        expectedBaseItemIds={selectedTailorCore && selectedTailorPiece ? [armorMaterialItemIds('couro', selectedTailorPiece, 'algodao', selectedTailorCore.rarity).base.itemId] : []}
-                        expectedLiningItemIds={selectedTailorCore && selectedTailorPiece ? (['algodao', 'linho', 'couro_refinado'] as const).map(lining => armorMaterialItemIds('couro', selectedTailorPiece, lining, selectedTailorCore.rarity).lining.itemId) : []}
-                        baseQuantity={tailorHideSelection?.quantity ?? 0}
-                        baseRequired={tailorHideRequired}
-                        liningItemId={tailorLiningSelection?.itemId ?? null}
-                        liningQuantity={tailorLiningSelection?.quantity ?? 0}
-                        liningRequired={tailorLiningRequired}
-                        busy={tailorCraftBusy}
-                        disabled={lobbyChestStatus !== 'ready' || !cookingOnline || !fibulaSupabase || !tailorMaterialsReady}
-                        disabledReason={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline || !fibulaSupabase ? 'Conecte-se para fabricar a armadura.' : 'Selecione o núcleo e todos os materiais indicados nos slots.'}
-                        feedback={tailorFeedback}
-                        renderIcon={inventoryItemIcon}
-                        glowStyle={itemRarityGlow}
-                        label={itemLabel}
-                        onClearCore={() => { if (!tailorCraftLockRef.current) { setSelectedTailorCoreId(null); setTailorHideSelection(null); setTailorLiningSelection(null); setTailorFeedback(''); } }}
-                        onClearBase={() => setTailorHideSelection(null)}
-                        onClearLining={() => setTailorLiningSelection(null)}
-                        onCraft={() => void craftTailorArmor()}
-                      />
-                      <section className="forge-zone forge-chest-zone tailor-chest-zone" aria-label="Baú da Alfaiataria">
-                        <div className="forge-panel-heading"><strong>BAÚ</strong><span>Núcleos revelados · Couro e forros</span></div>
-                        <div className="forge-material-grid forge-chest-grid tailor-chest-grid" aria-label="Núcleos e materiais no Baú">
-                          {sortedTailorChestStacks.map(item => {
-                            const parsed = parseCoreItemId(item.itemId);
-                            if (parsed?.kind === 'closed') return <button type="button" key={item.itemId}
-                              className="forge-material-item forge-core-item"
-                              data-rarity={itemRarityKey(item.itemId)}
-                              onClick={() => openBauCoreActions(item, undefined, ['couro'], true)}>
-                              <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                              <small>×{item.quantity}</small>
-                            </button>;
-                            if (parsed?.kind === 'revealed') {
-                              const selectable = parsed.core.category === 'armor' && !!parsed.core.equipmentType;
-                              return <button type="button" key={item.itemId}
-                                className={'forge-material-item forge-core-item' + (selectedTailorCoreId === item.itemId ? ' selected' : '')}
-                                aria-pressed={selectedTailorCoreId === item.itemId}
-                                data-rarity={itemRarityKey(item.itemId)}
-                                onClick={() => openBauCoreActions(item, selectable ? () => selectTailorCore(item.itemId) : undefined, ['couro'], !selectable || tailorCraftBusy || tailorCraftLockRef.current)}>
-                                <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                                <strong>{itemLabel(item.itemId)}</strong><small>×{item.quantity}</small>
-                              </button>;
-                            }
-                            const base = getBaseItemId(item.itemId);
-                            const rarity = getItemRarity(item.itemId) ?? 'normal';
-                            const selected = tailorHideSelection?.itemId === item.itemId || tailorLiningSelection?.itemId === item.itemId;
-                            const isHide = base === 'wolf_hide';
-                            const isLining = base === 'cotton' || base === 'linen' || base === 'refined_leather';
-                            const slotFree = isHide ? (!tailorHideSelection || selected) : isLining && (!tailorLiningSelection || selected);
-                            const compatible = !!selectedTailorCore && rarity === selectedTailorCore.rarity && slotFree && (isHide || isLining);
-                            return <button type="button" key={item.itemId}
-                              className={'forge-material-item forge-chest-item' + (selected ? ' selected' : '') + (!compatible ? ' incompatible' : '')}
-                              data-rarity={itemRarityKey(item.itemId)}
-                              disabled={!compatible || tailorCraftBusy || tailorCraftLockRef.current}
-                              onClick={() => selectTailorMaterial(item)}>
-                              <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                              <strong>{itemLabel(item.itemId)}</strong>
-                              <small>×{item.quantity}{selected ? ' · selecionado' : ''}</small>
-                            </button>;
-                          })}
-                          {tailorChestStacks.length === 0 && <p className="forge-empty">O Baú está vazio.</p>}
-                        </div>
-                      </section>
-                    </div>
-                  </div>
-                : lobbyChestStatus === 'loading' ? <div className="fibula-loading-inline"><LoadingSpinner size={24} /></div>
+              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && <div className="lobby-crafting-emblem" aria-hidden="true">{stationPresentation.icon}</div>}
+              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && <p>{stationPresentation.description}</p>}
+                              {lobbyChestStatus === 'loading' ? <div className="fibula-loading-inline"><LoadingSpinner size={24} /></div>
                 : lobbyChestStatus === 'error' ? <div role="alert"><p>Não foi possível carregar o Baú.</p><button type="button" onClick={() => void refreshLobbyChestFromCloud()}>Tentar de novo</button></div>
-                : activeCraftingStation.id === 'costura' ? <div className="tailor-workspace">
-                <TailorScene>
-                  <div className="tailor-preview-slots" aria-label="Prévia dos espaços de armadura">
-                    {['Peça', 'Forro', 'Costura'].map(label => <div className="tailor-preview-slot" key={label} aria-disabled="true"><strong>{label}</strong><small>Em breve</small></div>)}
-                  </div>
-                </TailorScene>
-                <section className="forge-zone tailor-fabrics-zone" aria-label="Tecidos no Baú">
-                  <div className="forge-panel-heading"><strong>TECIDOS</strong><span>Materiais disponíveis no Baú</span></div>
-                  <div className="forge-material-grid tailor-fabric-grid" aria-label="Tecidos disponíveis no Baú">
-                    {tailorFabricStacks.map(item => <div className="forge-material-item tailor-fabric-item" key={item.itemId} data-rarity={itemRarityKey(item.itemId)}>
-                      <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span><strong>{itemLabel(item.itemId)}</strong><small>×{item.quantity}</small>
-                    </div>)}
-                    {tailorFabricStacks.length === 0 && <p className="forge-empty tailor-empty">Nenhum tecido no Baú.</p>}
-                  </div>
-                  <p className="tailor-fabric-note">Aqui serão feitas as armaduras: couro (tipo 1) e bronze (tipo 2), com forro e costura.</p>
-                </section>
-                <div className="tailor-action-area"><button type="button" className="tailor-sew-button" disabled>Costurar · Em breve</button></div>
-              </div> : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">
+                : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">              </div> : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">
                 <div className="jewelry-stage">
                   <JewelryScene revealAnimating={jewelryRevealAnimating} />
                   {jewelrySlotCore?.kind === 'revealed' && jewelrySlotCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}>
@@ -7709,7 +7465,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           const content = <>
                             <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
                             <strong>{itemLabel(item.itemId)}</strong>
-                            <small>{accessory ? `×${item.quantity}` : parsed.core.category === 'weapon' ? 'Baú' : 'Alfaiataria'}</small>
+                            <small>{accessory ? `×${item.quantity}` : parsed.core.category === 'weapon' ? 'Arma' : 'Armadura'}</small>
                             {!accessory && <small>×{item.quantity}</small>}
                           </>;
                           return <button type="button" key={item.itemId}
@@ -7850,7 +7606,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             
         </div>
       </div>
-    {(activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria' || activeCraftingStation.id === 'costura') && <StationNav current={activeCraftingStation.id} onLobby={closeGamePage} onOpenStation={openStation} />}
+    {(activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria') && <StationNav current={activeCraftingStation.id} onLobby={closeGamePage} onOpenStation={openStation} />}
       </PageFrame></> : <main className="game-shell" style={{ '--interface-scale': 1, '--controller-scale-setting': interfaceScale / 100 } as CSSProperties}>
     <header className="topbar">
       <div className="brand-mark">F<span>Í</span>BULA</div>
