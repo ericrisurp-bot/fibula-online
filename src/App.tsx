@@ -8377,9 +8377,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 
 
         <div className="lobby-workshop">
-          <button className="lobby-workshop-trigger" type="button" aria-label="Abrir Oficina: Bigorna" title="Oficina — Bigorna" onClick={() => openStation('bigorna')}>
-            <span className="lobby-workshop-icon" aria-hidden="true">🔨</span>
-            <span>OFICINA</span>
+          <button className="lobby-workshop-trigger" type="button" aria-label="Abrir Cozinha" title="Cozinha" onClick={() => openStation('fogao')}>
+            <span className="lobby-workshop-icon" aria-hidden="true">🍲</span>
+            <span>COZINHA</span>
           </button>
         </div>
       </div>}
