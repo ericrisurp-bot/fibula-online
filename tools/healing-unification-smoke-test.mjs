@@ -12,9 +12,11 @@ try {
 
   const healingWindowSeconds = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
   assert.ok(healingWindowSeconds > 0, 'a janela de cura do dia deve ser positiva');
+  assert.equal(CONFIG.druidHeal.basicHitDamageFraction, 0.15, 'quarto acerto cura 15% do dano do golpe');
+  assert.equal(CONFIG.druidHeal.orbHealDamageFraction, 0.25, 'cada orbe cura 25% do dano atual do Druida');
   assert.match(engineSource, /this\.applyHealing\(state\.player\.maxHp \* CONFIG\.druidBlessing\.healPerOrb \* orbCount, 'druid-blessing'\)/);
-  assert.match(engineSource, /this\.healPlayer\(14, 'druid-orb'\)/);
-  assert.match(engineSource, /this\.healPlayer\(CONFIG\.druidHeal\.basicHitAmount, 'druid-basic-hit'\)/);
+  assert.match(engineSource, /CONFIG\.druidHeal\.orbHealDamageFraction, 'druid-orb'\)/);
+  assert.match(engineSource, /currentHitDamage \* CONFIG\.druidHeal\.basicHitDamageFraction, 'druid-basic-hit'\)/);
   assert.match(engineSource, /this\.healPlayer\(CONFIG\.archerHeal\.amount, 'archer-heal-arrow'\)/);
   assert.match(engineSource, /this\.healPlayer\(healthGain, 'level-up'\)/);
   assert.match(engineSource, /this\.healPlayer\(healed, 'healing-orb'\)/);
@@ -67,7 +69,7 @@ try {
   const bucket = new GameEngine(() => {}, { seed: 0xBACC, headless: true });
   bucket.state.classId = 'druida';
   bucket.state.player.maxHp = 100;
-  bucket.state.player.hp = 50;
+  bucket.state.player.hp = 0;
   let simulatedSeconds = 0;
   const emitted = [];
   const originalAddLabel = bucket.addFloatingLabel.bind(bucket);
@@ -76,12 +78,12 @@ try {
     return originalAddLabel(x, y, label, color);
   };
   for (let cycle = 0; cycle < 8; cycle += 1) {
-    for (let hit = 0; hit < CONFIG.druidHeal.basicHitsPerHeal; hit += 1) bucket.registerDruidBasicHit();
+    for (let hit = 0; hit < CONFIG.druidHeal.basicHitsPerHeal; hit += 1) bucket.registerDruidBasicHit(52.57);
   }
   assert.equal(emitted.length, 0, 'cura frequente não deve emitir rótulo por evento');
   for (let index = 0; index < 25; index += 1) { bucket.step(0.04); simulatedSeconds += 0.04; }
   assert.equal(emitted.length, 1, 'o balde deve emitir um único rótulo no primeiro segundo');
-  assert.equal(emitted[0].label, '+16');
+  assert.equal(emitted[0].label, '+63', 'oito ciclos curam 15% de 52,57 por quarto golpe (arredondamento visual)');
   for (let index = 0; index < 25; index += 1) { bucket.step(0.04); simulatedSeconds += 0.04; }
   assert.equal(emitted.length, 1, 'sem novas curas, não deve haver outro rótulo no segundo seguinte');
   bucket.stop();
