@@ -12,6 +12,8 @@ try {
 
   const healingWindowSeconds = CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration;
   assert.ok(healingWindowSeconds > 0, 'a janela de cura do dia deve ser positiva');
+  assert.equal(CONFIG.druidHeal.basicHitDamageFraction, 0.15, 'quarto acerto cura 15% do dano do golpe');
+  assert.equal(CONFIG.druidHeal.orbHealDamageFraction, 0.25, 'cada orbe cura 25% do dano atual do Druida');
   assert.match(engineSource, /this\.applyHealing\(state\.player\.maxHp \* CONFIG\.druidBlessing\.healPerOrb \* orbCount, 'druid-blessing'\)/);
   assert.match(engineSource, /CONFIG\.druidHeal\.orbHealDamageFraction, 'druid-orb'\)/);
   assert.match(engineSource, /currentHitDamage \* CONFIG\.druidHeal\.basicHitDamageFraction, 'druid-basic-hit'\)/);
