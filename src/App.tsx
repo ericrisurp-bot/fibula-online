@@ -52,7 +52,7 @@ import { drawLadino, ladinoFeetY, ladinoTopY } from './game/ladino';
 import { planWeaponCraft, type WeaponCraftSelection, type WeaponSlot } from './game/weaponCraftPlan';
 import { planArmorCraft, armorPieceFromCore, type ArmorCraftSelection, type ArmorSlot } from './game/armorCraftPlan';
 import { planAccessoryCraft, type AccessoryCraftSelection, type AccessorySlot } from './game/accessoryCraftPlan';
-import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, WEAPON_RECIPES, weaponCoreCompatibility, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
+import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
 import { armorMaterialItemIds, craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
 import { ARMOR_CORE_EQUIPMENT_TO_PIECE, type ArmorLining } from './game/armor';
 import { craftAccessory, deleteAccessory, listMyAccessories, type AccessoryType, type CraftedAccessory } from './game/accessoryCrafting';
@@ -99,7 +99,6 @@ import { registerStepSounds } from './audio/stepSounds';
 import { isKnownGamePath, navigateToLobby, navigateToPage, navigateToPlayerProfile, navigateToStation, readGameRoute, type GameRoute, type StationRouteId } from './ui/stationRoute';
 import PageFrame from './ui/PageFrame';
 import LoadingSpinner from './ui/LoadingSpinner';
-import ForgeScene from './ui/ForgeScene';
 import ForgeProductionPreview from './ui/ForgeProductionPreview';
 import JewelryScene from './ui/JewelryScene';
 import TailorScene from './ui/TailorScene';
@@ -469,27 +468,9 @@ const sortStationStorageStacks = (
 );
 
 
-const forgeChestItemLabel = (itemId: string) => {
-  const parsedCore = parseCoreItemId(itemId);
-  if (parsedCore?.kind === 'closed') return 'Fechado';
-  if (parsedCore?.kind === 'revealed') {
-    const core = parsedCore.core;
-    if (core.category === 'weapon') {
-      return core.weaponModel === 'arco' ? 'Arco' : core.weaponModel === 'cajado'
-        ? core.affinity === 'natureza' ? 'Bastão' : 'Cajado' : 'Espada';
-    }
-    const labels: Record<string, string> = {
-      capacete: 'Capacete', peitoral: 'Peitoral', leggings: 'Calça', bota: 'Bota',
-      luva: 'Luva', colar: 'Colar', pulseira: 'Pulseira', cinto: 'Cinto',
-    };
-    return labels[core.equipmentType ?? ''] ?? (core.category === 'armor' ? 'Armadura' : 'Acessório');
-  }
-  return itemLabel(itemId);
-};
-
 const bauItemDetails = (itemId: string) => {
  const parsed = parseCoreItemId(itemId);
- if (parsed) return { usage: parsed.kind === 'closed' ? 'Leve à Joalheria para revelar.' : 'Usado na criação de equipamentos.', property: '' };
+ if (parsed) return { usage: parsed.kind === 'closed' ? 'Toque e escolha Revelar no Baú.' : 'Usado na criação de equipamentos.', property: '' };
  const recipe = isCookingIngredient(itemId) ? getQuickRecipe(itemId,10) : null;
  const labels: Record<string,string> = {forca:'força',destreza:'destreza',inteligencia:'inteligência',velocidadeAtaque:'velocidade de ataque',velocidadeMovimento:'velocidade de movimento',velocidadeColeta:'velocidade de coleta',healingPerSecond:'regeneração de vida durante o dia'};
  const properties = recipe ? Object.entries(recipe.effects).filter(([,value]) => typeof value === 'number' && value > 0).map(([key]) => labels[key]).filter(Boolean) : [];
@@ -541,7 +522,6 @@ const jabuticabaLevelCost = (level: number) => {
 };
 
 const LOBBY_CRAFTING_STATIONS = [
-  { id: 'bigorna', label: 'BIGORNA', icon: '⚒️', title: 'Bigorna', description: 'Estação de metalurgia para fabricar e aprimorar equipamentos metálicos.', products: 'Armas, capacetes e peças de armadura' },
   { id: 'costura', label: 'COSTURA', icon: '🧵', title: 'Alfaiataria', description: 'Mesa de costura para trabalhar tecidos e materiais flexíveis.', products: 'Luvas, botas e peças de tecido' },
   { id: 'joalheria', label: 'JOIAS', icon: '💎', title: 'Joalheria', description: 'Revele núcleos fechados e descubra os atributos de armas, armaduras e acessórios.', products: 'Revelação de núcleos' },
   { id: 'fogao', label: 'FOGÃO', icon: '🍲', title: 'Fogão e Panela', description: 'Escolha os ingredientes do Baú e coloque cada unidade na panela para preparar sua refeição.', products: 'Sopas, grelhados, guisados e ensopados' },
@@ -1607,35 +1587,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [panCookingSelections, setPanCookingSelections] = useState<Array<{ itemId: string; quantity: number }>>([]);
   const [cookingFeedback, setCookingFeedback] = useState('');
   const [cookingClock, setCookingClock] = useState(() => Date.now());
-  const [selectedWeaponCoreId, setSelectedWeaponCoreId] = useState<string | null>(null);
   const [selectedTailorCoreId, setSelectedTailorCoreId] = useState<string | null>(null);
   const [coreDetailOpen, setCoreDetailOpen] = useState(false);
   const [tailorHideSelection, setTailorHideSelection] = useState<{ itemId: string; quantity: number } | null>(null);
   const [tailorLiningSelection, setTailorLiningSelection] = useState<{ itemId: string; quantity: number; lining: ArmorLining } | null>(null);
-  const [anvilArmorBaseSelection, setAnvilArmorBaseSelection] = useState<{ itemId: string; quantity: number } | null>(null);
-  const [anvilArmorLiningSelection, setAnvilArmorLiningSelection] = useState<{ itemId: string; quantity: number; lining: ArmorLining } | null>(null);
-  const [anvilArmorFeedback, setAnvilArmorFeedback] = useState('');
-  const anvilArmorCraftLockRef = useRef(false);
   const [tailorCraftBusy, setTailorCraftBusy] = useState(false);
   const [tailorFeedback, setTailorFeedback] = useState('');
   const tailorCraftLockRef = useRef(false);
-  const [selectedWeaponMaterials, setSelectedWeaponMaterials] = useState<Array<{ slot: string; itemId: string; quantity: number }>>([]);
-  const [forgeHammering, setForgeHammering] = useState(false);
-  const [forgeCraftResult, setForgeCraftResult] = useState('');
-  const [forgeProductionPreview, setForgeProductionPreview] = useState<ForgeProductionPreviewState | null>(null);
-  const forgePreviewSessionRef = useRef(0);
   const [tailorProductionPreview, setTailorProductionPreview] = useState<ForgeProductionPreviewState | null>(null);
   const tailorPreviewSessionRef = useRef(0);
   useEffect(() => {
     if (activeGameRoute.page !== 'costura') {
       tailorPreviewSessionRef.current += 1;
       setTailorProductionPreview(null);
-    }
-  }, [activeGameRoute.page]);
-  useEffect(() => {
-    if (activeGameRoute.page !== 'bigorna') {
-      forgePreviewSessionRef.current += 1;
-      setForgeProductionPreview(null);
     }
   }, [activeGameRoute.page]);
   const [craftedWeapons, setCraftedWeapons] = useState<CraftedWeapon[]>([]);
@@ -1646,9 +1610,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [equippedWeaponIds, setEquippedWeaponIds] = useState<EquippedWeaponSelections>({});
   const [weaponsLoading, setWeaponsLoading] = useState(false);
   const [weaponsLoaded, setWeaponsLoaded] = useState(false);
-  const [weaponCraftBusy, setWeaponCraftBusy] = useState(false);
-  const [armorCraftBusy, setArmorCraftBusy] = useState(false);
-  const weaponCraftLockRef = useRef(false);
   const [weaponFeedback, setWeaponFeedback] = useState('');
   const [craftedArmors, setCraftedArmors] = useState<CraftedArmor[]>([]);
   const [equippedArmorIds, setEquippedArmorIds] = useState<EquippedArmorSelections>(() => CONFIG.rulesV2.armorCraftingEnabled ? readEquippedArmorSelections(session.user.sub, characterPreferences[0] ?? 'guerreiro') : {});
@@ -1960,10 +1921,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const activeCraftingStation = LOBBY_CRAFTING_STATIONS.find(station => station.id === activeGameRoute.page) ?? null;
   const openStation = (id: StationRouteId) => {
     if (bauAction && !bauDeleteBusy) setBauAction(null);
-    if (activeGameRoute.page === 'bigorna' && id !== 'bigorna') {
-      forgePreviewSessionRef.current += 1;
-      setForgeProductionPreview(null);
-    }
     if (activeGameRoute.page === 'costura' && id !== 'costura') {
       tailorPreviewSessionRef.current += 1;
       setTailorProductionPreview(null);
@@ -1971,14 +1928,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (activeGameRoute.page === 'joalheria' && id !== 'joalheria') {
       jewelryPreviewSessionRef.current += 1; setJewelryProductionPreview(null);
     }
-    if (id === 'fogao' || id === 'bigorna' || id === 'joalheria' || id === 'costura') {
+    if (id === 'fogao' || id === 'joalheria' || id === 'costura') {
       void refreshLobbyChestFromCloud();
     }
     navigateToStation(id);
     setActiveGameRoute({ page: id });
     if (id === 'costura') tailorPreviewSessionRef.current += 1;
     if (id === 'joalheria') jewelryPreviewSessionRef.current += 1;
-    setSelectedWeaponCoreId(null);
     setSelectedTailorCoreId(null);
     setTailorHideSelection(null);
     setTailorLiningSelection(null);
@@ -1986,7 +1942,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setTailorFeedback('');
     setTailorProductionPreview(null);
     setWeaponFeedback('');
-    setForgeCraftResult('');
     setSelectedJewelryCoreId(null);
     setJewelryCottonSelection(0);
     setJewelryResultCoreId(null);
@@ -2012,8 +1967,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileSwitcherOpen(true);
     }
     if (bauAction && !bauDeleteBusy) setBauAction(null);
-    forgePreviewSessionRef.current += 1;
-    setForgeProductionPreview(null);
     tailorPreviewSessionRef.current += 1;
     setTailorProductionPreview(null);
     setSelectedTailorCoreId(null);
@@ -2138,22 +2091,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (jewelryAccessoryCore) return item.itemId === jewelryAccessoryBronzeItemId || item.itemId === jewelryAccessoryLiningItemId;
     return getBaseItemId(item.itemId) === 'cotton';
   });
-  const anvilChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
-    if (item.quantity <= 0) return stacks;
-    const parsedCore = parseCoreItemId(item.itemId);
-    const base = getBaseItemId(item.itemId);
-    const isCore = parsedCore?.kind === 'revealed' || parsedCore?.kind === 'closed';
-    const isEquipmentMaterial = !parsedCore && ['wood', 'stone', 'bronze', 'linen', 'cotton', 'refined_leather'].includes(base);
-    if (!isCore && !isEquipmentMaterial) return stacks;
-    const existing = stacks.find(stack => stack.itemId === item.itemId);
-    if (existing) existing.quantity += item.quantity;
-    else stacks.push({ itemId: item.itemId, quantity: item.quantity });
-    return stacks;
-  }, []);
-  const sortedAnvilChestStacks = sortStationStorageStacks(anvilChestStacks, itemId => {
-    const kind = parseCoreItemId(itemId)?.kind;
-    return kind === 'revealed' || kind === 'closed' ? 0 : 1;
-  });
   const tailorFabricStacks = sortHouseStorageStacks(lobbyChestItems.reduce<HouseStorageStack[]>((stacks, item) => {
     const base = getBaseItemId(item.itemId);
     if (!['cotton', 'linen', 'refined_leather'].includes(base) || item.quantity <= 0) return stacks;
@@ -2192,56 +2129,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const tailorHideReady = !!tailorHideSelection && tailorHideSelection.quantity === tailorHideRequired;
   const tailorLiningReady = !!tailorLiningSelection && tailorLiningSelection.quantity === tailorLiningRequired;
   const tailorMaterialsReady = !!selectedTailorCore && tailorHideReady && tailorLiningReady;
-  const selectedForgeCoreParsed = selectedWeaponCoreId ? parseCoreItemId(selectedWeaponCoreId) : null;
-  const selectedWeaponCore = selectedForgeCoreParsed?.kind === 'revealed'
-    && selectedForgeCoreParsed.core.category === 'weapon' ? selectedForgeCoreParsed.core : null;
-  const selectedArmorCore = CONFIG.rulesV2.armorCraftingEnabled && selectedForgeCoreParsed?.kind === 'revealed'
-    && selectedForgeCoreParsed.core.category === 'armor' && !!selectedForgeCoreParsed.core.equipmentType
-    ? selectedForgeCoreParsed.core : null;
   const coreDetailSelectionKey = activeCraftingStation?.id === 'costura'
     ? selectedTailorCoreId
-    : activeCraftingStation?.id === 'bigorna'
-      ? (selectedArmorCore || selectedWeaponCore ? selectedWeaponCoreId : null)
-      : activeCraftingStation?.id === 'joalheria'
-        ? (jewelrySlotCore?.kind === 'revealed' ? jewelrySlotCoreId : null)
-        : null;
+    : activeCraftingStation?.id === 'joalheria'
+      ? (jewelrySlotCore?.kind === 'revealed' ? jewelrySlotCoreId : null)
+      : null;
   useEffect(() => { setCoreDetailOpen(false); }, [activeCraftingStation?.id, coreDetailSelectionKey]);
-  const selectedArmorPiece = selectedArmorCore?.equipmentType
-    && Object.prototype.hasOwnProperty.call(ARMOR_CORE_EQUIPMENT_TO_PIECE, selectedArmorCore.equipmentType)
-    ? ARMOR_CORE_EQUIPMENT_TO_PIECE[selectedArmorCore.equipmentType as keyof typeof ARMOR_CORE_EQUIPMENT_TO_PIECE]
-    : null;
-  const anvilArmorRecipe = selectedArmorCore && selectedArmorPiece
-    ? armorMaterialItemIds('bronze', selectedArmorPiece, anvilArmorLiningSelection?.lining ?? 'algodao', selectedArmorCore.rarity) : null;
-  const anvilArmorBaseRequired = anvilArmorRecipe?.base.quantity ?? 0;
-  const anvilArmorLiningRequired = anvilArmorRecipe?.lining.quantity ?? 0;
-  const anvilArmorBaseReady = !!anvilArmorBaseSelection && anvilArmorBaseSelection.quantity === anvilArmorBaseRequired;
-  const anvilArmorLiningReady = !!anvilArmorLiningSelection && anvilArmorLiningSelection.quantity === anvilArmorLiningRequired;
-  const anvilArmorMaterialsReady = !!selectedArmorCore && anvilArmorBaseReady && anvilArmorLiningReady;
-  const selectedWeaponModel: WeaponModel | null = selectedWeaponCore
-    ? selectedWeaponCore.weaponModel === 'espada' ? 'espada'
-      : selectedWeaponCore.weaponModel === 'arco' ? 'arco'
-        : selectedWeaponCore.affinity === 'natureza' ? 'bastao' : 'cajado'
-    : null;
-  const weaponRecipeRows = selectedWeaponCore && selectedWeaponModel
-    ? WEAPON_RECIPES[selectedWeaponModel].materials.map(material => {
-      const slot = material.base;
-      const selection = selectedWeaponMaterials.find(item => item.slot === slot) ?? null;
-      const candidateBases = material.base === 'mineral' ? ['stone', 'bronze'] : [material.base];
-      const candidates = candidateBases.map(base => {
-        const itemId = weaponMaterialItemId(base, selectedWeaponCore.rarity);
-        const available = lobbyChestItems.reduce((total, stack) => stack.itemId === itemId ? total + stack.quantity : total, 0);
-        return { itemId, available };
-      }).filter(item => item.available > 0);
-      return { slot, material, selection, candidates };
-    })
-    : [];
-  const weaponCompatibilityError = selectedWeaponCore && selectedWeaponModel ? weaponCoreCompatibility(selectedWeaponModel, selectedWeaponCore) : null;
-  const selectedMineral = selectedWeaponMaterials.find(item => item.slot === 'mineral');
-  const selectedWeaponTier: 1 | 2 = selectedMineral && getBaseItemId(selectedMineral.itemId) === 'bronze' ? 2 : 1;
-  const weaponMaterialsReady = weaponRecipeRows.length > 0 && weaponRecipeRows.every(row => row.selection?.quantity === row.material.quantity);
-  const selectedForgeRarity = selectedWeaponCore?.rarity ?? selectedArmorCore?.rarity ?? null;
-  const forgeIntensity = !selectedForgeRarity ? 0 : selectedForgeRarity === 'legendary' ? 3
-    : selectedForgeRarity === 'uncommon' || selectedForgeRarity === 'rare' ? 2 : 1;
   useEffect(() => {
     window.localStorage.removeItem('fibula-prepared-meals');
     window.localStorage.removeItem('fibula-ready-meals');
@@ -5313,155 +5206,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setTailorCraftBusy(false);
     }
   };
-  const selectForgeCore = (itemId: string) => {
-    if (weaponCraftBusy || armorCraftBusy) return;
-    setSelectedWeaponCoreId(current => current === itemId ? null : itemId);
-    setSelectedWeaponMaterials([]);
-    setAnvilArmorBaseSelection(null);
-    setAnvilArmorLiningSelection(null);
-    setAnvilArmorFeedback('');
-    setForgeCraftResult('');
-    setWeaponFeedback('');
-  };
-  const selectAnvilArmorMaterial = (item: HouseStorageStack) => {
-    if (!selectedArmorCore || !selectedArmorPiece || anvilArmorCraftLockRef.current || armorCraftBusy) return;
-    const rarity = getItemRarity(item.itemId) ?? 'normal';
-    if (rarity !== selectedArmorCore.rarity) return;
-    const base = getBaseItemId(item.itemId);
-    if (base === 'bronze') {
-      if (anvilArmorBaseSelection?.itemId === item.itemId) setAnvilArmorBaseSelection(null);
-      else if (!anvilArmorBaseSelection) {
-        const required = armorMaterialItemIds('bronze', selectedArmorPiece, 'algodao', selectedArmorCore.rarity).base.quantity;
-        setAnvilArmorBaseSelection({ itemId: item.itemId, quantity: Math.min(required, item.quantity) });
-      }
-    } else if (['cotton', 'linen', 'refined_leather'].includes(base)) {
-      if (anvilArmorLiningSelection?.itemId === item.itemId) setAnvilArmorLiningSelection(null);
-      else if (!anvilArmorLiningSelection) {
-        const lining: ArmorLining = base === 'cotton' ? 'algodao' : base === 'linen' ? 'linho' : 'couro_refinado';
-        const required = armorMaterialItemIds('bronze', selectedArmorPiece, lining, selectedArmorCore.rarity).lining.quantity;
-        setAnvilArmorLiningSelection({ itemId: item.itemId, quantity: Math.min(required, item.quantity), lining });
-      }
-    }
-    setAnvilArmorFeedback('');
-  };
-  const craftAnvilArmor = async () => {
-    if (!cookingOnline || !fibulaSupabase) {
-      setAnvilArmorFeedback('Sem conexão: fabricar exige internet.');
-      return;
-    }
-    if (anvilArmorCraftLockRef.current || armorCraftBusy) return;
-    if (lobbyChestStatus !== 'ready') {
-      setAnvilArmorFeedback('Aguarde o Baú terminar de carregar.');
-      return;
-    }
-    if (!selectedWeaponCoreId || !selectedArmorCore || !selectedArmorPiece || !anvilArmorLiningSelection || !anvilArmorMaterialsReady) {
-      setAnvilArmorFeedback('Preencha o núcleo, a barra de bronze e o forro da receita.');
-      return;
-    }
-    const previewSession = forgePreviewSessionRef.current;
-    anvilArmorCraftLockRef.current = true;
-    setArmorCraftBusy(true);
-    setAnvilArmorFeedback('');
-    setForgeProductionPreview(null);
-    let serverCallMade = false;
-    try {
-      await prepareHouseBeforeCraft();
-      serverCallMade = true;
-      const result = await craftArmor(fibulaSupabase, selectedArmorPiece, 'bronze', anvilArmorLiningSelection.lining, selectedWeaponCoreId);
-      applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
-      setCraftedArmors(current => [result.armor, ...current.filter(item => item.id !== result.armor.id)].slice(0, 50));
-      if (forgePreviewSessionRef.current === previewSession) setForgeProductionPreview({ kind: 'armor', armor: result.armor });
-      setSelectedWeaponCoreId(null);
-      setAnvilArmorBaseSelection(null);
-      setAnvilArmorLiningSelection(null);
-    } catch (cause) {
-      setAnvilArmorFeedback(cause instanceof Error ? cause.message : 'Não foi possível fabricar a armadura.');
-      if (serverCallMade && !await refreshLobbyChestFromCloud()) setAnvilArmorFeedback(current => current + ' Não foi possível recarregar o Baú da nuvem.');
-    } finally {
-      anvilArmorCraftLockRef.current = false;
-      setArmorCraftBusy(false);
-    }
-  };
-  const selectForgeMaterial = (slot: string, itemId: string, required: number, available: number) => {
-    if (!selectedWeaponCore || available < 1 || weaponCraftBusy) return;
-    setSelectedWeaponMaterials(current => [
-      ...current.filter(item => item.slot !== slot),
-      { slot, itemId, quantity: Math.min(required, available) },
-    ]);
-    setForgeCraftResult('');
-    setWeaponFeedback('');
-  };
-  const clearForgeMaterial = (slot: string) => {
-    setSelectedWeaponMaterials(current => current.filter(item => item.slot !== slot));
-  };
-  const craftAnvilWeapon = async () => {
-    if (!cookingOnline || !fibulaSupabase) {
-      setWeaponFeedback('Sem conexão: fabricar exige internet.');
-      return;
-    }
-    if (weaponCraftLockRef.current || weaponCraftBusy) return;
-    if (lobbyChestStatus !== 'ready') {
-      setWeaponFeedback('Aguarde o Baú terminar de carregar.');
-      return;
-    }
-    if (!selectedWeaponCoreId || !selectedWeaponCore || !selectedWeaponModel) {
-      setWeaponFeedback('Selecione um núcleo revelado de arma.');
-      return;
-    }
-    if (weaponCompatibilityError || !weaponMaterialsReady) {
-      setWeaponFeedback(weaponCompatibilityError ?? 'Preencha todos os materiais da receita.');
-      return;
-    }
-    const previewSession = forgePreviewSessionRef.current;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const animationStartedAt = Date.now();
-    weaponCraftLockRef.current = true;
-    setWeaponCraftBusy(true);
-    setForgeHammering(!reducedMotion);
-    setForgeCraftResult('');
-    setForgeProductionPreview(null);
-    setWeaponFeedback('');
-    let serverCallMade = false;
-    try {
-      await prepareHouseBeforeCraft();
-      serverCallMade = true;
-      const result = await craftWeapon(fibulaSupabase, selectedWeaponModel, selectedWeaponTier, selectedWeaponCoreId);
-      applyCookingInventory(result.inventory.map(stack => ({ itemId: stack.itemId, quantity: stack.quantity })));
-      if (!reducedMotion) {
-        await new Promise(resolve => window.setTimeout(resolve, Math.max(0, 1500 - (Date.now() - animationStartedAt))));
-      }
-      setForgeHammering(false);
-      setForgeCraftResult(arsenalWeaponLabels[result.weapon.model] + ' fabricada!');
-      if (forgePreviewSessionRef.current === previewSession) {
-        setForgeProductionPreview({ kind: 'weapon', weapon: result.weapon, materials: selectedWeaponMaterials.map(item => itemLabel(item.itemId)) });
-      }
-      setSelectedWeaponCoreId(null);
-      setSelectedWeaponMaterials([]);
-      try {
-        const refreshedWeapons = await listMyWeapons(fibulaSupabase);
-        if (!refreshedWeapons.some(weapon => weapon.id === result.weapon.id)) {
-          throw new Error('A fabricação foi confirmada, mas a arma recém-criada não apareceu na lista do servidor. Não tente fabricá-la novamente; atualize o Arsenal e confira o inventário.');
-        }
-        setCraftedWeapons(refreshedWeapons);
-      } catch (cause) {
-        setWeaponFeedback(cause instanceof Error
-          ? cause.message
-          : 'Não foi possível atualizar a lista de armas.');
-      }
-    } catch (cause) {
-      setForgeHammering(false);
-      setForgeCraftResult('');
-      setWeaponFeedback(cause instanceof Error ? cause.message : 'Não foi possível fabricar a arma.');
-      if (serverCallMade) {
-        if (!await refreshLobbyChestFromCloud()) {
-          setWeaponFeedback(current => current + ' Não foi possível recarregar o Baú da nuvem.');
-        }
-      }
-    } finally {
-      weaponCraftLockRef.current = false;
-      setWeaponCraftBusy(false);
-    }
-  };
   useEffect(() => {
     let active = true;
     const savedSelections = readEquippedWeaponSelections(session.user.sub);
@@ -5915,10 +5659,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             const armors = await listMyArmors(fibulaSupabase);
             setCraftedArmors(armors);
             if (!armors.some(item => item.id === giftedArmorId)) {
-              setAnvilArmorFeedback('O presente foi aberto, mas a armadura ainda não apareceu na lista do Arsenal. Atualize o Arsenal para conferir.');
+              setCookingFeedback('O presente foi aberto, mas a armadura ainda não apareceu na lista do Arsenal. Atualize o Arsenal para conferir.');
             }
           } catch {
-            setAnvilArmorFeedback('O presente foi aberto, mas não foi possível atualizar a lista de armaduras do Arsenal.');
+            setCookingFeedback('O presente foi aberto, mas não foi possível atualizar a lista de armaduras do Arsenal.');
           }
         }
       }
@@ -7697,12 +7441,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       <canvas ref={lobbyGrassCanvasRef} className="lobby-grass-floor"/>
       <i className="lobby-ground-light"/>
       <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas"/></div>
-    </div><PageFrame eyebrow="ESTAÇÃO DE CRIAÇÃO" title={activeCraftingStation.title} onBack={closeGamePage} hideHeader={activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'bigorna' || activeCraftingStation.id === 'joalheria' || activeCraftingStation.id === 'costura'} stateClassName={activeCraftingStation.id === 'bigorna' ? 'forge-page' : activeCraftingStation.id === 'joalheria' ? 'jewelry-page' : activeCraftingStation.id === 'costura' ? 'tailor-page' : activeCraftingStation.id === 'fogao' ? (preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : 'is-idle') : undefined}>
+    </div><PageFrame eyebrow="ESTAÇÃO DE CRIAÇÃO" title={activeCraftingStation.title} onBack={closeGamePage} hideHeader={activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria' || activeCraftingStation.id === 'costura'} stateClassName={activeCraftingStation.id === 'joalheria' ? 'jewelry-page' : activeCraftingStation.id === 'costura' ? 'tailor-page' : activeCraftingStation.id === 'fogao' ? (preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : 'is-idle') : undefined}>
       <div className="station-page-content">
         <div className="lobby-crafting-content">
 
-              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'bigorna' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <div className="lobby-crafting-emblem" aria-hidden="true">{stationPresentation.icon}</div>}
-              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'bigorna' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <p>{stationPresentation.description}</p>}
+              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <div className="lobby-crafting-emblem" aria-hidden="true">{stationPresentation.icon}</div>}
+              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && activeCraftingStation.id !== 'costura' && <p>{stationPresentation.description}</p>}
               {activeCraftingStation.id === 'costura' && CONFIG.rulesV2.armorCraftingEnabled ? <div className="tailor-workspace tailor-forge-workspace" data-crafted-count={craftedArmors.length}>
                     <div className="station-scene-frame tailor-scene-frame">
                       <TailorScene>
@@ -7965,7 +7709,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                           const content = <>
                             <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
                             <strong>{itemLabel(item.itemId)}</strong>
-                            <small>{accessory ? `×${item.quantity}` : parsed.core.category === 'weapon' ? 'Bigorna' : 'Alfaiataria'}</small>
+                            <small>{accessory ? `×${item.quantity}` : parsed.core.category === 'weapon' ? 'Baú' : 'Alfaiataria'}</small>
                             {!accessory && <small>×{item.quantity}</small>}
                           </>;
                           return <button type="button" key={item.itemId}
@@ -8030,182 +7774,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                     </div>
                   </section>
                 </div>
-              </div>: activeCraftingStation.id === 'bigorna' ? <>
-                <div className="forge-workspace">
-                  <div className="station-scene-frame forge-scene-frame">
-                    <ForgeScene intensity={forgeIntensity} hammering={forgeHammering}>
-                      {forgeProductionPreview && <ForgeProductionPreview {...forgeProductionPreview} onClose={() => setForgeProductionPreview(null)} />}
-                    </ForgeScene>
-                    {(selectedArmorCore || selectedWeaponCore) && selectedWeaponCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}>
-                      <CoreDetail itemId={selectedWeaponCoreId} armorTypes={['bronze']}/>
-                    </CoreDetailOverlay>}
-                  </div>
-                  <div className="forge-lower-panel">
-                    {selectedArmorCore ? <TailorCraftSlots
-                      type="bronze"
-                      stationName="Bigorna"
-                      coreItemId={selectedWeaponCoreId}
-                      showCoreDetail={!!selectedWeaponCoreId && !!(selectedArmorCore || selectedWeaponCore)}
-                      coreDetailOpen={coreDetailOpen}
-                      onShowCoreDetail={() => setCoreDetailOpen(true)}
-                      baseItemId={anvilArmorBaseSelection?.itemId ?? null}
-                      expectedBaseItemIds={selectedArmorCore && selectedArmorPiece ? [armorMaterialItemIds('bronze', selectedArmorPiece, 'algodao', selectedArmorCore.rarity).base.itemId] : []}
-                      expectedLiningItemIds={selectedArmorCore && selectedArmorPiece ? (['algodao', 'linho', 'couro_refinado'] as const).map(lining => armorMaterialItemIds('bronze', selectedArmorPiece, lining, selectedArmorCore.rarity).lining.itemId) : []}
-                      baseQuantity={anvilArmorBaseSelection?.quantity ?? 0}
-                      baseRequired={anvilArmorBaseRequired}
-                      liningItemId={anvilArmorLiningSelection?.itemId ?? null}
-                      liningQuantity={anvilArmorLiningSelection?.quantity ?? 0}
-                      liningRequired={anvilArmorLiningRequired}
-                      busy={armorCraftBusy}
-                      disabled={lobbyChestStatus !== 'ready' || !cookingOnline || !fibulaSupabase || !anvilArmorMaterialsReady}
-                      disabledReason={lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline || !fibulaSupabase ? 'Conecte-se para fabricar a armadura.' : 'Selecione o núcleo e todos os materiais indicados nos slots.'}
-                      feedback={anvilArmorFeedback}
-                      renderIcon={inventoryItemIcon}
-                      glowStyle={itemRarityGlow}
-                      label={itemLabel}
-                      rarityKey={itemRarityKey}
-                      onClearCore={() => {
-                        if (!anvilArmorCraftLockRef.current) {
-                          setSelectedWeaponCoreId(null);
-                          setAnvilArmorBaseSelection(null);
-                          setAnvilArmorLiningSelection(null);
-                          setAnvilArmorFeedback('');
-                        }
-                      }}
-                      onClearBase={() => setAnvilArmorBaseSelection(null)}
-                      onClearLining={() => setAnvilArmorLiningSelection(null)}
-                      onCraft={() => void craftAnvilArmor()}
-                    /> : <section className="forge-zone forge-selection-zone" aria-label="Materiais selecionados para fabricação">
-                      <div className="forge-panel-heading">
-                        <strong>MATERIAIS SELECIONADOS</strong>
-                        <span>Núcleo e componentes da receita</span>
-                        {selectedWeaponCoreId && selectedWeaponCore && <button type="button" className="core-detail-open-button" aria-label="Ver detalhes do núcleo" aria-expanded={coreDetailOpen} onClick={() => setCoreDetailOpen(true)}><span aria-hidden="true">i</span></button>}
-                      </div>
-                      <div className="forge-recipe-slots" aria-label="Slots da receita">
-                        {selectedWeaponCore && weaponRecipeRows.map(row => {
-                          const partLabel = row.slot === 'mineral'
-                            ? selectedWeaponModel === 'espada' ? 'Lâmina' : 'Ponta'
-                            : row.slot === 'linen' ? 'Corda'
-                              : row.slot === 'wood' ? selectedWeaponModel === 'arco' ? 'Haste' : 'Cabo' : row.slot;
-                          const expectedItemIds = (row.slot === 'mineral' ? ['stone', 'bronze'] : [row.material.base])
-                            .map(base => weaponMaterialItemId(base, selectedWeaponCore.rarity));
-                          const rarityLabel = JEWELRY_RARITY_LABELS[selectedWeaponCore.rarity] ?? selectedWeaponCore.rarity;
-                          const expectedDescription = expectedItemIds.map(itemId => itemLabel(itemId) + ' ' + rarityLabel).join(' ou ');
-                          const slotDescription = row.selection
-                            ? itemLabel(row.selection.itemId) + ' ' + rarityLabel + ', ' + row.selection.quantity + ' de ' + row.material.quantity
-                            : partLabel + ': ' + expectedDescription + ', 0 de ' + row.material.quantity;
-                          const order = row.slot === 'linen' ? -2 : row.slot === 'wood' ? -1 : 1;
-                          return <button type="button" key={row.slot}
-                            className={row.selection ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
-                            data-rarity={row.selection ? itemRarityKey(row.selection.itemId) : itemRarityKey(expectedItemIds[0])}
-                            style={{ order }}
-                            onClick={() => clearForgeMaterial(row.slot)}
-                            aria-label={slotDescription} title={slotDescription}>
-                            {row.selection
-                              ? <span style={itemRarityGlow(row.selection.itemId)}>{inventoryItemIcon(row.selection.itemId)}</span>
-                              : expectedItemIds.length > 1
-                                ? <span className="recipe-expected-icons" aria-hidden="true">{expectedItemIds.map(itemId => <span key={itemId} style={{ ...itemRarityGlow(itemId), opacity: 0.55 }}>{inventoryItemIcon(itemId)}</span>)}</span>
-                                : <span className="recipe-expected-single" style={{ ...itemRarityGlow(expectedItemIds[0]), opacity: 0.55 }} aria-hidden="true">{inventoryItemIcon(expectedItemIds[0])}</span>}
-                            <small>{row.selection?.quantity ?? 0}/{row.material.quantity}</small>
-                          </button>;
-                        })}
-                        <button type="button" className={selectedWeaponCore ? 'forge-recipe-slot forge-core-recipe-slot filled' : 'forge-recipe-slot forge-core-recipe-slot'}
-                          data-rarity={selectedWeaponCoreId ? itemRarityKey(selectedWeaponCoreId) : 'normal'}
-                          style={{ order: 0 }}
-                          onClick={() => { if (weaponCraftBusy) return; setSelectedWeaponCoreId(null); setSelectedWeaponMaterials([]); setForgeCraftResult(''); setWeaponFeedback(''); }}
-                          aria-label={selectedWeaponCore
-                            ? 'Núcleo ' + itemLabel(selectedWeaponCoreId!) + ' ' + (JEWELRY_RARITY_LABELS[selectedWeaponCore.rarity] ?? selectedWeaponCore.rarity) + ', 1 de 1'
-                            : 'Núcleo, 0 de 1'}
-                          title={selectedWeaponCoreId ? 'Núcleo ' + itemLabel(selectedWeaponCoreId) : 'Núcleo vazio'}>
-                          <span style={selectedWeaponCoreId ? itemRarityGlow(selectedWeaponCoreId) : undefined}>{selectedWeaponCoreId ? inventoryItemIcon(selectedWeaponCoreId) : '＋'}</span>
-                          {!selectedWeaponCore && <strong>Núcleo</strong>}
-                          <small>{selectedWeaponCore ? '1/1' : '0/1'}</small>
-                        </button>
-                      </div>
-                      <div className="forge-action-area forge-selection-action">
-                        {forgeCraftResult && <div className="forge-result" role="status"><strong>{forgeCraftResult}</strong></div>}
-                        <button type="button" className="forge-craft-button" onClick={() => void craftAnvilWeapon()}
-                          disabled={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline || weaponCraftBusy}
-                          aria-describedby={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline ? 'forge-weapon-craft-disabled-reason' : undefined}
-                          title={lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline || weaponCraftBusy
-                            ? (lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.'))
-                            : undefined}>
-                          {weaponCraftBusy ? <LoadingSpinner size={18} label="Fabricando arma" /> : 'Fabricar'}
-                        </button>
-                        {(lobbyChestStatus !== 'ready' || !selectedWeaponCore || !weaponMaterialsReady || !!weaponCompatibilityError || !cookingOnline) && <span id="forge-weapon-craft-disabled-reason" className="sr-only">
-                          {lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para fabricar.' : weaponCompatibilityError ?? (!selectedWeaponCore ? 'Selecione um núcleo de arma.' : 'Preencha os materiais indicados nos slots.')}
-                        </span>}
-                        {weaponFeedback && !forgeCraftResult && <p className="forge-feedback" role="alert">{weaponFeedback}</p>}
-                        {!cookingOnline && <small className="forge-offline">Sem conexão: fabricar exige internet.</small>}
-                      </div>
-                    </section>}
-                  <section className="forge-zone forge-chest-zone" aria-label="Baú da Bigorna">
-                    <div className="forge-panel-heading">
-                      <strong>BAÚ</strong>
-                      <span>Núcleos revelados · Materiais para equipamentos</span>
-                    </div>
-                    <div className="forge-material-grid forge-chest-grid" aria-label="Núcleos revelados e materiais para equipamentos no Baú">
-                      {sortedAnvilChestStacks.map(item => {
-                        const parsedCore = parseCoreItemId(item.itemId);
-                        if (parsedCore) {
-                          const isCraftableCore = parsedCore.kind === 'revealed'
-                            && (parsedCore.core.category === 'weapon'
-                              || (CONFIG.rulesV2.armorCraftingEnabled && parsedCore.core.category === 'armor' && !!parsedCore.core.equipmentType));
-                          if (parsedCore.kind === 'closed') return <button type="button" className="forge-material-item forge-chest-item" key={item.itemId}
-                            data-rarity={itemRarityKey(item.itemId)}
-                            onClick={() => openBauCoreActions(item, undefined, ['bronze'], true)}>
-                            <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                            <small>×{item.quantity}</small>
-                          </button>;
-                          return <button type="button" key={item.itemId}
-                            className={'forge-material-item forge-core-item' + (selectedWeaponCoreId === item.itemId ? ' selected' : '')}
-                            data-rarity={itemRarityKey(item.itemId)}
-                            aria-pressed={selectedWeaponCoreId === item.itemId}
-                            onClick={() => openBauCoreActions(item, isCraftableCore ? () => selectForgeCore(item.itemId) : undefined, ['bronze'], !isCraftableCore || weaponCraftBusy || armorCraftBusy)}>
-                            <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                            <strong>{forgeChestItemLabel(item.itemId)}</strong>
-                            <small>×{item.quantity}</small>
-                          </button>;
-                        }
-                        const base = getBaseItemId(item.itemId);
-                        const rarity = getItemRarity(item.itemId) ?? 'normal';
-                        if (selectedArmorCore) {
-                          const isBase = base === 'bronze';
-                          const isLining = base === 'cotton' || base === 'linen' || base === 'refined_leather';
-                          const selected = anvilArmorBaseSelection?.itemId === item.itemId || anvilArmorLiningSelection?.itemId === item.itemId;
-                          const slotFree = isBase ? (!anvilArmorBaseSelection || selected) : isLining && (!anvilArmorLiningSelection || selected);
-                          const compatible = rarity === selectedArmorCore.rarity && slotFree && (isBase || isLining);
-                          return <button type="button" key={item.itemId}
-                            className={'forge-material-item forge-chest-item' + (selected ? ' selected' : '') + (!compatible ? ' incompatible' : '')}
-                            data-rarity={itemRarityKey(item.itemId)}
-                            disabled={armorCraftBusy || !compatible}
-                            onClick={() => selectAnvilArmorMaterial(item)}>
-                            <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                            <strong>{forgeChestItemLabel(item.itemId)}</strong>
-                            <small>×{item.quantity}{selected ? ' · selecionado' : ''}</small>
-                          </button>;
-                        }
-                        const slot = base === 'stone' || base === 'bronze' ? 'mineral' : base;
-                        const recipeRow = weaponRecipeRows.find(row => row.slot === slot);
-                        const canSelect = ['wood', 'stone', 'bronze', 'linen'].includes(base)
-                          && !!selectedWeaponCore && !!recipeRow && rarity === selectedWeaponCore.rarity;
-                        const selected = selectedWeaponMaterials.find(selection => selection.slot === slot && selection.itemId === item.itemId);
-                        return <button type="button" key={item.itemId}
-                          className={'forge-material-item forge-chest-item' + (selected ? ' selected' : '') + (!canSelect ? ' incompatible' : '')}
-                          data-rarity={itemRarityKey(item.itemId)}
-                          disabled={weaponCraftBusy || !canSelect}
-                          onClick={() => recipeRow && selectForgeMaterial(slot, item.itemId, recipeRow.material.quantity, item.quantity)}>
-                          <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                          <strong>{forgeChestItemLabel(item.itemId)}</strong>
-                          <small>×{item.quantity}{selected ? ' · ' + selected.quantity + '/' + recipeRow?.material.quantity : ''}</small>
-                        </button>;
-                      })}
-                      {anvilChestStacks.length === 0 && <p className="forge-empty">O Baú está vazio.</p>}
-                    </div>
-                    </section>
-                  </div>
-                </div>
-              </> : activeCraftingStation.id === 'fogao' ? <>
+              </div> : activeCraftingStation.id === 'fogao' ? <>
                 <div className="cooking-station-form cooking-kitchen">
                   <div className={`cooking-production-panel cooking-oven-panel ${preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : ''}`}>
                     <div className="cooking-pot-heading">
@@ -8281,7 +7850,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             
         </div>
       </div>
-    {(activeCraftingStation.id === 'bigorna' || activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria' || activeCraftingStation.id === 'costura') && <StationNav current={activeCraftingStation.id} onLobby={closeGamePage} onOpenStation={openStation} />}
+    {(activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria' || activeCraftingStation.id === 'costura') && <StationNav current={activeCraftingStation.id} onLobby={closeGamePage} onOpenStation={openStation} />}
       </PageFrame></> : <main className="game-shell" style={{ '--interface-scale': 1, '--controller-scale-setting': interfaceScale / 100 } as CSSProperties}>
     <header className="topbar">
       <div className="brand-mark">F<span>Í</span>BULA</div>
