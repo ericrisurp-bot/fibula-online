@@ -64,4 +64,10 @@ assert.equal(stationNav.includes('Joalheria'), false, 'aba Joalheria removida');
 assert.equal(coreDetail.includes('Joalheria'), false, 'CoreDetail não menciona mais a Joalheria');
 assert.equal((app.match(/jewelry-closed:/g) ?? []).length, 4, 'as quatro compatibilidades jewelry-closed do Baú são preservadas');
 
+// Etapa 5e: restos das estações apagadas.
+assert.equal(app.includes('productionCore'), false, 'menu de núcleo de estação removido');
+assert.equal(app.includes('coreArmorTypes'), false);
+const weaponsClient = readFileSync('src/game/weapons.ts', 'utf8');
+assert.equal(weaponsClient.includes('Bigorna'), false, 'textos do cliente de armas não citam a Bigorna');
+
 console.log('lobby-kitchen-button smoke test OK');
