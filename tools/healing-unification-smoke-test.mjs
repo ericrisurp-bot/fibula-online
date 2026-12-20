@@ -69,7 +69,7 @@ try {
   const bucket = new GameEngine(() => {}, { seed: 0xBACC, headless: true });
   bucket.state.classId = 'druida';
   bucket.state.player.maxHp = 100;
-  bucket.state.player.hp = 50;
+  bucket.state.player.hp = 0;
   let simulatedSeconds = 0;
   const emitted = [];
   const originalAddLabel = bucket.addFloatingLabel.bind(bucket);
