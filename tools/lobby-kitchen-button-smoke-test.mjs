@@ -35,4 +35,15 @@ assert.equal(stationRoute.includes('bigorna'), false, 'rota /bigorna removida');
 assert.equal(stationNav.includes('Bigorna'), false, 'aba Bigorna removida');
 assert.equal(app.includes('Leve à Joalheria para revelar'), false);
 assert.ok(app.includes('openBauCraft') && app.includes('openBauArmorCraft') && app.includes('openBauAccessoryCraft'), 'criação continua pelo Baú');
+// Etapa 5c: a Alfaiataria foi apagada de vez (armadura é criada pelo Baú).
+for (const file of ['TailorScene', 'TailorCraftSlots', 'ArmorCraftPanel']) {
+  assert.equal(existsSync('src/ui/' + file + '.tsx'), false, file + ' foi removido');
+}
+assert.equal(app.includes("'costura'"), false, 'App.tsx não referencia mais a estação costura');
+assert.equal(app.includes('craftTailorArmor'), false);
+assert.equal(app.includes('TailorScene'), false);
+assert.equal(app.includes('Tailor'), false);
+assert.equal(stationRoute.includes('costura'), false, 'rota /alfaiataria removida');
+assert.equal(stationRoute.includes('alfaiataria'), false);
+assert.equal(stationNav.includes('Alfaiataria'), false, 'aba Alfaiataria removida');
 console.log('lobby-kitchen-button smoke test OK');
