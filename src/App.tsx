@@ -99,9 +99,7 @@ import { isKnownGamePath, navigateToLobby, navigateToPage, navigateToPlayerProfi
 import PageFrame from './ui/PageFrame';
 import LoadingSpinner from './ui/LoadingSpinner';
 import ForgeProductionPreview from './ui/ForgeProductionPreview';
-import JewelryScene from './ui/JewelryScene';
 import CoreDetail from './ui/CoreDetail';
-import CoreDetailOverlay from './ui/CoreDetailOverlay';
 import { planCoreReveal, type CoreRevealRarity } from './game/coreRevealPlan';
 import { ArmorActionDialogs, ArmorBonusSummary, ArmorInventoryCard, ArmorPieceIcon } from './ui/ArmorArsenal';
 import { AccessoryDetailsDialog, AccessoryInventoryCard } from './ui/AccessoryArsenal';
@@ -287,11 +285,6 @@ function createNewMatchGuideObjectives(saved: Partial<AdventurerGuideObjectives>
 }
 
 type LobbyDuoPeer = { roomId: string; matchId: string | null; friendId: string; friendName: string; avatarCharacter: ClassId; classId: ClassId; displayName: string; duoPower: number; role: 'host' | 'guest'; status: 'connecting' | 'connected'; selfReady: boolean; peerReady: boolean; invitedAt: number; inviteSecondsRemaining: number | null };
-type ForgeProductionPreviewState =
-  | { kind: 'weapon'; weapon: CraftedWeapon; materials: string[] }
-  | { kind: 'armor'; armor: CraftedArmor }
-  | { kind: 'accessory'; accessory: CraftedAccessory };
-
 if (typeof window !== 'undefined') {
   try { window.localStorage.removeItem('fibula-perf'); } catch { /* Preferência antiga indisponível. */ }
 }
@@ -313,11 +306,9 @@ const initial: GameSnapshot = {
   cart: { x: 1800, y: 600, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: 0, everBuilt: false, carried: false, inventory: [] },
   enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], charcoalDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: 'espada', classId: 'guerreiro', swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0, showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
 };
-const JEWELRY_POLISH_COTTON_COST = 5;
 const JEWELRY_RARITY_LABELS: Record<string, string> = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' };
 const JEWELRY_ACCESSORY_TYPE_LABELS: Record<string, string> = { colar: 'Colar', pulseira: 'Pulseira', cinto: 'Cinto' };
 const JEWELRY_ACCESSORY_TYPE_ICONS: Record<AccessoryType, string> = { colar: '📿', pulseira: '💠', cinto: '🪢' };
-const JEWELRY_ACCESSORY_RARITY_STEPS: Record<string, number> = { normal: 0, common: 1, uncommon: 2, rare: 3, legendary: 4 };
 const PROFILE_CLASS_IDS: ClassId[] = ['guerreiro', 'mago', 'arqueiro', 'druida'];
 const PROFILE_CLASS_WEAPONS: Record<ClassId, WeaponId> = {
   guerreiro: 'espada',
@@ -440,12 +431,6 @@ const houseItemRarityRank = (itemId: string) => {
   return HOUSE_ITEM_RARITY_ORDER[rarity ?? 'normal'] ?? 0;
 };
 
-const compareHouseStorageStacks = (a: HouseStorageStack, b: HouseStorageStack) => {
-  const nameOrder = itemLabel(a.itemId).localeCompare(itemLabel(b.itemId), 'pt-BR', { sensitivity: 'base' });
-  const rarityOrder = houseItemRarityRank(a.itemId) - houseItemRarityRank(b.itemId);
-  return nameOrder || rarityOrder || a.itemId.localeCompare(b.itemId);
-};
-
 const sortHouseStorageStacks = (
   items: HouseStorageStack[],
   mode: 'rarity' | 'alphabetical',
@@ -456,13 +441,6 @@ const sortHouseStorageStacks = (
     ? rarityOrder || nameOrder || a.itemId.localeCompare(b.itemId)
     : nameOrder || rarityOrder || a.itemId.localeCompare(b.itemId);
 });
-
-const sortStationStorageStacks = (
-  items: HouseStorageStack[],
-  priority: (itemId: string) => number,
-): HouseStorageStack[] => [...items].sort((a, b) =>
-  priority(a.itemId) - priority(b.itemId) || compareHouseStorageStacks(a, b),
-);
 
 
 const bauItemDetails = (itemId: string) => {
@@ -519,7 +497,6 @@ const jabuticabaLevelCost = (level: number) => {
 };
 
 const LOBBY_CRAFTING_STATIONS = [
-  { id: 'joalheria', label: 'JOIAS', icon: '💎', title: 'Joalheria', description: 'Revele núcleos fechados e descubra os atributos de armas, armaduras e acessórios.', products: 'Revelação de núcleos' },
   { id: 'fogao', label: 'FOGÃO', icon: '🍲', title: 'Fogão e Panela', description: 'Escolha os ingredientes do Baú e coloque cada unidade na panela para preparar sua refeição.', products: 'Sopas, grelhados, guisados e ensopados' },
 ] as const;
 
@@ -1401,15 +1378,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [christmasGiftResult]);
-  const [selectedJewelryCoreId, setSelectedJewelryCoreId] = useState<string | null>(null);
-  const [jewelryCottonSelection, setJewelryCottonSelection] = useState(0);
-  const [jewelryAccessoryLining, setJewelryAccessoryLining] = useState<'linho' | 'couro_refinado'>('linho');
-  const [jewelryAccessoryBronzeSelection, setJewelryAccessoryBronzeSelection] = useState(0);
-  const [jewelryAccessoryLiningSelection, setJewelryAccessoryLiningSelection] = useState(0);
-  const [jewelryResultCoreId, setJewelryResultCoreId] = useState<string | null>(null);
-  const [jewelryRevealAnimating, setJewelryRevealAnimating] = useState(false);
-  const [jewelryActionBusy, setJewelryActionBusy] = useState(false);
-  const [jewelryFeedback, setJewelryFeedback] = useState('');
   const [bauReveal, setBauReveal] = useState<{ sourceItemId: string; rarity: CoreRevealRarity } | null>(null);
   const [bauRevealBusy, setBauRevealBusy] = useState(false);
   const [bauCraft, setBauCraft] = useState<{ sourceItemId: string; selection: WeaponCraftSelection; pickerSlot: WeaponSlot | null } | null>(null);
@@ -1430,22 +1398,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [bauRevealMessage, setBauRevealMessage] = useState('');
   const [bauRevealResultId, setBauRevealResultId] = useState<string | null>(null);
   const bauRevealBusyRef = useRef(false);
-  const [jewelryProductionPreview, setJewelryProductionPreview] = useState<ForgeProductionPreviewState | null>(null);
-  const jewelryPreviewSessionRef = useRef(0);
-  const jewelrySlotCoreId = selectedJewelryCoreId ?? jewelryResultCoreId;
-  const jewelrySlotCore = jewelrySlotCoreId ? parseCoreItemId(jewelrySlotCoreId) : null;
-  const jewelryAccessoryCore = jewelrySlotCore?.kind === 'revealed' && jewelrySlotCore.core.category === 'accessory'
-    ? jewelrySlotCore.core : null;
-  useEffect(() => {
-    if (!jewelryResultCoreId) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setJewelryRevealAnimating(false);
-      return;
-    }
-    setJewelryRevealAnimating(true);
-    const timeout = window.setTimeout(() => setJewelryRevealAnimating(false), 1500);
-    return () => window.clearTimeout(timeout);
-  }, [jewelryResultCoreId]);
   const [arsenalCharacterTab, setArsenalCharacterTab] = useState<'principal' | 'secundario'>('principal');
   const [arsenalItems, setArsenalItems] = useState<ArsenalEquipment[]>(readSavedArsenal);
   const [equipmentLoadouts, setEquipmentLoadouts] = useState<ClassEquipmentLoadouts>(() => readSavedLoadouts(session.user.sub));
@@ -1569,12 +1521,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [rankingOpen, rankingMode, rankingCategory, session.user.sub]);
 
   const [activeGameRoute, setActiveGameRoute] = useState<GameRoute>(() => readGameRoute() ?? { page: 'lobby' });
-  useEffect(() => {
-    if (activeGameRoute.page !== 'joalheria') {
-      jewelryPreviewSessionRef.current += 1;
-      setJewelryProductionPreview(null);
-    }
-  }, [activeGameRoute.page]);
   const [preparedCookingMeals, setPreparedCookingMeals] = useState<CookingMeal[]>([]);
   const [readyCookingMeals, setReadyCookingMeals] = useState<CookingMeal[]>([]);
   const [pendingCookingMeals, setPendingCookingMeals] = useState<CookingMeal[]>([]);
@@ -1583,7 +1529,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [panCookingSelections, setPanCookingSelections] = useState<Array<{ itemId: string; quantity: number }>>([]);
   const [cookingFeedback, setCookingFeedback] = useState('');
   const [cookingClock, setCookingClock] = useState(() => Date.now());
-  const [coreDetailOpen, setCoreDetailOpen] = useState(false);
   const [craftedWeapons, setCraftedWeapons] = useState<CraftedWeapon[]>([]);
   const [equipmentHydratedUserId, setEquipmentHydratedUserId] = useState<string | null>(null);
   const [equipmentHydrationRetry, setEquipmentHydrationRetry] = useState(0);
@@ -1903,21 +1848,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const activeCraftingStation = LOBBY_CRAFTING_STATIONS.find(station => station.id === activeGameRoute.page) ?? null;
   const openStation = (id: StationRouteId) => {
     if (bauAction && !bauDeleteBusy) setBauAction(null);
-    if (activeGameRoute.page === 'joalheria' && id !== 'joalheria') {
-      jewelryPreviewSessionRef.current += 1; setJewelryProductionPreview(null);
-    }
-    if (id === 'fogao' || id === 'joalheria') {
+    if (id === 'fogao') {
       void refreshLobbyChestFromCloud();
     }
     navigateToStation(id);
     setActiveGameRoute({ page: id });
-    if (id === 'joalheria') jewelryPreviewSessionRef.current += 1;
     setWeaponFeedback('');
-    setSelectedJewelryCoreId(null);
-    setJewelryCottonSelection(0);
-    setJewelryResultCoreId(null);
-    setJewelryRevealAnimating(false);
-    setJewelryFeedback('');
     setCookingFeedback(!cookingOnline && id === 'fogao' ? 'Sem conexão: cozinhar exige internet.' : '');
   };
   const openOwnProfile = () => {
@@ -1938,11 +1874,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setProfileSwitcherOpen(true);
     }
     if (bauAction && !bauDeleteBusy) setBauAction(null);
-    setSelectedJewelryCoreId(null);
-    setJewelryCottonSelection(0);
-    setJewelryResultCoreId(null);
-    setJewelryRevealAnimating(false);
-    setJewelryFeedback('');
     navigateToLobby();
     setActiveGameRoute({ page: 'lobby' });
     setArsenalOpen(false); setFriendsOpen(false); setChestOpen(false);
@@ -1962,11 +1893,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       // O botão Voltar do navegador/dispositivo sempre encerra a navegação interna
       // e retorna ao Lobby, em vez de restaurar a página anterior.
       if (route.page !== 'lobby') {
-        setSelectedJewelryCoreId(null);
-        setJewelryCottonSelection(0);
-        setJewelryResultCoreId(null);
-        setJewelryRevealAnimating(false);
-        setJewelryFeedback('');
         navigateToLobby();
         setActiveGameRoute({ page: 'lobby' });
         setArsenalOpen(false);
@@ -2001,64 +1927,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const hiddenMatchHouseItemTypes = new Set(state.house.inventory.filter(item => !isMatchChestItem(item.itemId)).map(item => item.itemId)).size;
   const cookingSelectedTotal = panCookingSelections.reduce((sum, item) => sum + item.quantity, 0);
   const cookingCapacity = getCookingCapacity(panCookingSelections.length);
-  const stationChestInventory = normalizeHouseInventory(lobbyChestItems);
-  const jewelryChestStacks = stationChestInventory.reduce<HouseStorageStack[]>((stacks, item) => {
-    if (item.quantity <= 0) return stacks;
-    const existing = stacks.find(stack => stack.itemId === item.itemId);
-    if (existing) existing.quantity += item.quantity;
-    else stacks.push({ itemId: item.itemId, quantity: item.quantity });
-    return stacks;
-  }, []);
-  const sortedJewelryChestStacks = sortStationStorageStacks(jewelryChestStacks, itemId => {
-    const kind = parseCoreItemId(itemId)?.kind;
-    return kind === 'closed' ? 0 : kind === 'revealed' ? 1 : 2;
-  });
-  const selectedJewelryCoreParsed = selectedJewelryCoreId ? parseCoreItemId(selectedJewelryCoreId) : null;
-  const selectedJewelryCoreStack = selectedJewelryCoreParsed?.kind === 'closed'
-    ? jewelryChestStacks.find(item => item.itemId === selectedJewelryCoreId) ?? null
-    : null;
-  const selectedJewelryRarity = selectedJewelryCoreParsed?.kind === 'closed' ? selectedJewelryCoreParsed.rarity : null;
-  const jewelryCottonItemId = selectedJewelryRarity ? weaponMaterialItemId('cotton', selectedJewelryRarity) : null;
-  const jewelryCottonAvailable = jewelryCottonItemId
-    ? lobbyChestItems.reduce((total, item) => item.itemId === jewelryCottonItemId ? total + item.quantity : total, 0)
-    : 0;
-  const jewelryCottonSelected = Math.min(jewelryCottonSelection, JEWELRY_POLISH_COTTON_COST, jewelryCottonAvailable);
-  const jewelryAccessoryStep = jewelryAccessoryCore ? JEWELRY_ACCESSORY_RARITY_STEPS[jewelryAccessoryCore.rarity] : null;
-  const jewelryAccessoryBronzeRequired = jewelryAccessoryStep === null ? 0 : 3 + jewelryAccessoryStep;
-  const jewelryAccessoryLiningRequired = jewelryAccessoryStep === null ? 0 : 8 + jewelryAccessoryStep;
-  const jewelryAccessoryBronzeItemId = jewelryAccessoryCore ? weaponMaterialItemId('bronze', jewelryAccessoryCore.rarity) : null;
-  const jewelryAccessoryLiningItemId = jewelryAccessoryCore
-    ? weaponMaterialItemId(jewelryAccessoryLining === 'linho' ? 'linen' : 'refined_leather', jewelryAccessoryCore.rarity)
-    : null;
-  const jewelryAccessoryBronzeAvailable = jewelryAccessoryBronzeItemId
-    ? lobbyChestItems.reduce((total, item) => item.itemId === jewelryAccessoryBronzeItemId ? total + item.quantity : total, 0)
-    : 0;
-  const jewelryAccessoryLiningAvailable = jewelryAccessoryLiningItemId
-    ? lobbyChestItems.reduce((total, item) => item.itemId === jewelryAccessoryLiningItemId ? total + item.quantity : total, 0)
-    : 0;
-  const jewelryAccessoryBronzeSelected = Math.min(jewelryAccessoryBronzeSelection, jewelryAccessoryBronzeRequired, jewelryAccessoryBronzeAvailable);
-  const jewelryAccessoryLiningSelected = Math.min(jewelryAccessoryLiningSelection, jewelryAccessoryLiningRequired, jewelryAccessoryLiningAvailable);
-  const jewelryAccessoryTypeLabel = jewelryAccessoryCore
-    ? JEWELRY_ACCESSORY_TYPE_LABELS[jewelryAccessoryCore.equipmentType ?? ''] ?? null
-    : null;
-  const jewelryAccessoryStack = jewelryAccessoryCore && jewelrySlotCoreId
-    ? stationChestInventory.find(item => item.itemId === jewelrySlotCoreId) ?? null
-    : null;
-  const jewelryActionIsClosed = jewelrySlotCore?.kind === 'closed' && !!selectedJewelryCoreStack;
-  const jewelryCanReveal = jewelryActionIsClosed && jewelryCottonSelected >= JEWELRY_POLISH_COTTON_COST;
-  const jewelryCanCraft = !!jewelryAccessoryCore && !!jewelryAccessoryStack && !!jewelryAccessoryTypeLabel
-    && jewelryAccessoryBronzeSelected >= jewelryAccessoryBronzeRequired
-    && jewelryAccessoryLiningSelected >= jewelryAccessoryLiningRequired;
-  const jewelryChestVisibleStacks = sortedJewelryChestStacks.filter(item => {
-    const kind = parseCoreItemId(item.itemId)?.kind;
-    if (kind === 'closed' || kind === 'revealed') return true;
-    if (jewelryAccessoryCore) return item.itemId === jewelryAccessoryBronzeItemId || item.itemId === jewelryAccessoryLiningItemId;
-    return getBaseItemId(item.itemId) === 'cotton';
-  });
-  const coreDetailSelectionKey = activeCraftingStation?.id === 'joalheria'
-    ? (jewelrySlotCore?.kind === 'revealed' ? jewelrySlotCoreId : null)
-    : null;
-  useEffect(() => { setCoreDetailOpen(false); }, [activeCraftingStation?.id, coreDetailSelectionKey]);
   useEffect(() => {
     window.localStorage.removeItem('fibula-prepared-meals');
     window.localStorage.removeItem('fibula-ready-meals');
@@ -5002,10 +4870,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const openBauItemActions = (item:HouseStorageStack) => {setBauDeleteQuantity('1');setBauAction({kind:'item',item,view:'actions'});};
-  const openBauCoreActions = (item: HouseStorageStack, onUse: (() => void) | undefined, armorTypes: ('couro'|'bronze')[], useDisabled = false) => {
-    setBauDeleteQuantity('1');
-    setBauAction({ kind: 'item', item, view: 'actions', productionCore: true, onUse, useDisabled, coreArmorTypes: armorTypes });
-  };
   const openBauMealActions = (meal:CookingMeal) => setBauAction({kind:'meal',meal,view:'actions'});
   const showBauActionDetails = () => setBauAction(current=>current?{...current,view:'details'}:null);
   const requestBauActionDeletion = () => setBauAction(current=>current?{...current,view:'confirm'}:null);
@@ -5097,7 +4961,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => { active = false; };
   }, [session.user.sub, cookingOnline, statusOpen, characterPreferences[0], characterPreferences[1]]);
 
-  // Único ponto que chama o RPC de revelação; usado pela Joalheria e pelo Baú.
+  // Único ponto que chama o RPC de revelação; usado pelo Baú.
   const revealClosedCoreOnServer = async (sourceItemId: string): Promise<string> => {
     if (!fibulaSupabase) throw new Error('Entre na sua conta e conecte-se para salvar a revelação.');
     const { data, error } = await fibulaSupabase.rpc('fibula_core_reveal', {
@@ -5295,124 +5159,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     }
   };
 
-  const revealCoreFromChest = async (itemId: string) => {
-    if (jewelryActionBusy || lobbyChestStatus !== 'ready') return;
-    if (!cookingOnline) {
-      setJewelryFeedback('Sem internet: revelar núcleos exige conexão.');
-      return;
-    }
-    const parsed = parseCoreItemId(itemId);
-    if (parsed?.kind !== 'closed') return;
-    if (jewelryCottonSelection < JEWELRY_POLISH_COTTON_COST) {
-      setJewelryFeedback('Selecione 5 algodões da mesma raridade para revelar.');
-      return;
-    }
-    const source = lobbyChestItems.find(item => {
-      const candidate = parseCoreItemId(item.itemId);
-      return candidate?.kind === 'closed' && candidate.rarity === parsed.rarity && item.quantity > 0;
-    });
-    if (!source) return;
-    const cottonItemId = weaponMaterialItemId('cotton', parsed.rarity);
-    const cottonAvailable = lobbyChestItems.reduce((total, item) => item.itemId === cottonItemId ? total + item.quantity : total, 0);
-    if (cottonAvailable < JEWELRY_POLISH_COTTON_COST) {
-      const rarityLabel = JEWELRY_RARITY_LABELS[parsed.rarity] ?? parsed.rarity;
-      setJewelryFeedback(`Faltam ${JEWELRY_POLISH_COTTON_COST - cottonAvailable} algodões ${rarityLabel} para revelar.`);
-      return;
-    }
-    if (!fibulaSupabase || !session.user.sub) {
-      setJewelryFeedback('Entre na sua conta e conecte-se para salvar a revelação.');
-      return;
-    }
-    setJewelryActionBusy(true);
-    setJewelryFeedback('Salvando a revelação…');
-    try {
-      const revealedItemId = await revealClosedCoreOnServer(source.itemId);
-      setSelectedJewelryCoreId(revealedItemId);
-      setJewelryCottonSelection(0);
-      setJewelryAccessoryBronzeSelection(0);
-      setJewelryAccessoryLiningSelection(0);
-      setJewelryAccessoryLining('linho');
-      setJewelryResultCoreId(revealedItemId);
-      setJewelryFeedback('Núcleo revelado e salvo no Baú.');
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Não foi possível salvar a revelação.';
-      await refreshLobbyChestFromCloud();
-      setJewelryFeedback(message);
-    } finally {
-      setJewelryActionBusy(false);
-    }
-  };
-  const craftAccessoryFromChest = async (itemId: string) => {
-    if (jewelryActionBusy || lobbyChestStatus !== 'ready') return;
-    if (!cookingOnline) {
-      setJewelryFeedback('Sem internet: fabricar acessórios exige conexão.');
-      return;
-    }
-    const parsed = parseCoreItemId(itemId);
-    if (parsed?.kind !== 'revealed' || parsed.core.category !== 'accessory') return;
-    const source = lobbyChestItems.find(item => item.itemId === itemId);
-    if (!source) {
-      setJewelryFeedback('Este núcleo não está mais no Baú. Atualize a lista.');
-      return;
-    }
-    const typeLabel = JEWELRY_ACCESSORY_TYPE_LABELS[parsed.core.equipmentType ?? ''];
-    if (!typeLabel) {
-      setJewelryFeedback('O núcleo não possui um tipo válido de acessório.');
-      return;
-    }
-    const step = JEWELRY_ACCESSORY_RARITY_STEPS[parsed.core.rarity];
-    const bronzeRequired = 3 + step;
-    const liningRequired = 8 + step;
-    const bronzeItemId = weaponMaterialItemId('bronze', parsed.core.rarity);
-    const liningItemId = weaponMaterialItemId(jewelryAccessoryLining === 'linho' ? 'linen' : 'refined_leather', parsed.core.rarity);
-    const bronzeAvailable = lobbyChestItems.reduce((total, item) => item.itemId === bronzeItemId ? total + item.quantity : total, 0);
-    const liningAvailable = lobbyChestItems.reduce((total, item) => item.itemId === liningItemId ? total + item.quantity : total, 0);
-    if (bronzeAvailable < bronzeRequired) {
-      setJewelryFeedback(`Faltam ${bronzeRequired - bronzeAvailable} barras de bronze ${JEWELRY_RARITY_LABELS[parsed.core.rarity]}.`);
-      return;
-    }
-    if (liningAvailable < liningRequired) {
-      const liningName = jewelryAccessoryLining === 'linho' ? 'linho' : 'couro refinado';
-      setJewelryFeedback(`Faltam ${liningRequired - liningAvailable} unidades de ${liningName} ${JEWELRY_RARITY_LABELS[parsed.core.rarity]}.`);
-      return;
-    }
-    if (jewelryAccessoryBronzeSelected < bronzeRequired || jewelryAccessoryLiningSelected < liningRequired) {
-      setJewelryFeedback('Selecione no Baú as quantidades de bronze e da alça indicadas nos slots.');
-      return;
-    }
-    if (!fibulaSupabase || !session.user.sub) {
-      setJewelryFeedback('Entre na sua conta e conecte-se para fabricar o acessório.');
-      return;
-    }
-    const previewSession = jewelryPreviewSessionRef.current;
-    setJewelryActionBusy(true); setJewelryFeedback(''); setJewelryProductionPreview(null);
-    let serverCallMade = false;
-    try {
-      await prepareHouseBeforeCraft();
-      serverCallMade = true;
-      const result = await craftAccessory(fibulaSupabase, jewelryAccessoryLining, itemId);
-      if (result.accessory.type !== parsed.core.equipmentType) throw new Error('O tipo do acessório retornado não corresponde ao núcleo selecionado.');
-      const nextInventory = result.inventory as HouseStorageStack[];
-      applyCookingInventory(nextInventory);
-      setCraftedAccessories(current => [result.accessory, ...current.filter(item => item.id !== result.accessory.id)].slice(0, 50));
-      if (jewelryPreviewSessionRef.current === previewSession) setJewelryProductionPreview({ kind: 'accessory', accessory: result.accessory });
-      setSelectedJewelryCoreId(null); setJewelryResultCoreId(null);
-      setJewelryCottonSelection(0); setJewelryAccessoryBronzeSelection(0);
-      setJewelryAccessoryLiningSelection(0); setJewelryAccessoryLining('linho');
-      setJewelryFeedback(`${typeLabel} fabricado e salvo no Arsenal.`);
-      void listMyAccessories(fibulaSupabase).then(items => {
-        setCraftedAccessories(items);
-        setAccessoriesLoaded(true);
-        setAccessoriesLoadedForUserId(session.user.sub);
-      }).catch(() => {
-        setJewelryFeedback('Acessório salvo no servidor, mas não foi possível atualizar a lista do Arsenal agora.');
-      });
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Não foi possível fabricar o acessório.';
-      if (serverCallMade && !await refreshLobbyChestFromCloud()) setJewelryFeedback(message + ' Não foi possível recarregar o Baú da nuvem.');
-      else setJewelryFeedback(message);
-    } finally { setJewelryActionBusy(false); }
-  };
   const addCookingIngredientUnit = (itemId: string) => {
     const stack = cookingIngredientStacks.find(item => item.itemId === itemId);
     if (!stack) return;
@@ -7296,241 +7042,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       <canvas ref={lobbyGrassCanvasRef} className="lobby-grass-floor"/>
       <i className="lobby-ground-light"/>
       <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas"/></div>
-    </div><PageFrame eyebrow="ESTAÇÃO DE CRIAÇÃO" title={activeCraftingStation.title} onBack={closeGamePage} hideHeader={activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria'} stateClassName={activeCraftingStation.id === 'joalheria' ? 'jewelry-page' : activeCraftingStation.id === 'fogao' ? (preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : 'is-idle') : undefined}>
+    </div><PageFrame eyebrow="ESTAÇÃO DE CRIAÇÃO" title={activeCraftingStation.title} onBack={closeGamePage} hideHeader={activeCraftingStation.id === 'fogao'} stateClassName={activeCraftingStation.id === 'fogao' ? (preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : 'is-idle') : undefined}>
       <div className="station-page-content">
         <div className="lobby-crafting-content">
 
-              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && <div className="lobby-crafting-emblem" aria-hidden="true">{stationPresentation.icon}</div>}
-              {activeCraftingStation.id !== 'fogao' && activeCraftingStation.id !== 'joalheria' && <p>{stationPresentation.description}</p>}
+              {activeCraftingStation.id !== 'fogao' && <div className="lobby-crafting-emblem" aria-hidden="true">{stationPresentation.icon}</div>}
+              {activeCraftingStation.id !== 'fogao' && <p>{stationPresentation.description}</p>}
                 {lobbyChestStatus === 'loading' ? <div className="fibula-loading-inline"><LoadingSpinner size={24} /></div>
                 : lobbyChestStatus === 'error' ? <div role="alert"><p>Não foi possível carregar o Baú.</p><button type="button" onClick={() => void refreshLobbyChestFromCloud()}>Tentar de novo</button></div>
-                : activeCraftingStation.id === 'joalheria' ? <div className="jewelry-workspace">
-                <div className="jewelry-stage">
-                  <JewelryScene revealAnimating={jewelryRevealAnimating} />
-                  {jewelrySlotCore?.kind === 'revealed' && jewelrySlotCoreId && <CoreDetailOverlay open={coreDetailOpen} onClose={() => setCoreDetailOpen(false)}>
-                    <CoreDetail itemId={jewelrySlotCoreId} armorTypes={['couro','bronze']}/>
-                  </CoreDetailOverlay>}
-                  <div className="jewelry-ui-layer">
-                    <div className="jewelry-scene-header"><h2>JOALHERIA</h2></div>
-                    {jewelryProductionPreview && <ForgeProductionPreview {...jewelryProductionPreview} onClose={() => setJewelryProductionPreview(null)} />}
-                  </div>
-                </div>
-                <div className="forge-lower-panel jewelry-forge-lower">
-                  <section className="forge-zone forge-selection-zone jewelry-selection-zone" aria-label="Materiais selecionados">
-                    <div className="forge-panel-heading">
-                      <strong>MATERIAIS SELECIONADOS</strong>
-                      {jewelryAccessoryCore
-                        ? <span className="jewelry-recipe-pill"
-                            title="O tipo da peça vem definido pelo núcleo."
-                            aria-label={'Receita do acessório: ' + (jewelryAccessoryTypeLabel ?? 'Tipo inválido') + ' · ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + '. O tipo da peça vem definido pelo núcleo.'}>
-                            {(jewelryAccessoryTypeLabel ?? 'Tipo inválido') + ' · ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity)}
-                          </span>
-                        : <span>Núcleo e material para revelação</span>}
-                      {jewelrySlotCore?.kind === 'revealed' && jewelrySlotCoreId && <button type="button" className="core-detail-open-button" aria-label="Ver detalhes do núcleo" aria-expanded={coreDetailOpen} onClick={() => setCoreDetailOpen(true)}><span aria-hidden="true">i</span></button>}
-                    </div>
-                    <div className="forge-recipe-slots" aria-label="Slots da Joalheria">
-                      <button type="button"
-                        className={jewelrySlotCoreId ? 'forge-recipe-slot forge-core-recipe-slot filled' : 'forge-recipe-slot forge-core-recipe-slot'}
-                        data-rarity={jewelrySlotCoreId ? itemRarityKey(jewelrySlotCoreId) : 'normal'}
-                        onClick={() => {
-                          if (jewelryActionBusy) return;
-                          setSelectedJewelryCoreId(null);
-                          setJewelryCottonSelection(0);
-                          setJewelryAccessoryBronzeSelection(0);
-                          setJewelryAccessoryLiningSelection(0);
-                          setJewelryAccessoryLining('linho');
-                          setJewelryResultCoreId(null);
-                          setJewelryFeedback('');
-                        }}
-                        aria-label={jewelrySlotCoreId
-                          ? 'Núcleo ' + itemLabel(jewelrySlotCoreId) + ' ' + (jewelrySlotCore?.kind === 'closed' ? (JEWELRY_RARITY_LABELS[jewelrySlotCore.rarity] ?? jewelrySlotCore.rarity) : jewelrySlotCore?.kind === 'revealed' ? (JEWELRY_RARITY_LABELS[jewelrySlotCore.core.rarity] ?? jewelrySlotCore.core.rarity) : '') + ', 1 de 1'
-                          : 'Núcleo, 0 de 1'}
-                        title={jewelrySlotCoreId ? 'Núcleo ' + itemLabel(jewelrySlotCoreId) : 'Núcleo vazio'}>
-                        <span style={jewelrySlotCoreId ? itemRarityGlow(jewelrySlotCoreId) : undefined}>
-                          {jewelrySlotCoreId ? inventoryItemIcon(jewelrySlotCoreId) : '＋'}
-                        </span>
-                        {!jewelrySlotCoreId && <strong>Núcleo</strong>}
-                        <small>{jewelrySlotCoreId ? '1/1' : '0/1'}</small>
-                      </button>
-                      {jewelrySlotCore?.kind === 'closed' && jewelryCottonItemId && <button type="button"
-                        className={jewelryCottonSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
-                        data-rarity={itemRarityKey(jewelryCottonItemId)}
-                        onClick={() => { if (!jewelryActionBusy) { setJewelryCottonSelection(0); setJewelryFeedback(''); } }}
-                        aria-label={'Algodão ' + (JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? 'normal'] ?? 'Normal') + ', ' + jewelryCottonSelected + ' de ' + JEWELRY_POLISH_COTTON_COST}
-                        title={'Algodão ' + (JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? 'normal'] ?? 'Normal') + ', ' + jewelryCottonSelected + ' de ' + JEWELRY_POLISH_COTTON_COST}>
-                        <span className={jewelryCottonSelected > 0 ? undefined : 'recipe-expected-single'} style={{ ...itemRarityGlow(jewelryCottonItemId), opacity: jewelryCottonSelected > 0 ? 1 : 0.55 }}>{inventoryItemIcon(jewelryCottonItemId)}</span>
-                        <small>{jewelryCottonSelected}/{JEWELRY_POLISH_COTTON_COST}</small>
-                      </button>}
-                      {jewelryAccessoryCore && jewelryAccessoryBronzeItemId && <button type="button"
-                        className={jewelryAccessoryBronzeSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
-                        data-rarity={itemRarityKey(jewelryAccessoryBronzeItemId)}
-                        onClick={() => { if (!jewelryActionBusy) { setJewelryAccessoryBronzeSelection(0); setJewelryFeedback(''); } }}
-                        aria-label={'Bronze ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryBronzeSelected + ' de ' + jewelryAccessoryBronzeRequired}
-                        title={'Bronze ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryBronzeSelected + ' de ' + jewelryAccessoryBronzeRequired}>
-                        <span className={jewelryAccessoryBronzeSelected > 0 ? undefined : 'recipe-expected-single'} style={{ ...itemRarityGlow(jewelryAccessoryBronzeItemId), opacity: jewelryAccessoryBronzeSelected > 0 ? 1 : 0.55 }}>{inventoryItemIcon(jewelryAccessoryBronzeItemId)}</span>
-                        <small>{jewelryAccessoryBronzeSelected}/{jewelryAccessoryBronzeRequired}</small>
-                      </button>}
-                      {jewelryAccessoryCore && jewelryAccessoryLiningItemId && <button type="button"
-                        className={jewelryAccessoryLiningSelected > 0 ? 'forge-recipe-slot forge-material-recipe-slot filled' : 'forge-recipe-slot forge-material-recipe-slot'}
-                        data-rarity={itemRarityKey(jewelryAccessoryLiningItemId)}
-                        onClick={() => { if (!jewelryActionBusy) { setJewelryAccessoryLiningSelection(0); setJewelryFeedback(''); } }}
-                        aria-label={jewelryAccessoryLiningSelected > 0
-                          ? (jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired
-                          : 'Alça: Linho ou Couro refinado ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', 0 de ' + jewelryAccessoryLiningRequired}
-                        title={jewelryAccessoryLiningSelected > 0
-                          ? (jewelryAccessoryLining === 'linho' ? 'Linho' : 'Couro refinado') + ' ' + (JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity] ?? jewelryAccessoryCore.rarity) + ', ' + jewelryAccessoryLiningSelected + ' de ' + jewelryAccessoryLiningRequired
-                          : 'Alça: Linho ou Couro refinado'}>
-                        {jewelryAccessoryLiningSelected > 0
-                          ? <span style={itemRarityGlow(jewelryAccessoryLiningItemId)}>{inventoryItemIcon(jewelryAccessoryLiningItemId)}</span>
-                          : <span className="recipe-expected-icons" aria-hidden="true">
-                              {[weaponMaterialItemId('linen', jewelryAccessoryCore.rarity), weaponMaterialItemId('refined_leather', jewelryAccessoryCore.rarity)].map(itemId => <span key={itemId} style={{ ...itemRarityGlow(itemId), opacity: 0.55 }}>{inventoryItemIcon(itemId)}</span>)}
-                            </span>}
-                        <small>{jewelryAccessoryLiningSelected}/{jewelryAccessoryLiningRequired}</small>
-                      </button>}
-                    </div>
-                    {jewelryAccessoryCore && <div className="jewelry-accessory-recipe" title="O tipo da peça vem definido pelo núcleo.">
-                      <div className="jewelry-lining-options" aria-label="Material da alça">
-                        <button type="button" className={jewelryAccessoryLining === 'linho' ? 'jewelry-lining-choice selected' : 'jewelry-lining-choice'}
-                          aria-pressed={jewelryAccessoryLining === 'linho'} disabled={jewelryActionBusy}
-                          onClick={() => { setJewelryAccessoryLining('linho'); setJewelryAccessoryLiningSelection(0); setJewelryFeedback(''); }}>Linho</button>
-                        <button type="button" className={jewelryAccessoryLining === 'couro_refinado' ? 'jewelry-lining-choice selected' : 'jewelry-lining-choice'}
-                          aria-pressed={jewelryAccessoryLining === 'couro_refinado'} disabled={jewelryActionBusy}
-                          onClick={() => { setJewelryAccessoryLining('couro_refinado'); setJewelryAccessoryLiningSelection(0); setJewelryFeedback(''); }}>Couro refinado</button>
-                      </div>
-                    </div>}
-                    <div className="forge-action-area forge-selection-action">
-                      <button type="button" className="forge-craft-button"
-                        disabled={lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)}
-                        aria-describedby={lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal) ? 'jewelry-craft-disabled-reason' : undefined}
-                        title={lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)
-                          ? (lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.')
-                          : undefined}
-                        onClick={() => {
-                          if (jewelryAccessoryCore && jewelrySlotCoreId) void craftAccessoryFromChest(jewelrySlotCoreId);
-                          else if (jewelryActionIsClosed && jewelrySlotCoreId) void revealCoreFromChest(jewelrySlotCoreId);
-                        }}>
-                        {jewelryActionBusy ? <LoadingSpinner size={18} label={jewelryAccessoryCore ? 'Fabricando acessório' : 'Salvando revelação'} /> : jewelryAccessoryCore ? 'Fabricar' : jewelryActionIsClosed ? 'Revelar' : 'Selecione um núcleo'}
-                      </button>
-                      {(lobbyChestStatus !== 'ready' || jewelryActionBusy || !cookingOnline || !(jewelryAccessoryCore ? jewelryCanCraft : jewelryCanReveal)) && <span id="jewelry-craft-disabled-reason" className="sr-only">
-                        {lobbyChestStatus !== 'ready' ? 'Aguarde o Baú terminar de carregar.' : !cookingOnline ? 'Conecte-se para revelar ou fabricar.' : jewelryAccessoryCore ? 'Selecione as quantidades de bronze e alça indicadas nos slots.' : 'Selecione um núcleo fechado e algodão suficiente para revelar.'}
-                      </span>}
-                      {jewelryFeedback && <p className={'forge-feedback' + (jewelryFeedback.startsWith('Faltam') ? ' sr-only' : '')} role="status">{jewelryFeedback}</p>}
-                      {jewelryActionIsClosed && jewelryCottonAvailable < JEWELRY_POLISH_COTTON_COST && <p className="forge-feedback sr-only" role="status">
-                        Faltam {JEWELRY_POLISH_COTTON_COST - jewelryCottonAvailable} algodões {JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? ''] ?? selectedJewelryRarity}.
-                      </p>}
-                      {jewelryAccessoryCore && jewelryAccessoryBronzeSelected < jewelryAccessoryBronzeRequired && <p className={'forge-feedback' + (jewelryAccessoryBronzeAvailable < jewelryAccessoryBronzeRequired ? ' sr-only' : '')} role="status">
-                        {jewelryAccessoryBronzeAvailable < jewelryAccessoryBronzeRequired
-                          ? `Faltam ${jewelryAccessoryBronzeRequired - jewelryAccessoryBronzeAvailable} barras de bronze ${JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity]}.`
-                          : `Selecione ${jewelryAccessoryBronzeRequired} barras de bronze ${JEWELRY_RARITY_LABELS[jewelryAccessoryCore.rarity]}.`}
-                      </p>}
-                      {jewelryAccessoryCore && jewelryAccessoryLiningSelected < jewelryAccessoryLiningRequired && <p className={'forge-feedback' + (jewelryAccessoryLiningAvailable < jewelryAccessoryLiningRequired ? ' sr-only' : '')} role="status">
-                        {jewelryAccessoryLiningAvailable < jewelryAccessoryLiningRequired
-                          ? `Faltam ${jewelryAccessoryLiningRequired - jewelryAccessoryLiningAvailable} unidades de ${jewelryAccessoryLining === 'linho' ? 'linho' : 'couro refinado'}.`
-                          : `Selecione ${jewelryAccessoryLiningRequired} unidades de ${jewelryAccessoryLining === 'linho' ? 'linho' : 'couro refinado'}.`}
-                      </p>}
-                      {!cookingOnline && <small className="forge-offline">Sem internet: revelar e fabricar exigem conexão.</small>}
-                    </div>
-                  </section>
-                  <section className="forge-zone forge-chest-zone jewelry-chest-zone" aria-label="Baú da Joalheria">
-                    <div className="forge-panel-heading">
-                      <strong>BAÚ</strong>
-                      <span>Núcleos e materiais disponíveis</span>
-                    </div>
-                    <div className="forge-material-grid forge-chest-grid jewelry-chest-grid" aria-label="Itens do Baú">
-                      {jewelryChestVisibleStacks.map(item => {
-                        const parsed = parseCoreItemId(item.itemId);
-                        if (parsed?.kind === 'closed') {
-                          const selected = selectedJewelryCoreId === item.itemId;
-                          return <button type="button" key={item.itemId}
-                            className={'forge-material-item forge-chest-item forge-core-item' + (selected ? ' selected' : '')}
-                            data-rarity={itemRarityKey(item.itemId)}
-                            aria-pressed={selected}
-                            onClick={() => openBauCoreActions(item, () => {
-                              if (jewelryActionBusy) return;
-                              setSelectedJewelryCoreId(current => current === item.itemId ? null : item.itemId);
-                              setJewelryCottonSelection(0);
-                              setJewelryAccessoryBronzeSelection(0);
-                              setJewelryAccessoryLiningSelection(0);
-                              setJewelryAccessoryLining('linho');
-                              setJewelryResultCoreId(null);
-                              setJewelryFeedback('');
-                            }, ['couro','bronze'], jewelryActionBusy)}>
-                            <span style={itemRarityGlow(item.itemId)}><img src="/assets/cores/nucleo-fechado.png" alt="" aria-hidden="true" /></span>
-                            <small>×{item.quantity}</small>
-                          </button>;
-                        }
-                        if (parsed?.kind === 'revealed') {
-                          const accessory = parsed.core.category === 'accessory';
-                          const selected = selectedJewelryCoreId === item.itemId;
-                          const content = <>
-                            <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                            <strong>{itemLabel(item.itemId)}</strong>
-                            <small>{accessory ? `×${item.quantity}` : parsed.core.category === 'weapon' ? 'Arma' : 'Armadura'}</small>
-                            {!accessory && <small>×{item.quantity}</small>}
-                          </>;
-                          return <button type="button" key={item.itemId}
-                            className={'forge-material-item forge-chest-item forge-core-item' + (selected ? ' selected' : '')}
-                            data-rarity={itemRarityKey(item.itemId)}
-                            aria-pressed={selected}
-                            onClick={() => openBauCoreActions(item, accessory ? () => {
-                              if (jewelryActionBusy) return;
-                              setSelectedJewelryCoreId(current => current === item.itemId ? null : item.itemId);
-                              setJewelryCottonSelection(0);
-                              setJewelryAccessoryBronzeSelection(0);
-                              setJewelryAccessoryLiningSelection(0);
-                              setJewelryAccessoryLining('linho');
-                              setJewelryResultCoreId(null);
-                              setJewelryFeedback('');
-                            } : undefined, ['couro','bronze'], !accessory || jewelryActionBusy)}>{content}</button>;
-                        }
-                        const compatibleCotton = !jewelryAccessoryCore && selectedJewelryCoreParsed?.kind === 'closed'
-                          && item.itemId === jewelryCottonItemId;
-                        const compatibleAccessoryBronze = !!jewelryAccessoryCore && item.itemId === jewelryAccessoryBronzeItemId;
-                        const compatibleAccessoryLining = !!jewelryAccessoryCore && item.itemId === jewelryAccessoryLiningItemId;
-                        const selectedCotton = compatibleCotton && jewelryCottonSelected > 0;
-                        const selectedAccessoryBronze = compatibleAccessoryBronze && jewelryAccessoryBronzeSelected > 0;
-                        const selectedAccessoryLining = compatibleAccessoryLining && jewelryAccessoryLiningSelected > 0;
-                        const selectedQuantity = selectedCotton ? jewelryCottonSelected
-                          : selectedAccessoryBronze ? jewelryAccessoryBronzeSelected
-                            : selectedAccessoryLining ? jewelryAccessoryLiningSelected : 0;
-                        const requiredQuantity = compatibleCotton ? JEWELRY_POLISH_COTTON_COST
-                          : compatibleAccessoryBronze ? jewelryAccessoryBronzeRequired
-                            : compatibleAccessoryLining ? jewelryAccessoryLiningRequired : 0;
-                        const content = <>
-                          <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>
-                          <strong>{itemLabel(item.itemId)}</strong>
-                          <small>×{item.quantity}{selectedQuantity > 0 ? ` · ${selectedQuantity}/${requiredQuantity}` : ''}</small>
-                        </>;
-                        return compatibleCotton || compatibleAccessoryBronze || compatibleAccessoryLining
-                          ? <button type="button" key={item.itemId}
-                            className={'forge-material-item forge-chest-item' + (selectedQuantity > 0 ? ' selected' : '')}
-                            data-rarity={itemRarityKey(item.itemId)}
-                            disabled={jewelryActionBusy}
-                            onClick={() => {
-                              if (jewelryActionBusy) return;
-                              const quantity = Math.min(requiredQuantity, item.quantity);
-                              if (compatibleCotton) {
-                                setJewelryCottonSelection(quantity);
-                                const missing = JEWELRY_POLISH_COTTON_COST - quantity;
-                                setJewelryFeedback(missing > 0 ? `Faltam ${missing} algodões ${JEWELRY_RARITY_LABELS[selectedJewelryRarity ?? ''] ?? selectedJewelryRarity} para revelar.` : '');
-                              } else if (compatibleAccessoryBronze) {
-                                setJewelryAccessoryBronzeSelection(quantity);
-                                const missing = jewelryAccessoryBronzeRequired - quantity;
-                                setJewelryFeedback(missing > 0 ? `Faltam ${missing} barras de bronze ${JEWELRY_RARITY_LABELS[jewelryAccessoryCore?.rarity ?? 'normal']}.` : '');
-                              } else {
-                                setJewelryAccessoryLiningSelection(quantity);
-                                const missing = jewelryAccessoryLiningRequired - quantity;
-                                const liningName = jewelryAccessoryLining === 'linho' ? 'linho' : 'couro refinado';
-                                setJewelryFeedback(missing > 0 ? `Faltam ${missing} unidades de ${liningName} ${JEWELRY_RARITY_LABELS[jewelryAccessoryCore?.rarity ?? 'normal']}.` : '');
-                              }
-                            }}>{content}</button>
-                          : <div className="forge-material-item forge-chest-item is-inert" key={item.itemId} data-rarity={itemRarityKey(item.itemId)}>{content}</div>;
-                      })}
-                      {jewelryChestVisibleStacks.length === 0 && <p className="forge-empty">O Baú está vazio.</p>}
-                    </div>
-                  </section>
-                </div>
-              </div> : activeCraftingStation.id === 'fogao' ? <>
+                : activeCraftingStation.id === 'fogao' ? <>
                 <div className="cooking-station-form cooking-kitchen">
                   <div className={`cooking-production-panel cooking-oven-panel ${preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length > 0 ? 'is-burning is-burning-' + Math.min(3, preparedCookingMeals.filter(meal => (meal.productionReadyAt ?? 0) > cookingClock).length) : ''}`}>
                     <div className="cooking-pot-heading">
@@ -7606,7 +7126,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             
         </div>
       </div>
-    {(activeCraftingStation.id === 'fogao' || activeCraftingStation.id === 'joalheria') && <StationNav current={activeCraftingStation.id} onLobby={closeGamePage} onOpenStation={openStation} />}
+    {(activeCraftingStation.id === 'fogao') && <StationNav current={activeCraftingStation.id} onLobby={closeGamePage} onOpenStation={openStation} />}
       </PageFrame></> : <main className="game-shell" style={{ '--interface-scale': 1, '--controller-scale-setting': interfaceScale / 100 } as CSSProperties}>
     <header className="topbar">
       <div className="brand-mark">F<span>Í</span>BULA</div>
