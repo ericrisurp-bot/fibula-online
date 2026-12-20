@@ -248,7 +248,7 @@ export const CONFIG = {
   warriorShockwave: { everyAttack: 3, radius: 140, arc: Math.PI, damageMultiplier: 1.5, maxTargets: 7, knockbackMultiplier: 2 },
   druidSlow: { speedMultiplier: 0.7, duration: 2, radius: 100 },
   druidPoison: { duration: 4, tickInterval: 1, damagePerTickFactor: 0.2 },
-  druidContagion: { radius: 40, maxPoisoned: 5, checkInterval: 0.25 },
+  druidContagion: { radius: 40, maxPoisoned: 10, checkInterval: 0.25 },
   archerPierce: { damageFactors: [1, 0.8, 0.8, 0.7, 0.6], speedFactors: [0.9, 0.75, 0.6, 0.45, 0.3] },
   archerHeal: { arrowsPerHeal: 15, amount: 1 },
   druidHeal: { basicHitsPerHeal: 4, basicHitDamageFraction: 0.15, orbHealDamageFraction: 0.25, killsPerOrb: 4, maxOrbs: 5 },

@@ -6413,6 +6413,8 @@ export class GameEngine {
             target.poisonSource = 'bastao';
             target.poisonRemaining = CONFIG.druidPoison.duration;
             target.poisonTick = CONFIG.druidPoison.tickInterval;
+            // Um alvo morto pelo próprio impacto ainda transmite o veneno antes de sair da lista.
+            if (target.hp <= 0) this.spreadDruidPoisonFrom(target);
           }
           this.registerDruidBasicHit(effectiveDamage);
           if (target.hp <= 0) this.killEnemy(target.id, true, 'player', shot.weapon);
@@ -6423,32 +6425,35 @@ export class GameEngine {
     }
   }
 
+  private spreadDruidPoisonFrom(source: Enemy): void {
+    if (this.state.classId !== 'druida' || source.animalKind
+      || (source.poisonRemaining ?? 0) <= 0 || (source.poisonDamage ?? 0) <= 0) return;
+    let poisonedCount = 0;
+    for (const enemy of this.state.enemies) {
+      if (!enemy.animalKind && (enemy.poisonRemaining ?? 0) > 0) poisonedCount += 1;
+    }
+    if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) return;
+    for (const target of this.state.enemies) {
+      if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) break;
+      if (target.animalKind || target.id === source.id || (target.poisonRemaining ?? 0) > 0) continue;
+      if (Math.hypot(target.x - source.x, target.y - source.y) > CONFIG.druidContagion.radius) continue;
+      target.poisonRemaining = source.poisonRemaining;
+      target.poisonTick = source.poisonTick;
+      target.poisonDamage = source.poisonDamage;
+      target.poisonSource = source.poisonSource ?? 'bastao';
+      poisonedCount += 1;
+    }
+  }
+
   private updateDruidEffects(dt: number) {
     if (this.state.classId === 'druida') {
       this.local.druidContagionTimer -= dt;
       while (this.local.druidContagionTimer <= 0) {
         this.local.druidContagionTimer += CONFIG.druidContagion.checkInterval;
-        let poisonedCount = 0;
-        const sources: Enemy[] = [];
-        for (const enemy of this.state.enemies) {
-          if (enemy.animalKind || (enemy.poisonRemaining ?? 0) <= 0) continue;
-          poisonedCount += 1;
-          if ((enemy.poisonDamage ?? 0) > 0) sources.push(enemy);
-        }
-        if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) continue;
-        for (const source of sources) {
-          for (const target of this.state.enemies) {
-            if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) break;
-            if (target.animalKind || target.id === source.id || (target.poisonRemaining ?? 0) > 0) continue;
-            if (Math.hypot(target.x - source.x, target.y - source.y) > CONFIG.druidContagion.radius) continue;
-            target.poisonRemaining = source.poisonRemaining;
-            target.poisonTick = source.poisonTick;
-            target.poisonDamage = source.poisonDamage;
-            target.poisonSource = source.poisonSource ?? 'bastao';
-            poisonedCount += 1;
-          }
-          if (poisonedCount >= CONFIG.druidContagion.maxPoisoned) break;
-        }
+        const sources = this.state.enemies.filter(enemy =>
+          !enemy.animalKind && (enemy.poisonRemaining ?? 0) > 0 && (enemy.poisonDamage ?? 0) > 0,
+        );
+        for (const source of sources) this.spreadDruidPoisonFrom(source);
       }
     }
     // killEnemy substitui state.enemies; a iteração mantém a referência do array
