@@ -52,7 +52,7 @@ import { drawLadino, ladinoFeetY, ladinoTopY } from './game/ladino';
 import { planWeaponCraft, type WeaponCraftSelection, type WeaponSlot } from './game/weaponCraftPlan';
 import { planArmorCraft, armorPieceFromCore, type ArmorCraftSelection, type ArmorSlot } from './game/armorCraftPlan';
 import { planAccessoryCraft, type AccessoryCraftSelection, type AccessorySlot } from './game/accessoryCraftPlan';
-import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, weaponMaterialItemId, type CraftedWeapon, type WeaponModel } from './game/weapons';
+import { craftWeapon, deleteWeapon, drawArrowShot, drawFloatingWeapon, isFloatingWeaponVisible, listMyWeapons, WEAPON_CLASS_BY_MODEL, type CraftedWeapon, type WeaponModel } from './game/weapons';
 import { craftArmor, deleteArmor, listMyArmors, type CraftedArmor } from './game/armorCrafting';
 import { craftAccessory, deleteAccessory, listMyAccessories, type AccessoryType, type CraftedAccessory } from './game/accessoryCrafting';
 import { computeAccessoryAttributeBonuses, equipAccessoryForClass, readEquippedAccessorySelections, removeAccessoryFromSelections, resolveEquippedAccessories, sanitizeEquippedAccessorySelections, unequipAccessoryForClass, writeEquippedAccessorySelections, type EquippedAccessorySelections } from './game/accessoryEquipment';
