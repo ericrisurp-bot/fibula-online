@@ -10,7 +10,8 @@ const STATION_LABELS: Record<StationRouteId, string> = {
   fogao: 'Cozinha',
 };
 
-const STATION_NAV_ORDER: StationRouteId[] = ['fogao'];
+// Por enquanto só o Lobby. Quando a Estufa existir, entram Cozinha e Estufa aqui.
+const STATION_NAV_ORDER: StationRouteId[] = [];
 
 export default function StationNav({ current, onLobby, onOpenStation }: StationNavProps) {
   return <nav className="station-nav" aria-label="Navegação entre estações">
