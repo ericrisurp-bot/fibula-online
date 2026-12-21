@@ -6766,7 +6766,7 @@ export class GameEngine {
     const current = this.state.floatingDamage.find(text =>
       text.playerTextKind === playerTextKind && text.age < text.duration,
     );
-    const nextCount = (current?.comboCount ?? 0) + 1;
+    const nextCount = current && current.age < 3 ? (current.comboCount ?? 0) + 1 : 1;
     const stageScales = [0.72, 0.86, 1, 1.16, 1.34] as const;
     const scale = stageScales[Math.min(nextCount - 1, stageScales.length - 1)]!;
     if (current) {
