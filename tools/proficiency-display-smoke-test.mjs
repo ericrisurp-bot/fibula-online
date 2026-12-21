@@ -24,7 +24,7 @@ try {
       `${Math.min(99.99, Math.floor(progression.progressRatio * 10_000) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`,
       `${item.key}: deve exibir somente a porcentagem dentro do nível`,
     );
-    assert.match(displayed, /^(?:0|[1-9]\\d?),\\d{2}%$/);
+    assert.match(displayed, /^(?:0|[1-9]\d?),\d{2}%$/);
   }
 
   const zero = getProficiencyProgression('espada', 0);
