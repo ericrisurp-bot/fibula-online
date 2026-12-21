@@ -134,6 +134,43 @@ try {
   assert.ok(separatedDamage.state.floatingDamage.every(item => item.playerTextKind === 'damage' && item.offsetX === 0));
   separatedDamage.stop();
 
+  const proficiencyCombos = create(0xC0B0);
+  proficiencyCombos.state.player.x = 800;
+  proficiencyCombos.state.player.y = 600;
+  proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
+  let combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
+  assert.equal(combatCombo?.label, '+1', 'cada hit causado deve iniciar o combo de combate em +1');
+  assert.equal(combatCombo?.color, '#9c8be8', 'combo de combate usa roxo');
+  assert.equal(combatCombo?.offsetX, -28, 'combo de combate fica acima e à esquerda do personagem');
+  assert.equal(combatCombo?.duration, 3.45, 'combo permanece visível por 3 s e usa 0,45 s para desaparecer');
+  for (let hit = 0; hit < 4; hit += 1) {
+    combatCombo!.age = 0.2;
+    proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
+    combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
+  }
+  assert.equal(combatCombo?.label, '+5', 'cinco hits consecutivos atualizam o mesmo balão');
+  assert.equal(combatCombo?.scale, 1.34, 'o quinto hit alcança o quinto tamanho de fonte');
+  assert.equal(proficiencyCombos.state.floatingDamage.filter(item => item.playerTextKind === 'proficiency-combat').length, 1,
+    'combo atualiza o próprio balão em vez de empilhar números');
+  proficiencyCombos.recordProficiency('machado_madeira');
+  const survivalCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-survival');
+  assert.equal(survivalCombo?.label, '+1', 'ação de sobrevivência válida inicia combo separado');
+  assert.equal(survivalCombo?.color, '#f5b82e', 'combo de sobrevivência usa amarelo');
+  assert.equal(survivalCombo?.offsetX, 28, 'combo de sobrevivência fica no lado oposto ao combate');
+  assert.notEqual(survivalCombo?.offsetX, combatCombo?.offsetX, 'combos simultâneos usam posições horizontais diferentes');
+  combatCombo!.age = 3.1;
+  proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
+  combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
+  assert.equal(combatCombo?.label, '+6', 'novo hit antes de expirar reinicia o combo');
+  assert.equal(combatCombo?.age, 0, 'novo hit reinicia o tempo de desaparecimento');
+  combatCombo!.age = 3.46;
+  proficiencyCombos.state.floatingDamage = proficiencyCombos.state.floatingDamage.filter(item => item.age < item.duration);
+  proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
+  combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
+  assert.equal(combatCombo?.label, '+1', 'após 3 s sem hit o próximo combo recomeça em +1');
+  assert.match(appSource, /1 \+ 0\.24 \* \(pulseProgress/);
+  proficiencyCombos.stop();
+
   const playerHealing = create(0x0EA1);
   playerHealing.state.player.maxHp = 1000;
   playerHealing.state.player.hp = 100;
