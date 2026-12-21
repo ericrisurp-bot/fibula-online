@@ -1,6 +1,5 @@
 export type ProficiencyProgressDisplay = {
-  progressInLevel: number;
-  requiredForNextLevel: number | null;
+  progressRatio: number;
   isMaxLevel: boolean;
 };
 
@@ -9,8 +8,12 @@ export function formatProficiencyLevel(level: number): string {
   return `Nível ${String(level).padStart(2, '0')}`;
 }
 
-/** Formato compacto e localizado usado pelo perfil e pela descrição acessível. */
+/** Exibe apenas a porcentagem concluída dentro do nível atual. */
 export function formatProficiencyProgress(progress: ProficiencyProgressDisplay): string {
-  if (progress.isMaxLevel || progress.requiredForNextLevel === null) return 'Nível máximo';
-  return `${progress.progressInLevel.toLocaleString('pt-BR')} / ${progress.requiredForNextLevel.toLocaleString('pt-BR')}`;
+  if (progress.isMaxLevel) return 'Nível máximo';
+  const ratio = Number.isFinite(progress.progressRatio)
+    ? Math.min(1, Math.max(0, progress.progressRatio))
+    : 0;
+  // Não mostra 100% antes de a progressão realmente alcançar o próximo nível.
+  return `${Math.min(99, Math.floor(ratio * 100))}%`;
 }
