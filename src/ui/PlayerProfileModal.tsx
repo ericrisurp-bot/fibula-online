@@ -136,8 +136,7 @@ function ProficiencyPanel({
             const progression = getProficiencyProgression(item.key, total, baselines[item.key]);
             const isMaxLevel = progression.isMaxLevel || progression.requiredForNextLevel === null;
             const progressText = formatProficiencyProgress({
-              progressInLevel: progression.progressInLevel,
-              requiredForNextLevel: progression.requiredForNextLevel,
+              progressRatio: progression.progressRatio,
               isMaxLevel,
             });
             const formattedTotal = total.toLocaleString('pt-BR');
