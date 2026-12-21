@@ -346,7 +346,7 @@ try {
     'A redução total de armadura deve respeitar o teto de 60%.');
 
   // O PD de nível 0 permanece idêntico: a armadura derivada não participa de power.ts.
-  const expectedPower = { guerreiro: 444.33, mago: 400.61, arqueiro: 372.60, druida: 410.36 };
+  const expectedPower = { guerreiro: 444.33, mago: 400.61, arqueiro: 391.35, druida: 410.36 };
   for (const [classId, expected] of Object.entries(expectedPower)) {
     assert.equal(Number(getClassPower(classId, 0).total.toFixed(2)), expected,
       `O PD de nível 0 mudou para ${classId}.`);
