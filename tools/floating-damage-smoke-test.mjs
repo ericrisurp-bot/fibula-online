@@ -137,6 +137,9 @@ try {
   const proficiencyCombos = create(0xC0B0);
   proficiencyCombos.state.player.x = 800;
   proficiencyCombos.state.player.y = 600;
+  proficiencyCombos.state.weapon = 'espada';
+  proficiencyCombos.setProficiencyTotal('espada', 1000);
+  proficiencyCombos.setProficiencyTotal('machado_madeira', 1000);
   proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
   let combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
   assert.equal(combatCombo?.label, '+1', 'cada hit causado deve iniciar o combo de combate em +1');
@@ -158,11 +161,30 @@ try {
   assert.equal(survivalCombo?.color, '#f5b82e', 'combo de sobrevivência usa amarelo');
   assert.equal(survivalCombo?.offsetX, 28, 'combo de sobrevivência fica no lado oposto ao combate');
   assert.equal(proficiencyCombos.state.proficiencyActivity.length, 2, 'combate e ferramenta podem exibir progresso ao mesmo tempo');
-  assert.ok(proficiencyCombos.state.proficiencyActivity.every(item => item.remainingSeconds === 1), 'cada indicador de proficiência dura 1 segundo');
+  assert.ok(proficiencyCombos.state.proficiencyActivity.every(item => item.remainingSeconds === 1), 'indicadores visíveis duram 1 segundo');
+  assert.equal(proficiencyCombos.state.proficiencyActivity[0]?.key, 'espada', 'combate ocupa sempre a primeira linha');
+  assert.ok((proficiencyCombos.state.proficiencyActivity[0]?.level ?? 0) > 0, 'o nível atual de combate aparece acima do nível inicial');
+  assert.ok((proficiencyCombos.state.proficiencyActivity[1]?.level ?? 0) > 0, 'o nível atual de sobrevivência aparece acima do nível inicial');
+  assert.equal(proficiencyCombos.state.proficiencyActivity[0]?.level, proficiencyCombos.getProficiencyProgress('espada').level,
+    'nível exibido é o mesmo nível derivado do contador real de combate');
+  assert.equal(proficiencyCombos.state.proficiencyActivity[1]?.level, proficiencyCombos.getProficiencyProgress('machado_madeira').level,
+    'nível exibido é o mesmo nível derivado do contador real de sobrevivência');
+  proficiencyCombos.recordWeaponKillProficiency('espada');
+  assert.equal(proficiencyCombos.state.proficiencyActivity[0]?.progressRatio, proficiencyCombos.getProficiencyProgress('espada').progressRatio,
+    'o indicador de combate é atualizado imediatamente após os pontos reais da eliminação serem contabilizados');
   proficiencyCombos.recordProficiency('picareta');
-  assert.equal(proficiencyCombos.state.proficiencyActivity.length, 3, 'até três proficiências simultâneas ficam visíveis');
+  assert.equal(proficiencyCombos.state.proficiencyActivity.length, 3, 'três ações ficam ativas simultaneamente');
   proficiencyCombos.recordProficiency('foice_mao');
-  assert.equal(proficiencyCombos.state.proficiencyActivity.length, 3, 'a quarta ação substitui a mais antiga sem ultrapassar três');
+  assert.equal(proficiencyCombos.state.proficiencyActivity.length, 4, 'a quarta ação permanece na fila em vez de ser descartada');
+  assert.deepEqual(proficiencyCombos.state.proficiencyActivity.map(item => item.key),
+    ['espada', 'machado_madeira', 'picareta', 'foice_mao'], 'combate fica no topo e sobrevivência preserva a ordem de chegada');
+  assert.deepEqual(proficiencyCombos.state.proficiencyActivity.slice(0, 3).map(item => item.remainingSeconds),
+    [1, 1, 1], 'somente os três primeiros indicadores contam o tempo de exibição');
+  assert.equal(proficiencyCombos.state.proficiencyActivity[3]?.remainingSeconds, 0, 'a quarta ação aguarda sem perder seu tempo de exibição');
+  for (let frame = 0; frame < 25; frame += 1) proficiencyCombos.step(0.04);
+  assert.deepEqual(proficiencyCombos.state.proficiencyActivity.map(item => item.key), ['foice_mao'],
+    'a ação enfileirada aparece depois que as três anteriores desaparecem');
+  assert.equal(proficiencyCombos.state.proficiencyActivity[0]?.remainingSeconds, 1, 'o tempo da ação em fila começa somente quando ela aparece');
   assert.ok(survivalCombo!.offsetY < -CONFIG.player.radius * 3.15, 'combos ficam um pouco mais acima do personagem');
   assert.notEqual(survivalCombo?.offsetX, combatCombo?.offsetX, 'combos simultâneos usam posições horizontais diferentes');
   combatCombo!.age = 1.9;

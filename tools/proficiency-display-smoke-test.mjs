@@ -21,16 +21,20 @@ try {
     const displayed = formatProficiencyProgress(progression);
     assert.equal(
       displayed,
-      `${Math.min(99, Math.floor(progression.progressRatio * 100))}%`,
+      `${Math.min(99.99, Math.floor(progression.progressRatio * 10_000) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`,
       `${item.key}: deve exibir somente a porcentagem dentro do nível`,
     );
-    assert.match(displayed, /^(?:0|[1-9]\\d?)%$/);
+    assert.match(displayed, /^(?:0|[1-9]\d?),\d{2}%$/);
   }
 
   const zero = getProficiencyProgression('espada', 0);
   assert.equal(zero.level, 0);
   assert.equal(formatProficiencyLevel(zero.level), 'Nível 00');
-  assert.equal(formatProficiencyProgress(zero), `${Math.floor(zero.progressRatio * 100)}%`);
+  assert.equal(formatProficiencyProgress(zero), '0,00%');
+  assert.equal(formatProficiencyProgress({ progressRatio: 0.1, isMaxLevel: false }), '10,00%');
+  assert.equal(formatProficiencyProgress({ progressRatio: 0.1099, isMaxLevel: false }), '10,99%');
+  assert.equal(formatProficiencyProgress({ progressRatio: 0.11, isMaxLevel: false }), '11,00%');
+  assert.equal(formatProficiencyProgress({ progressRatio: 0.999999, isMaxLevel: false }), '99,99%');
 
   const maximum = getProficiencyProgression('espada', 2_700_000);
   assert.equal(maximum.isMaxLevel, true);
