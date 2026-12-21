@@ -4171,7 +4171,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         const pulseProgress = damage.pulseRemaining && damage.pulseRemaining > 0
           ? (0.12 - damage.pulseRemaining) / 0.12 : 1;
         const pulseScale = damage.pulseRemaining && damage.pulseRemaining > 0
-          ? 1 + 0.15 * (pulseProgress < 0.5 ? pulseProgress * 2 : (1 - pulseProgress) * 2) : 1;
+          ? 1 + 0.24 * (pulseProgress < 0.5 ? pulseProgress * 2 : (1 - pulseProgress) * 2) : 1;
         const floatingValue = damage.label ?? (damage.playerTextKind ? String(Math.round(damage.amount))
           : Number.isInteger(damage.amount) ? String(damage.amount) : damage.amount.toFixed(1));
         ctx.translate(floatingX, floatingY - progress * 46);
