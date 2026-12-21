@@ -26,7 +26,7 @@ import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot
 import { CAMP_CHEST_WOOD, CART_LEVEL, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, getCartLimits, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
-import { GameEngine, getRefineryFuelKindFromState, type GameSnapshot } from './game/engine';
+import { GameEngine, getRefineryFuelKindFromState, type GameSnapshot, type ProficiencyKey } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
 import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, shouldDrawCartStatusAtEdge, type CartIndicatorState } from './game/initialFlags';
