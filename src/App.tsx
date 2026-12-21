@@ -4164,7 +4164,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           : 1.12 - Math.min(1, (progress - 0.18) / 0.82) * 0.12;
         ctx.save();
         const comboExitProgress = damage.comboCount !== undefined
-          ? Math.min(1, Math.max(0, (damage.age - 3) / 0.45)) : progress;
+          ? Math.min(1, Math.max(0, (damage.age - 2) / 0.45)) : progress;
         ctx.globalAlpha = damage.comboCount !== undefined ? 1 - comboExitProgress : Math.max(0, 1 - progress);
         const floatingX = damage.playerTextKind ? s.player.x + (damage.offsetX ?? 0) : damage.x;
         const floatingY = damage.playerTextKind
