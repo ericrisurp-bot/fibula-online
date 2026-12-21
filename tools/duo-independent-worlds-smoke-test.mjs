@@ -10,6 +10,7 @@ const server = await createServer({
 
 try {
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
+  const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
   const { DuoCycleSync } = await server.ssrLoadModule('/src/game/coop/DuoCycleSync.ts');
   const { DuoCycleEngineBridge } = await server.ssrLoadModule('/src/game/coop/DuoCycleEngineBridge.ts');
 
@@ -46,7 +47,7 @@ try {
   engineA.setMove(0, 0);
 
   // Ambos chegam à noite e limpam suas hordas locais independentemente.
-  for (let elapsed = 0; elapsed < 60.04; elapsed += 0.04) {
+  for (let elapsed = 0; elapsed < CONFIG.dayNight.dayDuration + 0.04; elapsed += 0.04) {
     engineA.step(0.04);
     engineB.step(0.04);
   }
