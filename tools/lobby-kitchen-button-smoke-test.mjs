@@ -27,7 +27,8 @@ assert.ok(preview.includes('Arma salva no Arsenal.'));
  // Barra da Cozinha: apenas Lobby, ancorado na célula da direita.
  assert.ok(stationNav.includes('const STATION_NAV_ORDER: StationRouteId[] = [];'), 'a barra não lista estações até a Estufa existir');
  assert.ok(stationNav.includes('station-nav-lobby') && stationNav.includes('>Lobby</button>'), 'o botão Lobby permanece na barra');
- assert.equal(stationNav.includes('>{STATION_LABELS[id]}</button>') && stationNav.includes("const STATION_NAV_ORDER: StationRouteId[] = ['fogao'];"), false, 'Cozinha não é renderizada na barra');
+ assert.ok(stationNav.includes("fogao: 'Cozinha'"), 'STATION_LABELS preserva o nome da Cozinha');
+assert.equal((stationNav.match(/const STATION_NAV_ORDER: StationRouteId\\[\\] = \\[\\];/) ?? []).length, 1, 'a lista vazia impede a renderização de Cozinha na barra');
  const stationNavCss = style.slice(style.indexOf('.station-nav {'), style.indexOf('.side-nav {'));
  assert.ok(stationNavCss.includes('left:auto;'), 'station-nav não deve ter âncora à esquerda');
  assert.ok(stationNavCss.includes('right:6px;'), 'station-nav fica ancorada à direita');
