@@ -23,9 +23,21 @@ for (const station of ['Bigorna', 'Alfaiataria', 'Joalheria']) {
 assert.ok(preview.includes('Armadura salva no Arsenal.'));
 assert.ok(preview.includes('Acessório salvo no Arsenal.'));
 assert.ok(preview.includes('Arma salva no Arsenal.'));
+
+ // Barra da Cozinha: apenas Lobby, ancorado na célula da direita.
+ assert.ok(stationNav.includes('const STATION_NAV_ORDER: StationRouteId[] = [];'), 'a barra não lista estações até a Estufa existir');
+ assert.ok(stationNav.includes('station-nav-lobby') && stationNav.includes('>Lobby</button>'), 'o botão Lobby permanece na barra');
+ assert.equal(stationNav.includes('>{STATION_LABELS[id]}</button>') && stationNav.includes("const STATION_NAV_ORDER: StationRouteId[] = ['fogao'];"), false, 'Cozinha não é renderizada na barra');
+ const stationNavCss = style.slice(style.indexOf('.station-nav {'), style.indexOf('.side-nav {'));
+ assert.ok(stationNavCss.includes('left:auto;'), 'station-nav não deve ter âncora à esquerda');
+ assert.ok(stationNavCss.includes('right:6px;'), 'station-nav fica ancorada à direita');
+ assert.ok(stationNavCss.includes('width:calc((100vw - 12px) / 5);'), 'station-nav ocupa uma célula');
+ assert.ok(app.includes("openStation('fogao')") && app.includes('COZINHA'), 'o botão COZINHA do lobby continua abrindo fogao');
+
 // Etapa 5b: a Bigorna foi apagada de vez (criar arma/armadura é pelo Baú).
 const stationRoute = readFileSync('src/ui/stationRoute.ts', 'utf8');
 const stationNav = readFileSync('src/ui/StationNav.tsx', 'utf8');
+const style = readFileSync('src/style.css', 'utf8');
 const coreDetail = readFileSync('src/ui/CoreDetail.tsx', 'utf8');
 assert.equal(existsSync('src/ui/ForgeScene.tsx'), false, 'ForgeScene foi removida');
 assert.equal(app.includes("'bigorna'"), false, 'App.tsx não referencia mais a estação bigorna');
