@@ -239,7 +239,7 @@ try {
 
   const capped = create(0x60);
   for (let index = 1; index <= 65; index++) capped.addFloatingDamage(1200, 700, index, '#ffffff');
-  assert.equal(plain(capped).length, CONFIG.floatingText.maxActive);
+  assert.equal(capped.state.floatingDamage.length, CONFIG.floatingText.maxActive);
   assert.equal(plain(capped)[0].amount, 7, 'ao atingir o limite, descarta primeiro os números mais antigos (o combo +N ocupa 1 dos 60 lugares)');
   capped.stop();
 
