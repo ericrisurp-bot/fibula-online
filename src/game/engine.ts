@@ -3590,7 +3590,7 @@ export class GameEngine {
       const activity = this.state.proficiencyActivity[read]!;
       if (read < 3) {
         activity.remainingSeconds = Math.max(0, activity.remainingSeconds - dt);
-        if (activity.remainingSeconds <= 1e-6) continue;
+        if (activity.remainingSeconds <= 0) continue;
       } else {
         activity.remainingSeconds = 0;
       }
