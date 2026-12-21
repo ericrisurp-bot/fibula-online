@@ -158,11 +158,15 @@ try {
   assert.equal(survivalCombo?.color, '#f5b82e', 'combo de sobrevivência usa amarelo');
   assert.equal(survivalCombo?.offsetX, 28, 'combo de sobrevivência fica no lado oposto ao combate');
   assert.notEqual(survivalCombo?.offsetX, combatCombo?.offsetX, 'combos simultâneos usam posições horizontais diferentes');
+  combatCombo!.age = 2.9;
+  proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
+  combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
+  assert.equal(combatCombo?.label, '+6', 'hit antes de 3 s mantém o combo');
+  assert.equal(combatCombo?.age, 0, 'novo hit reinicia o tempo de desaparecimento');
   combatCombo!.age = 3.1;
   proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
   combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
-  assert.equal(combatCombo?.label, '+6', 'novo hit antes de expirar reinicia o combo');
-  assert.equal(combatCombo?.age, 0, 'novo hit reinicia o tempo de desaparecimento');
+  assert.equal(combatCombo?.label, '+1', 'hit após 3 s sem ação reinicia em +1');
   combatCombo!.age = 3.46;
   proficiencyCombos.state.floatingDamage = proficiencyCombos.state.floatingDamage.filter(item => item.age < item.duration);
   proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
