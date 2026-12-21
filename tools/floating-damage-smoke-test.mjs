@@ -13,7 +13,7 @@ try {
   // Dano de inimigo agora é escalado pela magnitude (0,75 + log10(dano) × 0,2, limitado a 0,75–1,25).
   const magnitudeScale = amount => Math.min(1.25, Math.max(0.75, 0.75 + Math.log10(Math.max(1, amount)) * 0.2));
   // Combos de proficiência (+N) agora nascem junto de todo hit causado; os testes de dano/rótulos ignoram esses balões.
-  const plain = game => plain(game).filter(item => !String(item.playerTextKind ?? '').startsWith('proficiency'));
+  const plain = game => game.state.floatingDamage.filter(item => !String(item.playerTextKind ?? '').startsWith('proficiency'));
   const create = seed => new GameEngine(() => {}, { seed, headless: true });
   const batch = (game, callback) => {
     game.updatingFloatingDamage = true;
@@ -134,8 +134,8 @@ try {
   separatedDamage.addFloatingDamage(separatedPlayer.x, separatedPlayer.y - CONFIG.player.radius * 1.8, 6, '#ff4545', 1, true);
   plain(separatedDamage)[0].age = CONFIG.floatingText.accumulateWindow + 0.001;
   separatedDamage.addFloatingDamage(separatedPlayer.x, separatedPlayer.y - CONFIG.player.radius * 1.8, 9, '#ff4545', 1, true);
-  assert.equal(separatedDamage.state.floatingDamage.length, 2, 'golpes após 0,4 s devem criar números diferentes');
-  assert.ok(separatedDamage.state.floatingDamage.every(item => item.playerTextKind === 'damage' && item.offsetX === 0));
+  assert.equal(plain(separatedDamage).length, 2, 'golpes após 0,4 s devem criar números diferentes');
+  assert.ok(plain(separatedDamage).every(item => item.playerTextKind === 'damage' && item.offsetX === 0));
   separatedDamage.stop();
 
   const proficiencyCombos = create(0xC0B0);
@@ -239,7 +239,7 @@ try {
 
   const capped = create(0x60);
   for (let index = 1; index <= 65; index++) capped.addFloatingDamage(1200, 700, index, '#ffffff');
-  assert.equal(capped.state.floatingDamage.length, CONFIG.floatingText.maxActive);
+  assert.equal(plain(capped).length, CONFIG.floatingText.maxActive);
   assert.equal(plain(capped)[0].amount, 7, 'ao atingir o limite, descarta primeiro os números mais antigos (o combo +N ocupa 1 dos 60 lugares)');
   capped.stop();
 
