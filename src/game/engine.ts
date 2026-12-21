@@ -110,7 +110,7 @@ type Orb = Vec & { id: number; value: number; age: number; kind: 'xp' | 'cura'; 
 type HealingOrb = { id: number; value: number };
 type Shot = Vec & { id: number; vx: number; vy: number; damage: number; kind: 'orb' | 'arrow'; life: number; targetId: number; weapon: WeaponId; explosive?: boolean; hitEnemyIds?: number[] };
 type ExplosionEffect = Vec & { id: number; age: number; duration: number; radius?: number; color?: string; angle?: number; arc?: number };
-type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; baseScale: number; anchorX: number; anchorY: number; slot: number; sortAmount: number; age: number; duration: number; playerTextKind?: 'damage' | 'healing'; offsetX?: number; offsetY?: number; pulseRemaining?: number };
+type FloatingDamage = Vec & { id: number; amount: number; label?: string; color: '#ff4545' | '#ffffff' | '#d7b66e' | '#3f8f45' | '#9c8be8' | '#f5b82e' | '#4dff82'; scale: number; baseScale: number; anchorX: number; anchorY: number; slot: number; sortAmount: number; age: number; duration: number; playerTextKind?: 'damage' | 'healing' | 'proficiency-combat' | 'proficiency-survival'; comboCount?: number; offsetX?: number; offsetY?: number; pulseRemaining?: number };
 type DyingEnemy = Enemy & { deathAge: number };
 type CartState = DonkeyCartState;
 type RefineryState = Vec & { woodDelivered: number; stoneDelivered: number; built: boolean; stoneStock: number; stoneBuffer: InventoryStack[]; woodStock: number; charcoalStock: number; charcoalCharges: number; outputInventory: InventoryStack[]; stonesProcessed: number; tinProduced: number };
@@ -541,6 +541,8 @@ export class GameEngine {
 
   private recordProficiency(key: ProficiencyKey, amount = 1): void {
     if (!Number.isSafeInteger(amount) || amount <= 0) return;
+    if (key === 'machado_madeira' || key === 'picareta' || key === 'faca_esfolar'
+      || key === 'vara_pesca' || key === 'foice_mao') this.addProficiencyCombo('survival');
     const current = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
     const next = current + amount;
     if (Number.isSafeInteger(next)) {
@@ -6756,7 +6758,45 @@ export class GameEngine {
     this.enemyFloatingDamageHitCounts[bucketIndex] = nextHits;
   }
 
+  private addProficiencyCombo(kind: 'combat' | 'survival'): void {
+    const playerTextKind = kind === 'combat' ? 'proficiency-combat' : 'proficiency-survival';
+    const color: FloatingDamage['color'] = kind === 'combat' ? '#9c8be8' : '#f5b82e';
+    const offsetX = kind === 'combat' ? -28 : 28;
+    const offsetY = -CONFIG.player.radius * 3.15;
+    const current = this.state.floatingDamage.find(text =>
+      text.playerTextKind === playerTextKind && text.age < text.duration,
+    );
+    const nextCount = (current?.comboCount ?? 0) + 1;
+    const stageScales = [0.72, 0.86, 1, 1.16, 1.34] as const;
+    const scale = stageScales[Math.min(nextCount - 1, stageScales.length - 1)]!;
+    if (current) {
+      current.comboCount = nextCount;
+      current.amount = nextCount;
+      current.label = `+${nextCount}`;
+      current.sortAmount = nextCount;
+      current.color = color;
+      current.baseScale = scale;
+      current.scale = scale;
+      current.age = 0;
+      current.duration = 3.45;
+      current.pulseRemaining = 0.12;
+      current.offsetX = offsetX;
+      current.offsetY = offsetY;
+      return;
+    }
+    this.enqueueFloatingDamage({
+      id: this.nextId++, x: this.state.player.x + offsetX, y: this.state.player.y + offsetY,
+      anchorX: this.state.player.x, anchorY: this.state.player.y, slot: 0,
+      amount: nextCount, label: `+${nextCount}`, color, scale, baseScale: scale,
+      sortAmount: nextCount, age: 0, duration: 3.45,
+      playerTextKind, comboCount: nextCount, offsetX, offsetY, pulseRemaining: 0.12,
+    });
+  }
+
   private addFloatingDamage(x: number, y: number, amount: number, color: FloatingDamage['color'], scale = 1, playerAnchored = false) {
+    // Todo dano válido aplicado a um inimigo conta como um hit visual de combate;
+    // isso não altera a regra separada de pontos de proficiência concedidos por abate.
+    if (!playerAnchored && Number.isFinite(amount) && amount > 0) this.addProficiencyCombo('combat');
     if (playerAnchored && this.accumulatePlayerFloatingText('damage', amount)) return;
     if (!playerAnchored && this.updatingFloatingDamage) {
       this.accumulateEnemyFloatingDamage(x, y, amount, color, scale);
