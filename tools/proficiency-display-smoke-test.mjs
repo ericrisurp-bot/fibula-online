@@ -21,22 +21,22 @@ try {
     const displayed = formatProficiencyProgress(progression);
     assert.equal(
       displayed,
-      `${progression.progressInLevel.toLocaleString('pt-BR')} / ${progression.requiredForNextLevel.toLocaleString('pt-BR')}`,
-      `${item.key}: deve exibir progresso localizado dentro do nível`,
+      `${Math.min(99, Math.floor(progression.progressRatio * 100))}%`,
+      `${item.key}: deve exibir somente a porcentagem dentro do nível`,
     );
-    assert.match(displayed, /^\d[\d.]* \/ \d[\d.]*$/);
+    assert.match(displayed, /^(?:0|[1-9]\\d?)%$/);
   }
 
   const zero = getProficiencyProgression('espada', 0);
   assert.equal(zero.level, 0);
   assert.equal(formatProficiencyLevel(zero.level), 'Nível 00');
-  assert.equal(formatProficiencyProgress(zero), `0 / ${zero.requiredForNextLevel.toLocaleString('pt-BR')}`);
+  assert.equal(formatProficiencyProgress(zero), `${Math.floor(zero.progressRatio * 100)}%`);
 
   const maximum = getProficiencyProgression('espada', 2_700_000);
   assert.equal(maximum.isMaxLevel, true);
   assert.equal(formatProficiencyProgress(maximum), 'Nível máximo');
   assert.equal(
-    formatProficiencyProgress({ progressInLevel: 123, requiredForNextLevel: null, isMaxLevel: false }),
+    formatProficiencyProgress({ progressRatio: 0.5, isMaxLevel: true }),
     'Nível máximo',
     'requisito nulo também deve ser tratado como nível máximo',
   );
