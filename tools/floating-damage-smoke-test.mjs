@@ -157,6 +157,12 @@ try {
   assert.equal(survivalCombo?.label, '+1', 'ação de sobrevivência válida inicia combo separado');
   assert.equal(survivalCombo?.color, '#f5b82e', 'combo de sobrevivência usa amarelo');
   assert.equal(survivalCombo?.offsetX, 28, 'combo de sobrevivência fica no lado oposto ao combate');
+  assert.equal(proficiencyCombos.state.proficiencyActivity.length, 2, 'combate e ferramenta podem exibir progresso ao mesmo tempo');
+  assert.ok(proficiencyCombos.state.proficiencyActivity.every(item => item.remainingSeconds === 1), 'cada indicador de proficiência dura 1 segundo');
+  proficiencyCombos.recordProficiency('picareta');
+  assert.equal(proficiencyCombos.state.proficiencyActivity.length, 3, 'até três proficiências simultâneas ficam visíveis');
+  proficiencyCombos.recordProficiency('foice_mao');
+  assert.equal(proficiencyCombos.state.proficiencyActivity.length, 3, 'a quarta ação substitui a mais antiga sem ultrapassar três');
   assert.ok(survivalCombo!.offsetY < -CONFIG.player.radius * 3.15, 'combos ficam um pouco mais acima do personagem');
   assert.notEqual(survivalCombo?.offsetX, combatCombo?.offsetX, 'combos simultâneos usam posições horizontais diferentes');
   combatCombo!.age = 1.9;

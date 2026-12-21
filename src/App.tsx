@@ -31,6 +31,7 @@ import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
 import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, shouldDrawCartStatusAtEdge, type CartIndicatorState } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
+import { formatProficiencyProgress } from './ui/proficiencyDisplay';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
 import { clearLocalGameProgress, fetchResetEpoch, readLocalResetEpoch, writeLocalResetEpoch } from './game/resetEpoch';
@@ -304,7 +305,7 @@ const initial: GameSnapshot = {
   tecelaria: { x: 1000, y: 3240, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
   lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
   cart: { x: 1800, y: 600, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: 0, everBuilt: false, carried: false, inventory: [] },
-  enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], charcoalDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: 'espada', classId: 'guerreiro', swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0, showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
+  enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], charcoalDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], proficiencyActivity: [], dyingEnemies: [], wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: 'espada', classId: 'guerreiro', swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0, showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
 };
 const JEWELRY_RARITY_LABELS: Record<string, string> = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' };
 const JEWELRY_ACCESSORY_TYPE_LABELS: Record<string, string> = { colar: 'Colar', pulseira: 'Pulseira', cinto: 'Cinto' };
@@ -7154,34 +7155,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <div className="hud-meter health-meter"><span>HP</span><div className="bar"><i style={{ width: Math.max(0, state.player.hp / state.player.maxHp * 100) + '%' }} /></div><b>{Math.floor(state.player.hp)}/{Math.floor(state.player.maxHp)}</b></div>
               <div className="hud-meter xp-meter"><span>XP</span><div className="bar xp-bar"><i style={{ width: state.player.xp / state.player.nextXp * 100 + '%' }} /></div><b>{Math.floor(state.player.xp)}/{Math.floor(state.player.nextXp)}</b></div>
             </div>
-            {(() => {
-              const latestCombo = [...state.floatingDamage].reverse().find(item =>
-                item.playerTextKind === 'proficiency-survival' || item.playerTextKind === 'proficiency-combat');
-              if (!latestCombo) return null;
-              const combatKeyByWeapon: Record<WeaponId, ProficiencyKey> = {
-                espada: 'espada', arco: 'arco', cajado: 'cajado', bastao: 'bastao_natureza',
-              };
-              const key = latestCombo.playerTextKind === 'proficiency-survival'
-                ? latestCombo.comboKey as ProficiencyKey | undefined
-                : combatKeyByWeapon[state.weapon];
-              if (!key) return null;
-              const progress = engineRef.current?.getProficiencyProgress(key);
-              if (!progress) return null;
-              const icons: Record<ProficiencyKey, string> = {
-                espada: '⚔️', arco: '🏹', cajado: '🪄', bastao_natureza: '🌿',
-                golpes_recebidos: '🛡️', machado_madeira: '🪓', picareta: '⛏️',
-                faca_esfolar: '🔪', vara_pesca: '🎣', foice_mao: '🌾', carroca_distancia: '🛒',
-              };
-              const percentage = progress.isMaxLevel ? 100 : Math.floor(progress.progressRatio * 100);
-              return <div className="proficiency-action-hud" aria-label={`Proficiência: ${percentage}%`} style={{
-                display: 'flex', alignItems: 'center', gap: 7, width: 'fit-content',
-                marginTop: 5, padding: '3px 8px', borderRadius: 8,
-                background: 'rgba(20, 31, 49, .82)', color: '#eef5ff',
-                fontSize: 13, lineHeight: 1.2,
-              }}>
-                <span aria-hidden="true" style={{ fontSize: 16 }}>{icons[key]}</span><b>{percentage}%</b>
-              </div>;
-            })()}
+            {state.proficiencyActivity.length > 0 && <div className="hud-proficiency-list" aria-label="Progresso das proficiências">
+              {state.proficiencyActivity.map(activity => {
+                const icons: Record<string, string> = { espada: '⚔️', arco: '🏹', cajado: '🪄', bastao_natureza: '🌿', machado_madeira: '🪓', picareta: '⛏️', faca_esfolar: '🔪', vara_pesca: '🎣', foice_mao: '🌾' };
+                return <div className="hud-proficiency-item" key={activity.key} title={activity.key}><span aria-hidden="true">{icons[activity.key] ?? '⚔️'}</span><b>{formatProficiencyProgress(activity)}</b></div>;
+              })}
+            </div>}
           </div>
           <div className="hud-center-group">
             <div className="hud-center-stack">
