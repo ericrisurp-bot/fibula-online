@@ -6758,7 +6758,7 @@ export class GameEngine {
     this.enemyFloatingDamageHitCounts[bucketIndex] = nextHits;
   }
 
-  private addProficiencyCombo(kind: 'combat' | 'survival', comboKey = kind): void {
+  private addProficiencyCombo(kind: 'combat' | 'survival', comboKey: string = kind): void {
     const playerTextKind = kind === 'combat' ? 'proficiency-combat' : 'proficiency-survival';
     const color: FloatingDamage['color'] = kind === 'combat' ? '#9c8be8' : '#f5b82e';
     const offsetX = kind === 'combat' ? -28 : 28;
