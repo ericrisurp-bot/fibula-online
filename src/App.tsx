@@ -26,7 +26,7 @@ import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot
 import { CAMP_CHEST_WOOD, CART_LEVEL, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, getCartLimits, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
-import { GameEngine, getRefineryFuelKindFromState, type GameSnapshot } from './game/engine';
+import { GameEngine, getRefineryFuelKindFromState, type GameSnapshot, type ProficiencyKey } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
 import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, shouldDrawCartStatusAtEdge, type CartIndicatorState } from './game/initialFlags';
@@ -7154,6 +7154,34 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <div className="hud-meter health-meter"><span>HP</span><div className="bar"><i style={{ width: Math.max(0, state.player.hp / state.player.maxHp * 100) + '%' }} /></div><b>{Math.floor(state.player.hp)}/{Math.floor(state.player.maxHp)}</b></div>
               <div className="hud-meter xp-meter"><span>XP</span><div className="bar xp-bar"><i style={{ width: state.player.xp / state.player.nextXp * 100 + '%' }} /></div><b>{Math.floor(state.player.xp)}/{Math.floor(state.player.nextXp)}</b></div>
             </div>
+            {(() => {
+              const latestCombo = [...state.floatingDamage].reverse().find(item =>
+                item.playerTextKind === 'proficiency-survival' || item.playerTextKind === 'proficiency-combat');
+              if (!latestCombo) return null;
+              const combatKeyByWeapon: Record<WeaponId, ProficiencyKey> = {
+                espada: 'espada', arco: 'arco', cajado: 'cajado', bastao: 'bastao_natureza',
+              };
+              const key = latestCombo.playerTextKind === 'proficiency-survival'
+                ? latestCombo.comboKey as ProficiencyKey | undefined
+                : combatKeyByWeapon[state.weapon];
+              if (!key) return null;
+              const progress = engineRef.current?.getProficiencyProgress(key);
+              if (!progress) return null;
+              const icons: Record<ProficiencyKey, string> = {
+                espada: '⚔️', arco: '🏹', cajado: '🪄', bastao_natureza: '🌿',
+                golpes_recebidos: '🛡️', machado_madeira: '🪓', picareta: '⛏️',
+                faca_esfolar: '🔪', vara_pesca: '🎣', foice_mao: '🌾', carroca_distancia: '🛒',
+              };
+              const percentage = progress.isMaxLevel ? 100 : Math.floor(progress.progressRatio * 100);
+              return <div className="proficiency-action-hud" aria-label={`Proficiência: ${percentage}%`} style={{
+                display: 'flex', alignItems: 'center', gap: 7, width: 'fit-content',
+                marginTop: 5, padding: '3px 8px', borderRadius: 8,
+                background: 'rgba(20, 31, 49, .82)', color: '#eef5ff',
+                fontSize: 13, lineHeight: 1.2,
+              }}>
+                <span aria-hidden="true" style={{ fontSize: 16 }}>{icons[key]}</span><b>{percentage}%</b>
+              </div>;
+            })()}
           </div>
           <div className="hud-center-group">
             <div className="hud-center-stack">
