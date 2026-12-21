@@ -6764,13 +6764,15 @@ export class GameEngine {
     const offsetX = kind === 'combat' ? -28 : 28;
     const offsetY = -CONFIG.player.radius * 3.55;
     const current = this.state.floatingDamage.find(text =>
-      text.playerTextKind === playerTextKind && text.comboKey === comboKey && text.age < text.duration,
+      text.playerTextKind === playerTextKind && text.age < text.duration,
     );
-    const nextCount = current && current.age < 2 ? (current.comboCount ?? 0) + 1 : 1;
+    const nextCount = current && current.comboKey === comboKey && current.age < 2
+      ? (current.comboCount ?? 0) + 1 : 1;
     const stageScales = [0.72, 0.86, 1, 1.16, 1.34] as const;
     const scale = stageScales[Math.min(nextCount - 1, stageScales.length - 1)]!;
     if (current) {
       current.comboCount = nextCount;
+      current.comboKey = comboKey;
       current.amount = nextCount;
       current.label = `+${nextCount}`;
       current.sortAmount = nextCount;
