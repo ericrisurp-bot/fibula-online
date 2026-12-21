@@ -31,6 +31,7 @@ import { createPerfRecorder } from './game/perfRecorder';
 import { buildPerfTelemetryPayload, callPerfTelemetrySafely, createPerfWindowScheduler, PERF_WINDOW_CLOSE, PERF_WINDOW_DISCARD, PERF_WINDOW_OPEN } from './game/perfTelemetry';
 import { createInitialCartFlag as createInitialCartFlagData, getCartIndicatorState, getCartStatusColor, resolveCartIndicatorState, shouldDrawCartFlagEdgeIndicator, shouldDrawCartStatusAtEdge, type CartIndicatorState } from './game/initialFlags';
 import type { ProficiencyProgressionBaseline } from './game/proficiencyLevels';
+import { formatProficiencyProgress } from './ui/proficiencyDisplay';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
 import { clearLocalGameProgress, fetchResetEpoch, readLocalResetEpoch, writeLocalResetEpoch } from './game/resetEpoch';
@@ -7154,6 +7155,12 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <div className="hud-meter health-meter"><span>HP</span><div className="bar"><i style={{ width: Math.max(0, state.player.hp / state.player.maxHp * 100) + '%' }} /></div><b>{Math.floor(state.player.hp)}/{Math.floor(state.player.maxHp)}</b></div>
               <div className="hud-meter xp-meter"><span>XP</span><div className="bar xp-bar"><i style={{ width: state.player.xp / state.player.nextXp * 100 + '%' }} /></div><b>{Math.floor(state.player.xp)}/{Math.floor(state.player.nextXp)}</b></div>
             </div>
+            {state.proficiencyActivity.length > 0 && <div className="hud-proficiency-list" aria-label="Progresso das proficiências">
+              {state.proficiencyActivity.map(activity => {
+                const icons: Record<string, string> = { espada: '⚔️', arco: '🏹', cajado: '🪄', bastao_natureza: '🌿', machado_madeira: '🪓', picareta: '⛏️', faca_esfolar: '🔪', vara_pesca: '🎣', foice_mao: '🌾' };
+                return <div className="hud-proficiency-item" key={activity.key} title={activity.key}><span aria-hidden="true">{icons[activity.key] ?? '⚔️'}</span><b>{formatProficiencyProgress(activity)}</b></div>;
+              })}
+            </div>}
           </div>
           <div className="hud-center-group">
             <div className="hud-center-stack">
