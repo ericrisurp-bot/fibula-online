@@ -1,5 +1,7 @@
 # Sistema de equipamentos e núcleos
 
+> **Atualização de 20/12/2026:** as estações Bigorna, Alfaiataria e Joalheria foram removidas. Revelar núcleos e criar arma, armadura e acessório agora são feitos direto pelo Baú, no lobby (ações Revelar e Criar no menu do item). As regras de receita, materiais e atributos abaixo continuam valendo; onde o texto citar essas estações, leia "Baú". Só a Cozinha continua como estação.
+
 **Status:** especificação de design para revisão. Este documento não autoriza implementar regras que estejam marcadas como pendentes.
 
 ## 1. Objetivo

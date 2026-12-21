@@ -106,7 +106,7 @@ try {
     'Uma fila ainda pendente deve cancelar a fabricação mesmo após drain incompleto.');
 
   // Todos os fluxos de equipamento usam a mesma barreira antes de chamar suas RPCs.
-  for (const craftType of ['armas', 'armaduras de bronze', 'alfaiataria', 'acessórios']) {
+  for (const craftType of ['armas', 'armaduras de bronze', 'armaduras de couro', 'acessórios']) {
     const synchronized = await drainHouseOutboxBeforeCraft(async () => 'done', () => false);
     assert.equal(synchronized, true, `A fabricação de ${craftType} deve liberar a RPC após sincronizar o Baú.`);
     const blocked = await drainHouseOutboxBeforeCraft(async () => 'network', () => true);
@@ -2688,8 +2688,8 @@ try {
     // abrir Arsenal e Baú, refresh, visibilitychange, online e tick do motor.
     for (const [eventName, now] of [
       ['limpar seleção', 500],
-      ['navegar Bigorna → Alfaiataria', 1_000],
-      ['navegar Joalheria → Cozinha', 2_000],
+      ['navegar Cozinha → Lobby', 1_000],
+      ['navegar Lobby → Cozinha', 2_000],
       ['voltar ao lobby', 3_000],
       ['abrir Arsenal', 4_000],
       ['abrir Baú', 5_000],
@@ -2722,29 +2722,29 @@ try {
     return { serverA, serverB };
   };
 
-  // 1. Bigorna — arma: núcleo + madeira/pedra/bronze e linho (arco).
-  await runB1RouteRegression({ name: '1 Bigorna / craftAnvilWeapon', consumed: [
+  // 1. Baú — criar arma: núcleo + madeira/pedra/bronze e linho (arco).
+  await runB1RouteRegression({ name: '1 Baú / criar arma', consumed: [
     { itemId: 'wood', quantity: 5 }, { itemId: 'stone', quantity: 5 },
     { itemId: 'bronze', quantity: 3 }, { itemId: 'linen', quantity: 2 },
     { itemId: 'rcore:normal:espada', quantity: 1 },
   ] });
-  // 2. Bigorna — armadura de bronze.
-  await runB1RouteRegression({ name: '2 Bigorna / craftAnvilArmor', consumed: [
+  // 2. Baú — criar armadura de bronze.
+  await runB1RouteRegression({ name: '2 Baú / criar armadura de bronze', consumed: [
     { itemId: 'bronze', quantity: 6 }, { itemId: 'cotton', quantity: 3 },
     { itemId: 'rcore:normal:capacete', quantity: 1 },
   ] });
-  // 3. Alfaiataria — armadura de couro.
-  await runB1RouteRegression({ name: '3 Alfaiataria / craftTailorArmor', consumed: [
+  // 3. Baú — criar armadura de couro.
+  await runB1RouteRegression({ name: '3 Baú / criar armadura de couro', consumed: [
     { itemId: 'wolf_hide', quantity: 6 }, { itemId: 'refined_leather', quantity: 3 },
     { itemId: 'rcore:normal:capacete', quantity: 1 },
   ] });
-  // 4. Joalheria — acessório; cobre explicitamente o snapshot após a escrita redundante removida.
-  await runB1RouteRegression({ name: '4 Joalheria / craftAccessoryFromChest', consumed: [
+  // 4. Baú — criar acessório; cobre explicitamente o snapshot após a escrita redundante removida.
+  await runB1RouteRegression({ name: '4 Baú / criar acessório', consumed: [
     { itemId: 'bronze', quantity: 3 }, { itemId: 'linen', quantity: 8 },
     { itemId: 'rcore:normal:colar', quantity: 1 },
   ] });
-  // 5. Joalheria — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
-  await runB1RouteRegression({ name: '5 Joalheria / revealCoreFromChest', delta: [
+  // 5. Baú — revelar núcleo: consome algodão e substitui núcleo fechado pelo revelado.
+  await runB1RouteRegression({ name: '5 Baú / revelar núcleo', delta: [
     { itemId: 'cotton', quantity: -5 },
     { itemId: 'core:normal:closed', quantity: -1 },
     { itemId: 'rcore:normal:revealed-test', quantity: 1 },

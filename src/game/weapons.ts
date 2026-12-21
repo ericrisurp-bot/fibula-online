@@ -474,7 +474,7 @@ export function drawWeapon(ctx: CanvasRenderingContext2D, weapon: WeaponId, r: n
   ctx.restore();
 }
 
-/* Cliente da Bigorna de armas: o servidor é a única autoridade sobre resultados. */
+/* Cliente de criação de armas: o servidor é a única autoridade sobre resultados. */
 
 export type WeaponModel = 'espada' | 'arco' | 'cajado' | 'bastao';
 export type WeaponAttribute = { key: CoreAttributeKey; value: number };
@@ -527,7 +527,7 @@ const WEAPON_ATTRIBUTE_KEYS: readonly CoreAttributeKey[] = [
   'armadura', 'resistenciaMagica', 'velocidadeMovimento', 'esquiva',
 ];
 function invalidWeaponResponse(detail: string): Error {
-  return new Error('O servidor retornou dados inválidos para a Bigorna: ' + detail);
+  return new Error('O servidor retornou dados inválidos para a criação de arma: ' + detail);
 }
 function readWeaponObject(value: unknown, detail: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalidWeaponResponse(detail);
