@@ -7173,8 +7173,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 faca_esfolar: '🔪', vara_pesca: '🎣', foice_mao: '🌾', carroca_distancia: '🛒',
               };
               const percentage = progress.isMaxLevel ? 100 : Math.floor(progress.progressRatio * 100);
-              return <div className="proficiency-action-hud" aria-label={`Proficiência: ${percentage}%`}>
-                <span aria-hidden="true">{icons[key]}</span><b>{percentage}%</b>
+              return <div className="proficiency-action-hud" aria-label={`Proficiência: ${percentage}%`} style={{
+                display: 'flex', alignItems: 'center', gap: 7, width: 'fit-content',
+                marginTop: 5, padding: '3px 8px', borderRadius: 8,
+                background: 'rgba(20, 31, 49, .82)', color: '#eef5ff',
+                fontSize: 13, lineHeight: 1.2,
+              }}>
+                <span aria-hidden="true" style={{ fontSize: 16 }}>{icons[key]}</span><b>{percentage}%</b>
               </div>;
             })()}
           </div>
