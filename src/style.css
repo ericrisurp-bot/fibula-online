@@ -14853,8 +14853,11 @@ body:has(.tailor-page) {
 }
 .station-nav {
   z-index:1200;
-  left:6px;
+  left:auto;
   right:6px;
+  width:calc((100vw - 12px) / 5);
+  min-width:72px;
+  grid-template-columns:minmax(0,1fr);
   bottom:calc(6px + env(safe-area-inset-bottom));
 }
 .side-nav {
@@ -14947,14 +14950,14 @@ body:has(.tailor-page) {
   outline-offset:2px;
 }
 @media(max-width:430px) {
-  .station-nav { left:4px; right:4px; gap:4px; padding:4px; }
+  .station-nav { right:4px; width:calc((100vw - 8px) / 5); gap:4px; padding:4px; }
 }
 @media(max-width:360px) {
   .station-nav-button,
   .side-nav-button { font-size:11px; }
 }
 @media(orientation:landscape) and (max-height:520px) {
-  .station-nav { left:8px; right:8px; gap:4px; padding:4px; }
+  .station-nav { right:8px; width:calc((100vw - 16px) / 5); gap:4px; padding:4px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .station-nav-button,
