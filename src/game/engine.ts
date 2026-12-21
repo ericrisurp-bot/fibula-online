@@ -135,7 +135,7 @@ export type GameSnapshot = {
   fishing: boolean;
   fishingProgress: number;
   cart: CartState;
-  enemies: Enemy[]; trees: Tree[]; jabuticabaTree: JabuticabaTree | null; christmasTree: ChristmasTree | null; jabuticabaDrops: JabuticabaDrop[]; rocks: Rock[]; cottonPlants: CottonPlant[]; vegetablePlants: VegetablePlant[]; woodDrops: WoodDrop[]; charcoalDrops: CharcoalDrop[]; stoneDrops: StoneDrop[]; cottonDrops: CottonDrop[]; vegetableDrops: VegetableDrop[]; linenDrops: LinenDrop[]; refinedLeatherDrops: RefinedLeatherDrop[]; bronzeDrops: BronzeDrop[]; wildlifeDrops: WildlifeDrop[]; coreDrops: CoreDrop[]; discardedDrops: DiscardedDrop[]; inventory: InventoryStack[]; xpOrbs: Orb[]; healingOrbs: HealingOrb[]; shots: Shot[]; explosions: ExplosionEffect[]; floatingDamage: FloatingDamage[]; dyingEnemies: DyingEnemy[]; wave: number; elapsed: number; dayNight: 'day' | 'night' | 'dawn'; phaseElapsed: number; nightNumber: number; startedAtNight: boolean;
+  enemies: Enemy[]; trees: Tree[]; jabuticabaTree: JabuticabaTree | null; christmasTree: ChristmasTree | null; jabuticabaDrops: JabuticabaDrop[]; rocks: Rock[]; cottonPlants: CottonPlant[]; vegetablePlants: VegetablePlant[]; woodDrops: WoodDrop[]; charcoalDrops: CharcoalDrop[]; stoneDrops: StoneDrop[]; cottonDrops: CottonDrop[]; vegetableDrops: VegetableDrop[]; linenDrops: LinenDrop[]; refinedLeatherDrops: RefinedLeatherDrop[]; bronzeDrops: BronzeDrop[]; wildlifeDrops: WildlifeDrop[]; coreDrops: CoreDrop[]; discardedDrops: DiscardedDrop[]; inventory: InventoryStack[]; xpOrbs: Orb[]; healingOrbs: HealingOrb[]; shots: Shot[]; explosions: ExplosionEffect[]; floatingDamage: FloatingDamage[]; proficiencyActivity: Array<{ key: ProficiencyKey; progressRatio: number; isMaxLevel: boolean; remainingSeconds: number }>; dyingEnemies: DyingEnemy[]; wave: number; elapsed: number; dayNight: 'day' | 'night' | 'dawn'; phaseElapsed: number; nightNumber: number; startedAtNight: boolean;
   activeMeals: ActiveCookingMeal[];
   weapon: WeaponId; classId: ClassId; swordSwingAngle: number; swordSwingTimer: number; treeChopAngle: number; treeChopTimer: number; rockMineAngle: number; rockMineTimer: number; cottonHarvestAngle: number; cottonHarvestTimer: number; knifeSwingAngle: number; knifeSwingTimer: number; gatherX: number; gatherY: number; gatherDepth: number; showRange: boolean; cameraFull: boolean; dead: boolean; kills: number; wolvesKilled?: number; chickensKilled?: number;
 };
@@ -541,8 +541,6 @@ export class GameEngine {
 
   private recordProficiency(key: ProficiencyKey, amount = 1): void {
     if (!Number.isSafeInteger(amount) || amount <= 0) return;
-    if (key === 'machado_madeira' || key === 'picareta' || key === 'faca_esfolar'
-      || key === 'vara_pesca' || key === 'foice_mao') this.addProficiencyCombo('survival', key);
     const current = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
     const next = current + amount;
     if (Number.isSafeInteger(next)) {
@@ -552,6 +550,8 @@ export class GameEngine {
         this.cartProficiencyLevel = getProficiencyProgression(key, next, this.proficiencyBaselines[key]).level;
       }
     }
+    if (key === 'machado_madeira' || key === 'picareta' || key === 'faca_esfolar'
+      || key === 'vara_pesca' || key === 'foice_mao') this.addProficiencyCombo('survival', key);
     try {
       this.onProficiencyEvent?.({ key, amount });
     } catch {
@@ -892,7 +892,7 @@ export class GameEngine {
       tecelaria: { x: this.world * 0.25, y: this.world * 0.75, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
       lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
       cart: { x: this.world * 0.75, y: this.world * 0.25, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: CONFIG.cart.maxHealth, everBuilt: false, carried: false, inventory: [] },
-      enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], charcoalDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], dyingEnemies: [], walkPhase: 0, wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: classWeapon[classId], classId, swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0,
+      enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], charcoalDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], proficiencyActivity: [], dyingEnemies: [], walkPhase: 0, wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: classWeapon[classId], classId, swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0,
       showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
     };
   }
@@ -3401,7 +3401,7 @@ export class GameEngine {
     this.fishingTimer = 0; this.state.fishing = false; this.local.enemyDamageTimer = 0; this.local.druidBasicHitCount = 0; this.local.druidKillsSinceOrb = 0; this.local.druidOrbHealTimer = 0; this.local.dailyMealHealed = 0; this.local.keys.clear(); this.local.input = { x: 0, y: 0 }; this.initializeDayNight(); this.placeHouse(); this.placeCart(); this.placeRefinery(); this.placeTecelaria(); this.placeLake(); this.spawnInitialTrees(); this.treeSpawnCountdown = CONFIG.trees.spawnInterval; this.spawnInitialRocks(); this.rockSpawnCountdown = this.rockSpawnDuration(); this.spawnInitialCottonPlants(); this.cottonSpawnCountdown = CONFIG.cotton.spawnInterval; this.spawnInitialVegetables(); this.vegetableSpawnCountdown = CONFIG.vegetables.spawnInterval; this.spawnInitialWildlife(); this.chickenSpawnCountdown = CONFIG.wildlife.chickens.spawnInterval; this.wolfSpawnCountdown = CONFIG.wildlife.wolves.spawnInterval; this.activateStartingMeals(startingMeals); this.start(); this.emit();
   }
 
-  private emit() { this.normalizeCartInventoryState(); this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, campfireProduction: this.state.campfireProduction ? { ...this.state.campfireProduction, superiorWoodOutputs: this.state.campfireProduction.superiorWoodOutputs.map(stack => ({ ...stack })) } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, christmasTree: this.state.christmasTree ? { ...this.state.christmasTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], charcoalDrops: this.state.charcoalDrops.map(drop => ({ ...drop })), stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
+  private emit() { this.normalizeCartInventoryState(); this.onUpdate({ ...this.state, lake: { ...this.state.lake }, player: { ...this.state.player }, house: { ...this.state.house, inventory: this.state.house.inventory.map(stack => ({ ...stack })) }, campfire: this.state.campfire ? { ...this.state.campfire } : null, campfireProduction: this.state.campfireProduction ? { ...this.state.campfireProduction, superiorWoodOutputs: this.state.campfireProduction.superiorWoodOutputs.map(stack => ({ ...stack })) } : null, activeMeals: this.state.activeMeals.map(meal => ({ ...meal, effects: { ...meal.effects }, ingredients: meal.ingredients.map(item => ({ ...item })) })), refinery: { ...this.state.refinery, stoneBuffer: this.state.refinery.stoneBuffer.map(stack => ({ ...stack })), outputInventory: this.state.refinery.outputInventory.map(stack => ({ ...stack })) }, tecelaria: { ...this.state.tecelaria, cottonBuffer: this.state.tecelaria.cottonBuffer.map(stack => ({ ...stack })), hideBuffer: this.state.tecelaria.hideBuffer.map(stack => ({ ...stack })), productionQueue: this.state.tecelaria.productionQueue.map(job => ({ ...job })), outputInventory: this.state.tecelaria.outputInventory.map(stack => ({ ...stack })) }, cart: { ...this.state.cart, inventory: this.state.cart.inventory.map(stack => ({ ...stack })) }, enemies: this.state.enemies.map(enemy => enemy.animalKind ? { ...enemy } : enemy), trees: [...this.state.trees], jabuticabaTree: this.state.jabuticabaTree ? { ...this.state.jabuticabaTree } : null, christmasTree: this.state.christmasTree ? { ...this.state.christmasTree } : null, jabuticabaDrops: [...this.state.jabuticabaDrops], rocks: [...this.state.rocks], cottonPlants: [...this.state.cottonPlants], vegetablePlants: [...this.state.vegetablePlants], woodDrops: [...this.state.woodDrops], charcoalDrops: this.state.charcoalDrops.map(drop => ({ ...drop })), stoneDrops: [...this.state.stoneDrops], cottonDrops: [...this.state.cottonDrops], vegetableDrops: [...this.state.vegetableDrops], linenDrops: [...this.state.linenDrops], refinedLeatherDrops: [...this.state.refinedLeatherDrops], bronzeDrops: [...this.state.bronzeDrops], wildlifeDrops: [...this.state.wildlifeDrops], coreDrops: this.state.coreDrops.map(drop => ({ ...drop, core: { ...drop.core } })), discardedDrops: this.state.discardedDrops.map(drop => ({ ...drop })), inventory: this.state.inventory.map(stack => ({ ...stack })), xpOrbs: [...this.state.xpOrbs], healingOrbs: [...this.state.healingOrbs], shots: [...this.state.shots], explosions: [...this.state.explosions], floatingDamage: [...this.state.floatingDamage], proficiencyActivity: this.state.proficiencyActivity.map(activity => ({ ...activity })), dyingEnemies: this.state.dyingEnemies.map(enemy => ({ ...enemy })) }); }
 
   // Só valores apresentados na interface participam da comparação; posições e animações ficam no Canvas.
   private visibleStateKey() {
@@ -3579,6 +3579,13 @@ export class GameEngine {
       if (text.age < text.duration) this.state.floatingDamage[floatingDamageWrite++] = text;
     }
     this.state.floatingDamage.length = floatingDamageWrite;
+    let proficiencyActivityWrite = 0;
+    for (let read = 0; read < this.state.proficiencyActivity.length; read++) {
+      const activity = this.state.proficiencyActivity[read]!;
+      activity.remainingSeconds = Math.max(0, activity.remainingSeconds - dt);
+      if (activity.remainingSeconds > 0) this.state.proficiencyActivity[proficiencyActivityWrite++] = activity;
+    }
+    this.state.proficiencyActivity.length = proficiencyActivityWrite;
 
     let explosionsWrite = 0;
     for (let read = 0; read < this.state.explosions.length; read++) {
@@ -6759,6 +6766,16 @@ export class GameEngine {
   }
 
   private addProficiencyCombo(kind: 'combat' | 'survival', comboKey: string = kind): void {
+    const proficiencyKey: ProficiencyKey | null = kind === 'combat'
+      ? ({ espada: 'espada', arco: 'arco', cajado: 'cajado', bastao: 'bastao_natureza' } as const)[this.state.weapon]
+      : (['machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao'].includes(comboKey) ? comboKey as ProficiencyKey : null);
+    if (proficiencyKey) {
+      const total = this.proficiencyTotals[proficiencyKey] ?? 0;
+      const progression = getProficiencyProgression(proficiencyKey, total, this.proficiencyBaselines[proficiencyKey]);
+      const existing = this.state.proficiencyActivity.find(item => item.key === proficiencyKey);
+      if (existing) { existing.progressRatio = progression.progressRatio; existing.isMaxLevel = progression.isMaxLevel; existing.remainingSeconds = 1; }
+      else { if (this.state.proficiencyActivity.length >= 3) this.state.proficiencyActivity.shift(); this.state.proficiencyActivity.push({ key: proficiencyKey, progressRatio: progression.progressRatio, isMaxLevel: progression.isMaxLevel, remainingSeconds: 1 }); }
+    }
     const playerTextKind = kind === 'combat' ? 'proficiency-combat' : 'proficiency-survival';
     const color: FloatingDamage['color'] = kind === 'combat' ? '#9c8be8' : '#f5b82e';
     const offsetX = kind === 'combat' ? -28 : 28;
