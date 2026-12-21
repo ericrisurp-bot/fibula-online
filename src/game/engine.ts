@@ -587,6 +587,12 @@ export class GameEngine {
     this.recordProficiency('carroca_distancia', wholePoints);
   }
 
+  /** Retorna o progresso atual da proficiência para a interface da partida. */
+  getProficiencyProgress(key: ProficiencyKey) {
+    const total = key === 'carroca_distancia' ? this.cartProficiencyTotal : (this.proficiencyTotals[key] ?? 0);
+    return getProficiencyProgression(key, total, this.proficiencyBaselines[key]);
+  }
+
   /** Define um acumulado inicial validado; dados inválidos são ignorados. */
   setProficiencyTotal(
     key: ProficiencyKey,
