@@ -22,7 +22,11 @@ class FakeNode {
   }
   connect() { return this; }
   disconnect() {}
-  addEventListener(type, callback) { this.listeners.set(type, callback); }
+  addEventListener(type, callback) {
+    const callbacks = this.listeners.get(type) ?? [];
+    callbacks.push(callback);
+    this.listeners.set(type, callbacks);
+  }
   start() {}
   stop(when) { this.stopAt = when; }
 }
@@ -43,6 +47,7 @@ class FakeAudioContext {
     this.createdSources = 0;
     this.lastBufferSource = null;
     this.createdOscillators = 0;
+    this.oscillators = [];
     this.filters = [];
   }
   async resume() {
@@ -67,7 +72,13 @@ class FakeAudioContext {
   }
   createOscillator() {
     this.createdOscillators++;
-    return new FakeNode('oscillator');
+    const oscillator = new FakeNode('oscillator');
+    this.oscillators.push(oscillator);
+    return oscillator;
+  }
+  // Simula o fim natural das notas do acorde, liberando o orçamento de vozes de ambiente.
+  endOscillators() {
+    for (const oscillator of this.oscillators.splice(0)) for (const callback of oscillator.listeners.get('ended') ?? []) callback();
   }
   createStereoPanner() { return new FakeNode('panner'); }
   createDelay() { return new FakeNode('delay'); }
@@ -152,8 +163,11 @@ try {
     'Dusk não pode iniciar novas frases de pássaros.');
   assert.equal(daytimeAmbienceSource.stopAt, undefined,
     'Dusk deve deixar as notas e o vento já iniciados terminarem naturalmente.');
+  context.endOscillators();
   audioManager.play({ type: 'dayNight', phase: 'day' });
+  context.endOscillators();
   audioManager.play({ type: 'dayNight', phase: 'night' });
+  context.endOscillators();
   audioManager.play({ type: 'dayNight', phase: 'day' });
   await new Promise(resolve => setTimeout(resolve, 500));
   assert.equal(daytimeAmbienceSource.stopAt, undefined,
