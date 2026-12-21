@@ -4163,7 +4163,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ? 0.82 + (progress / 0.18) * 0.3
           : 1.12 - Math.min(1, (progress - 0.18) / 0.82) * 0.12;
         ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - progress);
+        const comboExitProgress = damage.comboCount !== undefined
+          ? Math.min(1, Math.max(0, (damage.age - 3) / 0.45)) : progress;
+        ctx.globalAlpha = damage.comboCount !== undefined ? 1 - comboExitProgress : Math.max(0, 1 - progress);
         const floatingX = damage.playerTextKind ? s.player.x + (damage.offsetX ?? 0) : damage.x;
         const floatingY = damage.playerTextKind
           ? s.player.y + (damage.offsetY ?? 0) + damage.slot * CONFIG.floatingText.slotSpacing
@@ -4174,7 +4176,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ? 1 + 0.24 * (pulseProgress < 0.5 ? pulseProgress * 2 : (1 - pulseProgress) * 2) : 1;
         const floatingValue = damage.label ?? (damage.playerTextKind ? String(Math.round(damage.amount))
           : Number.isInteger(damage.amount) ? String(damage.amount) : damage.amount.toFixed(1));
-        ctx.translate(floatingX, floatingY - progress * 46);
+        ctx.translate(floatingX, floatingY - (damage.comboCount !== undefined ? comboExitProgress : progress) * 46);
         ctx.scale(pop * damage.scale * pulseScale, pop * damage.scale * pulseScale);
         ctx.font = '900 25px ui-sans-serif, system-ui, sans-serif';
         ctx.textAlign = 'center';
