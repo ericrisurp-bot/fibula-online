@@ -569,7 +569,11 @@ export class GameEngine {
     const accumulated = (this.weaponKillProficiencyRemainders[weapon] ?? 0) + KILL_PROFICIENCY_POINTS;
     const wholePoints = Math.floor(accumulated + 1e-9);
     this.weaponKillProficiencyRemainders[weapon] = Math.max(0, accumulated - wholePoints);
-    if (wholePoints > 0) this.recordProficiency(keyByWeapon[weapon], wholePoints);
+    if (wholePoints > 0) {
+      const proficiencyKey = keyByWeapon[weapon];
+      this.recordProficiency(proficiencyKey, wholePoints);
+      this.updateProficiencyActivity(proficiencyKey);
+    }
   }
 
   private recordCartProficiencyDistance(distance: number): void {
@@ -6777,6 +6781,27 @@ export class GameEngine {
     this.enemyFloatingDamageHitCounts[bucketIndex] = nextHits;
   }
 
+  private updateProficiencyActivity(key: ProficiencyKey): void {
+    // A leitura usa o total efetivamente contabilizado, com o baseline do perfil.
+    const progression = this.getProficiencyProgress(key);
+    const existing = this.state.proficiencyActivity.find(item => item.key === key);
+    if (existing) {
+      existing.level = progression.level;
+      existing.progressRatio = progression.progressRatio;
+      existing.isMaxLevel = progression.isMaxLevel;
+      if (this.state.proficiencyActivity.indexOf(existing) < 3) existing.remainingSeconds = 1;
+    } else {
+      this.state.proficiencyActivity.push({
+        key,
+        level: progression.level,
+        progressRatio: progression.progressRatio,
+        isMaxLevel: progression.isMaxLevel,
+        remainingSeconds: 0,
+      });
+    }
+    this.syncProficiencyActivityQueue();
+  }
+
   private syncProficiencyActivityQueue(): void {
     const isCombat = (key: ProficiencyKey) =>
       key === 'espada' || key === 'arco' || key === 'cajado' || key === 'bastao_natureza';
@@ -6795,26 +6820,7 @@ export class GameEngine {
     const proficiencyKey: ProficiencyKey | null = kind === 'combat'
       ? ({ espada: 'espada', arco: 'arco', cajado: 'cajado', bastao: 'bastao_natureza' } as const)[this.state.weapon]
       : (['machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao'].includes(comboKey) ? comboKey as ProficiencyKey : null);
-    if (proficiencyKey) {
-      // Usa a mesma leitura de progressão alimentada pelo contador real e pelos baselines do jogador.
-      const progression = this.getProficiencyProgress(proficiencyKey);
-      const existing = this.state.proficiencyActivity.find(item => item.key === proficiencyKey);
-      if (existing) {
-        existing.level = progression.level;
-        existing.progressRatio = progression.progressRatio;
-        existing.isMaxLevel = progression.isMaxLevel;
-        if (this.state.proficiencyActivity.indexOf(existing) < 3) existing.remainingSeconds = 1;
-      } else {
-        this.state.proficiencyActivity.push({
-          key: proficiencyKey,
-          level: progression.level,
-          progressRatio: progression.progressRatio,
-          isMaxLevel: progression.isMaxLevel,
-          remainingSeconds: 0,
-        });
-      }
-      this.syncProficiencyActivityQueue();
-    }
+    if (proficiencyKey) this.updateProficiencyActivity(proficiencyKey);
     const playerTextKind = kind === 'combat' ? 'proficiency-combat' : 'proficiency-survival';
     const color: FloatingDamage['color'] = kind === 'combat' ? '#9c8be8' : '#f5b82e';
     const offsetX = kind === 'combat' ? -28 : 28;
