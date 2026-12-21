@@ -2,12 +2,6 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'vite';
 
-const BASELINE_HASHES = {
-  guerreiro: '4c5936257afd90eb9aab88bb1c99a49963c829d231358d65d089af56a9a42c42',
-  mago: 'ede62961d86109b969ad003fb7a36f8249de56df576f9e604f9424a232e92676',
-  arqueiro: '3f2b24cd146b4404099bab9386fbeebadb2355b6cbfa3d79962ab51d2207f8e0',
-};
-
 const server = await createServer({
   configFile: './vite.config.ts',
   server: { middlewareMode: true },
@@ -21,7 +15,10 @@ try {
   const { shouldStartMovementPointer, shouldStartClassSwipePointer, normalizeAimVector } =
     await server.ssrLoadModule('/src/game/aimAssist.ts');
 
-  for (const classId of ['guerreiro', 'mago', 'arqueiro']) {
+  // Uma mira que o motor ignora (dia) não pode alterar a simulação. Em vez de comparar com um hash fixo
+  // (que quebra a cada ajuste de balanceamento), compara duas execuções idênticas do mesmo motor:
+  // uma sem nenhuma entrada de mira e outra enviando mira o tempo todo durante o dia.
+  const simulateHorde = (classId, sendAimDuringDay) => {
     const engine = new GameEngine(() => {}, { seed: 0xA1A1A1, headless: true, houseInventory: [] });
     engine.setClass(classId);
     engine.state.player.hp = 1_000_000;
@@ -29,7 +26,11 @@ try {
     engine.hordeSpawned = 0;
     for (let index = 0; index < 150; index++) assert.equal(engine.spawnHordeEnemy(), true);
     assert.equal(engine.state.enemies.filter(enemy => !enemy.animalKind).length, 150);
-    for (let frame = 0; frame < 20 * 60; frame++) engine.step(1 / 60);
+    for (let frame = 0; frame < 20 * 60; frame++) {
+      if (sendAimDuringDay) engine.setAimInput(1, 0);
+      engine.step(1 / 60);
+    }
+    if (sendAimDuringDay) assert.equal(engine.getAimInput(), null, 'A mira deve ficar desativada durante o dia.');
     const snapshot = {
       player: { x: engine.state.player.x, y: engine.state.player.y, hp: engine.state.player.hp },
       enemies: engine.state.enemies.map(enemy => ({
@@ -43,9 +44,14 @@ try {
       kills: engine.state.kills,
       elapsed: engine.state.elapsed,
     };
-    const hash = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
-    assert.equal(hash, BASELINE_HASHES[classId], `Sem mira, ${classId} deve preservar o hash anterior.`);
     engine.stop();
+    return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
+  };
+
+  for (const classId of ['guerreiro', 'mago', 'arqueiro']) {
+    const withoutAim = simulateHorde(classId, false);
+    assert.equal(simulateHorde(classId, false), withoutAim, `A simulação de ${classId} deve ser determinística.`);
+    assert.equal(simulateHorde(classId, true), withoutAim, `Sem mira ativa (dia), ${classId} deve manter a mesma simulação.`);
   }
 
   const makeSlime = (id, x, y, hp = 200) => ({ id, x, y, hp, hitWait: 0, wobble: 0, attributeMultiplier: 1 });
@@ -95,7 +101,7 @@ try {
   assert.ok(Math.abs(Math.abs(emptyWarrior.state.swordSwingAngle) - Math.PI) < 1e-9,
     'O ataque de fallback deve apontar para o alvo encontrado.');
   assert.equal(emptyWarrior.local.attackTimer, 0);
-  assert.ok(events.length > 0);
+  assert.equal(events.length, 0, 'A proficiência de arma é contada por abate: um golpe que não mata não emite evento.');
   emptyWarrior.stop();
 
   for (const classId of ['arqueiro', 'mago']) {
