@@ -15,5 +15,6 @@ export function formatProficiencyProgress(progress: ProficiencyProgressDisplay):
     ? Math.min(1, Math.max(0, progress.progressRatio))
     : 0;
   // Não mostra 100% antes de a progressão realmente alcançar o próximo nível.
-  return `${Math.min(99, Math.floor(ratio * 100))}%`;
+  const percentage = Math.min(99.99, Math.floor(ratio * 10_000) / 100);
+  return `${percentage.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }

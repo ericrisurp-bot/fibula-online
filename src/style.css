@@ -17159,6 +17159,6 @@ body:has(.tailor-page) {
 
 /* Indicadores compactos de proficiência: até três ações simultâneas. */
 .game-shell .hud-proficiency-list{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:4px;pointer-events:none}
-.game-shell .hud-proficiency-item{display:flex;align-items:center;justify-content:center;gap:6px;min-width:58px;padding:3px 7px;border:1px solid rgba(235,235,235,.3);border-radius:7px;background:rgba(34,35,34,.82);color:#fff;font-size:11px;line-height:1.1;font-variant-numeric:tabular-nums}
-.game-shell .hud-proficiency-item>span{font-size:14px;line-height:1}.game-shell .hud-proficiency-item>b{font-size:10px;font-weight:950}
+.game-shell .hud-proficiency-item{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:96px;padding:3px 7px;border:1px solid rgba(235,235,235,.3);border-radius:7px;background:rgba(34,35,34,.82);color:#fff;font-size:11px;line-height:1.1;font-variant-numeric:tabular-nums}
+.game-shell .hud-proficiency-item>span{font-size:14px;line-height:1}.game-shell .hud-proficiency-item>.hud-proficiency-level{font-size:9px;font-weight:800;opacity:.82;white-space:nowrap}.game-shell .hud-proficiency-item>b{margin-inline-start:auto;font-size:10px;font-weight:950}
 @media (orientation:portrait){.game-shell .hud-center-group{inset-block-start:0;inset-inline-start:268px;inset-inline-end:0}.game-shell .hud-center-stack{inset-block-start:0;inset-inline-start:0}.game-shell .hud-top .cooking-match-actions{inset-block-start:64px;inset-inline-start:0;width:calc(100% - 52px);max-width:calc(100% - 52px)}}

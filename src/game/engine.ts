@@ -135,7 +135,7 @@ export type GameSnapshot = {
   fishing: boolean;
   fishingProgress: number;
   cart: CartState;
-  enemies: Enemy[]; trees: Tree[]; jabuticabaTree: JabuticabaTree | null; christmasTree: ChristmasTree | null; jabuticabaDrops: JabuticabaDrop[]; rocks: Rock[]; cottonPlants: CottonPlant[]; vegetablePlants: VegetablePlant[]; woodDrops: WoodDrop[]; charcoalDrops: CharcoalDrop[]; stoneDrops: StoneDrop[]; cottonDrops: CottonDrop[]; vegetableDrops: VegetableDrop[]; linenDrops: LinenDrop[]; refinedLeatherDrops: RefinedLeatherDrop[]; bronzeDrops: BronzeDrop[]; wildlifeDrops: WildlifeDrop[]; coreDrops: CoreDrop[]; discardedDrops: DiscardedDrop[]; inventory: InventoryStack[]; xpOrbs: Orb[]; healingOrbs: HealingOrb[]; shots: Shot[]; explosions: ExplosionEffect[]; floatingDamage: FloatingDamage[]; proficiencyActivity: Array<{ key: ProficiencyKey; progressRatio: number; isMaxLevel: boolean; remainingSeconds: number }>; dyingEnemies: DyingEnemy[]; wave: number; elapsed: number; dayNight: 'day' | 'night' | 'dawn'; phaseElapsed: number; nightNumber: number; startedAtNight: boolean;
+  enemies: Enemy[]; trees: Tree[]; jabuticabaTree: JabuticabaTree | null; christmasTree: ChristmasTree | null; jabuticabaDrops: JabuticabaDrop[]; rocks: Rock[]; cottonPlants: CottonPlant[]; vegetablePlants: VegetablePlant[]; woodDrops: WoodDrop[]; charcoalDrops: CharcoalDrop[]; stoneDrops: StoneDrop[]; cottonDrops: CottonDrop[]; vegetableDrops: VegetableDrop[]; linenDrops: LinenDrop[]; refinedLeatherDrops: RefinedLeatherDrop[]; bronzeDrops: BronzeDrop[]; wildlifeDrops: WildlifeDrop[]; coreDrops: CoreDrop[]; discardedDrops: DiscardedDrop[]; inventory: InventoryStack[]; xpOrbs: Orb[]; healingOrbs: HealingOrb[]; shots: Shot[]; explosions: ExplosionEffect[]; floatingDamage: FloatingDamage[]; proficiencyActivity: Array<{ key: ProficiencyKey; level: number; progressRatio: number; isMaxLevel: boolean; remainingSeconds: number }>; dyingEnemies: DyingEnemy[]; wave: number; elapsed: number; dayNight: 'day' | 'night' | 'dawn'; phaseElapsed: number; nightNumber: number; startedAtNight: boolean;
   activeMeals: ActiveCookingMeal[];
   weapon: WeaponId; classId: ClassId; swordSwingAngle: number; swordSwingTimer: number; treeChopAngle: number; treeChopTimer: number; rockMineAngle: number; rockMineTimer: number; cottonHarvestAngle: number; cottonHarvestTimer: number; knifeSwingAngle: number; knifeSwingTimer: number; gatherX: number; gatherY: number; gatherDepth: number; showRange: boolean; cameraFull: boolean; dead: boolean; kills: number; wolvesKilled?: number; chickensKilled?: number;
 };
@@ -3421,7 +3421,7 @@ export class GameEngine {
     const tecelariaBuildStatus = this.getTecelariaCampStatus();
     return [
       s.player.hp, s.player.maxHp, s.player.level, s.activeMeals.map(meal => `${meal.id}:${Math.ceil(meal.remainingSeconds)}`).join(','),
-      s.player.xp, s.player.nextXp, this.growthRevision, s.wave, s.dayNight, s.dayNight === 'dawn' || (s.dayNight === 'day' && s.phaseElapsed >= CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration) ? Math.floor(s.phaseElapsed * 10) / 10 : '', s.nightNumber, s.inventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.enemies.length, s.wildlifeDrops.length, s.coreDrops.map(drop => drop.id).join(','), s.discardedDrops.map(drop => drop.id).join(','), s.trees.length, s.jabuticabaTree?.hits ?? 0, s.christmasTree?.inactive ?? false, s.christmasTree?.swing ?? 0, s.jabuticabaDrops.length, s.charcoalDrops.map(drop => `${drop.id}:${drop.quantity}`).join(','), s.campfireProduction ? 1 : 0, s.rocks.length, s.cottonPlants.length, s.vegetablePlants.length, s.woodDrops.length, s.stoneDrops.length, s.cottonDrops.length, s.vegetableDrops.length, s.linenDrops.length, ...(s.refinedLeatherDrops.length || s.tecelaria.hideBuffer.length || s.tecelaria.hideProcessed || s.tecelaria.refinedLeatherProduced ? [s.refinedLeatherDrops.length, s.tecelaria.hideBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.hideProcessed, s.tecelaria.refinedLeatherProduced] : []), s.bronzeDrops.length, s.weapon, s.classId, s.healingOrbs.length, s.fishing, s.fishingProgress, s.showRange, campfireNear, chestBuildStatus.ok ? 'ready' : chestBuildStatus.reason, refineryBuildStatus.ok ? 'ready' : refineryBuildStatus.reason, tecelariaBuildStatus.ok ? 'ready' : tecelariaBuildStatus.reason,
+      s.player.xp, s.player.nextXp, s.proficiencyActivity.map(activity => `${activity.key}:${activity.level}:${activity.progressRatio}:${activity.isMaxLevel}`).join(','), this.growthRevision, s.wave, s.dayNight, s.dayNight === 'dawn' || (s.dayNight === 'day' && s.phaseElapsed >= CONFIG.dayNight.dayDuration - CONFIG.dayNight.transitionDuration) ? Math.floor(s.phaseElapsed * 10) / 10 : '', s.nightNumber, s.inventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.enemies.length, s.wildlifeDrops.length, s.coreDrops.map(drop => drop.id).join(','), s.discardedDrops.map(drop => drop.id).join(','), s.trees.length, s.jabuticabaTree?.hits ?? 0, s.christmasTree?.inactive ?? false, s.christmasTree?.swing ?? 0, s.jabuticabaDrops.length, s.charcoalDrops.map(drop => `${drop.id}:${drop.quantity}`).join(','), s.campfireProduction ? 1 : 0, s.rocks.length, s.cottonPlants.length, s.vegetablePlants.length, s.woodDrops.length, s.stoneDrops.length, s.cottonDrops.length, s.vegetableDrops.length, s.linenDrops.length, ...(s.refinedLeatherDrops.length || s.tecelaria.hideBuffer.length || s.tecelaria.hideProcessed || s.tecelaria.refinedLeatherProduced ? [s.refinedLeatherDrops.length, s.tecelaria.hideBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.hideProcessed, s.tecelaria.refinedLeatherProduced] : []), s.bronzeDrops.length, s.weapon, s.classId, s.healingOrbs.length, s.fishing, s.fishingProgress, s.showRange, campfireNear, chestBuildStatus.ok ? 'ready' : chestBuildStatus.reason, refineryBuildStatus.ok ? 'ready' : refineryBuildStatus.reason, tecelariaBuildStatus.ok ? 'ready' : tecelariaBuildStatus.reason,
       Math.hypot(playerFeet(s.player).x - s.house.x, playerFeet(s.player).y - s.house.y) <= CONFIG.house.interactRadius, Math.hypot(playerFeet(s.player).x - s.refinery.x, playerFeet(s.player).y - s.refinery.y) <= CONFIG.refinery.interactRadius, Math.hypot(playerFeet(s.player).x - s.tecelaria.x, playerFeet(s.player).y - s.tecelaria.y) <= CONFIG.tecelaria.interactRadius, Math.hypot(playerFeet(s.player).x - s.cart.x, playerFeet(s.player).y - s.cart.y) <= CONFIG.cart.interactRadius, s.house.woodDelivered, s.house.built, s.refinery.woodDelivered, s.refinery.stoneDelivered, s.refinery.built, s.refinery.stoneStock, s.refinery.stoneBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.refinery.woodStock, s.refinery.outputInventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.refinery.stonesProcessed, s.refinery.tinProduced, s.tecelaria.bronzeDelivered, s.tecelaria.woodDelivered, s.tecelaria.cottonDelivered, s.tecelaria.stoneDelivered, s.tecelaria.built, s.tecelaria.cottonBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.hideBuffer.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.outputInventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.tecelaria.cottonProcessed, s.tecelaria.linenProduced, s.tecelaria.hideProcessed, s.tecelaria.refinedLeatherProduced, s.bronzeDrops.length, s.cart.x, s.cart.y, s.cart.angle, s.cart.wheelPhase, s.cart.following, s.cart.moving, Math.hypot(playerFeet(s.player).x - (s.cart.x + Math.cos(s.cart.angle) * CONFIG.donkey.cartDistance), playerFeet(s.player).y - (s.cart.y + Math.sin(s.cart.angle) * CONFIG.donkey.cartDistance)) <= CONFIG.cart.interactRadius, s.cart.stage, s.cart.health, s.cart.maxHealth, s.cart.everBuilt, s.cart.carried, s.cart.inventory.map(stack => `${stack.itemId}:${stack.quantity}`).join(','), s.cameraFull, s.dead, s.kills, s.wolvesKilled ?? 0, s.chickensKilled ?? 0,
     ].join('|');
   }
@@ -3588,10 +3588,16 @@ export class GameEngine {
     let proficiencyActivityWrite = 0;
     for (let read = 0; read < this.state.proficiencyActivity.length; read++) {
       const activity = this.state.proficiencyActivity[read]!;
-      activity.remainingSeconds = Math.max(0, activity.remainingSeconds - dt);
-      if (activity.remainingSeconds > 0) this.state.proficiencyActivity[proficiencyActivityWrite++] = activity;
+      if (read < 3) {
+        activity.remainingSeconds = Math.max(0, activity.remainingSeconds - dt);
+        if (activity.remainingSeconds <= 0) continue;
+      } else {
+        activity.remainingSeconds = 0;
+      }
+      this.state.proficiencyActivity[proficiencyActivityWrite++] = activity;
     }
     this.state.proficiencyActivity.length = proficiencyActivityWrite;
+    this.syncProficiencyActivityQueue();
 
     let explosionsWrite = 0;
     for (let read = 0; read < this.state.explosions.length; read++) {
@@ -6771,16 +6777,43 @@ export class GameEngine {
     this.enemyFloatingDamageHitCounts[bucketIndex] = nextHits;
   }
 
+  private syncProficiencyActivityQueue(): void {
+    const isCombat = (key: ProficiencyKey) =>
+      key === 'espada' || key === 'arco' || key === 'cajado' || key === 'bastao_natureza';
+    this.state.proficiencyActivity.sort((a, b) => Number(isCombat(b.key)) - Number(isCombat(a.key)));
+    for (let index = 0; index < this.state.proficiencyActivity.length; index += 1) {
+      const activity = this.state.proficiencyActivity[index]!;
+      if (index < 3) {
+        if (activity.remainingSeconds <= 0) activity.remainingSeconds = 1;
+      } else {
+        activity.remainingSeconds = 0;
+      }
+    }
+  }
+
   private addProficiencyCombo(kind: 'combat' | 'survival', comboKey: string = kind): void {
     const proficiencyKey: ProficiencyKey | null = kind === 'combat'
       ? ({ espada: 'espada', arco: 'arco', cajado: 'cajado', bastao: 'bastao_natureza' } as const)[this.state.weapon]
       : (['machado_madeira', 'picareta', 'faca_esfolar', 'vara_pesca', 'foice_mao'].includes(comboKey) ? comboKey as ProficiencyKey : null);
     if (proficiencyKey) {
-      const total = this.proficiencyTotals[proficiencyKey] ?? 0;
-      const progression = getProficiencyProgression(proficiencyKey, total, this.proficiencyBaselines[proficiencyKey]);
+      // Usa a mesma leitura de progressão alimentada pelo contador real e pelos baselines do jogador.
+      const progression = this.getProficiencyProgress(proficiencyKey);
       const existing = this.state.proficiencyActivity.find(item => item.key === proficiencyKey);
-      if (existing) { existing.progressRatio = progression.progressRatio; existing.isMaxLevel = progression.isMaxLevel; existing.remainingSeconds = 1; }
-      else { if (this.state.proficiencyActivity.length >= 3) this.state.proficiencyActivity.shift(); this.state.proficiencyActivity.push({ key: proficiencyKey, progressRatio: progression.progressRatio, isMaxLevel: progression.isMaxLevel, remainingSeconds: 1 }); }
+      if (existing) {
+        existing.level = progression.level;
+        existing.progressRatio = progression.progressRatio;
+        existing.isMaxLevel = progression.isMaxLevel;
+        if (this.state.proficiencyActivity.indexOf(existing) < 3) existing.remainingSeconds = 1;
+      } else {
+        this.state.proficiencyActivity.push({
+          key: proficiencyKey,
+          level: progression.level,
+          progressRatio: progression.progressRatio,
+          isMaxLevel: progression.isMaxLevel,
+          remainingSeconds: 0,
+        });
+      }
+      this.syncProficiencyActivityQueue();
     }
     const playerTextKind = kind === 'combat' ? 'proficiency-combat' : 'proficiency-survival';
     const color: FloatingDamage['color'] = kind === 'combat' ? '#9c8be8' : '#f5b82e';
