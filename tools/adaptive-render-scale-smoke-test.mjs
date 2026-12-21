@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {
   ADAPTIVE_RENDER_MIN_SCALE,
+  ADAPTIVE_RENDER_RECOVERY_WINDOW_MS,
   createAdaptiveRenderScaleController,
 } from '../src/game/adaptiveRenderScale.ts';
 
+const RECOVERY_FRAMES_AT_28MS = Math.ceil(ADAPTIVE_RENDER_RECOVERY_WINDOW_MS / 28);
 const controller = createAdaptiveRenderScaleController();
 assert.equal(controller.scale, 1, 'começa na resolução normal');
 
@@ -17,13 +19,13 @@ assert.equal(controller.update(250), 0.9, 'pausa/aba em segundo plano não alter
 for (let i = 0; i < 44 * 5; i += 1) controller.update(41);
 assert.equal(controller.scale, ADAPTIVE_RENDER_MIN_SCALE, 'respeita o limite mínimo');
 
-for (let i = 0; i < 414; i += 1) controller.update(29);
+for (let i = 0; i < RECOVERY_FRAMES_AT_28MS; i += 1) controller.update(29);
 assert.equal(controller.scale, ADAPTIVE_RENDER_MIN_SCALE, '29 ms fica na faixa neutra');
 
-for (let i = 0; i < 414; i += 1) controller.update(28);
+for (let i = 0; i < RECOVERY_FRAMES_AT_28MS; i += 1) controller.update(28);
 assert.equal(controller.scale, 0.8, 'recupera gradualmente após desempenho estável');
 
-for (let i = 0; i < 414 * 10; i += 1) controller.update(28);
+for (let i = 0; i < RECOVERY_FRAMES_AT_28MS * 10; i += 1) controller.update(28);
 assert.equal(controller.scale, 1, 'recupera até a resolução normal, sem ultrapassá-la');
 
 const hysteresis = createAdaptiveRenderScaleController();
