@@ -7,6 +7,33 @@ export type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.8',
+    date: '2026-12-21',
+    sections: [
+      {
+        title: 'O que há de novo?',
+        items: [
+          'Armas, armaduras e acessórios agora são revelados e criados direto pelo Baú, no lobby.',
+          'As estações Bigorna, Alfaiataria e Joalheria foram removidas. A Cozinha continua no lobby, com um botão próprio.',
+        ],
+      },
+      {
+        title: 'Classes',
+        items: [
+          'Druida: a cura passou a depender do dano causado, o veneno pode se espalhar para até 10 inimigos e a bolinha de cura agora cura uma parte do dano da arma.',
+          'Arqueiro: o dano do arco aumentou de 13 para 16 e as flechas passaram a curar um pouco a cada 6 acertos.',
+        ],
+      },
+      {
+        title: 'Proficiência',
+        items: [
+          'O perfil agora mostra o progresso de cada proficiência em porcentagem.',
+          'Novo indicador de proficiência na tela durante o jogo: nível e porcentagem aparecem ao treinar, com até 3 ao mesmo tempo, e um combo "+N" ao lado do personagem.',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.7',
     date: '2026-12-18',
     sections: [

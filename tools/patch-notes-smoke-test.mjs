@@ -33,6 +33,18 @@ for (const note of PATCH_NOTES) {
     assert.ok(section.items.every(item => typeof item === 'string'));
   }
 }
+assert.equal(versions[0], '0.2.8', '0.2.8 é a primeira nota');
+assert.equal(getPatchNote('0.2.8')?.date, '2026-12-21');
+assert.deepEqual(getPatchNote('0.2.8')?.sections.map(section => section.title), ['O que há de novo?', 'Classes', 'Proficiência']);
+assert.deepEqual(getPatchNote('0.2.8')?.sections.flatMap(section => section.items), [
+  'Armas, armaduras e acessórios agora são revelados e criados direto pelo Baú, no lobby.',
+  'As estações Bigorna, Alfaiataria e Joalheria foram removidas. A Cozinha continua no lobby, com um botão próprio.',
+  'Druida: a cura passou a depender do dano causado, o veneno pode se espalhar para até 10 inimigos e a bolinha de cura agora cura uma parte do dano da arma.',
+  'Arqueiro: o dano do arco aumentou de 13 para 16 e as flechas passaram a curar um pouco a cada 6 acertos.',
+  'O perfil agora mostra o progresso de cada proficiência em porcentagem.',
+  'Novo indicador de proficiência na tela durante o jogo: nível e porcentagem aparecem ao treinar, com até 3 ao mesmo tempo, e um combo "+N" ao lado do personagem.',
+]);
+assert.deepEqual(getPatchNotesUpTo('0.2.8').map(note => note.version), ['0.2.8', '0.2.7', '0.2.6', '0.2.5']);
 assert.equal(getPatchNote('0.2.5')?.version, '0.2.5');
 assert.deepEqual(getPatchNote('0.2.6')?.sections.map(section => section.title), ['O que mudou?', 'O que há de novo?', 'Correções', 'Dicas e orientações']);
 assert.ok(getPatchNote('0.2.6')?.sections.some(section => section.items.some(item => item.includes('indicador roxo'))), 'orientação da carroça incluída');
@@ -70,6 +82,12 @@ const memoryStorage = () => {
 const firstInstallStorage = memoryStorage();
 assert.equal(checkPatchNotesOnInstall('0.2.5', firstInstallStorage), null);
 assert.equal(firstInstallStorage.getItem(PATCH_NOTES_LAST_SEEN_KEY), '0.2.5');
+// A versão instalada 0.2.7 continua recebendo somente a nota 0.2.7, nunca a 0.2.8.
+const previousVersionStorage = memoryStorage();
+previousVersionStorage.setItem(PATCH_NOTES_LAST_SEEN_KEY, '0.2.6');
+assert.equal(checkPatchNotesOnInstall('0.2.7', previousVersionStorage)?.version, '0.2.7');
+assert.equal(getPatchNote('0.2.7')?.version, '0.2.7');
+assert.equal(checkPatchNotesOnInstall('0.2.8', previousVersionStorage)?.version, '0.2.8', '0.2.8 abre somente quando essa é a versão instalada');
 // Atualização: abre exatamente a nota da versão instalada.
 const upgradeStorage = memoryStorage();
 upgradeStorage.setItem(PATCH_NOTES_LAST_SEEN_KEY, '0.2.4');
