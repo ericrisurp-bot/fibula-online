@@ -137,6 +137,9 @@ try {
   const proficiencyCombos = create(0xC0B0);
   proficiencyCombos.state.player.x = 800;
   proficiencyCombos.state.player.y = 600;
+  proficiencyCombos.state.weapon = 'espada';
+  proficiencyCombos.setProficiencyTotal('espada', 1000);
+  proficiencyCombos.setProficiencyTotal('machado_madeira', 1000);
   proficiencyCombos.addFloatingDamage(900, 500, 12, '#ffffff');
   let combatCombo = proficiencyCombos.state.floatingDamage.find(item => item.playerTextKind === 'proficiency-combat');
   assert.equal(combatCombo?.label, '+1', 'cada hit causado deve iniciar o combo de combate em +1');
@@ -160,6 +163,8 @@ try {
   assert.equal(proficiencyCombos.state.proficiencyActivity.length, 2, 'combate e ferramenta podem exibir progresso ao mesmo tempo');
   assert.ok(proficiencyCombos.state.proficiencyActivity.every(item => item.remainingSeconds === 1), 'indicadores visíveis duram 1 segundo');
   assert.equal(proficiencyCombos.state.proficiencyActivity[0]?.key, 'espada', 'combate ocupa sempre a primeira linha');
+  assert.ok((proficiencyCombos.state.proficiencyActivity[0]?.level ?? 0) > 0, 'o nível atual de combate é exibido, inclusive quando já passou do nível inicial');
+  assert.ok((proficiencyCombos.state.proficiencyActivity[1]?.level ?? 0) > 0, 'o nível atual de sobrevivência é exibido, inclusive quando já passou do nível inicial');
   assert.equal(proficiencyCombos.state.proficiencyActivity[0]?.level, proficiencyCombos.getProficiencyProgress('espada').level,
     'nível exibido é o mesmo nível derivado do contador real de combate');
   assert.equal(proficiencyCombos.state.proficiencyActivity[1]?.level, proficiencyCombos.getProficiencyProgress('machado_madeira').level,
