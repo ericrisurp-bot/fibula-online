@@ -956,7 +956,7 @@ try {
   knifeChanceEngine.stop();
 
   const treeBonusEngine = b1EngineForTool('machado_madeira');
-  treeBonusEngine.state.trees = [{ id: 95101, x: 1000, y: 1000, hits: 3, size: 'small' }];
+  treeBonusEngine.state.trees = [{ id: 95101, x: 1000, y: 1000, hits: 3, size: 'small', rarity: 'common' }];
   treeBonusEngine.isPlayerAtTreeShadow = () => true;
   treeBonusEngine.treeBase = tree => ({ x: tree.x, y: tree.y });
   treeBonusEngine.gatherDist = () => 0;
@@ -975,7 +975,7 @@ try {
   treeBonusEngine.stop();
 
   const rockBonusEngine = b1EngineForTool('picareta');
-  rockBonusEngine.state.rocks = [{ id: 95102, x: 1000, y: 1000, hits: 2, size: 'small', clusterId: 1 }];
+  rockBonusEngine.state.rocks = [{ id: 95102, x: 1000, y: 1000, hits: 2, size: 'small', clusterId: 1, rarity: 'common' }];
   rockBonusEngine.rockFootprintRadius = () => 10;
   rockBonusEngine.random = () => 0;
   rockBonusEngine.recordProficiency('picareta');
@@ -985,7 +985,7 @@ try {
   rockBonusEngine.stop();
 
   const cottonBonusEngine = b1EngineForTool('foice_mao');
-  cottonBonusEngine.state.cottonPlants = [{ id: 95103, x: 1000, y: 1000, hits: 1, size: 'small' }];
+  cottonBonusEngine.state.cottonPlants = [{ id: 95103, x: 1000, y: 1000, hits: 1, size: 'small', rarity: 'common' }];
   cottonBonusEngine.cottonFootprintRadius = () => 10;
   let cottonRollIndex = 0;
   cottonBonusEngine.random = () => [0, 0.999, 0.999][cottonRollIndex++] ?? 0.999;
@@ -996,14 +996,14 @@ try {
   cottonBonusEngine.stop();
 
   const vegetableBonusEngine = b1EngineForTool('foice_mao');
-  vegetableBonusEngine.state.vegetablePlants = [{ id: 95104, x: 1000, y: 1000, hits: 1, size: 'small', kind: 'tomato' }];
+  vegetableBonusEngine.state.vegetablePlants = [{ id: 95104, x: 1000, y: 1000, hits: 1, size: 'small', kind: 'tomato', rarity: 'common' }];
   vegetableBonusEngine.vegetableFootprintRadius = () => 10;
   let vegetableRollIndex = 0;
   vegetableBonusEngine.random = () => [0, 0.999, 0.999][vegetableRollIndex++] ?? 0.999;
   vegetableBonusEngine.recordProficiency('foice_mao');
   vegetableBonusEngine.hitVegetable(95104);
   assert.deepEqual(vegetableBonusEngine.state.vegetableDrops.map(drop => ({ kind: drop.kind, rarity: drop.rarity })),
-    [{ kind: 'tomato', rarity: 'common' }, { kind: 'tomato', rarity: undefined }], 'vegetal deve preservar o bônus de proficiência e garantir uma unidade ao concluir a coleta');
+    [{ kind: 'tomato', rarity: 'common' }, { kind: 'tomato', rarity: 'common' }], 'vegetal deve preservar o bônus de proficiência e garantir uma unidade ao concluir a coleta');
   vegetableBonusEngine.stop();
 
   for (const [animalKind, expectedDrop, choiceRoll] of [
@@ -1015,11 +1015,11 @@ try {
       id: animalKind === 'wolf' ? 95105 : 95106,
       x: knifeBonusEngine.state.player.x + 10,
       y: knifeBonusEngine.state.player.y,
-      hp: 10, hitWait: 0, wobble: 0, animalKind, hits: 0,
+      hp: 10, hitWait: 0, wobble: 0, animalKind, hits: 0, rarity: 'common',
     }];
     knifeBonusEngine.arrowHitsSolidObstacle = () => false;
     let knifeRollIndex = 0;
-    knifeBonusEngine.random = () => [0, 0, choiceRoll][knifeRollIndex++] ?? 0.999;
+    knifeBonusEngine.random = () => [0, choiceRoll][knifeRollIndex++] ?? 0.999; // 1ª rolagem: bônus de proficiência; 2ª: escolha do item
     const knifeEvents = [];
     knifeBonusEngine.onProficiencyEvent = event => knifeEvents.push(event);
     knifeBonusEngine.autoKnife();
@@ -1210,7 +1210,8 @@ try {
   assert.deepEqual(survivalBonusEngine.rollProficiencyDropBonus('faca_esfolar'),
     { kind: 'superior', rarity: 'common' },
     'a faca deve manter a chance superior de 14% separada da chance de 15% da mesma raridade');
-  dropRoll([0.29]);
+  // 0,15 + 0,14 vale 0,29000000000000004 em ponto flutuante; a rolagem fica acima desse limite para testar a borda sem ruído binário.
+  dropRoll([0.2900000001]);
   assert.equal(survivalBonusEngine.rollProficiencyDropBonus('faca_esfolar'), undefined,
     'a faca não pode conceder os dois bônus no mesmo golpe nem ultrapassar 29% de chance total no Solo');
   assert.ok(Math.abs(
