@@ -10,6 +10,8 @@ try {
   const haloSource = await readFile(new URL('../src/game/healingHaloCache.ts', import.meta.url), 'utf8');
   assert.deepEqual(CONFIG.floatingText, { groupRadiusX: 44, groupMaxAge: 0.5, slotSpacing: 24, maxActive: 60, accumulateWindow: 0.4 });
 
+  // Dano de inimigo agora é escalado pela magnitude (0,75 + log10(dano) × 0,2, limitado a 0,75–1,25).
+  const magnitudeScale = amount => Math.min(1.25, Math.max(0.75, 0.75 + Math.log10(Math.max(1, amount)) * 0.2));
   const create = seed => new GameEngine(() => {}, { seed, headless: true });
   const batch = (game, callback) => {
     game.updatingFloatingDamage = true;
@@ -27,7 +29,7 @@ try {
   const smaller = simultaneous.state.floatingDamage.find(item => item.slot === 1);
   assert.equal(largest.amount, 30, 'maior dano deve ser ordenado primeiro mesmo criado depois do rótulo de cura');
   assert.equal(largest.slot, 0);
-  assert.equal(largest.scale, 1, 'slot 0 preserva a escala cheia');
+  assert.ok(Math.abs(largest.scale - magnitudeScale(30)) < 1e-9, 'slot 0 preserva a escala cheia (com a escala por magnitude)');
   assert.equal(smaller.label, '+8');
   assert.equal(smaller.slot, 1);
   assert.ok(Math.abs(smaller.y - largest.y) >= CONFIG.floatingText.slotSpacing * 0.85);
