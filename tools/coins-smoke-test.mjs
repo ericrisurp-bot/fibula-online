@@ -28,6 +28,8 @@ const matchItems = await readFile(new URL('../src/game/houseMatchItems.ts', impo
 assert.match(engine, /rollCoinDrop\(this\.seed, e\.id\)/);
 assert.match(engine, /coinDrops\.map\(drop => \(\{ drop, itemId: 'moeda', amount: 1 \}\)\)/);
 assert.match(engine, /coinDrops = this\.state\.coinDrops\.filter\(drop => drop\.age < COIN_DROP_LIFETIME\)/);
+assert.match(engine, /private collectCoins\(\)/);
+assert.match(engine, /addToInventory\(this\.state\.inventory, 'moeda', 1, CONFIG\.inventory\)/);
 assert.match(engine, /HOUSE_NON_COIN_SLOTS = 119/);
 assert.match(engine, /existingCoin\.quantity \+= stack\.quantity/);
 assert.match(engine, /else if \(stored\.length < HOUSE_STORAGE_SLOTS\) stored\.push\(\{ \.\.\.stack \}\)/);
