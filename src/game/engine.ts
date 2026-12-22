@@ -28,7 +28,7 @@ import { ACCESSORY_SLOT_ORDER } from './accessoryEquipment';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from './proficiencyLevels';
 import { isWithinAimCone, normalizeAimVector, type AimVector } from './aimAssist';
 import { CHRISTMAS_MIN_NIGHT, findChristmasTreePosition, canHitChristmasTree, resolveChristmasMinNight } from './christmasTree';
-import { COIN_DROP_LIFETIME, rollCoinDrop } from './coins';
+import { COIN_DROP_LIFETIME, HOUSE_NON_COIN_SLOTS, HOUSE_TOTAL_SLOTS, houseCanAdd, houseMaxSlotsFor, rollCoinDrop } from './coins';
 
 type Vec = { x: number; y: number };
 
@@ -48,8 +48,7 @@ const CHRISTMAS_GIFT_ATTRACTION_RADIUS = 300;
 const MATERIAL_ATTRACTION_DELAY = 0.5;
 const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
-const HOUSE_STORAGE_SLOTS = 120;
-const HOUSE_NON_COIN_SLOTS = 119;
+const HOUSE_STORAGE_SLOTS = HOUSE_TOTAL_SLOTS;
 const MAX_SIMULTANEOUS_HEAL_LABELS = 4;
 // Viewport conservador 32:9: a câmera limita a altura-base a 680 e o zoom mínimo é 1.0.
 const MAX_CAMERA_VIEW_RADIUS = Math.hypot((680 * 32 / 9) / 2, 680 / 2);
@@ -2755,7 +2754,7 @@ export class GameEngine {
         if (stack.itemId === 'moeda') {
           const existingCoin = stored.find(item => item.itemId === 'moeda');
           if (existingCoin) existingCoin.quantity += stack.quantity;
-          else if (stored.length < HOUSE_STORAGE_SLOTS) stored.push({ ...stack });
+          else if (houseCanAdd(stored, stack.itemId)) stored.push({ ...stack });
           else remaining.push({ ...stack });
           stored = normalizeHouseInventory(stored);
           continue;
@@ -2765,14 +2764,14 @@ export class GameEngine {
             const existingCore = parseCoreItemId(item.itemId);
             return existingCore?.kind === 'closed' && existingCore.rarity === parsedCore.rarity;
           });
-          if (stored.filter(item => item.itemId !== 'moeda').length < HOUSE_NON_COIN_SLOTS || hasMatchingRarity) {
+          if (houseCanAdd(stored, stack.itemId) || hasMatchingRarity) {
             stored = normalizeHouseInventory([...stored, stack]);
           } else remaining.push({ ...stack });
           continue;
         }
         const existing = stored.find(item => item.itemId === stack.itemId);
         if (existing) existing.quantity += stack.quantity;
-        else if (stored.filter(item => item.itemId !== 'moeda').length < HOUSE_NON_COIN_SLOTS && stored.length < HOUSE_STORAGE_SLOTS) stored.push({ ...stack });
+        else if (houseCanAdd(stored, stack.itemId)) stored.push({ ...stack });
         else remaining.push({ ...stack });
         stored = normalizeHouseInventory(stored);
       }
@@ -2861,14 +2860,14 @@ export class GameEngine {
         const existingCore = parseCoreItemId(item.itemId);
         return existingCore?.kind === 'closed' && existingCore.rarity === parsedCore.rarity;
       });
-      if (normalizedHouse.length >= HOUSE_STORAGE_SLOTS && !hasMatchingRarity) {
+      if (!houseCanAdd(normalizedHouse, stack.itemId) && !hasMatchingRarity) {
         return { ok: false, moved: 0, reason: 'full' };
       }
       house.inventory = normalizeHouseInventory([...normalizedHouse, stack]);
       moved = stack.quantity;
     } else {
       const result = addToInventory(normalizedHouse, stack.itemId, stack.quantity, {
-        maxSlots: HOUSE_STORAGE_SLOTS,
+        maxSlots: houseMaxSlotsFor(normalizedHouse, stack.itemId),
         maxPerSlot: CONFIG.inventory.maxPerSlot,
       });
       if (result.added <= 0) return { ok: false, moved: 0, reason: 'full' };
