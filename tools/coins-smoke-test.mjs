@@ -30,6 +30,7 @@ assert.match(engine, /coinDrops\.map\(drop => \(\{ drop, itemId: 'moeda', amount
 assert.match(engine, /coinDrops = this\.state\.coinDrops\.filter\(drop => drop\.age < COIN_DROP_LIFETIME\)/);
 assert.match(engine, /HOUSE_NON_COIN_SLOTS = 119/);
 assert.match(engine, /existingCoin\.quantity \+= stack\.quantity/);
+assert.match(engine, /else if \(stored\.length < HOUSE_STORAGE_SLOTS\) stored\.push\(\{ \.\.\.stack \}\)/);
 assert.match(engine, /stored\.filter\(item => item\.itemId !== 'moeda'\)\.length < HOUSE_NON_COIN_SLOTS/);
 assert.match(app, /a\.itemId === 'moeda' && b\.itemId !== 'moeda'/);
 assert.match(app, /Uso: moeda do Market\. Dá lances nos leilões\./);
