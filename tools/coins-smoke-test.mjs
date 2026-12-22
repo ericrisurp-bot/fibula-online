@@ -10,12 +10,11 @@ const server = await createServer({
 });
 
 try {
-  const { COIN_DROP_CHANCE, COIN_DROP_LIFETIME, rollCoinDrop } = await server.ssrLoadModule('/src/game/coins.ts');
+  const { COIN_DROP_CHANCE, COIN_DROP_LIFETIME, HOUSE_TOTAL_SLOTS, HOUSE_NON_COIN_SLOTS, houseCanAdd, houseMaxSlotsFor, rollCoinDrop } = await server.ssrLoadModule('/src/game/coins.ts');
   const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
-  const { addToInventory } = await server.ssrLoadModule('/src/game/inventory.ts');
 
-  assert.equal(COIN_DROP_CHANCE, 0.004);
+  assert.equal(COIN_DROP_CHANCE, 0.005);
   assert.equal(COIN_DROP_LIFETIME, 60);
   assert.equal(rollCoinDrop(123456, 789), rollCoinDrop(123456, 789));
   let drops = 0;
@@ -25,8 +24,8 @@ try {
     }
   }
   const rate = drops / 1_000_000;
-  assert.ok(rate >= 0.0035 && rate <= 0.0045,
-    `Taxa de moeda fora de 0,35%-0,45%: ${(rate * 100).toFixed(4)}%`);
+  assert.ok(rate >= 0.0045 && rate <= 0.0055,
+    `Taxa de moeda fora de 0,45%-0,55%: ${(rate * 100).toFixed(4)}%`);
 
   const plainEngine = new GameEngine(() => {}, { seed: 445566, headless: true, houseInventory: [] });
   const coinEngine = new GameEngine(() => {}, { seed: 445566, headless: true, houseInventory: [] });
@@ -75,46 +74,64 @@ try {
   expiryEngine.attractMaterials(0.02, 0);
   assert.equal(expiryEngine.state.coinDrops.length, 0, 'A moeda deve sumir ao completar 60 segundos.');
 
-  const fullHouse = Array.from({ length: 119 }, (_, index) => ({ itemId: `legacy_item_${index}`, quantity: 1 }));
-  const houseEngine = new GameEngine(() => {}, { seed: 15, headless: true, houseInventory: fullHouse });
+  const stored119 = Array.from({ length: 119 }, (_, index) => ({ itemId: `legacy_item_${index}` }));
+  assert.equal(HOUSE_TOTAL_SLOTS, 120);
+  assert.equal(HOUSE_NON_COIN_SLOTS, 119);
+  assert.equal(houseCanAdd(stored119, 'moeda'), true, 'Baú com 119 itens deve aceitar moeda no slot reservado.');
+  assert.equal(houseCanAdd(stored119, 'item_120_diferente'), false, 'Baú com 119 itens não deve aceitar um 120º item não-moeda.');
+  assert.equal(houseMaxSlotsFor(stored119, 'item_120_diferente'), 119);
+  assert.equal(houseMaxSlotsFor(stored119, 'moeda'), 120);
+
+  const stored119AndCoin = [...stored119, { itemId: 'moeda' }];
+  assert.equal(stored119AndCoin.length, 120);
+  assert.equal(houseCanAdd(stored119AndCoin, 'item_121_diferente'), false,
+    'Baú com 119 não-moeda e uma moeda não deve aceitar outro item não-moeda.');
+  assert.equal(houseCanAdd(stored119AndCoin, 'moeda'), true, 'Moeda existente deve continuar aceita para empilhar.');
+  assert.equal(houseMaxSlotsFor(stored119AndCoin, 'item_121_diferente'), 120);
+  assert.equal(houseMaxSlotsFor(stored119AndCoin, 'moeda'), 120);
+
+  const emptyHouse = [];
+  assert.equal(houseCanAdd(emptyHouse, 'wood'), true, 'Baú vazio aceita qualquer item.');
+  assert.equal(houseCanAdd(emptyHouse, 'moeda'), true, 'Baú vazio aceita moeda.');
+  assert.equal(houseMaxSlotsFor(emptyHouse, 'wood'), 119);
+  assert.equal(houseMaxSlotsFor(emptyHouse, 'moeda'), 120);
+
+  const houseEngine = new GameEngine(() => {}, { seed: 15, headless: true, houseInventory: [] });
   setPlayerAtHouse(houseEngine);
   houseEngine.state.inventory = [{ itemId: 'moeda', quantity: 7 }];
   houseEngine.storeAllBagToHouse();
-  assert.equal(houseEngine.state.house.inventory.length, 120);
-  assert.equal(houseEngine.state.house.inventory.find(item => item.itemId === 'moeda')?.quantity, 7);
-  assert.equal(houseEngine.state.inventory.length, 0, 'Moeda deve ser aceita no slot reservado do Baú.');
-  houseEngine.state.inventory = [{ itemId: 'item_120_diferente', quantity: 1 }];
-  houseEngine.storeAllBagToHouse();
-  assert.deepEqual(houseEngine.state.inventory, [{ itemId: 'item_120_diferente', quantity: 1 }],
-    'O 120º item diferente não pode ocupar o slot reservado à moeda.');
-
-  const cartHouseEngine = new GameEngine(() => {}, { seed: 16, headless: true, houseInventory: fullHouse });
-  setPlayerAtHouse(cartHouseEngine);
-  cartHouseEngine.state.cart.carried = true;
-  cartHouseEngine.state.cart.inventory = [{ itemId: 'moeda', quantity: 9 }];
-  cartHouseEngine.storeAllBagToHouse();
-  assert.equal(cartHouseEngine.state.house.inventory.find(item => item.itemId === 'moeda')?.quantity, 9,
-    'O fluxo de depósito da carroça também deve aceitar moeda no slot reservado.');
+  assert.deepEqual(houseEngine.state.house.inventory, [{ itemId: 'moeda', quantity: 7 }],
+    'O depósito real deve mover as 7 moedas para o Baú vazio.');
+  assert.equal(houseEngine.state.inventory.length, 0, 'A bolsa deve ficar vazia após o depósito das moedas.');
 
   const engineSource = await readFile(new URL('../src/game/engine.ts', import.meta.url), 'utf8');
   const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const presentationSource = await readFile(new URL('../src/game/itemPresentation.tsx', import.meta.url), 'utf8');
   const matchItemsSource = await readFile(new URL('../src/game/houseMatchItems.ts', import.meta.url), 'utf8');
+  const cookingSource = await readFile(new URL('../src/game/cooking.ts', import.meta.url), 'utf8');
+  const duoTradeSource = await readFile(new URL('../src/ui/DuoTradeModal.tsx', import.meta.url), 'utf8');
   assert.match(engineSource, /rollCoinDrop\(this\.seed, e\.id\)/);
   assert.match(engineSource, /coinDrops\.map\(drop => \(\{ drop, itemId: 'moeda', amount: 1 \}\)\)/);
   assert.match(engineSource, /coinDrops = this\.state\.coinDrops\.filter\(drop => drop\.age < COIN_DROP_LIFETIME\)/);
-  assert.match(engineSource, /HOUSE_NON_COIN_SLOTS = 119/);
+  assert.match(engineSource, /HOUSE_NON_COIN_SLOTS, HOUSE_TOTAL_SLOTS, houseCanAdd, houseMaxSlotsFor/);
+  assert.doesNotMatch(engineSource, /const HOUSE_NON_COIN_SLOTS\s*=/);
+  assert.match(engineSource, /houseCanAdd\(stored, stack\.itemId\)/);
+  assert.match(engineSource, /houseCanAdd\(normalizedHouse, stack\.itemId\)/);
+  assert.match(engineSource, /maxSlots: houseMaxSlotsFor\(normalizedHouse, stack\.itemId\)/);
   assert.match(engineSource, /private collectCoins\(\)/);
   assert.match(appSource, /a\.itemId === 'moeda' && b\.itemId !== 'moeda'/);
   assert.match(appSource, /Uso: moeda do Market\. Dá lances nos leilões\./);
   assert.match(appSource, /itemId: 'moeda', quantity:/);
+  assert.match(appSource, /disabled=\{item\.itemId === 'moeda' && item\.quantity <= 0\}/);
+  assert.match(cookingSource, /inventory\.filter\(stack => isCookingIngredient\(stack\.itemId\) && stack\.quantity > 0\)/);
+  assert.match(duoTradeSource, /Number\.isSafeInteger\(row\.quantity\) && \(row\.quantity as number\) > 0/);
   assert.match(presentationSource, /base === 'moeda' \? 'Moeda'/);
   assert.match(matchItemsSource, /'moeda'/);
   const coinRollCall = engineSource.slice(engineSource.indexOf('if (rollCoinDrop'), engineSource.indexOf('// O sorteio novo'));
   assert.doesNotMatch(coinRollCall, /this\.random\(/);
   assert.ok(engineSource.indexOf('this.collectCores(); this.collectCoins();') > -1,
     'A coleta de moeda deve seguir a ordem dos núcleos.');
-  console.log(`coins smoke: ok; taxa=${(rate * 100).toFixed(4)}%; coleta, bolsa 3x5, Baú e carroça verificados`);
+  console.log(`coins smoke: ok; taxa=${(rate * 100).toFixed(4)}%; coleta, bolsa 3x5, Baú reservado e depósito real verificados`);
 } finally {
   await server.close();
 }
