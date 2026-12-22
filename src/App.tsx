@@ -7401,7 +7401,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 const isJabuticaba = item.itemId === 'jabuticaba';
                 return <div key={item.itemId} className="bau-resource-slot">
                   <button type="button" className={`quick-slot filled lobby-chest-slot${isJabuticaba ? ' lobby-chest-slot-consumable' : ''}`}
-                    data-rarity={itemRarityKey(item.itemId)} aria-label={`${itemLabel(item.itemId)}: abrir ações`} onClick={() => openBauItemActions(item)}>
+                    data-rarity={itemRarityKey(item.itemId)} aria-label={`${itemLabel(item.itemId)}: abrir ações`} disabled={item.itemId === 'moeda' && item.quantity <= 0} onClick={() => openBauItemActions(item)}>
                     <span style={itemRarityGlow(item.itemId)}>{inventoryItemIcon(item.itemId)}</span>{parseCoreItemId(item.itemId)?.kind !== 'closed' && <small>{itemLabel(item.itemId)}</small>}<b>×{item.quantity}</b>
                   </button>
                 </div>;
