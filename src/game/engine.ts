@@ -48,7 +48,7 @@ const CHRISTMAS_GIFT_ATTRACTION_RADIUS = 300;
 const MATERIAL_ATTRACTION_DELAY = 0.5;
 const MATERIAL_DROP_LIFETIME = 15;
 const HOUSE_STORAGE_KEY = 'fibula-house-storage';
-const HOUSE_STORAGE_SLOTS = HOUSE_TOTAL_SLOTS;
+const HOUSE_STORAGE_SLOTS = Math.min(HOUSE_TOTAL_SLOTS, HOUSE_NON_COIN_SLOTS + 1);
 const MAX_SIMULTANEOUS_HEAL_LABELS = 4;
 // Viewport conservador 32:9: a câmera limita a altura-base a 680 e o zoom mínimo é 1.0.
 const MAX_CAMERA_VIEW_RADIUS = Math.hypot((680 * 32 / 9) / 2, 680 / 2);
