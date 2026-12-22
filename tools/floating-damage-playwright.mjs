@@ -15,6 +15,7 @@ try {
   const first = await page.evaluate(async () => {
     const { GameEngine } = await import('/src/game/engine.ts');
     const game = new GameEngine(() => {}, { seed: 0xF10A7, headless: true });
+    const plain = () => game.state.floatingDamage.filter(item => !String(item.playerTextKind ?? '').startsWith('proficiency'));
     game.updatingFloatingDamage = true;
     game.addFloatingLabel(470, 230, '+8', '#4dff82');
     game.addFloatingDamage(470, 230, 30, '#ff4545');
@@ -33,7 +34,7 @@ try {
     for (let y = 0; y < 540; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(960, y); ctx.stroke(); }
     ctx.fillStyle = '#b9c99a'; ctx.beginPath(); ctx.arc(470, 286, 34, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#243c2c'; ctx.beginPath(); ctx.arc(470, 286, 28, 0, Math.PI * 2); ctx.fill();
-    for (const damage of game.state.floatingDamage) {
+    for (const damage of plain()) {
       const progress = Math.min(1, damage.age / damage.duration);
       const pop = progress < 0.18 ? 0.82 + (progress / 0.18) * 0.3 : 1.12 - Math.min(1, (progress - 0.18) / 0.82) * 0.12;
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - progress);
@@ -43,8 +44,8 @@ try {
       const value = damage.label ?? String(damage.amount);
       ctx.strokeText(value, 0, 0); ctx.fillStyle = damage.color; ctx.fillText(value, 0, 0); ctx.restore();
     }
-    const boxes = game.state.floatingDamage.map(item => { const metrics = ctx.measureText(item.label ?? String(item.amount)); const scale = item.scale; return { x: item.x, y: item.y, width: metrics.width * scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale }; });
-    return { count: game.state.floatingDamage.length, amount: game.state.floatingDamage.reduce((total, item) => total + item.amount, 0), slots: game.state.floatingDamage.map(item => item.slot), boxes };
+    const boxes = plain().map(item => { const metrics = ctx.measureText(item.label ?? String(item.amount)); const scale = item.scale; return { x: item.x, y: item.y, width: metrics.width * scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale }; });
+    return { count: plain().length, amount: plain().reduce((total, item) => total + item.amount, 0), slots: plain().map(item => item.slot), boxes };
   });
   assert.equal(first.count, 2);
   assert.deepEqual([...first.slots].sort(), [0, 1]);
@@ -56,6 +57,7 @@ try {
   const sixSlimes = await page.evaluate(async () => {
     const { GameEngine } = await import('/src/game/engine.ts');
     const game = new GameEngine(() => {}, { seed: 0x51A1E, headless: true });
+    const plain = () => game.state.floatingDamage.filter(item => !String(item.playerTextKind ?? '').startsWith('proficiency'));
     game.state.player.x = 480;
     game.state.player.y = 300;
     game.updatingFloatingDamage = true;
@@ -72,7 +74,7 @@ try {
     ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.lineWidth = 1;
     for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
     for (let y = 0; y < 540; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(960, y); ctx.stroke(); }
-    for (const damage of game.state.floatingDamage) {
+    for (const damage of plain()) {
       const floatingX = damage.x;
       const floatingY = damage.y + damage.slot * 24;
       ctx.font = '900 29px ui-sans-serif, system-ui, sans-serif';
@@ -83,10 +85,10 @@ try {
       ctx.fillText(String(Math.round(damage.amount)), floatingX, floatingY);
     }
     return {
-      count: game.state.floatingDamage.length,
-      amount: game.state.floatingDamage.reduce((total, item) => total + item.amount, 0),
-      slots: game.state.floatingDamage.map(item => item.slot),
-      playerAnchored: game.state.floatingDamage.some(item => item.playerTextKind !== undefined),
+      count: plain().length,
+      amount: plain().reduce((total, item) => total + item.amount, 0),
+      slots: plain().map(item => item.slot),
+      playerAnchored: plain().some(item => item.playerTextKind !== undefined),
     };
   });
   assert.equal(sixSlimes.count, 5, 'dez slimes atingidos devem produzir no máximo cinco números');
@@ -97,12 +99,13 @@ try {
   const delayedAnimationBoxes = await page.evaluate(async () => {
     const { GameEngine } = await import('/src/game/engine.ts');
     const game = new GameEngine(() => {}, { seed: 0xD31A, headless: true });
+    const plain = () => game.state.floatingDamage.filter(item => !String(item.playerTextKind ?? '').startsWith('proficiency'));
     game.addFloatingDamage(500, 250, 30, '#ff4545');
-    game.state.floatingDamage[0].age = 0.3;
+    plain()[0].age = 0.3;
     game.addFloatingLabel(500, 250, '+8', '#4dff82');
     const ctx = document.querySelector('#floating-preview').getContext('2d');
     ctx.font = '900 25px ui-sans-serif, system-ui, sans-serif';
-    return game.state.floatingDamage.map(item => {
+    return plain().map(item => {
       const metrics = ctx.measureText(item.label ?? String(item.amount));
       return { x: item.x, y: item.y, age: item.age, duration: item.duration, scale: item.scale,
         width: metrics.width, height: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent };
@@ -122,6 +125,7 @@ try {
   const explosion = await page.evaluate(async () => {
     const { GameEngine } = await import('/src/game/engine.ts');
     const game = new GameEngine(() => {}, { seed: 0x4040, headless: true });
+    const plain = () => game.state.floatingDamage.filter(item => !String(item.playerTextKind ?? '').startsWith('proficiency'));
     game.updatingFloatingDamage = true;
     for (let index = 0; index < 40; index++) {
       const cluster = Math.floor(index / 8);
@@ -139,7 +143,7 @@ try {
     for (let x = 0; x < 960; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 540); ctx.stroke(); }
     for (let y = 0; y < 540; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(960, y); ctx.stroke(); }
     ctx.save();
-    for (const damage of game.state.floatingDamage) {
+    for (const damage of plain()) {
       const progress = Math.min(1, damage.age / damage.duration);
       const pop = progress < 0.18 ? 0.82 + (progress / 0.18) * 0.3 : 1.12 - Math.min(1, (progress - 0.18) / 0.82) * 0.12;
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - progress);
@@ -151,11 +155,11 @@ try {
     }
     ctx.restore();
     ctx.font = '900 25px ui-sans-serif, system-ui, sans-serif';
-    const boxes = game.state.floatingDamage.map(item => {
+    const boxes = plain().map(item => {
       const metrics = ctx.measureText(String(item.amount));
       return { x: item.x, y: item.y, width: metrics.width * item.scale, height: (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * item.scale };
     });
-    return { count: game.state.floatingDamage.length, slots: game.state.floatingDamage.map(item => item.slot), boxes };
+    return { count: plain().length, slots: plain().map(item => item.slot), boxes };
   });
   assert.equal(explosion.count, 5, 'quarenta acertos devem ser representados por cinco números');
   assert.equal(explosion.amount, 820, 'os cinco números devem preservar os quarenta valores');
