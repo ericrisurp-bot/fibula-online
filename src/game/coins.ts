@@ -1,5 +1,17 @@
-export const COIN_DROP_CHANCE = 0.004;
+export const COIN_DROP_CHANCE = 0.005;
 export const COIN_DROP_LIFETIME = 60;
+export const HOUSE_TOTAL_SLOTS = 120;
+export const HOUSE_NON_COIN_SLOTS = 119;
+
+export function houseMaxSlotsFor(stored: { itemId: string }[], itemId: string): number {
+  if (itemId === 'moeda') return HOUSE_TOTAL_SLOTS;
+  return stored.some(item => item.itemId === 'moeda') ? HOUSE_TOTAL_SLOTS : HOUSE_NON_COIN_SLOTS;
+}
+
+export function houseCanAdd(stored: { itemId: string }[], itemId: string): boolean {
+  if (stored.some(item => item.itemId === itemId)) return true;
+  return stored.length < houseMaxSlotsFor(stored, itemId);
+}
 
 /** Sorteio puro: não consome o PRNG sequencial da simulação. */
 export function rollCoinDrop(seed: number, enemyId: number): boolean {
