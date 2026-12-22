@@ -305,7 +305,7 @@ const initial: GameSnapshot = {
   tecelaria: { x: 1000, y: 3240, bronzeDelivered: 0, woodDelivered: 0, cottonDelivered: 0, stoneDelivered: 0, built: false, cottonBuffer: [], hideBuffer: [], productionQueue: [], outputInventory: [], cottonProcessed: 0, linenProduced: 0, hideProcessed: 0, refinedLeatherProduced: 0 },
   lake: { x: 0, y: 0, rx: 0, ry: 0, size: 'small' }, fishing: false, fishingProgress: 0,
   cart: { x: 1800, y: 600, angle: Math.PI, wheelPhase: 0, following: true, moving: false, stage: 'broken', health: 0, maxHealth: 0, everBuilt: false, carried: false, inventory: [] },
-  enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], charcoalDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], proficiencyActivity: [], dyingEnemies: [], wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: 'espada', classId: 'guerreiro', swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0, showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
+  enemies: [], trees: [], jabuticabaTree: null, christmasTree: null, jabuticabaDrops: [], rocks: [], cottonPlants: [], vegetablePlants: [], woodDrops: [], charcoalDrops: [], stoneDrops: [], cottonDrops: [], vegetableDrops: [], linenDrops: [], refinedLeatherDrops: [], bronzeDrops: [], wildlifeDrops: [], coreDrops: [], coinDrops: [], discardedDrops: [], inventory: [], xpOrbs: [], healingOrbs: [], shots: [], explosions: [], floatingDamage: [], proficiencyActivity: [], dyingEnemies: [], wave: 1, elapsed: 0, dayNight: 'day', phaseElapsed: 0, nightNumber: 0, startedAtNight: false, weapon: 'espada', classId: 'guerreiro', swordSwingAngle: 0, swordSwingTimer: 0, treeChopAngle: 0, treeChopTimer: 0, rockMineAngle: 0, rockMineTimer: 0, cottonHarvestAngle: 0, cottonHarvestTimer: 0, knifeSwingAngle: 0, knifeSwingTimer: 0, gatherX: 0, gatherY: 0, gatherDepth: 0, showRange: false, cameraFull: false, dead: false, kills: 0, wolvesKilled: 0, chickensKilled: 0,
 };
 const JEWELRY_RARITY_LABELS: Record<string, string> = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' };
 const JEWELRY_ACCESSORY_TYPE_LABELS: Record<string, string> = { colar: 'Colar', pulseira: 'Pulseira', cinto: 'Cinto' };
@@ -394,7 +394,7 @@ function readSavedLoadouts(userId: string): ClassEquipmentLoadouts {
 const isProfileClassId = (value: unknown): value is ClassId =>
   typeof value === 'string' && PROFILE_CLASS_IDS.includes(value as ClassId);
 
-const itemIcon = (itemId: string) => parseCoreItemId(itemId)?.kind === 'closed' ? '💎' : parseCoreItemId(itemId)?.kind === 'revealed' ? '💠' : getBaseItemId(itemId) === 'wood' ? '🪵' : getBaseItemId(itemId) === 'stone' ? '🪨' : getBaseItemId(itemId) === 'charcoal' ? '⚫' : getBaseItemId(itemId) === 'tin' ? '🥫' : getBaseItemId(itemId) === 'bronze' ? '🟤' : getBaseItemId(itemId) === 'cotton' ? '☁️' : getBaseItemId(itemId) === 'tomato' ? '🍅' : getBaseItemId(itemId) === 'cabbage' ? '🥬' : getBaseItemId(itemId) === 'herbs' ? '🌿' : getBaseItemId(itemId) === 'linen' ? '🧵' : getBaseItemId(itemId) === 'wolf_meat' ? '🥩' : getBaseItemId(itemId) === 'wolf_hide' ? '🟫' : getBaseItemId(itemId) === 'chicken_meat' ? '🍗' : getBaseItemId(itemId) === 'feather' ? '🪶' : getBaseItemId(itemId) === 'jabuticaba' ? '🫐' : getBaseItemId(itemId) === 'tilapia' ? '🐟' : getBaseItemId(itemId) === 'tambaqui' ? '🐠' : getBaseItemId(itemId) === 'pintado_surubim' ? '🐡' : getBaseItemId(itemId) === 'lambari' ? '🐟' : getBaseItemId(itemId) === 'tucunare' ? '🐠' : '📦';
+const itemIcon = (itemId: string) => getBaseItemId(itemId) === 'moeda' ? '🪙' : parseCoreItemId(itemId)?.kind === 'closed' ? '💎' : parseCoreItemId(itemId)?.kind === 'revealed' ? '💠' : getBaseItemId(itemId) === 'wood' ? '🪵' : getBaseItemId(itemId) === 'stone' ? '🪨' : getBaseItemId(itemId) === 'charcoal' ? '⚫' : getBaseItemId(itemId) === 'tin' ? '🥫' : getBaseItemId(itemId) === 'bronze' ? '🟤' : getBaseItemId(itemId) === 'cotton' ? '☁️' : getBaseItemId(itemId) === 'tomato' ? '🍅' : getBaseItemId(itemId) === 'cabbage' ? '🥬' : getBaseItemId(itemId) === 'herbs' ? '🌿' : getBaseItemId(itemId) === 'linen' ? '🧵' : getBaseItemId(itemId) === 'wolf_meat' ? '🥩' : getBaseItemId(itemId) === 'wolf_hide' ? '🟫' : getBaseItemId(itemId) === 'chicken_meat' ? '🍗' : getBaseItemId(itemId) === 'feather' ? '🪶' : getBaseItemId(itemId) === 'jabuticaba' ? '🫐' : getBaseItemId(itemId) === 'tilapia' ? '🐟' : getBaseItemId(itemId) === 'tambaqui' ? '🐠' : getBaseItemId(itemId) === 'pintado_surubim' ? '🐡' : getBaseItemId(itemId) === 'lambari' ? '🐟' : getBaseItemId(itemId) === 'tucunare' ? '🐠' : '📦';
 
 const COTTON_SPRITE_BOUNDS: ResourceSpriteBounds = { left: -22, top: -37, right: 22, bottom: 28 };
 const VEGETABLE_SPRITE_BOUNDS: ResourceSpriteBounds = { left: -34, top: -68, right: 34, bottom: 34 };
@@ -436,6 +436,8 @@ const sortHouseStorageStacks = (
   items: HouseStorageStack[],
   mode: 'rarity' | 'alphabetical',
 ): HouseStorageStack[] => [...items].sort((a, b) => {
+  if (a.itemId === 'moeda' && b.itemId !== 'moeda') return -1;
+  if (b.itemId === 'moeda' && a.itemId !== 'moeda') return 1;
   const nameOrder = itemLabel(a.itemId).localeCompare(itemLabel(b.itemId), 'pt-BR', { sensitivity: 'base' });
   const rarityOrder = houseItemRarityRank(a.itemId) - houseItemRarityRank(b.itemId);
   return mode === 'rarity'
@@ -445,6 +447,7 @@ const sortHouseStorageStacks = (
 
 
 const bauItemDetails = (itemId: string) => {
+ if (itemId === 'moeda') return { usage: 'Uso: moeda do Market. Dá lances nos leilões.', property: '' };
  const parsed = parseCoreItemId(itemId);
  if (parsed) return { usage: parsed.kind === 'closed' ? 'Toque e escolha Revelar no Baú.' : 'Usado na criação de equipamentos.', property: '' };
  const recipe = isCookingIngredient(itemId) ? getQuickRecipe(itemId,10) : null;
@@ -1922,8 +1925,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     return () => window.removeEventListener('popstate', syncGameRoute);
   }, [ensureAllowed]);
   const cookingIngredientStacks = sortHouseStorageStacks(getCookingIngredientStacks(lobbyChestItems), 'alphabetical');
-  const sortedLobbyChestItems = sortHouseStorageStacks(normalizeHouseInventory(lobbyChestItems), 'alphabetical');
-  const visibleMatchHouseItems = normalizeHouseInventory(state.house.inventory.filter(item => isMatchChestItem(item.itemId)));
+  const lobbyCoinQuantity = normalizeHouseInventory(lobbyChestItems).find(item => item.itemId === 'moeda')?.quantity ?? 0;
+  const sortedLobbyChestItems = sortHouseStorageStacks([...normalizeHouseInventory(lobbyChestItems).filter(item => item.itemId !== 'moeda'), { itemId: 'moeda', quantity: lobbyCoinQuantity }], 'alphabetical');
+  const visibleMatchHouseItems = normalizeHouseInventory(state.house.inventory.filter(item => isMatchChestItem(item.itemId) && (item.itemId !== 'moeda' || item.quantity > 0)));
   const sortedMatchHouseItems = sortHouseStorageStacks(visibleMatchHouseItems, houseSortMode);
   const hiddenMatchHouseItemTypes = new Set(state.house.inventory.filter(item => !isMatchChestItem(item.itemId)).map(item => item.itemId)).size;
   const cookingSelectedTotal = panCookingSelections.reduce((sum, item) => sum + item.quantity, 0);
@@ -4003,6 +4007,16 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           ctx.font = '21px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           if (!drawItemSprite(ctx, drop.kind, 0, 0, 24)) ctx.fillText(itemIcon(drop.kind), 0, 0);
           if (drop.amount > 1) { ctx.fillStyle = '#f3dfb5'; ctx.font = '900 10px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'bottom'; ctx.fillText(String(drop.amount), 0, -12); }
+          ctx.restore();
+        }});
+      }
+      for (const drop of s.coinDrops) {
+        if (!isWorldRectVisible(drop.x, drop.y, 60, left, top, viewW, viewH)) continue;
+        worldDrawables.push({ depth: drop.y + 6, draw: () => {
+          ctx.save(); ctx.translate(drop.x, drop.y);
+          ctx.shadowColor = 'rgba(245, 184, 46, 0.65)'; ctx.shadowBlur = 9;
+          ctx.font = '17px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🪙', 0, 0);
           ctx.restore();
         }});
       }
