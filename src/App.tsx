@@ -1353,6 +1353,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const duoStartedMatchIdRef = useRef<string | null>(null);
   const duoMatchStartingRef = useRef(false);
   const duoTransportRef = useRef<DuoCycleTransport | null>(null);
+  const duoInvocationCostConsumedRef = useRef<string | null>(null);
   const duoSoloFromNightRef = useRef(Number.MAX_SAFE_INTEGER);
   const [chestOpen, setChestOpen] = useState(false);
   const [chestTab, setChestTab] = useState<'resources' | 'meals'>('resources');
@@ -5782,6 +5783,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             && serverState.invocation_starts_at && serverState.server_now
             && serverState.invocation_day_elapsed_seconds !== null
             && serverState.invocation_day_elapsed_seconds !== undefined) {
+            const invocationKey = `${matchId}:${serverState.current_night}`;
+            if (role === 'host' && duoInvocationCostConsumedRef.current !== invocationKey) {
+              if (engine.consumeNightInvocationCost('wood', 10)) {
+                duoInvocationCostConsumedRef.current = invocationKey;
+              } else {
+                setDuoNotice('A invocação foi aceita pelo servidor, mas não foi possível consumir as 10 madeiras locais.');
+              }
+            }
             const remainingSeconds = Math.max(0,
               (Date.parse(serverState.invocation_starts_at) - Date.parse(serverState.server_now)) / 1000);
             if (!engine.startNightInvocationFromServer(remainingSeconds, serverState.invocation_day_elapsed_seconds)) {
@@ -6406,10 +6415,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       try {
         await transport.requestNightInvocation(engine.getDayElapsedForInvocation());
-        if (!engine.consumeNightInvocationCost('wood', 10)) {
-          setDuoNotice('A invocação foi aceita pelo servidor, mas não foi possível consumir as 10 madeiras locais.');
-          return;
-        }
         closeCampMenu();
       } catch (cause) {
         setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível invocar a noite no Duo.');
