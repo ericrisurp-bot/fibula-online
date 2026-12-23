@@ -708,13 +708,14 @@ export class GameEngine {
 
   /** Aplica a contagem autorizada pelo servidor nos dois clientes Duo. */
   startNightInvocationFromServer(remainingSeconds: number, dayElapsed: number): boolean {
-    if (this.state.dead || !Number.isFinite(remainingSeconds) || remainingSeconds <= 0
+    if (this.state.dead || !Number.isFinite(remainingSeconds) || remainingSeconds < 0
       || !Number.isFinite(dayElapsed) || dayElapsed < 0 || dayElapsed > 30) return false;
     if (this.nightInvocationRemainingSeconds > 0) return true;
     this.phase = 'day';
     this.phaseElapsed = dayElapsed;
     this.state.dayNight = 'day';
     this.startNightInvocationCountdown(remainingSeconds, dayElapsed);
+    if (this.nightInvocationRemainingSeconds <= 1e-9) this.finishNightInvocation();
     this.emit();
     return true;
   }
