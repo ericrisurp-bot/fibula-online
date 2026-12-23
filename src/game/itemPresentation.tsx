@@ -11,6 +11,7 @@ const CORE_SPRITE_FILES = { closed: 'nucleo-fechado.png', weapon: 'nucleo-armas.
 export const inventoryItemIcon = (itemId: string) => {
   const base = getBaseItemId(itemId);
   const parsedCore = parseCoreItemId(itemId);
+  if (base === 'moeda') return <span role="img" aria-label="Moeda" style={{ fontSize: 25, lineHeight: 1 }}>🪙</span>;
   if (parsedCore) {
     const coreFile = parsedCore.kind === 'closed' ? CORE_SPRITE_FILES.closed : CORE_SPRITE_FILES[parsedCore.core.category];
     return <img src={`/assets/cores/${coreFile}`} width="30" height="30" alt="" aria-hidden="true" draggable={false} style={{ objectFit: 'contain', imageRendering: 'pixelated' }} />;
@@ -138,7 +139,7 @@ export const itemLabel = (itemId: string) => {
     };
     return `Núcleo de ${equipmentLabels[core.equipmentType ?? ''] ?? (core.category === 'armor' ? 'armadura' : 'acessório')}`;
   }
-  const label = base === 'presente_natal' ? 'Presente de Natal' : base === 'wood' ? 'Madeira' : base === 'stone' ? 'Pedra' : base === 'charcoal' ? 'Carvão' : base === 'tin' ? 'Estanho' : base === 'bronze' ? 'Bronze' : base === 'cotton' ? 'Algodão' : base === 'tomato' ? 'Tomate' : base === 'cabbage' ? 'Repolho' : base === 'herbs' ? 'Ervas' : base === 'linen' ? 'Linho' : base === 'refined_leather' ? 'Couro refinado' : base === 'wolf_meat' ? 'Carne de lobo' : base === 'wolf_hide' ? 'Couro de lobo' : base === 'chicken_meat' ? 'Frango' : base === 'feather' ? 'Pena' : base === 'jabuticaba' ? 'Jabuticaba' : base === 'tilapia' ? 'Tilápia' : base === 'tambaqui' ? 'Tambaqui' : base === 'pintado_surubim' ? 'Pintado / Surubim' : base === 'lambari' ? 'Lambari' : base === 'tucunare' ? 'Tucunaré' : base === 'sugarcane' ? 'Cana-de-açúcar' : base === 'potato' ? 'Batata' : base === 'carrot' ? 'Cenoura' : base.replace(/_/g, ' ');
+  const label = base === 'moeda' ? 'Moeda' : base === 'presente_natal' ? 'Presente de Natal' : base === 'wood' ? 'Madeira' : base === 'stone' ? 'Pedra' : base === 'charcoal' ? 'Carvão' : base === 'tin' ? 'Estanho' : base === 'bronze' ? 'Bronze' : base === 'cotton' ? 'Algodão' : base === 'tomato' ? 'Tomate' : base === 'cabbage' ? 'Repolho' : base === 'herbs' ? 'Ervas' : base === 'linen' ? 'Linho' : base === 'refined_leather' ? 'Couro refinado' : base === 'wolf_meat' ? 'Carne de lobo' : base === 'wolf_hide' ? 'Couro de lobo' : base === 'chicken_meat' ? 'Frango' : base === 'feather' ? 'Pena' : base === 'jabuticaba' ? 'Jabuticaba' : base === 'tilapia' ? 'Tilápia' : base === 'tambaqui' ? 'Tambaqui' : base === 'pintado_surubim' ? 'Pintado / Surubim' : base === 'lambari' ? 'Lambari' : base === 'tucunare' ? 'Tucunaré' : base === 'sugarcane' ? 'Cana-de-açúcar' : base === 'potato' ? 'Batata' : base === 'carrot' ? 'Cenoura' : base.replace(/_/g, ' ');
   return label;
 };
 
