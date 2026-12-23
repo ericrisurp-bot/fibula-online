@@ -132,6 +132,9 @@ export class DuoCycleTransport {
       throw new Error('O servidor retornou um heartbeat Duo inválido.');
     }
     this.applyServerState(data as Record<string, unknown>);
+    // Heartbeat mantém o timeout do parceiro; a leitura seguinte recupera
+    // também a invocação persistida caso o aviso Realtime tenha sido perdido.
+    await this.refreshState();
   }
 
   async reportNightComplete(nightNumber: number): Promise<void> {
