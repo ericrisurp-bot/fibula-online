@@ -709,8 +709,7 @@ export class GameEngine {
   /** Aplica a contagem autorizada pelo servidor nos dois clientes Duo. */
   startNightInvocationFromServer(remainingSeconds: number, dayElapsed: number): boolean {
     if (this.state.dead || !Number.isFinite(remainingSeconds) || remainingSeconds <= 0
-      || !Number.isFinite(dayElapsed) || dayElapsed < 0 || dayElapsed > 30
-      || this.state.campfireProduction || this.campfireCartProductionMode) return false;
+      || !Number.isFinite(dayElapsed) || dayElapsed < 0 || dayElapsed > 30) return false;
     if (this.nightInvocationRemainingSeconds > 0) return true;
     this.phase = 'day';
     this.phaseElapsed = dayElapsed;
