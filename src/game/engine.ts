@@ -663,6 +663,10 @@ export class GameEngine {
     return this.nightInvocationRemainingSeconds > 0;
   }
 
+  get isCampfireWorking(): boolean {
+    return !!this.state.campfireProduction || this.campfireCartProductionMode;
+  }
+
   getDayElapsedForInvocation(): number {
     return this.phaseElapsed;
   }
