@@ -11,6 +11,7 @@ export type DuoCycleServerState = {
   invocation_starts_at?: string | null;
   invocation_day_elapsed_seconds?: number | null;
   server_now?: string;
+  server_time_offset_ms?: number;
 };
 
 type ReportStatus = 'finished' | 'dead';
@@ -226,14 +227,21 @@ export class DuoCycleTransport {
   }
 
   private async refreshState(): Promise<DuoCycleServerState> {
+    const requestStartedAt = Date.now();
     const { data, error } = await this.supabase.rpc('fibula_duo_get_session_state', {
       p_match_id: this.matchId,
     });
+    const responseReceivedAt = Date.now();
     if (error) throw error;
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       throw new Error('O servidor retornou um estado Duo inválido.');
     }
-    return this.applyServerState(data as Record<string, unknown>);
+    const value = data as Record<string, unknown>;
+    const serverNowMs = typeof value.server_now === 'string' ? Date.parse(value.server_now) : Number.NaN;
+    const serverTimeOffsetMs = Number.isFinite(serverNowMs)
+      ? serverNowMs - ((requestStartedAt + responseReceivedAt) / 2)
+      : undefined;
+    return this.applyServerState({ ...value, server_time_offset_ms: serverTimeOffsetMs });
   }
 
   private applyServerState(value: Record<string, unknown>): DuoCycleServerState {
@@ -266,6 +274,8 @@ export class DuoCycleTransport {
       invocation_starts_at: (value.invocation_starts_at as string | null | undefined) ?? null,
       invocation_day_elapsed_seconds: (value.invocation_day_elapsed_seconds as number | null | undefined) ?? null,
       server_now: typeof value.server_now === 'string' ? value.server_now : undefined,
+      server_time_offset_ms: typeof value.server_time_offset_ms === 'number'
+        && Number.isFinite(value.server_time_offset_ms) ? value.server_time_offset_ms : undefined,
     };
     this.onState(state);
     return state;
