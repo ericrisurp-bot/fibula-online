@@ -2275,7 +2275,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const campHasBuildableStructure = !state.house.built || !state.refinery.built || !state.tecelaria.built;
   const campfireWoodInBag = state.inventory.reduce((total, stack) => total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
   const campfireCharcoalInBag = state.inventory.reduce((total, stack) => total + (getBaseItemId(stack.itemId) === 'charcoal' ? stack.quantity : 0), 0);
-  const campfireReadyForProduction = !campHasBuildableStructure && !state.campfireProduction && campfireWoodInBag > 0;
+  const campfireWorking = engineRef.current?.isCampfireWorking ?? !!state.campfireProduction;
+  const campfireReadyForProduction = !campHasBuildableStructure && !campfireWorking && campfireWoodInBag > 0;
   const campfireInvocationIsDuo = engineRef.current?.isCooperative ?? false;
   const campfireInvocationCostKind = campfireInvocationIsDuo ? 'wood' : 'charcoal';
   const campfireInvocationCost = campfireInvocationIsDuo ? 10 : 5;
@@ -7603,7 +7604,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           {campfireInvocationHasCost && <button type="button" className="camp-menu-row camp-menu-machine" disabled={!campfireInvocationCanStart} onClick={() => { void invokeNightFromCampfire(); }}>
             <span className="camp-menu-icon">{campfireInvocationIsDuo ? inventoryItemIcon('wood') : inventoryItemIcon('charcoal')}</span>
             <strong>Invocar noite</strong><b>{campfireInvocationCost}</b>
-            <small>{campfireInvocationCanStart ? 'Preparação de 10 segundos' : state.campfireProduction ? 'A fogueira está trabalhando' : 'Disponível somente nos primeiros 30 segundos do dia'}</small>
+            <small>{campfireInvocationCanStart ? 'Preparação de 10 segundos' : campfireWorking ? 'A fogueira está trabalhando' : 'Disponível somente nos primeiros 30 segundos do dia'}</small>
           </button>}
         </section>
       </div>}
