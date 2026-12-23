@@ -21,6 +21,8 @@ try {
     engine.phaseElapsed = elapsed;
     engine.state.dayNight = 'day';
     engine.state.phaseElapsed = elapsed;
+    engine.nightNumber = 0;
+    engine.state.nightNumber = 0;
     engine.state.campfire = { x: engine.state.player.x, y: engine.state.player.y };
   };
   const tick = (engine, seconds) => {
