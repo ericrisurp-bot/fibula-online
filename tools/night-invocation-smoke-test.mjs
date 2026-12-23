@@ -65,6 +65,18 @@ try {
   assert.equal(blocked.canInvokeNight('charcoal', 5), false);
   assert.deepEqual(blocked.state.inventory, [{ itemId: 'charcoal', quantity: 5 }]);
 
+  // Duo começa em dia nos dois clientes, mesmo com seeds individuais diferentes.
+  const duoInitialA = new GameEngine(() => {}, {
+    seed: 0x11111111, headless: true, houseInventory: [],
+    cooperative: { waitForNightRelease: true },
+  });
+  const duoInitialB = new GameEngine(() => {}, {
+    seed: 0x22222222, headless: true, houseInventory: [],
+    cooperative: { waitForNightRelease: true },
+  });
+  assert.equal(duoInitialA.state.dayNight, 'day');
+  assert.equal(duoInitialB.state.dayNight, 'day');
+
   // Duo: ambos aplicam o mesmo elapsed do líder e o restante calculado
   // pelo horário do servidor; o cliente convidado não paga madeira.
   const duoHost = createEngine();
@@ -96,6 +108,8 @@ try {
   blocked.stop();
   duoHost.stop();
   duoGuest.stop();
+  duoInitialA.stop();
+  duoInitialB.stop();
   console.log('OK: custo Solo/Duo, bloqueios, contagem de 10s, relógio acelerado e preservação da jabuticabeira.');
 } finally {
   await server.close();
