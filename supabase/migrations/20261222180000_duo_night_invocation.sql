@@ -5,10 +5,13 @@ alter table public.fibula_duo_match_sessions
   add column if not exists invocation_started_at timestamptz,
   add column if not exists invocation_starts_at timestamptz,
   add column if not exists invocation_night_number integer
-    check (invocation_night_number is null or invocation_night_number >= 1);
+    check (invocation_night_number is null or invocation_night_number >= 1),
+  add column if not exists invocation_day_elapsed_seconds numeric
+    check (invocation_day_elapsed_seconds is null or (invocation_day_elapsed_seconds >= 0 and invocation_day_elapsed_seconds <= 30));
 
 create or replace function public.fibula_duo_request_night_invocation(
-  p_match_id uuid
+  p_match_id uuid,
+  p_day_elapsed_seconds numeric
 )
 returns jsonb
 language plpgsql
@@ -25,6 +28,9 @@ begin
   if v_user_id is null
     or (select auth.jwt() ->> 'iss') is distinct from 'https://bqzplfvjvdylbwmulisz.supabase.co/auth/v1' then
     raise exception 'Sessão Arena não autorizada.';
+  end if;
+  if p_day_elapsed_seconds is null or p_day_elapsed_seconds < 0 or p_day_elapsed_seconds > 30 then
+    raise exception 'A invocação só pode começar nos primeiros 30 segundos do dia.';
   end if;
 
   select s.room_id into v_room_id
@@ -70,6 +76,7 @@ begin
       'invocation_night_number', v_session.invocation_night_number,
       'invocation_started_at', v_session.invocation_started_at,
       'invocation_starts_at', v_session.invocation_starts_at,
+      'invocation_day_elapsed_seconds', v_session.invocation_day_elapsed_seconds,
       'server_now', pg_catalog.clock_timestamp()
     );
   end if;
@@ -79,6 +86,7 @@ begin
      set invocation_started_at = v_now,
          invocation_starts_at = v_now + interval '10 seconds',
          invocation_night_number = current_night,
+         invocation_day_elapsed_seconds = p_day_elapsed_seconds,
          updated_at = v_now
    where match_id = p_match_id
   returning * into v_session;
@@ -90,6 +98,7 @@ begin
     'invocation_night_number', v_session.invocation_night_number,
     'invocation_started_at', v_session.invocation_started_at,
     'invocation_starts_at', v_session.invocation_starts_at,
+    'invocation_day_elapsed_seconds', v_session.invocation_day_elapsed_seconds,
     'server_now', pg_catalog.clock_timestamp()
   );
 end;
@@ -141,12 +150,13 @@ begin
     'invocation_night_number', v_session.invocation_night_number,
     'invocation_started_at', v_session.invocation_started_at,
     'invocation_starts_at', v_session.invocation_starts_at,
+    'invocation_day_elapsed_seconds', v_session.invocation_day_elapsed_seconds,
     'server_now', pg_catalog.clock_timestamp()
   );
 end;
 $function$;
 
-revoke all on function public.fibula_duo_request_night_invocation(uuid) from public, anon;
-grant execute on function public.fibula_duo_request_night_invocation(uuid) to authenticated;
+revoke all on function public.fibula_duo_request_night_invocation(uuid, numeric) from public, anon;
+grant execute on function public.fibula_duo_request_night_invocation(uuid, numeric) to authenticated;
 revoke all on function public.fibula_duo_get_session_state(uuid) from public, anon;
 grant execute on function public.fibula_duo_get_session_state(uuid) to authenticated;
