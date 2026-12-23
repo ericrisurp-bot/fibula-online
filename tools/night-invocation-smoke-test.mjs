@@ -114,6 +114,8 @@ try {
   assert.match(migration, /fibula_duo_get_session_state/);
   assert.match(transport, /fibula_duo_request_night_invocation/);
   assert.match(transport, /duo_night_invocation/);
+  assert.match(transport, /server_time_offset_ms/);
+  assert.match(app, /Date\.now\(\) \+ serverState\.server_time_offset_ms/);
   assert.match(app, /startNightInvocationFromServer/);
   assert.match(app, /engine\.invokeNight\('charcoal', 5\)/);
   assert.match(app, /consumeNightInvocationCost\('wood', 10\)/);
