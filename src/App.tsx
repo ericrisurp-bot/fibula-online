@@ -5791,8 +5791,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 setDuoNotice('A invocação foi aceita pelo servidor, mas não foi possível consumir as 10 madeiras locais.');
               }
             }
+            const estimatedServerNow = typeof serverState.server_time_offset_ms === 'number'
+              ? Date.now() + serverState.server_time_offset_ms
+              : Date.parse(serverState.server_now);
             const remainingSeconds = Math.max(0,
-              (Date.parse(serverState.invocation_starts_at) - Date.parse(serverState.server_now)) / 1000);
+              (Date.parse(serverState.invocation_starts_at) - estimatedServerNow) / 1000);
             if (!engine.startNightInvocationFromServer(remainingSeconds, serverState.invocation_day_elapsed_seconds)) {
               setDuoNotice('O servidor confirmou a invocação, mas este mundo não conseguiu sincronizar a contagem.');
             }
