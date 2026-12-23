@@ -2276,7 +2276,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const campfireWoodInBag = state.inventory.reduce((total, stack) => total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
   const campfireCharcoalInBag = state.inventory.reduce((total, stack) => total + (getBaseItemId(stack.itemId) === 'charcoal' ? stack.quantity : 0), 0);
   const campfireReadyForProduction = !campHasBuildableStructure && !state.campfireProduction && campfireWoodInBag > 0;
-  const campfireInvocationIsDuo = !!duoPeer?.matchId;
+  const campfireInvocationIsDuo = engineRef.current?.isCooperative ?? false;
   const campfireInvocationCostKind = campfireInvocationIsDuo ? 'wood' : 'charcoal';
   const campfireInvocationCost = campfireInvocationIsDuo ? 10 : 5;
   const campfireInvocationHasCost = campfireInvocationIsDuo
