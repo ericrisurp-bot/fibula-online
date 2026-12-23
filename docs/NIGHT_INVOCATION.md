@@ -17,6 +17,7 @@ Permitir que jogadores preparados iniciem uma noite/horda antes do ciclo natural
 
 ## Duo
 
+- Os dois mundos Duo começam no mesmo marco de dia, em vez de sortear fases iniciais diferentes por seed.
 - Apenas o líder (host) pode solicitar a invocação.
 - O custo é **10 madeiras** da mochila do líder. O convidado não paga o custo.
 - O líder precisa estar nos primeiros 30 segundos do dia e com a fogueira sem produção.
