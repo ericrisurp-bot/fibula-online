@@ -155,8 +155,13 @@ export class DuoCycleTransport {
       p_match_id: this.matchId,
       p_day_elapsed_seconds: dayElapsedSeconds,
     });
-    if (error) throw error;
-    if (!data || typeof data !== 'object' || Array.isArray(data)
+    if (error) {
+      // A resposta pode se perder depois de o banco confirmar a solicitação.
+      // Consulte o estado persistido antes de informar falha ao líder.
+      const recovered = await this.refreshState().catch(() => null);
+      if (!recovered || recovered.invocation_night_number !== recovered.current_night
+        || !recovered.invocation_starts_at) throw error;
+    } else if (!data || typeof data !== 'object' || Array.isArray(data)
       || (data as Record<string, unknown>).accepted !== true) {
       throw new Error('O servidor não confirmou a invocação da noite Duo.');
     }
