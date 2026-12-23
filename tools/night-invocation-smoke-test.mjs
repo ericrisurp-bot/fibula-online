@@ -59,6 +59,17 @@ try {
   assert.equal(solo.isNightInvocationPending, false);
   assert.equal(solo.state.jabuticabaTree, existingTree);
 
+  const noTree = createEngine();
+  prepareDay(noTree, 12);
+  noTree.state.inventory = [{ itemId: 'charcoal', quantity: 5 }];
+  assert.equal(noTree.state.jabuticabaTree, null);
+  assert.equal(noTree.invokeNight('charcoal', 5), true);
+  assert.equal(noTree.jabuticabaSunsetChecked, true,
+    'A invocação deve cancelar a tentativa de nascimento da jabuticabeira no ciclo.');
+  tick(noTree, 10);
+  assert.equal(noTree.state.jabuticabaTree, null,
+    'A noite invocada não deve criar uma jabuticabeira nova.');
+
   // A fogueira em produção impede a invocação; horário após os primeiros
   // 30 segundos também impede, sem consumir recursos.
   const blocked = createEngine();
@@ -121,6 +132,7 @@ try {
   assert.match(app, /consumeNightInvocationCost\('wood', 10\)/);
 
   solo.stop();
+  noTree.stop();
   blocked.stop();
   duoHost.stop();
   duoGuest.stop();
