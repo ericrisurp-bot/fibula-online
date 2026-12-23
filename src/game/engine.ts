@@ -398,6 +398,9 @@ export class GameEngine {
   private hordeScheduled = 0;
   private phase: 'day' | 'night' | 'dawn' = 'day';
   private phaseElapsed = 0;
+  private nightInvocationRemainingSeconds = 0;
+  private nightInvocationDurationSeconds = 10;
+  private nightInvocationStartPhaseElapsed = 0;
   private duskSignaled = false;
   private nightNumber = 0;
   private separationHostilesBuffer: Enemy[] = [];
@@ -647,12 +650,84 @@ export class GameEngine {
     this.donkeyNeighAt = null;
     this.cooperativeOptions = undefined;
     this.waitingForCooperativeNightRelease = false;
+    this.nightInvocationRemainingSeconds = 0;
     this.appliedEquipmentHealth = this.getEquipmentHealthBonus();
   }
 
   /** Indica que a horda local terminou e o avanço aguarda a coordenação Duo. */
   get isWaitingForCooperativeNight(): boolean {
     return this.waitingForCooperativeNightRelease;
+  }
+
+  get isNightInvocationPending(): boolean {
+    return this.nightInvocationRemainingSeconds > 0;
+  }
+
+  getDayElapsedForInvocation(): number {
+    return this.phaseElapsed;
+  }
+
+  canInvokeNight(itemKind: 'charcoal' | 'wood', quantity: number): boolean {
+    if (this.state.dead || !this.state.campfire || this.phase !== 'day'
+      || this.phaseElapsed < 0 || this.phaseElapsed > 30
+      || this.state.campfireProduction || this.campfireCartProductionMode
+      || this.nightInvocationRemainingSeconds > 0
+      || !Number.isSafeInteger(quantity) || quantity < 1) return false;
+    const available = this.state.inventory.reduce((total, item) =>
+      total + (getBaseItemId(item.itemId) === itemKind ? item.quantity : 0), 0);
+    return available >= quantity;
+  }
+
+  invokeNight(itemKind: 'charcoal' | 'wood', quantity: number): boolean {
+    if (!this.canInvokeNight(itemKind, quantity)) return false;
+    let remaining = quantity;
+    const nextInventory: InventoryStack[] = [];
+    for (const item of this.state.inventory) {
+      if (remaining > 0 && getBaseItemId(item.itemId) === itemKind) {
+        const consumed = Math.min(item.quantity, remaining);
+        remaining -= consumed;
+        if (item.quantity > consumed) nextInventory.push({ ...item, quantity: item.quantity - consumed });
+      } else {
+        nextInventory.push(item);
+      }
+    }
+    if (remaining > 0) return false;
+    this.state.inventory = nextInventory;
+    this.startNightInvocationCountdown(10, this.phaseElapsed);
+    this.emit();
+    return true;
+  }
+
+  /** Aplica a contagem autorizada pelo servidor nos dois clientes Duo. */
+  startNightInvocationFromServer(remainingSeconds: number, dayElapsed: number): boolean {
+    if (this.state.dead || !Number.isFinite(remainingSeconds) || remainingSeconds <= 0
+      || !Number.isFinite(dayElapsed) || dayElapsed < 0 || dayElapsed > 30
+      || this.state.campfireProduction || this.campfireCartProductionMode) return false;
+    if (this.nightInvocationRemainingSeconds > 0) return true;
+    this.phase = 'day';
+    this.phaseElapsed = dayElapsed;
+    this.state.dayNight = 'day';
+    this.startNightInvocationCountdown(remainingSeconds, dayElapsed);
+    this.emit();
+    return true;
+  }
+
+  private startNightInvocationCountdown(remainingSeconds: number, dayElapsed: number): void {
+    this.nightInvocationDurationSeconds = 10;
+    this.nightInvocationRemainingSeconds = Math.min(10, Math.max(0, remainingSeconds));
+    this.nightInvocationStartPhaseElapsed = dayElapsed;
+    // Mantém uma jabuticabeira já existente; cancela apenas o nascimento deste ciclo.
+    this.jabuticabaSunsetChecked = true;
+  }
+
+  private finishNightInvocation(): void {
+    this.nightInvocationRemainingSeconds = 0;
+    this.phase = 'night';
+    this.phaseElapsed = 0;
+    this.duskSignaled = false;
+    this.onDiagnostic?.('night', this.elapsed);
+    this.onDiagnostic?.('beginNight', this.elapsed);
+    this.beginNight();
   }
 
   /** Libera o amanhecer depois da confirmação externa dos dois mundos. */
@@ -3557,6 +3632,10 @@ export class GameEngine {
     this.state.elapsed = this.elapsed;
     this.updateResourceGrowth(dt);
     if (this.phase === 'day') {
+      if (this.nightInvocationRemainingSeconds > 0) {
+        this.nightInvocationRemainingSeconds = Math.max(0, this.nightInvocationRemainingSeconds - dt);
+        if (this.nightInvocationRemainingSeconds <= 1e-9) this.finishNightInvocation();
+      } else {
       const previousPhaseElapsed = this.phaseElapsed;
       this.phaseElapsed += dt;
       if (!this.duskSignaled && this.phaseElapsed >= CONFIG.dayNight.dayDuration - CONFIG.dayNight.duskAudioSeconds) {
@@ -3576,6 +3655,7 @@ export class GameEngine {
         this.onDiagnostic?.('night', this.elapsed);
         this.onDiagnostic?.('beginNight', this.elapsed);
         this.beginNight();
+      }
       }
     } else if (this.phase === 'night') {
       this.phaseElapsed += dt;
@@ -5388,6 +5468,7 @@ export class GameEngine {
 
   private initializeDayNight() {
     this.waitingForCooperativeNightRelease = false;
+    this.nightInvocationRemainingSeconds = 0;
     const startsAtNight = this.random() < 0.5;
     this.state.startedAtNight = startsAtNight;
     this.phase = startsAtNight ? 'night' : 'day';
@@ -5409,9 +5490,15 @@ export class GameEngine {
     const nightHolding = this.phase === 'night'
       && this.hordeSpawned >= this.hordeTarget
       && (this.state.enemies.some(enemy => !enemy.animalKind) || this.waitingForCooperativeNightRelease);
+    const visualPhaseElapsed = this.nightInvocationRemainingSeconds > 0
+      ? this.nightInvocationStartPhaseElapsed
+        + (this.nightInvocationDurationSeconds - this.nightInvocationRemainingSeconds)
+          / this.nightInvocationDurationSeconds
+          * (CONFIG.dayNight.dayDuration - this.nightInvocationStartPhaseElapsed)
+      : this.phaseElapsed;
     return {
       phase: this.phase,
-      phaseElapsedRaw: this.phaseElapsed,
+      phaseElapsedRaw: visualPhaseElapsed,
       nightHolding,
     };
   }
