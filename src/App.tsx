@@ -6404,6 +6404,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!campMenuVisible || showStart || state.dead) return;
     closeFlagMenu();
     closeInventoryPanel();
+    if (campfireReadyForProduction && !campfireInvocationHasCost) {
+      engineRef.current?.startCampfireCharcoalProduction();
+      return;
+    }
     setCampMenuOpen(true);
   };
   const invokeNightFromCampfire = async () => {
