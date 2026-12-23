@@ -7,6 +7,10 @@ export type DuoCycleServerState = {
   cooperative_nights: number;
   player_status: 'alive' | 'dead' | 'disconnected';
   horde_target: number;
+  invocation_night_number?: number | null;
+  invocation_starts_at?: string | null;
+  invocation_day_elapsed_seconds?: number | null;
+  server_now?: string;
 };
 
 type ReportStatus = 'finished' | 'dead';
@@ -65,16 +69,25 @@ export class DuoCycleTransport {
         || (signal.report_status !== 'finished' && signal.report_status !== 'dead')) return;
       void this.refreshState().catch(this.onError);
     };
+    const invocationHandler = ({ payload }: { payload: unknown }) => {
+      if (this.disposed || !payload || typeof payload !== 'object') return;
+      const signal = payload as Record<string, unknown>;
+      if (signal.from !== this.peerId || signal.to !== this.userId || signal.match_id !== this.matchId
+        || signal.type !== 'night_invocation') return;
+      void this.refreshState().catch(this.onError);
+    };
 
     if (existing) {
       this.channel = existing;
       this.ownsChannel = false;
       existing.on('broadcast', { event: 'duo_cycle_signal' }, handler);
+      existing.on('broadcast', { event: 'duo_night_invocation' }, invocationHandler);
     } else {
       const channel = this.supabase.channel(topic, { config: { private: true } });
       this.channel = channel;
       this.ownsChannel = true;
       channel.on('broadcast', { event: 'duo_cycle_signal' }, handler);
+      channel.on('broadcast', { event: 'duo_night_invocation' }, invocationHandler);
       await new Promise<void>((resolve) => {
         let settled = false;
         const finish = (warning?: Error) => {
@@ -129,6 +142,42 @@ export class DuoCycleTransport {
     const state = await this.refreshState();
     if (state.status !== 'playing' || state.player_status !== 'alive') return;
     await this.report('dead', state.current_night);
+  }
+
+  async requestNightInvocation(dayElapsedSeconds: number): Promise<void> {
+    if (!Number.isFinite(dayElapsedSeconds) || dayElapsedSeconds < 0 || dayElapsedSeconds > 30) {
+      throw new Error('A invocação só pode começar nos primeiros 30 segundos do dia.');
+    }
+    const { data, error } = await this.supabase.rpc('fibula_duo_request_night_invocation', {
+      p_match_id: this.matchId,
+      p_day_elapsed_seconds: dayElapsedSeconds,
+    });
+    if (error) throw error;
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || (data as Record<string, unknown>).accepted !== true) {
+      throw new Error('O servidor não confirmou a invocação da noite Duo.');
+    }
+    await this.refreshState();
+    const channel = this.channel;
+    if (!channel) {
+      this.onError(new Error('Invocação registrada; aviso imediato ao parceiro indisponível.'));
+      return;
+    }
+    try {
+      const result = await channel.send({
+        type: 'broadcast',
+        event: 'duo_night_invocation',
+        payload: {
+          type: 'night_invocation',
+          from: this.userId,
+          to: this.peerId,
+          match_id: this.matchId,
+        },
+      });
+      if (result !== 'ok') this.onError(new Error('Invocação registrada; aviso imediato ao parceiro indisponível.'));
+    } catch {
+      this.onError(new Error('Invocação registrada; aviso imediato ao parceiro indisponível.'));
+    }
   }
 
   private async report(reportStatus: ReportStatus, nightNumber: number): Promise<void> {
@@ -189,6 +238,16 @@ export class DuoCycleTransport {
       || !Number.isSafeInteger(value.horde_target) || (value.horde_target as number) < 0) {
       throw new Error('O servidor retornou um estado Duo inconsistente.');
     }
+    if (value.invocation_night_number !== undefined && value.invocation_night_number !== null
+      && (!Number.isSafeInteger(value.invocation_night_number) || (value.invocation_night_number as number) < 1)) {
+      throw new Error('O servidor retornou uma noite de invocação inválida.');
+    }
+    if (value.invocation_day_elapsed_seconds !== undefined && value.invocation_day_elapsed_seconds !== null
+      && (typeof value.invocation_day_elapsed_seconds !== 'number'
+        || !Number.isFinite(value.invocation_day_elapsed_seconds)
+        || value.invocation_day_elapsed_seconds < 0 || value.invocation_day_elapsed_seconds > 30)) {
+      throw new Error('O servidor retornou um horário de invocação inválido.');
+    }
     const state: DuoCycleServerState = {
       match_id: value.match_id as string,
       status: value.status as DuoCycleServerState['status'],
@@ -196,6 +255,10 @@ export class DuoCycleTransport {
       cooperative_nights: value.cooperative_nights as number,
       player_status: value.player_status as DuoCycleServerState['player_status'],
       horde_target: value.horde_target as number,
+      invocation_night_number: (value.invocation_night_number as number | null | undefined) ?? null,
+      invocation_starts_at: (value.invocation_starts_at as string | null | undefined) ?? null,
+      invocation_day_elapsed_seconds: (value.invocation_day_elapsed_seconds as number | null | undefined) ?? null,
+      server_now: typeof value.server_now === 'string' ? value.server_now : undefined,
     };
     this.onState(state);
     return state;
