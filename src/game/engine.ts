@@ -710,7 +710,17 @@ export class GameEngine {
   startNightInvocationFromServer(remainingSeconds: number, dayElapsed: number): boolean {
     if (this.state.dead || !Number.isFinite(remainingSeconds) || remainingSeconds < 0
       || !Number.isFinite(dayElapsed) || dayElapsed < 0 || dayElapsed > 30) return false;
-    if (this.nightInvocationRemainingSeconds > 0) return true;
+    if (this.nightInvocationRemainingSeconds > 0) {
+      // Reconsultas do servidor só podem adiantar a contagem local, nunca atrasá-la.
+      this.nightInvocationRemainingSeconds = Math.min(
+        this.nightInvocationRemainingSeconds,
+        Math.max(0, remainingSeconds),
+      );
+      this.nightInvocationStartPhaseElapsed = dayElapsed;
+      if (this.nightInvocationRemainingSeconds <= 1e-9) this.finishNightInvocation();
+      this.emit();
+      return true;
+    }
     this.phase = 'day';
     this.phaseElapsed = dayElapsed;
     this.state.dayNight = 'day';
