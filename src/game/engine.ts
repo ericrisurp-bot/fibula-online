@@ -678,8 +678,11 @@ export class GameEngine {
     return available >= quantity;
   }
 
-  invokeNight(itemKind: 'charcoal' | 'wood', quantity: number): boolean {
-    if (!this.canInvokeNight(itemKind, quantity)) return false;
+  consumeNightInvocationCost(itemKind: 'charcoal' | 'wood', quantity: number): boolean {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return false;
+    const available = this.state.inventory.reduce((total, item) =>
+      total + (getBaseItemId(item.itemId) === itemKind ? item.quantity : 0), 0);
+    if (available < quantity) return false;
     let remaining = quantity;
     const nextInventory: InventoryStack[] = [];
     for (const item of this.state.inventory) {
@@ -691,8 +694,13 @@ export class GameEngine {
         nextInventory.push(item);
       }
     }
-    if (remaining > 0) return false;
     this.state.inventory = nextInventory;
+    this.emit();
+    return true;
+  }
+
+  invokeNight(itemKind: 'charcoal' | 'wood', quantity: number): boolean {
+    if (!this.canInvokeNight(itemKind, quantity) || !this.consumeNightInvocationCost(itemKind, quantity)) return false;
     this.startNightInvocationCountdown(10, this.phaseElapsed);
     this.emit();
     return true;
