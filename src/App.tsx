@@ -2273,12 +2273,21 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const campfireDistance = state.campfire ? Math.hypot(feet.x - state.campfire.x, feet.y - state.campfire.y) : Infinity;
   const campHasBuildableStructure = !state.house.built || !state.refinery.built || !state.tecelaria.built;
   const campfireWoodInBag = state.inventory.reduce((total, stack) => total + (getBaseItemId(stack.itemId) === 'wood' ? stack.quantity : 0), 0);
+  const campfireCharcoalInBag = state.inventory.reduce((total, stack) => total + (getBaseItemId(stack.itemId) === 'charcoal' ? stack.quantity : 0), 0);
   const campfireReadyForProduction = !campHasBuildableStructure && !state.campfireProduction && campfireWoodInBag > 0;
+  const campfireInvocationIsDuo = !!duoPeer?.matchId;
+  const campfireInvocationCostKind = campfireInvocationIsDuo ? 'wood' : 'charcoal';
+  const campfireInvocationCost = campfireInvocationIsDuo ? 10 : 5;
+  const campfireInvocationHasCost = campfireInvocationIsDuo
+    ? duoPeer?.role === 'host' && campfireWoodInBag >= campfireInvocationCost
+    : campfireCharcoalInBag >= campfireInvocationCost;
+  const campfireInvocationCanStart = campfireInvocationHasCost
+    && (engineRef.current?.canInvokeNight(campfireInvocationCostKind, campfireInvocationCost) ?? false);
   const campMenuVisible = !!state.campfire && campfireDistance <= CONFIG.house.interactRadius
-    && (campHasBuildableStructure || campfireReadyForProduction);
+    && (campHasBuildableStructure || campfireReadyForProduction || campfireInvocationHasCost);
   useEffect(() => {
-    if (!campHasBuildableStructure) setCampMenuOpen(false);
-  }, [campHasBuildableStructure]);
+    if (!campMenuVisible) setCampMenuOpen(false);
+  }, [campMenuVisible]);
   useEffect(() => {
     if (!refineryAccessible) setRefineryFeedback('');
   }, [refineryAccessible]);
@@ -5767,6 +5776,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         let playerTimedOut = false;
         duoSoloFromNightRef.current = Number.MAX_SAFE_INTEGER;
         transport = new DuoCycleTransport(fibulaSupabase, matchId as string, session.user.sub, peer.friendId, serverState => {
+          if (gameStartedRef.current
+            && serverState.invocation_night_number === serverState.current_night
+            && serverState.current_night === engine.state.nightNumber + 1
+            && serverState.invocation_starts_at && serverState.server_now
+            && serverState.invocation_day_elapsed_seconds !== null
+            && serverState.invocation_day_elapsed_seconds !== undefined) {
+            const remainingSeconds = Math.max(0,
+              (Date.parse(serverState.invocation_starts_at) - Date.parse(serverState.server_now)) / 1000);
+            if (!engine.startNightInvocationFromServer(remainingSeconds, serverState.invocation_day_elapsed_seconds)) {
+              setDuoNotice('O servidor confirmou a invocação, mas este mundo não conseguiu sincronizar a contagem.');
+            }
+          }
           if (serverState.player_status === 'disconnected') {
             playerTimedOut = true;
             setDuoNotice('Sua conexão ficou ausente por mais de 15 segundos. Esta partida foi encerrada para você; voltou ao lobby.');
@@ -6371,12 +6392,35 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!campMenuVisible || showStart || state.dead) return;
     closeFlagMenu();
     closeInventoryPanel();
+    setCampMenuOpen(true);
+  };
+  const invokeNightFromCampfire = async () => {
     const engine = engineRef.current;
-    if (engine?.state.house.built && engine.state.refinery.built && engine.state.tecelaria.built) {
-      engine.startCampfireCharcoalProduction();
+    if (!engine || !campfireInvocationCanStart) return;
+    if (engine.isCooperative) {
+      if (duoPeer?.role !== 'host') return;
+      const transport = duoTransportRef.current;
+      if (!transport) {
+        setDuoNotice('A comunicação Duo ainda não está pronta para invocar a noite.');
+        return;
+      }
+      try {
+        await transport.requestNightInvocation(engine.getDayElapsedForInvocation());
+        if (!engine.consumeNightInvocationCost('wood', 10)) {
+          setDuoNotice('A invocação foi aceita pelo servidor, mas não foi possível consumir as 10 madeiras locais.');
+          return;
+        }
+        closeCampMenu();
+      } catch (cause) {
+        setDuoNotice(cause instanceof Error ? cause.message : 'Não foi possível invocar a noite no Duo.');
+      }
       return;
     }
-    setCampMenuOpen(true);
+    if (engine.invokeNight('charcoal', 5)) closeCampMenu();
+  };
+  const startCampfireProduction = () => {
+    engineRef.current?.startCampfireCharcoalProduction();
+    closeCampMenu();
   };
   const buildCampChest = () => {
     const result = engineRef.current?.buildChest();
@@ -7525,7 +7569,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         <div className={`flag-wheel-option camp ${flagWheel?.selected === 'camp' ? 'selected' : ''} ${state.campfire ? 'disabled' : ''}`} style={flagWheel ? undefined : { display: 'none' }} aria-label="Fogueira" title="Fogueira">⛺<small>Acampar</small></div>
         <div className={`flag-wheel-center${flagWheel?.selected ? ' has-selection' : ''}`} aria-hidden="true">{flagWheel?.selected === 'camp' ? 'ACAMPAR' : flagWheel?.selected ? CONFIG.flags.colors.find(item => item.id === flagWheel.selected)?.label.toUpperCase() : '×'}</div>
       </div>}
-      {campMenuOpen && campHasBuildableStructure && !showStart && !state.dead && state.campfire && <div className="camp-menu-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) { event.preventDefault(); closeCampMenu(); } }} onClick={event => { if (event.target === event.currentTarget) closeCampMenu(); }}>
+      {campMenuOpen && !showStart && !state.dead && state.campfire && <div className="camp-menu-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) { event.preventDefault(); closeCampMenu(); } }} onClick={event => { if (event.target === event.currentTarget) closeCampMenu(); }}>
         <section className="camp-menu-panel" role="dialog" aria-modal="true" aria-label="Menu do acampamento" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
           <header><strong>ACAMPAMENTO</strong><button type="button" className="camp-menu-close" aria-label="Fechar menu do acampamento" onClick={closeCampMenu}>×</button></header>
           <button type="button" className="camp-menu-row camp-menu-chest" disabled={!chestBuildStatus.ok} onClick={buildCampChest} aria-label={`Baú: ${chestBuildStatusLabel}`}>
@@ -7541,6 +7585,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <span className="camp-menu-cost"><span>{inventoryItemIcon('wood')}<b>10</b></span><span>{inventoryItemIcon('stone')}<b>5</b></span><span>{inventoryItemIcon('cotton')}<b>10</b></span></span>
             <small>{tecelariaBuildStatusLabel}</small>
           </button>
+          {campfireReadyForProduction && <button type="button" className="camp-menu-row camp-menu-machine" onClick={startCampfireProduction}>
+            <span className="camp-menu-icon">{inventoryItemIcon('wood')}</span><strong>Produzir carvão</strong><small>Usar madeira na fogueira</small>
+          </button>}
+          {campfireInvocationHasCost && <button type="button" className="camp-menu-row camp-menu-machine" disabled={!campfireInvocationCanStart} onClick={() => { void invokeNightFromCampfire(); }}>
+            <span className="camp-menu-icon">{campfireInvocationIsDuo ? inventoryItemIcon('wood') : inventoryItemIcon('charcoal')}</span>
+            <strong>Invocar noite</strong><b>{campfireInvocationCost}</b>
+            <small>{campfireInvocationCanStart ? 'Preparação de 10 segundos' : state.campfireProduction ? 'A fogueira está trabalhando' : 'Disponível somente nos primeiros 30 segundos do dia'}</small>
+          </button>}
         </section>
       </div>}
       {inventoryPanelOpen && !showStart && !state.dead && <div className="inventory-quick-overlay"><div ref={inventoryPanelRef} className={`inventory-quick-panel ${houseAccessible && state.house.built ? 'has-house' : ''} ${refineryAccessible ? 'has-refinery' : ''}`} role="dialog" aria-label="Baú, mochila e carrinho">
