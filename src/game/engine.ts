@@ -721,6 +721,7 @@ export class GameEngine {
         Math.max(0, remainingSeconds),
       );
       this.nightInvocationStartPhaseElapsed = dayElapsed;
+      this.state.phaseElapsed = dayElapsed;
       if (this.nightInvocationRemainingSeconds <= 1e-9) this.finishNightInvocation();
       this.emit();
       return true;
@@ -728,6 +729,7 @@ export class GameEngine {
     this.phase = 'day';
     this.phaseElapsed = dayElapsed;
     this.state.dayNight = 'day';
+    this.state.phaseElapsed = dayElapsed;
     this.startNightInvocationCountdown(remainingSeconds, dayElapsed);
     if (this.nightInvocationRemainingSeconds <= 1e-9) this.finishNightInvocation();
     this.emit();
@@ -746,6 +748,8 @@ export class GameEngine {
     this.nightInvocationRemainingSeconds = 0;
     this.phase = 'night';
     this.phaseElapsed = 0;
+    this.state.dayNight = 'night';
+    this.state.phaseElapsed = 0;
     this.duskSignaled = false;
     this.onDiagnostic?.('night', this.elapsed);
     this.onDiagnostic?.('beginNight', this.elapsed);
