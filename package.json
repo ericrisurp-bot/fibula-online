@@ -76,6 +76,7 @@
     "test:night-fog": "node --experimental-strip-types tools/night-fog-smoke-test.mjs",
     "test:day-night-dial": "node tools/day-night-dial-smoke-test.mjs",
     "test:day-night-dial-playwright": "node tools/day-night-dial-playwright.mjs",
+    "test:night-invocation": "node tools/night-invocation-smoke-test.mjs",
     "test:hud-dial-layout": "node tools/hud-dial-layout-playwright.mjs",
     "test:fps-disabled-playwright": "node tools/fps-disabled-playwright.mjs",
     "test:perf-telemetry": "node --experimental-strip-types tools/perf-telemetry-smoke-test.mjs",
