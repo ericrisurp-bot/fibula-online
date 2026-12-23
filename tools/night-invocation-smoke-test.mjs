@@ -40,9 +40,15 @@ try {
   assert.deepEqual(solo.state.inventory, [{ itemId: 'wood', quantity: 4 }]);
   assert.equal(solo.isNightInvocationPending, true);
   const dialAtStart = solo.getDayNightDialInput().phaseElapsedRaw;
+  const elapsedAtStart = solo.state.elapsed;
   tick(solo, 1);
   assert.ok(solo.getDayNightDialInput().phaseElapsedRaw > dialAtStart,
     'O relógio visual deve avançar durante a preparação.');
+  assert.equal(solo.phaseElapsed, 12, 'O tempo real da fase não deve acelerar.');
+  assert.ok(Math.abs(solo.state.elapsed - elapsedAtStart - 1) < 1e-8,
+    'O tempo global do motor deve continuar em velocidade normal.');
+  solo.state.player.hp = Math.max(1, solo.state.player.hp - 10);
+  assert.equal(solo.isNightInvocationPending, true, 'Receber dano não cancela a preparação.');
   assert.equal(solo.state.jabuticabaTree, existingTree,
     'Uma jabuticabeira já existente deve permanecer no mapa.');
   tick(solo, 9);
@@ -91,6 +97,12 @@ try {
   assert.equal(duoHost.getDayNightDialInput().phaseElapsedRaw, duoGuest.getDayNightDialInput().phaseElapsedRaw);
   assert.deepEqual(duoHost.state.inventory, [{ itemId: 'wood', quantity: 2 }]);
   assert.deepEqual(duoGuest.state.inventory, []);
+  tick(duoHost, 7.5);
+  tick(duoGuest, 7.5);
+  assert.equal(duoHost.state.dayNight, 'night');
+  assert.equal(duoGuest.state.dayNight, 'night');
+  assert.equal(duoHost.state.nightNumber, duoGuest.state.nightNumber,
+    'Os dois mundos devem começar a mesma noite.');
 
   // A autorização de servidor restringe o pedido ao líder e persiste o
   // mesmo instante de início para os dois clientes.
