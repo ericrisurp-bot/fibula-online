@@ -134,10 +134,11 @@ try {
 
         const play = screen.querySelector('.lobby-play-trigger');
         const market = screen.querySelector('.lobby-market-trigger');
-        const blockers = [...new Set([
-          ...screen.querySelectorAll('.lobby-play-trigger,.lobby-crafting-stations,.lobby-workshop-trigger,.lobby-social-trigger,.lobby-arsenal-trigger,.lobby-chest-trigger,.lobby-ranking-trigger,.lobby-market-trigger'),
-          ...document.querySelectorAll('.lobby-menu-trigger,.lobby-release-button'),
-        ])].filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
+        const blockers = [...screen.querySelectorAll(
+          '.lobby-play-trigger,.lobby-crafting-stations,.lobby-workshop-trigger,.lobby-social-trigger,.lobby-arsenal-trigger,.lobby-chest-trigger,.lobby-ranking-trigger,.lobby-market-trigger'
+        )].filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
+        const marketBlockers = [...new Set([...blockers, ...document.querySelectorAll('.lobby-menu-trigger,.lobby-release-button')])]
+          .filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
         const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         const buttons = [...actions.querySelectorAll('button')];
         const buttonTops = buttons.map((button) => button.getBoundingClientRect().top);
@@ -168,7 +169,7 @@ try {
           };
         });
         const marketRect = market instanceof HTMLElement ? market.getBoundingClientRect() : null;
-        const marketBlockerChecks = marketRect ? blockers
+        const marketBlockerChecks = marketRect ? marketBlockers
           .filter((blocker) => blocker !== market)
           .map((blocker) => ({
             blocker: blocker.className || blocker.tagName.toLowerCase(),
