@@ -244,8 +244,8 @@ export async function getMarketListings(
   input: { scope: MarketScope; category: MarketCategory | null; classKey: MarketClassKey | null; limit: number; offset: number; maxPrice: number },
 ): Promise<MarketListResult> {
   if (!MARKET_SCOPES.includes(input.scope) || (input.category !== null && !CATEGORY_SET.has(input.category))
-    || (input.classKey !== null && !CLASS_SET.has(input.classKey))
-    || !integer(input.limit, 1, 100) || !integer(input.offset, 0)) throw new Error('Filtros do Market inválidos.');
+    || (input.classKey !== null && (!CLASS_SET.has(input.classKey) || input.category !== 'arma'))
+    || !integer(input.limit, 1, 100) || !integer(input.offset, 0) || !integer(input.maxPrice, 1)) throw new Error('Filtros do Market inválidos.');
   const { data, error } = await client.rpc('fibula_market_list', {
     p_scope: input.scope,
     p_category: input.category,

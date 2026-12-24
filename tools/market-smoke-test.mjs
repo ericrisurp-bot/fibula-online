@@ -80,6 +80,7 @@ await getMarketListings(fakeClient, { scope: 'bidding', category: 'arma', classK
 assert.deepEqual(rpcCalls, [{ name: 'fibula_market_list', args: {
   p_scope: 'bidding', p_category: 'arma', p_class_key: 'druida', p_limit: 50, p_offset: 100,
 } }]);
+await assert.rejects(() => getMarketListings(fakeClient, { scope: 'browse', category: 'material', classKey: 'druida', limit: 50, offset: 0, maxPrice: config.maxPrice }));
 
 const marketSource = await readFile(new URL('../src/game/market.ts', import.meta.url), 'utf8');
 const pageSource = await readFile(new URL('../src/ui/MarketPage.tsx', import.meta.url), 'utf8');
