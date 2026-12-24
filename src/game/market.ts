@@ -126,7 +126,7 @@ function parseWeapon(value: unknown): MarketWeapon | null {
   const attributes = parseAttributes(value.attributes, CORE_ATTRIBUTE_KEYS);
   if (!attributes) return null;
   return { id: value.id, model: value.model as MarketWeapon['model'], rarity: value.rarity as Exclude<MarketRarity, null>,
-    tier: value.tier, damage: value.damage, surp: value.surp, core_surp: value.core_surp,
+    tier: value.tier as MarketWeapon['tier'], damage: value.damage, surp: value.surp, core_surp: value.core_surp,
     core_affinity: value.core_affinity as MarketWeapon['core_affinity'], attributes, crafted_by: value.crafted_by,
     created_at: value.created_at };
 }

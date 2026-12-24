@@ -7,7 +7,6 @@ import {
   formatMarketCountdown, type MarketCategory, type MarketClassKey, type MarketConfig,
   type MarketAttribute, type MarketListing, type MarketScope,
 } from '../game/market';
-import BackToLobbyButton from './BackToLobbyButton';
 import LoadingSpinner from './LoadingSpinner';
 import PageFrame from './PageFrame';
 
@@ -265,6 +264,5 @@ export default function MarketPage({ onBack, coinCount }: Props) {
         <p className="market-readonly-note">Esta etapa é somente para consulta. Anúncios e lances não podem ser criados ou alterados aqui.</p>
       </section>
     </div>
-    <BackToLobbyButton onClick={onBack} />
   </PageFrame>;
 }

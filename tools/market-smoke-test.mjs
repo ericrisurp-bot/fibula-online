@@ -27,6 +27,26 @@ const weaponListing = {
   endsAt: '2026-12-23T13:00:00.000Z', isHighBidder: true,
 };
 assert.equal(parseMarketListing(weaponListing, config.maxPrice).equipment.model, 'bastao');
+const armorListing = {
+  ...base, id: 'armor-1', kind: 'armor', category: 'calca', rarity: 'rare', itemId: null,
+  quantity: 1, equipment: {
+    id: 'armor-e1', piece: 'calca', type: 'couro', rarity: 'rare', stars: 3, surp: false,
+    attributes: [{ key: 'vida', value: 5 }], lining: 'linho', lining_value: 2,
+    crafted_by: null, created_at: '2026-12-23T10:00:00.000Z',
+  },
+};
+assert.equal(parseMarketListing(armorListing, config.maxPrice).equipment.piece, 'calca');
+const accessoryListing = {
+  ...base, id: 'accessory-1', kind: 'accessory', category: 'acessorio', rarity: 'common', itemId: null,
+  quantity: 1, equipment: {
+    id: 'accessory-e1', type: 'colar', rarity: 'common', metal: 'ferro', stars: 2, surp: true,
+    attributes: [{ key: 'vida', value: 2 }, { key: 'armadura', value: 1 }],
+    lining: 'linho', crafted_by: null, created_at: '2026-12-23T10:00:00.000Z',
+  },
+};
+assert.equal(parseMarketListing(accessoryListing, config.maxPrice).equipment.type, 'colar');
+assert.throws(() => parseMarketListing({ ...armorListing, equipment: { ...armorListing.equipment, piece: 'leggings' } }, config.maxPrice));
+
 assert.throws(() => parseMarketListing({ ...weaponListing, equipment: { ...weaponListing.equipment, model: 'invalid' } }, config.maxPrice));
 
 assert.deepEqual(parseMarketListResult({ listings: [base], serverNow: config.serverNow }, config.maxPrice, 50).listings.map(item => item.id), ['listing-1']);
