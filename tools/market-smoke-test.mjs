@@ -134,6 +134,16 @@ assert.match(cssSource, /top:calc\(41% \+ 78px\)!important/);
 assert.match(cssSource, /top:calc\(37% \+ 69px\)!important/);
 assert.match(cssSource, /top:calc\(max\(8px,env\(safe-area-inset-top\)\) \+ 56px\)!important/);
 assert.match(cssSource, /top:calc\(41% \+ 86px\)!important/);
+assert.match(layoutSource, /width: 800, height: 360/);
+assert.match(layoutSource, /width: 667, height: 375/);
+assert.match(layoutSource, /width: 844, height: 390/);
+assert.match(layoutSource, /width: 932, height: 430/);
+assert.match(layoutSource, /Market: botão totalmente dentro do viewport/);
+assert.ok(cssSource.includes('@media (orientation:landscape) and (max-height:520px) and (pointer:coarse)'));
+assert.ok(cssSource.includes('left:66px!important'));
+assert.ok(cssSource.includes('right:auto!important'));
+assert.ok(cssSource.includes('top:50%!important'));
+assert.ok(cssSource.includes('transform:translateY(-50%)!important'));
 assert.ok(MARKET_CATEGORIES_TEST_GUARD());
 function MARKET_CATEGORIES_TEST_GUARD() { return marketSource.includes("'nucleo_fechado'") && marketSource.includes("'acessorio'"); }
 console.log('Market smoke test: schema estrito, filtros/RPC somente leitura, cards, paginação e countdown passaram.');
