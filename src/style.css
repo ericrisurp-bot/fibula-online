@@ -17167,7 +17167,7 @@ body:has(.tailor-page) {
 @media (orientation:portrait){.game-shell .hud-center-group{inset-block-start:0;inset-inline-start:268px;inset-inline-end:0}.game-shell .hud-center-stack{inset-block-start:0;inset-inline-start:0}.game-shell .hud-top .cooking-match-actions{inset-block-start:64px;inset-inline-start:0;width:calc(100% - 52px);max-width:calc(100% - 52px)}}
 
 
-/* Market — atalho dourado espelhando o Ranking, sem deslocar os demais botões. */
+/* Market — cópia visual do atalho Ranking, imediatamente abaixo na mesma coluna. */
 .lobby-screen .lobby-market-trigger{
   position:absolute!important;
   z-index:28!important;
@@ -17178,7 +17178,7 @@ body:has(.tailor-page) {
   box-sizing:border-box;
   width:64px!important;min-width:64px!important;max-width:64px!important;
   height:64px!important;min-height:64px!important;max-height:64px!important;
-  flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  flex-direction:column;align-items:center;justify-content:center;gap:0;
   padding:3px;
   border:1px solid rgba(255,210,105,.88);
   border-radius:10px;
@@ -17187,22 +17187,27 @@ body:has(.tailor-page) {
   box-shadow:0 0 0 1px rgba(255,190,65,.18),0 0 13px rgba(255,184,54,.42),0 0 27px rgba(255,184,54,.2),inset 0 1px 3px rgba(255,255,255,.14);
   backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
   cursor:pointer;-webkit-tap-highlight-color:transparent;
-  font-family:inherit!important;font-weight:900;letter-spacing:.01em;
-  overflow:visible;
+  font-family:"Trebuchet MS",Arial,sans-serif;font-size:9px;font-weight:900;
+  letter-spacing:.045em;line-height:1;
+  overflow:hidden;
   transform:none!important;
   animation:lobby-ranking-glow 2.4s ease-in-out infinite;
 }
 .lobby-screen .lobby-market-trigger>.lobby-market-coin{
-  position:relative;left:auto;top:auto;display:block;transform:none;
+  position:relative;z-index:1;left:auto;top:auto;display:block;transform:none;
   font-size:30px!important;line-height:1;
   filter:drop-shadow(0 0 4px rgba(255,199,82,.75));
 }
 .lobby-screen .lobby-market-trigger>.lobby-market-coin+span{
-  position:static!important;display:block;transform:none!important;width:100%;margin-top:1px;
-  color:#f6efe0!important;font-family:inherit!important;font-size:9px!important;
-  font-weight:950!important;line-height:1.1!important;letter-spacing:0!important;
-  text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7)!important;
-  white-space:nowrap;
+  position:absolute!important;z-index:5;left:50%;bottom:4px;
+  display:block;width:auto;margin:0;padding:0;
+  transform:translateX(-50%)!important;
+  color:#fff4d2!important;
+  font-family:"Trebuchet MS",Arial,sans-serif!important;
+  font-size:9px!important;font-weight:900!important;
+  line-height:1!important;letter-spacing:.035em!important;
+  text-align:center;text-shadow:0 1px 2px #3a2608,0 0 5px #5a390b!important;
+  white-space:nowrap;pointer-events:none;
 }
 .lobby-screen .lobby-market-trigger:hover{
   border-color:#fff0bd;
@@ -17216,9 +17221,13 @@ body:has(.tailor-page) {
     width:56px!important;min-width:56px!important;max-width:56px!important;
     height:56px!important;min-height:56px!important;max-height:56px!important;
   }
-  .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:27px!important}
+  .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:28px!important}
+  .lobby-screen .lobby-market-trigger>.lobby-market-coin+span{bottom:4px;font-size:8px!important}
 }
-@media(max-width:360px){.lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:24px!important}}
+@media(max-width:360px){
+  .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:24px!important}
+  .lobby-screen .lobby-market-trigger>.lobby-market-coin+span{font-size:8px!important}
+}
 @media(orientation:landscape) and (max-height:520px){
   .lobby-screen .lobby-market-trigger{
     top:calc(max(8px,env(safe-area-inset-top)) + 56px)!important;
@@ -17226,9 +17235,10 @@ body:has(.tailor-page) {
     width:48px!important;min-width:48px!important;max-width:48px!important;
     height:48px!important;min-height:48px!important;max-height:48px!important;
   }
-  .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:25px!important}
+  .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:30px!important}
 }
-/* A regra desktop do Ranking, mais tardia no CSS, amplia o atalho para 72px. */
+/* No CSS anterior, max-height:700px e pointer:coarse têm altura menor,
+   mas a regra final do Ranking restaura 64px; em desktop prevalecem 72px. */
 @media(min-width:1025px){
   .lobby-screen .lobby-market-trigger{
     top:calc(41% + 86px)!important;
