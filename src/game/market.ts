@@ -123,7 +123,7 @@ function parseWeapon(value: unknown): MarketWeapon | null {
     || typeof value.core_surp !== 'boolean'
     || !(value.core_affinity === null || value.core_affinity === 'dano' || value.core_affinity === 'natureza')
     || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
-  const attributes = parseAttributes(value.attributes, CORE_ATTRIBUTE_KEYS);
+  const attributes = parseAttributes(value.attributes, CORE_ATTRIBUTE_KEYS, 1, 3);
   if (!attributes) return null;
   return { id: value.id, model: value.model as MarketWeapon['model'], rarity: value.rarity as Exclude<MarketRarity, null>,
     tier: value.tier as MarketWeapon['tier'], damage: value.damage, surp: value.surp, core_surp: value.core_surp,
@@ -139,7 +139,7 @@ function parseArmor(value: unknown): MarketArmor | null {
     || !['algodao', 'linho', 'couro_refinado'].includes(String(value.lining))
     || !finite(value.lining_value, 0, 1_000_000)
     || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
-  const attributes = parseAttributes(value.attributes, ARMOR_ATTRIBUTE_KEYS);
+  const attributes = parseAttributes(value.attributes, ARMOR_ATTRIBUTE_KEYS, 1, 3);
   if (!attributes) return null;
   return { id: value.id, piece: value.piece as MarketArmor['piece'], type: value.type as MarketArmor['type'],
     rarity: value.rarity as Exclude<MarketRarity, null>, stars: value.stars, surp: value.surp,
@@ -205,6 +205,19 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
   else if (kind === 'accessory') equipment = parseAccessory(value.equipment);
   else if (value.equipment !== null) throw new Error('Equipamento inesperado no anúncio.');
   if ((kind === 'weapon' || kind === 'armor' || kind === 'accessory') && !equipment) throw new Error('Equipamento do anúncio inválido.');
+  if (kind === 'weapon' && equipment && 'model' in equipment) {
+    const expectedClass: Record<MarketWeapon['model'], MarketClassKey> = {
+      espada: 'guerreiro', arco: 'arqueiro', cajado: 'mago', bastao: 'druida',
+    };
+    if (value.classKey !== null && value.classKey !== expectedClass[equipment.model]) throw new Error('Classe incompatível com a arma.');
+    if (equipment.rarity !== value.rarity) throw new Error('Raridade incompatível com a arma.');
+  }
+  if (kind === 'armor' && equipment && 'piece' in equipment) {
+    if (category !== equipment.piece || equipment.rarity !== value.rarity) throw new Error('Categoria ou raridade incompatível com a armadura.');
+  }
+  if (kind === 'accessory' && equipment && 'type' in equipment && equipment.rarity !== value.rarity) {
+    throw new Error('Raridade incompatível com o acessório.');
+  }
   if (value.endsAt !== null && value.expiresAt !== null) throw new Error('Anúncio não pode ter dois prazos.');
   if (value.endsAt === null && value.expiresAt === null) throw new Error('Anúncio sem prazo de expiração.');
   return { id: value.id, kind, category, classKey: value.classKey as MarketClassKey | null,

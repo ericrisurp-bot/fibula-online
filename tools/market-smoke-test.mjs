@@ -48,6 +48,8 @@ assert.equal(parseMarketListing(accessoryListing, config.maxPrice).equipment.typ
 assert.throws(() => parseMarketListing({ ...armorListing, equipment: { ...armorListing.equipment, piece: 'leggings' } }, config.maxPrice));
 
 assert.throws(() => parseMarketListing({ ...weaponListing, equipment: { ...weaponListing.equipment, model: 'invalid' } }, config.maxPrice));
+assert.throws(() => parseMarketListing({ ...weaponListing, classKey: 'guerreiro' }, config.maxPrice));
+assert.throws(() => parseMarketListing({ ...armorListing, category: 'bota' }, config.maxPrice));
 
 assert.deepEqual(parseMarketListResult({ listings: [base], serverNow: config.serverNow }, config.maxPrice, 50).listings.map(item => item.id), ['listing-1']);
 assert.equal(formatMarketCountdown('2026-12-23T12:00:05.000Z', Date.parse(config.serverNow)), '5s');
