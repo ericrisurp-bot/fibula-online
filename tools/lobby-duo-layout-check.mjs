@@ -1,9 +1,28 @@
 import { chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
 
 const url = process.env.FIBULA_LAYOUT_URL;
-if (!url) {
-  throw new Error('Defina FIBULA_LAYOUT_URL com a URL do lobby autenticado para executar a auditoria.');
-}
+const stylesheet = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+const fixtureHtml = `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>${stylesheet}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426}
+.lobby-screen{position:relative!important;inset:auto!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+.lobby-character-wrap{position:absolute!important;left:50%!important;top:48%!important;width:220px!important;height:310px!important;transform:translate(-50%,-50%)!important}
+.lobby-character-wrap>.lobby-character-canvas{position:absolute;inset:0;width:100%;height:100%}
+</style></head><body><main class="lobby-screen">
+  <div class="lobby-sky" aria-hidden="true"><i class="lobby-moon"></i></div>
+  <button class="lobby-release-button" type="button" aria-label="Baixar APK"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg></button>
+  <button class="lobby-menu-trigger" type="button" aria-label="Menu"><span>☰</span><b>MENU</b></button>
+  <canvas class="lobby-grass-floor" aria-hidden="true"></canvas><i class="lobby-ground-light" aria-hidden="true"></i>
+  <div class="lobby-character-wrap"><canvas class="lobby-character-canvas" aria-hidden="true"></canvas></div>
+  <button class="lobby-ranking-trigger" type="button" aria-label="Ranking"><span class="lobby-ranking-trophy" aria-hidden="true">🏆</span><span>RANKING</span></button>
+  <button class="lobby-market-trigger" type="button" aria-label="Market"><span class="lobby-market-coin" aria-hidden="true">🪙</span><span>MARKET</span></button>
+  <button class="lobby-arsenal-trigger" type="button" aria-label="Arsenal"><span class="lobby-top-emoji">⚔️</span><span>ARSENAL</span></button>
+  <div class="lobby-social"><button class="lobby-friends-trigger lobby-social-trigger" type="button" aria-label="Social"><span class="lobby-top-emoji">👥</span><span>SOCIAL</span></button></div>
+  <button class="lobby-chest-trigger" type="button" aria-label="Baú"><span class="lobby-top-emoji">🧰</span><span>BAÚ</span></button>
+  <button class="lobby-play-trigger" type="button" aria-label="Jogar">Jogar</button>
+  <div class="lobby-workshop"><button class="lobby-workshop-trigger" type="button" aria-label="Oficina"><span class="lobby-workshop-icon">🍲</span><span>COZINHA</span></button></div>
+</main></body></html>`;
 
 const viewports = [
   { width: 360, height: 640 },
@@ -17,7 +36,8 @@ const browser = await chromium.launch({ headless: process.env.HEADLESS !== '0' }
 const page = await browser.newPage();
 let failures = 0;
 try {
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  if (url) await page.goto(url, { waitUntil: 'domcontentloaded' });
+  else await page.setContent(fixtureHtml, { waitUntil: 'load' });
   await page.waitForSelector('.lobby-screen:not(.is-page-backdrop) .lobby-character-wrap > .lobby-character-canvas', { timeout: 60000 });
 
   for (const viewport of viewports) {
@@ -114,9 +134,10 @@ try {
 
         const play = screen.querySelector('.lobby-play-trigger');
         const market = screen.querySelector('.lobby-market-trigger');
-        const blockers = [...screen.querySelectorAll(
-          '.lobby-play-trigger,.lobby-crafting-stations,.lobby-workshop-trigger,.lobby-social-trigger,.lobby-arsenal-trigger,.lobby-chest-trigger,.lobby-ranking-trigger,.lobby-market-trigger,.lobby-menu-trigger,.lobby-release-button'
-        )].filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
+        const blockers = [...new Set([
+          ...screen.querySelectorAll('.lobby-play-trigger,.lobby-crafting-stations,.lobby-workshop-trigger,.lobby-social-trigger,.lobby-arsenal-trigger,.lobby-chest-trigger,.lobby-ranking-trigger,.lobby-market-trigger'),
+          ...document.querySelectorAll('.lobby-menu-trigger,.lobby-release-button'),
+        ])].filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
         const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         const buttons = [...actions.querySelectorAll('button')];
         const buttonTops = buttons.map((button) => button.getBoundingClientRect().top);
@@ -182,6 +203,7 @@ try {
 
         return {
           viewport: `${window.innerWidth}x${window.innerHeight}`,
+          source: url ? 'authenticated-lobby' : 'local-app-css-fixture',
           role,
           placement: sidePlacement ? 'side-column' : 'below-feet',
           playerFeetY: Number(playerFeet.toFixed(2)),
