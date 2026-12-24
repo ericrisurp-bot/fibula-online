@@ -144,6 +144,8 @@ assert.ok(cssSource.includes('left:66px!important'));
 assert.ok(cssSource.includes('right:auto!important'));
 assert.ok(cssSource.includes('top:50%!important'));
 assert.ok(cssSource.includes('transform:translateY(-50%)!important'));
+assert.match(layoutSource, /FIBULA_LAYOUT_SKIP_MARKET/);
+assert.match(layoutSource, /main-css-local-server/);
 assert.ok(MARKET_CATEGORIES_TEST_GUARD());
 function MARKET_CATEGORIES_TEST_GUARD() { return marketSource.includes("'nucleo_fechado'") && marketSource.includes("'acessorio'"); }
 console.log('Market smoke test: schema estrito, filtros/RPC somente leitura, cards, paginação e countdown passaram.');
