@@ -17237,8 +17237,8 @@ body:has(.tailor-page) {
   }
   .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:30px!important}
 }
-/* No CSS anterior, max-height:700px e pointer:coarse têm altura menor,
-   mas a regra final do Ranking restaura 64px; em desktop prevalecem 72px. */
+/* O Ranking tem regras anteriores de 48px em max-height:700px e pointer:coarse;
+   a cascata final efetiva é 64px padrão, 56px mobile, 48px landscape curto e 72px desktop. */
 @media(min-width:1025px){
   .lobby-screen .lobby-market-trigger{
     top:calc(41% + 86px)!important;
