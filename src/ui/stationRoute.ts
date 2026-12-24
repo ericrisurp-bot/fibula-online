@@ -1,5 +1,5 @@
 export type StationRouteId = 'fogao';
-export type ReservedPageId = 'arsenal' | 'bau' | 'amigos' | 'classes' | 'status' | 'ranking' | 'jogador';
+export type ReservedPageId = 'arsenal' | 'bau' | 'amigos' | 'classes' | 'status' | 'ranking' | 'market' | 'jogador';
 export type StaticPageId = 'lobby' | StationRouteId | ReservedPageId;
 export type GameRoute =
   | { page: Exclude<StaticPageId, 'jogador'> }
@@ -14,6 +14,7 @@ export const PAGE_PATH_BY_ID: Record<StaticPageId, string> = {
   classes: '/classes',
   status: '/status',
   ranking: '/ranking',
+  market: '/market',
   jogador: '/jogador/:id',
 };
 
@@ -42,7 +43,7 @@ export function isKnownGamePath(pathname: string): boolean {
 export function isStationRoute(route: GameRoute | null): route is { page: StationRouteId } {
   return route !== null && route.page !== 'lobby' && route.page !== 'arsenal' &&
     route.page !== 'bau' && route.page !== 'amigos' && route.page !== 'classes' &&
-    route.page !== 'status' && route.page !== 'ranking' && route.page !== 'jogador';
+    route.page !== 'status' && route.page !== 'ranking' && route.page !== 'market' && route.page !== 'jogador';
 }
 
 export function readStationRoute(pathname?: string): StationRouteId | null {

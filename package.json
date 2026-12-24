@@ -113,7 +113,10 @@
     "test:lobby-kitchen-button": "node tools/lobby-kitchen-button-smoke-test.mjs",
     "test:cart-indicator": "node --experimental-strip-types tools/cart-indicator-smoke-test.mjs",
     "test:core-drop-sprite": "node tools/core-drop-sprite-smoke-test.mjs",
-    "test:coins": "node --experimental-strip-types tools/coins-smoke-test.mjs"
+    "test:coins": "node --experimental-strip-types tools/coins-smoke-test.mjs",
+    "test:market": "node --experimental-strip-types tools/market-smoke-test.mjs",
+    "test:lobby-duo-layout": "node tools/lobby-duo-layout-check.mjs",
+    "test:lobby-duo-layout-main-baseline": "node tools/lobby-duo-layout-main-baseline.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",

@@ -1,0 +1,287 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+export const MARKET_SCOPES = ['browse', 'mine', 'bidding'] as const;
+export type MarketScope = typeof MARKET_SCOPES[number];
+
+export const MARKET_CATEGORIES = [
+  'material', 'nucleo_fechado', 'nucleo_aberto', 'arma',
+  'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio',
+] as const;
+export type MarketCategory = typeof MARKET_CATEGORIES[number];
+
+export const MARKET_CLASSES = ['guerreiro', 'mago', 'arqueiro', 'druida'] as const;
+export type MarketClassKey = typeof MARKET_CLASSES[number];
+export type MarketRarity = 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' | null;
+export type MarketKind = 'stack' | 'rcore' | 'weapon' | 'armor' | 'accessory';
+
+export type MarketAttribute = { key: string; value: number };
+export type MarketWeapon = {
+  id: string; model: 'espada' | 'arco' | 'cajado' | 'bastao'; rarity: Exclude<MarketRarity, null>;
+  tier: 1 | 2; damage: number; surp: boolean; core_surp: boolean;
+  core_affinity: 'dano' | 'natureza' | null; attributes: MarketAttribute[];
+  crafted_by: string | null; created_at: string;
+};
+export type MarketArmor = {
+  id: string; piece: 'capacete' | 'peitoral' | 'calca' | 'bota' | 'luva';
+  type: 'couro' | 'bronze'; rarity: Exclude<MarketRarity, null>; stars: number; surp: boolean;
+  attributes: MarketAttribute[]; lining: 'algodao' | 'linho' | 'couro_refinado'; lining_value: number;
+  crafted_by: string | null; created_at: string;
+};
+export type MarketAccessory = {
+  id: string; type: 'colar' | 'pulseira' | 'cinto'; rarity: Exclude<MarketRarity, null>; metal: 'bronze' | 'ferro';
+  stars: number; surp: boolean; attributes: MarketAttribute[]; lining: 'linho' | 'couro_refinado';
+  crafted_by: string | null; created_at: string;
+};
+export type MarketEquipment = MarketWeapon | MarketArmor | MarketAccessory;
+
+export type MarketListing = {
+  id: string;
+  kind: MarketKind;
+  category: MarketCategory;
+  classKey: MarketClassKey | null;
+  rarity: MarketRarity;
+  itemId: string | null;
+  quantity: number;
+  equipment: MarketEquipment | null;
+  startPrice: number;
+  currentBid: number | null;
+  bidCount: number;
+  createdAt: string;
+  expiresAt: string | null;
+  endsAt: string | null;
+  status: 'active';
+  isMine: boolean;
+  isHighBidder: boolean;
+};
+
+export type MarketConfig = {
+  lotSize: number;
+  maxActiveListings: number;
+  listingDays: number;
+  auctionHours: number;
+  minIncrement: number;
+  feePct: number;
+  maxPrice: number;
+  serverNow: string;
+};
+
+export type MarketListResult = { listings: MarketListing[]; serverNow: string };
+
+const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
+const CLASS_SET = new Set<string>(MARKET_CLASSES);
+const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function exactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  const actual = Object.keys(value);
+  return actual.length === keys.length && keys.every(key => Object.prototype.hasOwnProperty.call(value, key));
+}
+function text(value: unknown, max = 256): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+}
+function nullableText(value: unknown, max = 256): value is string | null {
+  return value === null || text(value, max);
+}
+function integer(value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
+}
+function finite(value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+function isoDate(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
+function nullableDate(value: unknown): value is string | null {
+  return value === null || isoDate(value);
+}
+function rarity(value: unknown): value is MarketRarity {
+  return value === null || (typeof value === 'string' && RARITY_SET.has(value));
+}
+const CORE_ATTRIBUTE_KEYS = new Set(['forca', 'velocidadeAtaque', 'inteligencia', 'destreza', 'vida', 'armadura', 'resistenciaMagica', 'velocidadeMovimento', 'esquiva']);
+const ARMOR_ATTRIBUTE_KEYS = new Set(['armadura', 'vida', 'mobilidade', 'esquiva']);
+const ACCESSORY_ATTRIBUTE_KEYS = new Set(['forca', 'inteligencia', 'destreza', 'vida', 'armadura', 'mobilidade', 'esquiva']);
+function parseAttributes(value: unknown, allowed: Set<string>, minItems = 1, maxItems = 16): MarketAttribute[] | null {
+  if (!Array.isArray(value) || value.length < minItems || value.length > maxItems) return null;
+  const result: MarketAttribute[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (!record(entry) || !exactKeys(entry, ['key', 'value']) || !text(entry.key, 64)
+      || !allowed.has(entry.key) || seen.has(entry.key) || !finite(entry.value, 0, 1_000_000)) return null;
+    seen.add(entry.key);
+    result.push({ key: entry.key, value: entry.value });
+  }
+  return result;
+}
+function parseWeapon(value: unknown): MarketWeapon | null {
+  const keys = ['id', 'model', 'rarity', 'tier', 'damage', 'surp', 'core_surp', 'core_affinity', 'attributes', 'crafted_by', 'created_at'];
+  if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
+    || !['espada', 'arco', 'cajado', 'bastao'].includes(String(value.model))
+    || !RARITY_SET.has(String(value.rarity)) || !integer(value.tier, 1, 2)
+    || !finite(value.damage, 0, 1_000_000) || typeof value.surp !== 'boolean'
+    || typeof value.core_surp !== 'boolean'
+    || !(value.core_affinity === null || value.core_affinity === 'dano' || value.core_affinity === 'natureza')
+    || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
+  const attributes = parseAttributes(value.attributes, CORE_ATTRIBUTE_KEYS, 1, 3);
+  if (!attributes) return null;
+  return { id: value.id, model: value.model as MarketWeapon['model'], rarity: value.rarity as Exclude<MarketRarity, null>,
+    tier: value.tier as MarketWeapon['tier'], damage: value.damage, surp: value.surp, core_surp: value.core_surp,
+    core_affinity: value.core_affinity as MarketWeapon['core_affinity'], attributes, crafted_by: value.crafted_by,
+    created_at: value.created_at };
+}
+function parseArmor(value: unknown): MarketArmor | null {
+  const keys = ['id', 'piece', 'type', 'rarity', 'stars', 'surp', 'attributes', 'lining', 'lining_value', 'crafted_by', 'created_at'];
+  if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
+    || !['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(String(value.piece))
+    || (value.type !== 'couro' && value.type !== 'bronze') || !RARITY_SET.has(String(value.rarity))
+    || !integer(value.stars, 1, 100) || typeof value.surp !== 'boolean'
+    || !['algodao', 'linho', 'couro_refinado'].includes(String(value.lining))
+    || !finite(value.lining_value, 0, 1_000_000)
+    || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
+  const attributes = parseAttributes(value.attributes, ARMOR_ATTRIBUTE_KEYS, 1, 3);
+  if (!attributes) return null;
+  return { id: value.id, piece: value.piece as MarketArmor['piece'], type: value.type as MarketArmor['type'],
+    rarity: value.rarity as Exclude<MarketRarity, null>, stars: value.stars, surp: value.surp,
+    attributes, lining: value.lining as MarketArmor['lining'], lining_value: value.lining_value,
+    crafted_by: value.crafted_by, created_at: value.created_at };
+}
+function parseAccessory(value: unknown): MarketAccessory | null {
+  const keys = ['id', 'type', 'rarity', 'metal', 'stars', 'surp', 'attributes', 'lining', 'crafted_by', 'created_at'];
+  if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
+    || !['colar', 'pulseira', 'cinto'].includes(String(value.type))
+    || !RARITY_SET.has(String(value.rarity)) || (value.metal !== 'bronze' && value.metal !== 'ferro')
+    || !integer(value.stars, 1, 100) || typeof value.surp !== 'boolean'
+    || (value.lining !== 'linho' && value.lining !== 'couro_refinado')
+    || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
+  const attributes = parseAttributes(value.attributes, ACCESSORY_ATTRIBUTE_KEYS, 2, 4);
+  if (!attributes) return null;
+  return { id: value.id, type: value.type as MarketAccessory['type'], rarity: value.rarity as Exclude<MarketRarity, null>,
+    metal: value.metal as MarketAccessory['metal'], stars: value.stars, surp: value.surp, attributes,
+    lining: value.lining as MarketAccessory['lining'], crafted_by: value.crafted_by, created_at: value.created_at };
+}
+export function parseMarketConfig(value: unknown): MarketConfig {
+  const keys = ['lotSize', 'maxActiveListings', 'listingDays', 'auctionHours', 'minIncrement', 'feePct', 'maxPrice', 'serverNow'];
+  if (!record(value) || !exactKeys(value, keys)
+    || !integer(value.lotSize, 1, 100_000) || !integer(value.maxActiveListings, 1, 10_000)
+    || !integer(value.listingDays, 1, 365) || !integer(value.auctionHours, 1, 24 * 30)
+    || !integer(value.minIncrement, 1) || !finite(value.feePct, 0, 100)
+    || !integer(value.maxPrice, 1) || !isoDate(value.serverNow)
+    || value.minIncrement > value.maxPrice) throw new Error('Configuração do Market inválida.');
+  return { lotSize: value.lotSize, maxActiveListings: value.maxActiveListings, listingDays: value.listingDays,
+    auctionHours: value.auctionHours, minIncrement: value.minIncrement, feePct: value.feePct,
+    maxPrice: value.maxPrice, serverNow: value.serverNow };
+}
+
+export function parseMarketListing(value: unknown, maxPrice: number): MarketListing {
+  const keys = ['id', 'kind', 'category', 'classKey', 'rarity', 'itemId', 'quantity', 'equipment',
+    'startPrice', 'currentBid', 'bidCount', 'createdAt', 'expiresAt', 'endsAt', 'status', 'isMine', 'isHighBidder'];
+  if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
+    || !['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(String(value.kind))
+    || typeof value.category !== 'string' || !CATEGORY_SET.has(value.category)
+    || !(value.classKey === null || (typeof value.classKey === 'string' && CLASS_SET.has(value.classKey)))
+    || !rarity(value.rarity) || !nullableText(value.itemId, 1000)
+    || !integer(value.quantity, 1, 1_000_000)
+    || !integer(value.startPrice, 1, maxPrice)
+    || !(value.currentBid === null || integer(value.currentBid, 1, maxPrice))
+    || (value.currentBid !== null && value.currentBid < value.startPrice)
+    || !integer(value.bidCount, 0, 1_000_000)
+    || !isoDate(value.createdAt) || !nullableDate(value.expiresAt) || !nullableDate(value.endsAt)
+    || value.status !== 'active' || typeof value.isMine !== 'boolean' || typeof value.isHighBidder !== 'boolean') {
+    throw new Error('Anúncio do Market inválido.');
+  }
+  const kind = value.kind as MarketKind;
+  const category = value.category as MarketCategory;
+  const compatible = kind === 'stack' ? category === 'material'
+    : kind === 'rcore' ? category === 'nucleo_fechado' || category === 'nucleo_aberto'
+    : kind === 'weapon' ? category === 'arma'
+    : kind === 'armor' ? ['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(category)
+    : category === 'acessorio';
+  if (!compatible) throw new Error('Categoria incompatível com o tipo do anúncio.');
+  if (kind !== 'weapon' && value.classKey !== null) throw new Error('Classe inválida para este anúncio.');
+  let equipment: MarketEquipment | null = null;
+  if (kind === 'weapon') equipment = parseWeapon(value.equipment);
+  else if (kind === 'armor') equipment = parseArmor(value.equipment);
+  else if (kind === 'accessory') equipment = parseAccessory(value.equipment);
+  else if (value.equipment !== null) throw new Error('Equipamento inesperado no anúncio.');
+  if ((kind === 'weapon' || kind === 'armor' || kind === 'accessory') && !equipment) throw new Error('Equipamento do anúncio inválido.');
+  if (kind === 'weapon' && equipment && 'model' in equipment) {
+    const expectedClass: Record<MarketWeapon['model'], MarketClassKey> = {
+      espada: 'guerreiro', arco: 'arqueiro', cajado: 'mago', bastao: 'druida',
+    };
+    if (value.classKey !== null && value.classKey !== expectedClass[equipment.model]) throw new Error('Classe incompatível com a arma.');
+    if (equipment.rarity !== value.rarity) throw new Error('Raridade incompatível com a arma.');
+  }
+  if (kind === 'armor' && equipment && 'piece' in equipment) {
+    if (category !== equipment.piece || equipment.rarity !== value.rarity) throw new Error('Categoria ou raridade incompatível com a armadura.');
+  }
+  if (kind === 'accessory' && equipment && 'type' in equipment && equipment.rarity !== value.rarity) {
+    throw new Error('Raridade incompatível com o acessório.');
+  }
+  if (value.endsAt !== null && value.expiresAt !== null) throw new Error('Anúncio não pode ter dois prazos.');
+  if (value.endsAt === null && value.expiresAt === null) throw new Error('Anúncio sem prazo de expiração.');
+  return { id: value.id, kind, category, classKey: value.classKey as MarketClassKey | null,
+    rarity: value.rarity, itemId: value.itemId, quantity: value.quantity, equipment,
+    startPrice: value.startPrice, currentBid: value.currentBid as number | null, bidCount: value.bidCount,
+    createdAt: value.createdAt, expiresAt: value.expiresAt, endsAt: value.endsAt,
+    status: 'active', isMine: value.isMine, isHighBidder: value.isHighBidder };
+}
+
+export function parseMarketListResult(value: unknown, maxPrice: number, limit: number): MarketListResult {
+  if (!record(value) || !exactKeys(value, ['listings', 'serverNow']) || !Array.isArray(value.listings)
+    || value.listings.length > limit || !isoDate(value.serverNow)) throw new Error('Resposta do Market inválida.');
+  return { listings: value.listings.map(item => parseMarketListing(item, maxPrice)), serverNow: value.serverNow };
+}
+
+export async function getMarketConfig(client: SupabaseClient): Promise<MarketConfig> {
+  const { data, error } = await client.rpc('fibula_market_config_get');
+  if (error) throw error;
+  return parseMarketConfig(data);
+}
+
+export async function getMarketListings(
+  client: SupabaseClient,
+  input: { scope: MarketScope; category: MarketCategory | null; classKey: MarketClassKey | null; limit: number; offset: number; maxPrice: number },
+): Promise<MarketListResult> {
+  if (!MARKET_SCOPES.includes(input.scope) || (input.category !== null && !CATEGORY_SET.has(input.category))
+    || (input.classKey !== null && (!CLASS_SET.has(input.classKey) || input.category !== 'arma'))
+    || !integer(input.limit, 1, 100) || !integer(input.offset, 0) || !integer(input.maxPrice, 1)) throw new Error('Filtros do Market inválidos.');
+  const { data, error } = await client.rpc('fibula_market_list', {
+    p_scope: input.scope,
+    p_category: input.category,
+    p_class_key: input.classKey,
+    p_limit: input.limit,
+    p_offset: input.offset,
+  });
+  if (error) throw error;
+  return parseMarketListResult(data, input.maxPrice, input.limit);
+}
+
+export function formatMarketCountdown(target: string | null, now: number): string {
+  if (!target) return '—';
+  const remaining = Date.parse(target) - now;
+  if (!Number.isFinite(remaining) || remaining <= 0) return 'Encerrado';
+  const totalSeconds = Math.floor(remaining / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+  return `${seconds}s`;
+}
+
+/** Stable key for listings that have crossed their end time; used to refresh once per expiry transition. */
+export function getExpiredMarketListingsKey(listings: MarketListing[], serverNow: number): string | null {
+  const expired = listings
+    .map(listing => {
+      const target = listing.endsAt ?? listing.expiresAt;
+      return target && Number.isFinite(Date.parse(target)) && Date.parse(target) <= serverNow
+        ? listing.id + ':' + target
+        : null;
+    })
+    .filter((key): key is string => key !== null)
+    .sort();
+  return expired.length ? expired.join('|') : null;
+}
