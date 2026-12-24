@@ -98,6 +98,7 @@ import { registerGatherSounds } from './audio/gatherSounds';
 import { registerStepSounds } from './audio/stepSounds';
 import { isKnownGamePath, navigateToLobby, navigateToPage, navigateToPlayerProfile, navigateToStation, readGameRoute, type GameRoute, type StationRouteId } from './ui/stationRoute';
 import PageFrame from './ui/PageFrame';
+import MarketPage from './ui/MarketPage';
 import LoadingSpinner from './ui/LoadingSpinner';
 import ForgeProductionPreview from './ui/ForgeProductionPreview';
 import CoreDetail from './ui/CoreDetail';
@@ -2581,7 +2582,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [arsenalOpen, arsenalCharacterTab, characterPreferences]);
 
   useEffect(() => {
-    if (!showStart || (activeGameRoute.page !== 'lobby' && !['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'].includes(activeGameRoute.page) && !activeCraftingStation)) return;
+    if (!showStart || (activeGameRoute.page !== 'lobby' && !['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking', 'market'].includes(activeGameRoute.page) && !activeCraftingStation)) return;
     const canvas = lobbyGrassCanvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
@@ -7227,6 +7228,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <span className="lobby-ranking-trophy" aria-hidden="true">🏆</span>
             <span>RANKING</span>
           </button>
+          <button className="lobby-market-trigger" type="button" aria-label="Abrir Market" title="Market" onClick={() => { navigateToPage('market'); setActiveGameRoute({ page: 'market' }); }}>
+            <span className="lobby-market-coin" aria-hidden="true">🪙</span>
+            <span>MARKET</span>
+          </button>
           <button className="lobby-arsenal-trigger" type="button" aria-label="Abrir Arsenal" title="Arsenal" onClick={() => { navigateToPage('arsenal'); setActiveGameRoute({ page: 'arsenal' }); setArsenalOpen(true); }}>
             <span className="lobby-top-emoji" aria-hidden="true">⚔️</span>
             <span>ARSENAL</span>
@@ -7507,6 +7512,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </section></div>
           <BackToLobbyButton onClick={closeGamePage} />
         </PageFrame>}
+        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} coinCount={lobbyCoinQuantity} />}
         {playerProfileOpen && <PlayerProfileModal
           pageMode={activeGameRoute.page === 'jogador'}
           userId={viewedProfileUserId ?? session.user.sub}

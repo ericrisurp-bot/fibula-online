@@ -113,8 +113,9 @@ try {
         }
 
         const play = screen.querySelector('.lobby-play-trigger');
+        const market = screen.querySelector('.lobby-market-trigger');
         const blockers = [...screen.querySelectorAll(
-          '.lobby-play-trigger,.lobby-crafting-stations,.lobby-workshop-trigger,.lobby-social-trigger,.lobby-arsenal-trigger,.lobby-chest-trigger,.lobby-ranking-trigger'
+          '.lobby-play-trigger,.lobby-crafting-stations,.lobby-workshop-trigger,.lobby-social-trigger,.lobby-arsenal-trigger,.lobby-chest-trigger,.lobby-ranking-trigger,.lobby-market-trigger,.lobby-menu-trigger,.lobby-release-button'
         )].filter((element) => element instanceof HTMLElement && getComputedStyle(element).display !== 'none');
         const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         const buttons = [...actions.querySelectorAll('button')];
@@ -124,6 +125,11 @@ try {
         const sameButtonTop = buttonTops.every((top) => Math.abs(top - buttonTops[0]) < 0.5);
         const sameButtonLeft = buttonLefts.every((left) => Math.abs(left - buttonLefts[0]) < 0.5);
         const sameButtonHeight = buttonHeights.every((height) => Math.abs(height - buttonHeights[0]) < 0.5);
+        const overlapArea = (a, b) => {
+          const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+          const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+          return width * height;
+        };
         const buttonChecks = buttons.map((button) => {
           const r = button.getBoundingClientRect();
           const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -140,6 +146,16 @@ try {
             overlaps,
           };
         });
+        const marketRect = market instanceof HTMLElement ? market.getBoundingClientRect() : null;
+        const marketBlockerChecks = marketRect ? blockers
+          .filter((blocker) => blocker !== market)
+          .map((blocker) => ({
+            blocker: blocker.className || blocker.tagName.toLowerCase(),
+            area: Number(overlapArea(marketRect, blocker.getBoundingClientRect()).toFixed(2)),
+          })).filter(check => check.area > 0) : [];
+        const marketHit = marketRect ? document.elementFromPoint(marketRect.left + marketRect.width / 2, marketRect.top + marketRect.height / 2) : null;
+        const marketHitOk = Boolean(market && marketHit && (marketHit === market || market.contains(marketHit)));
+        const marketInsideViewport = Boolean(marketRect && marketRect.left >= 0 && marketRect.top >= 0 && marketRect.right <= window.innerWidth && marketRect.bottom <= window.innerHeight);
         const actionRect = actions.getBoundingClientRect();
         const playRect = play?.getBoundingClientRect();
         const nameWidth = Math.min(ctx.measureText('Layout QA').width, width - 16);
@@ -149,6 +165,10 @@ try {
         const peerRight = peerX + halfPeerWidth;
         const peerInside = peerRight <= window.innerWidth - 8;
         const failures = [];
+        if (!market) failures.push('Market: botão não encontrado no lobby');
+        if (market && !marketHitOk) failures.push('Market: elementFromPoint');
+        if (market && !marketInsideViewport) failures.push('Market: fora do viewport');
+        for (const overlap of marketBlockerChecks) failures.push(`Market: sobreposição com ${overlap.blocker} de ${overlap.area}px²`);
         for (const check of buttonChecks) {
           if (!check.hitOk) failures.push(`${check.label}: elementFromPoint`);
           if (!check.insideViewport) failures.push(`${check.label}: fora do viewport`);
@@ -178,6 +198,7 @@ try {
           buttonBackground: getComputedStyle(buttons[0]).backgroundColor,
           nameColor: '#f5b82e',
           buttonChecks,
+          marketCheck: marketRect ? { rect: rect(market), hitOk: marketHitOk, insideViewport: marketInsideViewport, overlaps: marketBlockerChecks } : null,
           sameButtonTop: sidePlacement ? null : sameButtonTop,
           sameButtonLeft: sidePlacement ? sameButtonLeft : null,
           sameButtonHeight,
