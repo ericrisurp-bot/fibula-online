@@ -17230,8 +17230,8 @@ body:has(.tailor-page) {
 }
 @media(orientation:landscape) and (max-height:520px){
   .lobby-screen .lobby-market-trigger{
-    top:calc(max(8px,env(safe-area-inset-top)) + 56px)!important;
-    right:max(12px,env(safe-area-inset-right))!important;
+    top:max(8px,env(safe-area-inset-top))!important;
+    right:calc(max(12px,env(safe-area-inset-right)) + 56px)!important;
     width:48px!important;min-width:48px!important;max-width:48px!important;
     height:48px!important;min-height:48px!important;max-height:48px!important;
   }
@@ -17248,7 +17248,10 @@ body:has(.tailor-page) {
   .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:33px!important}
 }
 @media(min-width:1025px) and (orientation:landscape) and (max-height:520px){
-  .lobby-screen .lobby-market-trigger{top:calc(max(8px,env(safe-area-inset-top)) + 80px)!important}
+  .lobby-screen .lobby-market-trigger{
+    top:max(8px,env(safe-area-inset-top))!important;
+    right:calc(max(12px,env(safe-area-inset-right)) + 80px)!important;
+  }
 }
 
 /* Página somente de consulta do Market. */
