@@ -33,7 +33,7 @@ const viewports = [
 ];
 
 const browser = await chromium.launch({ headless: process.env.HEADLESS !== '0' });
-const page = await browser.newPage();
+const page = await browser.newPage({ hasTouch: true });
 let failures = 0;
 try {
   if (url) await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -205,6 +205,7 @@ try {
         return {
           viewport: `${window.innerWidth}x${window.innerHeight}`,
           source: url ? 'authenticated-lobby' : 'local-app-css-fixture',
+          pointer: matchMedia('(pointer: coarse)').matches ? 'coarse' : 'fine',
           role,
           placement: sidePlacement ? 'side-column' : 'below-feet',
           playerFeetY: Number(playerFeet.toFixed(2)),
