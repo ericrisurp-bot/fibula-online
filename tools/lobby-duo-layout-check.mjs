@@ -231,6 +231,23 @@ try {
           nameColor: '#f5b82e',
           buttonChecks,
           marketCheck: marketRect ? { rect: rect(market), hitOk: marketHitOk, insideViewport: marketInsideViewport, overlaps: marketBlockerChecks } : null,
+          lobbyButtonRects: Object.fromEntries([
+            ['Menu', document.querySelector('.lobby-menu-trigger')],
+            ['APK', document.querySelector('.lobby-release-button')],
+            ['Ranking', screen.querySelector('.lobby-ranking-trigger')],
+            ['Market', market],
+            ['Arsenal', screen.querySelector('.lobby-arsenal-trigger')],
+            ['Social', screen.querySelector('.lobby-social-trigger')],
+            ['Baú', screen.querySelector('.lobby-chest-trigger')],
+            ['Cozinha', screen.querySelector('.lobby-workshop-trigger')],
+            ['Jogar', screen.querySelector('.lobby-play-trigger')],
+          ].map(([name, element]) => [name, element instanceof HTMLElement ? rect(element) : null])),
+          rankingMenuOverlapArea: (() => {
+            const ranking = screen.querySelector('.lobby-ranking-trigger');
+            const menu = document.querySelector('.lobby-menu-trigger');
+            if (!(ranking instanceof HTMLElement) || !(menu instanceof HTMLElement)) return null;
+            return Number(overlapArea(ranking.getBoundingClientRect(), menu.getBoundingClientRect()).toFixed(2));
+          })(),
           sameButtonTop: sidePlacement ? null : sameButtonTop,
           sameButtonLeft: sidePlacement ? sameButtonLeft : null,
           sameButtonHeight,
