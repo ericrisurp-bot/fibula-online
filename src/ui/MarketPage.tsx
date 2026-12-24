@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
-import { inventoryItemIcon, itemLabel } from '../game/itemPresentation';
+import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
+import { parseCoreItemId } from '../game/cores';
 import {
   getMarketConfig, getMarketListings, MARKET_CLASSES,
   marketCountdown, type MarketCategory, type MarketClassKey, type MarketConfig,
-  type MarketListing, type MarketScope,
+  type MarketAttribute, type MarketListing, type MarketScope,
 } from '../game/market';
 import BackToLobbyButton from './BackToLobbyButton';
 import LoadingSpinner from './LoadingSpinner';
@@ -40,13 +41,51 @@ const formatDate = (value: string) => new Intl.DateTimeFormat('pt-BR', { dateSty
 function listingTitle(listing: MarketListing): string {
   if (listing.equipment) {
     if ('model' in listing.equipment) return `Arma · ${listing.equipment.model === 'espada' ? 'Espada' : listing.equipment.model === 'arco' ? 'Arco' : 'Cajado'}`;
-    if ('piece' in listing.equipment) return `Armadura · ${listing.equipment.piece}`;
+    if ('piece' in listing.equipment) {
+      const piece = ({ capacete: 'Capacete', peitoral: 'Peitoral', leggings: 'Calça', bota: 'Bota', luva: 'Luva' } as const)[listing.equipment.piece];
+      return `Armadura · ${piece}`;
+    }
     return `Acessório · ${listing.equipment.type}`;
   }
   if (listing.itemId) return itemLabel(listing.itemId);
   if (listing.category === 'nucleo_fechado') return 'Núcleo fechado';
   if (listing.category === 'nucleo_aberto') return 'Núcleo aberto';
   return CATEGORY_LABELS[listing.category];
+}
+function attributesSummary(attributes: MarketAttribute[]): string {
+  return attributes.map(attribute => `${attribute.key} ${attribute.value >= 0 ? '+' : ''}${attribute.value}`).join(' · ');
+}
+function listingDetails(listing: MarketListing): string[] {
+  const details: string[] = [];
+  const equipment = listing.equipment;
+  if (equipment && 'model' in equipment) {
+    details.push(`Tier ${equipment.tier}`, `Dano ${equipment.damage}`);
+    if (equipment.surp) details.push('SURP');
+    if (equipment.core_surp) details.push('Núcleo SURP');
+    if (equipment.core_affinity) details.push(`Afinidade ${equipment.core_affinity === 'natureza' ? 'Natureza' : 'Dano'}`);
+    if (equipment.attributes.length) details.push(attributesSummary(equipment.attributes));
+  } else if (equipment && 'piece' in equipment) {
+    details.push(`${equipment.stars} estrela(s)`);
+    if (equipment.surp) details.push('SURP');
+    if (equipment.attributes.length) details.push(attributesSummary(equipment.attributes));
+    if (equipment.lining) details.push(`Forro ${equipment.lining}${equipment.lining_value !== null ? ` +${equipment.lining_value}` : ''}`);
+  } else if (equipment) {
+    details.push(`${equipment.metal} · ${equipment.stars} estrela(s)`);
+    if (equipment.surp) details.push('SURP');
+    if (equipment.attributes.length) details.push(attributesSummary(equipment.attributes));
+    if (equipment.lining) details.push(`Forro ${equipment.lining}`);
+  } else if (listing.kind === 'rcore' && listing.itemId) {
+    const parsed = parseCoreItemId(listing.itemId);
+    if (parsed?.kind === 'revealed') {
+      const core = parsed.core;
+      details.push(`Núcleo ${core.category === 'weapon' ? 'de arma' : core.category === 'armor' ? 'de armadura' : 'de acessório'}`);
+      if (core.weaponModel) details.push(core.weaponModel);
+      if (core.affinity) details.push(`Afinidade ${core.affinity === 'natureza' ? 'Natureza' : 'Dano'}`);
+      if (core.attributes.length) details.push(attributesSummary(core.attributes));
+      if (core.surp) details.push('SURP');
+    }
+  }
+  return details;
 }
 function listingIcon(listing: MarketListing) {
   if (listing.itemId) return inventoryItemIcon(listing.itemId);
@@ -58,12 +97,14 @@ function listingIcon(listing: MarketListing) {
 }
 function ListingCard({ listing, now }: { listing: MarketListing; now: number }) {
   const target = listing.endsAt ?? listing.expiresAt;
-  const isAuction = listing.endsAt !== null;
+  const hasBids = listing.bidCount > 0;
   const price = listing.currentBid ?? listing.startPrice;
   const rarityLabel = listing.rarity ? RARITY_LABELS[listing.rarity] : null;
+  const iconStyle = listing.itemId ? itemRarityGlow(listing.itemId) : rarityGlowStyle(listing.rarity);
+  const details = listingDetails(listing);
   return <article className="market-listing-card">
     <header className="market-listing-heading">
-      <span className="market-listing-icon">{listingIcon(listing)}</span>
+      <span className="market-listing-icon" style={iconStyle}>{listingIcon(listing)}</span>
       <div className="market-listing-title">
         <strong>{listingTitle(listing)}</strong>
         <small>{CATEGORY_LABELS[listing.category]}{rarityLabel ? ` · ${rarityLabel}` : ''}</small>
@@ -71,19 +112,19 @@ function ListingCard({ listing, now }: { listing: MarketListing; now: number }) 
       </div>
       <div className="market-listing-tags">
         {listing.isMine && <span>Seu anúncio</span>}
-        {listing.isHighBidder && <span>Você lidera</span>}
+        {listing.isHighBidder && <span>Seu lance é o melhor</span>}
       </div>
     </header>
+    {details.length > 0 && <p className="market-listing-details">{details.join(' · ')}</p>}
     <div className="market-listing-price">
-      <span>{isAuction ? 'Lance atual' : 'Preço'}</span>
+      <span>{hasBids ? 'Melhor lance' : 'Lance inicial'}</span>
       <strong>🪙 {formatCoins(price)}</strong>
     </div>
     <div className="market-listing-meta">
-      <span>Quantidade <b>{formatCoins(listing.quantity)}</b></span>
-      <span>{isAuction ? 'Lances' : 'Publicado'} <b>{isAuction ? listing.bidCount : formatDate(listing.createdAt)}</b></span>
-      <span>{isAuction ? 'Termina em' : 'Expira em'} <b>{marketCountdown(target, now)}</b></span>
+      <span>Quantidade <b>× {formatCoins(listing.quantity)}</b></span>
+      <span>{hasBids ? 'Lances' : 'Situação'} <b>{hasBids ? listing.bidCount : 'Sem lances'}</b></span>
+      <span>{hasBids ? 'Termina em' : 'Expira em'} <b>{marketCountdown(target, now)}</b></span>
     </div>
-    {isAuction && <small className="market-listing-start">Lance inicial: 🪙 {formatCoins(listing.startPrice)}</small>}
   </article>;
 }
 
@@ -104,6 +145,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
 
   const loadConfig = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setConfigError('O Market precisa de internet.'); setLoading(false); return; }
     if (!fibulaSupabase) { setConfigError('Conexão com o servidor indisponível.'); setLoading(false); return; }
     try {
       const next = await getMarketConfig(fibulaSupabase);
@@ -117,10 +159,11 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   }, []);
 
   const loadListings = useCallback(async (showSpinner = false) => {
-    if (!fibulaSupabase) { setError('Conexão com o servidor indisponível.'); setLoading(false); return; }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setError('O Market precisa de internet.'); setLoading(false); setRefreshing(false); return; }
+    if (!fibulaSupabase) { setError('Conexão com o servidor indisponível.'); setLoading(false); setRefreshing(false); return; }
     if (!config) return;
     if (showSpinner) setRefreshing(true);
-    else if (listings.length === 0) setLoading(true);
+    else setLoading(true);
     setError('');
     try {
       const result = await getMarketListings(fibulaSupabase, {
@@ -203,14 +246,15 @@ export default function MarketPage({ onBack, coinCount }: Props) {
           <span>Leilão: <b>{config.auctionHours} h</b></span>
           <span>Taxa: <b>{config.feePct}%</b></span>
           <span>Incremento: <b>🪙 {formatCoins(config.minIncrement)}</b></span>
+          <span>Preço máximo: <b>🪙 {formatCoins(config.maxPrice)}</b></span>
         </div>}
         <div className="market-results-heading">
           <strong>{scope === 'browse' ? 'Anúncios disponíveis' : scope === 'mine' ? 'Seus anúncios ativos' : 'Leilões em que você participa'}</strong>
           <span>{rangeLabel} · página {page + 1}</span>
         </div>
         {loading ? <div className="market-loading"><LoadingSpinner /></div>
-          : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => void loadListings(true)}>Tentar novamente</button></div>
-          : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta seleção</strong><p>Quando houver anúncios ativos, eles aparecerão aqui.</p></div>
+          : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
+          : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
           : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} />)}</div>}
         <footer className="market-pagination">
           <button type="button" disabled={page === 0 || loading} onClick={() => setPage(current => Math.max(0, current - 1))}>← Anterior</button>

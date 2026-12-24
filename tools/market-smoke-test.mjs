@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  getMarketListings, marketCountdown, parseMarketConfig, parseMarketListResult, parseMarketListing,
+  getMarketListings, MARKET_CATEGORIES, marketCountdown, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
 
 const config = {
@@ -15,9 +15,11 @@ const base = {
   endsAt: null, status: 'active', isMine: false, isHighBidder: false,
 };
 assert.deepEqual(parseMarketConfig(config), config);
+assert.deepEqual(MARKET_CATEGORIES, ['material', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
 assert.equal(parseMarketListing(base, config.maxPrice).quantity, 12);
 assert.deepEqual(parseMarketListResult({ listings: [base], serverNow: config.serverNow }, config.maxPrice, 50).listings.map(item => item.id), ['listing-1']);
 assert.equal(marketCountdown('2026-12-23T12:00:05.000Z', Date.parse(config.serverNow)), '5s');
+assert.equal(marketCountdown('2026-12-29T17:00:00.000Z', Date.parse(config.serverNow)), '6d 5h');
 assert.equal(marketCountdown('2026-12-23T11:59:59.000Z', Date.parse(config.serverNow)), 'Encerrado');
 assert.throws(() => parseMarketConfig({ ...config, feePct: 101 }));
 assert.throws(() => parseMarketConfig({ ...config, extra: true }));
@@ -32,6 +34,16 @@ assert.throws(() => parseMarketListing({ ...base, status: 'cancelled' }, config.
 assert.throws(() => parseMarketListing({ ...base, seller: 'private-user-id' }, config.maxPrice));
 assert.throws(() => parseMarketListResult({ listings: [base, base], serverNow: config.serverNow }, config.maxPrice, 1));
 
+const rpcCalls = [];
+const fakeClient = { rpc: async (name, args) => {
+  rpcCalls.push({ name, args });
+  return { data: { listings: [base], serverNow: config.serverNow }, error: null };
+} };
+await getMarketListings(fakeClient, { scope: 'bidding', category: 'arma', classKey: 'druida', limit: 50, offset: 100, maxPrice: config.maxPrice });
+assert.deepEqual(rpcCalls, [{ name: 'fibula_market_list', args: {
+  p_scope: 'bidding', p_category: 'arma', p_class_key: 'druida', p_limit: 50, p_offset: 100,
+} }]);
+
 const marketSource = await readFile(new URL('../src/game/market.ts', import.meta.url), 'utf8');
 const pageSource = await readFile(new URL('../src/ui/MarketPage.tsx', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -43,6 +55,12 @@ assert.match(marketSource, /MARKET_SCOPES = \['browse', 'mine', 'bidding'\]/);
 assert.match(pageSource, /currentBid \?\? listing\.startPrice/);
 assert.match(pageSource, /serverOffset/);
 assert.match(pageSource, /PAGE_SIZE = 50/);
+assert.match(pageSource, /Seu lance é o melhor/);
+assert.match(pageSource, /Lance inicial/);
+assert.match(pageSource, /Melhor lance/);
+assert.match(pageSource, /O Market precisa de internet/);
+assert.match(pageSource, /itemRarityGlow/);
+assert.match(pageSource, /listingDetails/);
 assert.doesNotMatch(pageSource, /\.rpc\(['"]fibula_market_(?:create|bid|cancel|claim)/);
 assert.doesNotMatch(pageSource, /setListings\([\s\S]*sort\(/);
 assert.match(appSource, /lobby-market-trigger/);
@@ -52,4 +70,4 @@ assert.match(cssSource, /top:calc\(max\(8px,env\(safe-area-inset-top\)\) \+ 56px
 assert.match(cssSource, /top:calc\(41% \+ 86px\)!important/);
 assert.ok(MARKET_CATEGORIES_TEST_GUARD());
 function MARKET_CATEGORIES_TEST_GUARD() { return marketSource.includes("'nucleo_fechado'") && marketSource.includes("'acessorio'"); }
-console.log('Market smoke test: validação estrita, RPCs somente leitura, paginação e countdown passaram.');
+console.log('Market smoke test: schema estrito, filtros/RPC somente leitura, cards, paginação e countdown passaram.');
