@@ -17167,7 +17167,7 @@ body:has(.tailor-page) {
 @media (orientation:portrait){.game-shell .hud-center-group{inset-block-start:0;inset-inline-start:268px;inset-inline-end:0}.game-shell .hud-center-stack{inset-block-start:0;inset-inline-start:0}.game-shell .hud-top .cooking-match-actions{inset-block-start:64px;inset-inline-start:0;width:calc(100% - 52px);max-width:calc(100% - 52px)}}
 
 
-/* Market — cópia visual do atalho Ranking, imediatamente abaixo na mesma coluna. */
+/* Market — cópia visual do Ranking, à esquerda e alinhado em paisagem baixa. */
 .lobby-screen .lobby-market-trigger{
   position:absolute!important;
   z-index:28!important;
