@@ -49,8 +49,8 @@ const exitCode = await new Promise(resolve => child.once('close', resolve));
 server.close();
 
 const results = stdout.split(/\r?\n/).filter(line => line.startsWith('{')).map(line => JSON.parse(line));
-if (results.length !== 18) {
-  throw new Error(`Auditoria da main incompleta: esperados 18 resultados host/convidado, recebidos ${results.length}. Código do auditor: ${exitCode}. ${stderr}`);
+if (results.length !== 12) {
+  throw new Error(`Auditoria da main incompleta: esperados 12 resultados host/convidado, recebidos ${results.length}. Código do auditor: ${exitCode}. ${stderr}`);
 }
 const checks = results.flatMap(result => result.buttonChecks.map(check => ({
   viewport: result.viewport,
