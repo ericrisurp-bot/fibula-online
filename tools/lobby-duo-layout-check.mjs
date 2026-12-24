@@ -204,7 +204,6 @@ try {
 
         return {
           viewport: `${window.innerWidth}x${window.innerHeight}`,
-          source: url ? 'authenticated-lobby' : 'local-app-css-fixture',
           pointer: matchMedia('(pointer: coarse)').matches ? 'coarse' : 'fine',
           role,
           placement: sidePlacement ? 'side-column' : 'below-feet',
@@ -230,6 +229,7 @@ try {
           failures,
         };
       }, { role });
+      result.source = url ? 'authenticated-lobby' : 'local-app-css-fixture';
       console.log(JSON.stringify(result));
       if (result.failures.length) failures += result.failures.length;
     }
