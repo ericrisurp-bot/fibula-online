@@ -128,6 +128,8 @@ assert.doesNotMatch(pageSource, /market-rules|Taxa|fee_pct|market-readonly-note|
 assert.doesNotMatch(cssSource, /market-rules|market-readonly-note|market-offline|market-listing-start/);
 assert.match(layoutSource, /width: 640, height: 360/);
 assert.match(layoutSource, /width: 1280, height: 500/);
+assert.match(layoutSource, /const viewports = \[\s*\{ width: 640, height: 360 \},[\s\S]*\{ width: 1280, height: 500 \},\s*\];/);
+assert.doesNotMatch(layoutSource, /width: 360, height: 640|width: 1280, height: 720/);
 assert.match(layoutSource, /\.lobby-menu-trigger,\.lobby-release-button/);
 assert.match(layoutSource, /area\.toFixed\(2\)/);
 assert.match(cssSource, /top:calc\(41% \+ 78px\)!important/);
