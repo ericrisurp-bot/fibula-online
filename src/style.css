@@ -17231,7 +17231,7 @@ body:has(.tailor-page) {
 @media(orientation:landscape) and (max-height:520px){
   .lobby-screen .lobby-market-trigger{
     top:max(8px,env(safe-area-inset-top))!important;
-    right:calc(max(12px,env(safe-area-inset-right)) + 56px)!important;
+    right:calc(max(12px,env(safe-area-inset-right)) + 48px + 8px)!important;
     width:48px!important;min-width:48px!important;max-width:48px!important;
     height:48px!important;min-height:48px!important;max-height:48px!important;
   }
@@ -17250,7 +17250,7 @@ body:has(.tailor-page) {
 @media(min-width:1025px) and (orientation:landscape) and (max-height:520px){
   .lobby-screen .lobby-market-trigger{
     top:max(8px,env(safe-area-inset-top))!important;
-    right:calc(max(12px,env(safe-area-inset-right)) + 80px)!important;
+    right:calc(max(12px,env(safe-area-inset-right)) + 72px + 8px)!important;
   }
 }
 
