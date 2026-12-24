@@ -172,8 +172,8 @@ try {
           .filter((blocker) => blocker !== market)
           .map((blocker) => ({
             blocker: blocker.className || blocker.tagName.toLowerCase(),
-            area: Number(overlapArea(marketRect, blocker.getBoundingClientRect()).toFixed(2)),
-          })).filter(check => check.area > 0) : [];
+            area: overlapArea(marketRect, blocker.getBoundingClientRect()),
+          })).filter(check => check.area > 0).map(check => ({ ...check, area: Number(check.area.toFixed(2)) })) : [];
         const marketHit = marketRect ? document.elementFromPoint(marketRect.left + marketRect.width / 2, marketRect.top + marketRect.height / 2) : null;
         const marketHitOk = Boolean(market && marketHit && (marketHit === market || market.contains(marketHit)));
         const marketInsideViewport = Boolean(marketRect && marketRect.left >= 0 && marketRect.top >= 0 && marketRect.right <= window.innerWidth && marketRect.bottom <= window.innerHeight);
@@ -189,7 +189,7 @@ try {
         if (!market) failures.push('Market: botão não encontrado no lobby');
         if (market && !marketHitOk) failures.push('Market: elementFromPoint');
         if (market && !marketInsideViewport) failures.push('Market: fora do viewport');
-        for (const overlap of marketBlockerChecks) failures.push(`Market: sobreposição com ${overlap.blocker} de ${overlap.area}px²`);
+        for (const overlap of marketBlockerChecks) failures.push(`Market: sobreposição com ${overlap.blocker} de ${overlap.area.toFixed(2)}px²`);
         for (const check of buttonChecks) {
           if (!check.hitOk) failures.push(`${check.label}: elementFromPoint`);
           if (!check.insideViewport) failures.push(`${check.label}: fora do viewport`);
