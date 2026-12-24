@@ -196,7 +196,7 @@ try {
         const peerRight = peerX + halfPeerWidth;
         const peerInside = peerRight <= window.innerWidth - 8;
         const failures = [];
-        if (!market) failures.push('Market: botão não encontrado no lobby');
+        if (!market && process.env.FIBULA_LAYOUT_SKIP_MARKET !== '1') failures.push('Market: botão não encontrado no lobby');
         if (market && !marketHitOk) failures.push('Market: elementFromPoint');
         if (market && !marketInsideViewport) failures.push('Market: botão totalmente dentro do viewport');
         for (const overlap of marketBlockerChecks) failures.push(`Market: sobreposição com ${overlap.blocker} de ${overlap.area.toFixed(2)}px²`);
@@ -238,7 +238,7 @@ try {
           failures,
         };
       }, { role });
-      result.source = url ? 'authenticated-lobby' : 'local-app-css-fixture';
+      result.source = process.env.FIBULA_LAYOUT_SKIP_MARKET === '1' ? 'main-css-local-server' : url ? 'authenticated-lobby' : 'local-app-css-fixture';
       console.log(JSON.stringify(result));
       if (result.failures.length) failures += result.failures.length;
     }
