@@ -97,6 +97,7 @@ function ListingCard({ listing, now }: { listing: MarketListing; now: number }) 
   const target = listing.endsAt ?? listing.expiresAt;
   const hasBids = listing.bidCount > 0;
   const price = listing.currentBid ?? listing.startPrice;
+  const countdown = formatMarketCountdown(target, now);
   const rarityLabel = listing.rarity ? RARITY_LABELS[listing.rarity] : null;
   const iconStyle = listing.itemId ? itemRarityGlow(listing.itemId) : rarityGlowStyle(listing.rarity);
   const details = listingDetails(listing);
@@ -115,13 +116,13 @@ function ListingCard({ listing, now }: { listing: MarketListing; now: number }) 
     </header>
     {details.length > 0 && <p className="market-listing-details">{details.join(' · ')}</p>}
     <div className="market-listing-price">
-      <span>{hasBids ? 'Melhor lance' : 'Lance inicial'}</span>
-      <strong>🪙 {formatCoins(price)}</strong>
+      <strong>{hasBids ? `Melhor lance: ${formatCoins(price)} 🪙` : `Lance inicial: ${formatCoins(price)} 🪙`}</strong>
     </div>
-    <div className="market-listing-meta">
+    <div className={`market-listing-meta${hasBids ? '' : ' market-listing-meta--no-bids'}`}>
       <span>Quantidade <b>× {formatCoins(listing.quantity)}</b></span>
-      <span>{hasBids ? 'Lances' : 'Situação'} <b>{hasBids ? listing.bidCount : 'Sem lances'}</b></span>
-      <span>{hasBids ? 'Termina em' : 'Expira em'} <b>{formatMarketCountdown(target, now)}</b></span>
+      {hasBids
+        ? <><span>Lances <b>{listing.bidCount}</b></span><span className="market-listing-expiry">Termina em <b>{countdown}</b></span></>
+        : <span className="market-listing-expiry">Sem lances · expira em <b>{countdown}</b></span>}
     </div>
   </article>;
 }

@@ -17283,10 +17283,13 @@ body:has(.tailor-page) {
 .market-listing-tags{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .market-listing-tags span{padding:3px 6px;border:1px solid #d0a74d;border-radius:6px;color:#ffe3a0;font-size:9px;font-weight:900;white-space:nowrap}
 .market-listing-price{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
-.market-listing-price span{color:#c6cbd0;font-size:11px}.market-listing-price strong{color:#ffe3a0;font-size:17px;font-variant-numeric:tabular-nums}
+ .market-listing-price strong{color:#ffe3a0;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .market-listing-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .market-listing-meta>span{display:grid;gap:3px;color:#aebac8;font-size:9px}
-.market-listing-meta b{color:#f3efe5;font-size:11px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .market-listing-meta b{color:#f3efe5;font-size:11px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.market-listing-meta--no-bids{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+.market-listing-meta .market-listing-expiry{display:block;line-height:1.4}
+.market-listing-meta .market-listing-expiry b{display:inline}
 .market-listing-start{color:#bfcbd9;font-size:10px}
 .market-loading,.market-empty{display:grid;place-items:center;gap:8px;min-height:130px;padding:16px;text-align:center}
 .market-empty{border:1px dashed #64778d;border-radius:11px;background:rgba(0,0,0,.12)}
