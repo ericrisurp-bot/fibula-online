@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  getMarketListings, MARKET_CATEGORIES, formatMarketCountdown, parseMarketConfig, parseMarketListResult, parseMarketListing,
+  getMarketConfig, getMarketListings, MARKET_CATEGORIES, formatMarketCountdown, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
 
 const config = {
@@ -71,6 +71,9 @@ const fakeClient = { rpc: async (name, args) => {
   rpcCalls.push({ name, args });
   return { data: { listings: [base], serverNow: config.serverNow }, error: null };
 } };
+await getMarketConfig({ rpc: async name => { rpcCalls.push({ name, args: undefined }); return { data: config, error: null }; } });
+assert.deepEqual(rpcCalls, [{ name: 'fibula_market_config_get', args: undefined }]);
+rpcCalls.length = 0;
 await getMarketListings(fakeClient, { scope: 'bidding', category: 'arma', classKey: 'druida', limit: 50, offset: 100, maxPrice: config.maxPrice });
 assert.deepEqual(rpcCalls, [{ name: 'fibula_market_list', args: {
   p_scope: 'bidding', p_category: 'arma', p_class_key: 'druida', p_limit: 50, p_offset: 100,

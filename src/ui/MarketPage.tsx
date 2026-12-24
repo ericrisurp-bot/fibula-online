@@ -35,7 +35,6 @@ const RARITY_LABELS: Record<string, string> = {
   normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Raro', legendary: 'Lendário',
 };
 const formatCoins = (value: number) => new Intl.NumberFormat('pt-BR').format(value);
-const formatDate = (value: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
 
 function listingTitle(listing: MarketListing): string {
   if (listing.equipment) {
@@ -217,7 +216,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
             {refreshing ? 'Atualizando…' : '↻ Atualizar'}
           </button>
         </header>
-        {!online && <p className="market-offline" role="status">Sem conexão. Os dados exibidos podem estar desatualizados.</p>}
+        {!online && <p className="market-offline" role="status">O Market precisa de internet.</p>}
         {configError && <p className="market-error" role="alert">{configError}</p>}
         <nav className="market-scope-tabs" aria-label="Seção do Market">
           <button type="button" className={scope === 'browse' ? 'active' : ''} aria-pressed={scope === 'browse'} onClick={() => changeScope('browse')}>Mercado</button>
