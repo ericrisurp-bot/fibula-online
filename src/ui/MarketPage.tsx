@@ -143,7 +143,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
 
   const loadConfig = useCallback(async () => {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) { setConfigError('O Market precisa de internet.'); setLoading(false); return; }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setConfigError(''); setLoading(false); return; }
     if (!fibulaSupabase) { setConfigError('Conexão com o servidor indisponível.'); setLoading(false); return; }
     try {
       const next = await getMarketConfig(fibulaSupabase);
@@ -157,7 +157,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   }, []);
 
   const loadListings = useCallback(async (showSpinner = false) => {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) { setError('O Market precisa de internet.'); setLoading(false); setRefreshing(false); return; }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setError(''); setLoading(false); setRefreshing(false); return; }
     if (!fibulaSupabase) { setError('Conexão com o servidor indisponível.'); setLoading(false); setRefreshing(false); return; }
     if (!config) return;
     if (showSpinner) setRefreshing(true);
@@ -216,7 +216,6 @@ export default function MarketPage({ onBack, coinCount }: Props) {
             {refreshing ? 'Atualizando…' : '↻ Atualizar'}
           </button>
         </header>
-        {!online && <p className="market-offline" role="status">O Market precisa de internet.</p>}
         {configError && <p className="market-error" role="alert">{configError}</p>}
         <nav className="market-scope-tabs" aria-label="Seção do Market">
           <button type="button" className={scope === 'browse' ? 'active' : ''} aria-pressed={scope === 'browse'} onClick={() => changeScope('browse')}>Mercado</button>
