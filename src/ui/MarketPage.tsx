@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel } from '../game/itemPresentation';
 import {
-  getMarketConfig, getMarketListings, MARKET_CATEGORIES, MARKET_CLASSES,
+  getMarketConfig, getMarketListings, MARKET_CLASSES,
   marketCountdown, type MarketCategory, type MarketClassKey, type MarketConfig,
   type MarketListing, type MarketScope,
 } from '../game/market';
@@ -26,9 +26,11 @@ const CATEGORY_OPTIONS: Array<{ value: MarketCategory; label: string }> = [
 const CLASS_LABELS: Record<MarketClassKey, string> = {
   guerreiro: 'Guerreiro', mago: 'Mago', arqueiro: 'Arqueiro', druida: 'Druida',
 };
-const CATEGORY_LABELS: Record<MarketCategory, string> = Object.fromEntries(
-  CATEGORY_OPTIONS.map(option => [option.value, option.label.split(' · ').at(-1) ?? option.label]),
-) as Record<MarketCategory, string>;
+const CATEGORY_LABELS: Record<MarketCategory, string> = {
+  material: 'Materiais', nucleo_fechado: 'Núcleo fechado', nucleo_aberto: 'Núcleo aberto',
+  arma: 'Arma', capacete: 'Capacete', peitoral: 'Armadura', calca: 'Calça',
+  bota: 'Bota', luva: 'Luva', acessorio: 'Acessórios',
+};
 const RARITY_LABELS: Record<string, string> = {
   normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Raro', legendary: 'Lendário',
 };
@@ -102,7 +104,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
 
   const loadConfig = useCallback(async () => {
-    if (!fibulaSupabase) { setConfigError('Conexão com o servidor indisponível.'); return; }
+    if (!fibulaSupabase) { setConfigError('Conexão com o servidor indisponível.'); setLoading(false); return; }
     try {
       const next = await getMarketConfig(fibulaSupabase);
       setConfig(next);
@@ -110,6 +112,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
       setConfigError('');
     } catch (cause) {
       setConfigError(cause instanceof Error ? cause.message : 'Não foi possível carregar as regras do Market.');
+      setLoading(false);
     }
   }, []);
 
@@ -132,7 +135,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [scope, category, classKey, page, config, listings.length]);
+  }, [scope, category, classKey, page, config]);
 
   useEffect(() => { void loadConfig(); }, [loadConfig]);
   useEffect(() => { if (config) void loadListings(); }, [config, loadListings]);

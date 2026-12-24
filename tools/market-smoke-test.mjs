@@ -39,7 +39,7 @@ const cssSource = await readFile(new URL('../src/style.css', import.meta.url), '
 assert.match(marketSource, /fibula_market_config_get/);
 assert.match(marketSource, /fibula_market_list/);
 assert.match(marketSource, /p_scope:[\s\S]*p_category:[\s\S]*p_class_key:[\s\S]*p_limit:[\s\S]*p_offset:/);
-assert.match(pageSource, /\['browse', 'mine', 'bidding'\]/);
+assert.match(marketSource, /MARKET_SCOPES = \['browse', 'mine', 'bidding'\]/);
 assert.match(pageSource, /currentBid \?\? listing\.startPrice/);
 assert.match(pageSource, /serverOffset/);
 assert.match(pageSource, /PAGE_SIZE = 50/);
