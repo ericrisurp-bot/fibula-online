@@ -28,7 +28,9 @@ const viewports = [
   { width: 360, height: 640 },
   { width: 360, height: 800 },
   { width: 412, height: 915 },
+  { width: 640, height: 360 },
   { width: 800, height: 360 },
+  { width: 1280, height: 500 },
   { width: 1280, height: 720 },
 ];
 

@@ -91,6 +91,7 @@ const marketSource = await readFile(new URL('../src/game/market.ts', import.meta
 const pageSource = await readFile(new URL('../src/ui/MarketPage.tsx', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const cssSource = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+const layoutSource = await readFile(new URL('./lobby-duo-layout-check.mjs', import.meta.url), 'utf8');
 assert.match(marketSource, /fibula_market_config_get/);
 assert.match(marketSource, /fibula_market_list/);
 assert.match(marketSource, /p_scope:[\s\S]*p_category:[\s\S]*p_class_key:[\s\S]*p_limit:[\s\S]*p_offset:/);
@@ -125,6 +126,10 @@ assert.equal(lobbyRouteLists.length, 3, 'App deve manter exatamente as três lis
 for (const list of lobbyRouteLists) assert.match(list[0], /'market'/, 'market precisa estar nas três listas de backdrop');
 assert.doesNotMatch(pageSource, /market-rules|Taxa|fee_pct|market-readonly-note|somente para consulta/i);
 assert.doesNotMatch(cssSource, /market-rules|market-readonly-note|market-offline|market-listing-start/);
+assert.match(layoutSource, /width: 640, height: 360/);
+assert.match(layoutSource, /width: 1280, height: 500/);
+assert.match(layoutSource, /\.lobby-menu-trigger,\.lobby-release-button/);
+assert.match(layoutSource, /area\.toFixed\(2\)/);
 assert.match(cssSource, /top:calc\(41% \+ 78px\)!important/);
 assert.match(cssSource, /top:calc\(37% \+ 69px\)!important/);
 assert.match(cssSource, /top:calc\(max\(8px,env\(safe-area-inset-top\)\) \+ 56px\)!important/);

@@ -17258,7 +17258,7 @@ body:has(.tailor-page) {
 .market-wallet>div{display:grid;gap:3px}.market-wallet>div>span{color:#c2c0b7;font-size:11px;font-weight:800}.market-wallet>div>strong{color:#ffe3a0;font-size:18px}
 .market-refresh,.market-pagination button,.market-empty button{min-height:38px;padding:8px 12px;border:1px solid #7894b8;border-radius:9px;background:#315a83;color:#fff;font:inherit;font-size:12px;font-weight:900}
 .market-refresh:disabled,.market-pagination button:disabled{opacity:.45}
-.market-error{border:1px solid #a64b4b;background:#401f20;color:#ffd9d9}
+.market-error{margin:0;padding:9px 11px;border:1px solid #a64b4b;border-radius:8px;background:#401f20;color:#ffd9d9}
 .market-scope-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .market-scope-tabs button{min-height:40px;padding:7px 5px;border:1px solid #687d98;border-radius:9px;background:#252d37;color:#dce8f8;font:inherit;font-size:11px;font-weight:900}
 .market-scope-tabs button.active{border-color:#f5c65d;background:#315a83;color:#fff2c8;box-shadow:inset 0 0 0 1px #f5c65d55}
