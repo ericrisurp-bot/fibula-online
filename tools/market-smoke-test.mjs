@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  getMarketListings, MARKET_CATEGORIES, marketCountdown, parseMarketConfig, parseMarketListResult, parseMarketListing,
+  getMarketListings, MARKET_CATEGORIES, formatMarketCountdown, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
 
 const config = {
@@ -18,9 +18,9 @@ assert.deepEqual(parseMarketConfig(config), config);
 assert.deepEqual(MARKET_CATEGORIES, ['material', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
 assert.equal(parseMarketListing(base, config.maxPrice).quantity, 12);
 assert.deepEqual(parseMarketListResult({ listings: [base], serverNow: config.serverNow }, config.maxPrice, 50).listings.map(item => item.id), ['listing-1']);
-assert.equal(marketCountdown('2026-12-23T12:00:05.000Z', Date.parse(config.serverNow)), '5s');
-assert.equal(marketCountdown('2026-12-29T17:00:00.000Z', Date.parse(config.serverNow)), '6d 5h');
-assert.equal(marketCountdown('2026-12-23T11:59:59.000Z', Date.parse(config.serverNow)), 'Encerrado');
+assert.equal(formatMarketCountdown('2026-12-23T12:00:05.000Z', Date.parse(config.serverNow)), '5s');
+assert.equal(formatMarketCountdown('2026-12-29T17:00:00.000Z', Date.parse(config.serverNow)), '6d 5h');
+assert.equal(formatMarketCountdown('2026-12-23T11:59:59.000Z', Date.parse(config.serverNow)), 'Encerrado');
 assert.throws(() => parseMarketConfig({ ...config, feePct: 101 }));
 assert.throws(() => parseMarketConfig({ ...config, extra: true }));
 assert.throws(() => parseMarketListing({ ...base, kind: 'unknown' }, config.maxPrice));

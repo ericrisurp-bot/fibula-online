@@ -4,7 +4,7 @@ import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '.
 import { parseCoreItemId } from '../game/cores';
 import {
   getMarketConfig, getMarketListings, MARKET_CLASSES,
-  marketCountdown, type MarketCategory, type MarketClassKey, type MarketConfig,
+  formatMarketCountdown, type MarketCategory, type MarketClassKey, type MarketConfig,
   type MarketAttribute, type MarketListing, type MarketScope,
 } from '../game/market';
 import BackToLobbyButton from './BackToLobbyButton';
@@ -123,7 +123,7 @@ function ListingCard({ listing, now }: { listing: MarketListing; now: number }) 
     <div className="market-listing-meta">
       <span>Quantidade <b>× {formatCoins(listing.quantity)}</b></span>
       <span>{hasBids ? 'Lances' : 'Situação'} <b>{hasBids ? listing.bidCount : 'Sem lances'}</b></span>
-      <span>{hasBids ? 'Termina em' : 'Expira em'} <b>{marketCountdown(target, now)}</b></span>
+      <span>{hasBids ? 'Termina em' : 'Expira em'} <b>{formatMarketCountdown(target, now)}</b></span>
     </div>
   </article>;
 }
@@ -252,7 +252,8 @@ export default function MarketPage({ onBack, coinCount }: Props) {
           <strong>{scope === 'browse' ? 'Anúncios disponíveis' : scope === 'mine' ? 'Seus anúncios ativos' : 'Leilões em que você participa'}</strong>
           <span>{rangeLabel} · página {page + 1}</span>
         </div>
-        {loading ? <div className="market-loading"><LoadingSpinner /></div>
+        {!online ? <div className="market-empty" role="status"><span aria-hidden="true">📡</span><strong>O Market precisa de internet.</strong></div>
+          : loading ? <div className="market-loading"><LoadingSpinner /></div>
           : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
           : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
           : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} />)}</div>}

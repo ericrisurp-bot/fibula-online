@@ -236,7 +236,7 @@ export async function getMarketListings(
   return parseMarketListResult(data, input.maxPrice, input.limit);
 }
 
-export function marketCountdown(target: string | null, now: number): string {
+export function formatMarketCountdown(target: string | null, now: number): string {
   if (!target) return '—';
   const remaining = Date.parse(target) - now;
   if (!Number.isFinite(remaining) || remaining <= 0) return 'Encerrado';
