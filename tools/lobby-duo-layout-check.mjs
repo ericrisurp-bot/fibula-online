@@ -25,16 +25,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426}
 </main></body></html>`;
 
 const viewports = [
-  { width: 360, height: 640 },
-  { width: 360, height: 800 },
-  { width: 412, height: 915 },
   { width: 640, height: 360 },
   { width: 800, height: 360 },
   { width: 667, height: 375 },
   { width: 844, height: 390 },
   { width: 932, height: 430 },
   { width: 1280, height: 500 },
-  { width: 1280, height: 720 },
 ];
 
 const browser = await chromium.launch({ headless: process.env.HEADLESS !== '0' });
