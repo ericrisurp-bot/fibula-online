@@ -16,20 +16,20 @@ export type MarketKind = 'stack' | 'rcore' | 'weapon' | 'armor' | 'accessory';
 
 export type MarketAttribute = { key: string; value: number };
 export type MarketWeapon = {
-  id: string; model: 'espada' | 'arco' | 'cajado'; rarity: Exclude<MarketRarity, null>;
+  id: string; model: 'espada' | 'arco' | 'cajado' | 'bastao'; rarity: Exclude<MarketRarity, null>;
   tier: number; damage: number; surp: boolean; core_surp: boolean | null;
   core_affinity: 'dano' | 'natureza' | null; attributes: MarketAttribute[];
   crafted_by: string | null; created_at: string | null;
 };
 export type MarketArmor = {
-  id: string; piece: 'capacete' | 'peitoral' | 'leggings' | 'bota' | 'luva';
-  type: string; rarity: Exclude<MarketRarity, null>; stars: number; surp: boolean;
+  id: string; piece: 'capacete' | 'peitoral' | 'calca' | 'bota' | 'luva';
+  type: 'couro' | 'bronze'; rarity: Exclude<MarketRarity, null>; stars: number; surp: boolean;
   attributes: MarketAttribute[]; lining: string | null; lining_value: number | null;
   crafted_by: string | null; created_at: string | null;
 };
 export type MarketAccessory = {
-  id: string; type: string; rarity: Exclude<MarketRarity, null>; metal: string;
-  stars: number; surp: boolean; attributes: MarketAttribute[]; lining: string | null;
+  id: string; type: 'colar' | 'pulseira' | 'cinto'; rarity: Exclude<MarketRarity, null>; metal: 'bronze' | 'ferro';
+  stars: number; surp: boolean; attributes: MarketAttribute[]; lining: 'linho' | 'couro_refinado';
   crafted_by: string | null; created_at: string | null;
 };
 export type MarketEquipment = MarketWeapon | MarketArmor | MarketAccessory;
@@ -99,25 +99,31 @@ function nullableDate(value: unknown): value is string | null {
 function rarity(value: unknown): value is MarketRarity {
   return value === null || (typeof value === 'string' && RARITY_SET.has(value));
 }
-function parseAttributes(value: unknown): MarketAttribute[] | null {
-  if (!Array.isArray(value) || value.length > 32) return null;
+const CORE_ATTRIBUTE_KEYS = new Set(['forca', 'velocidadeAtaque', 'inteligencia', 'destreza', 'vida', 'armadura', 'resistenciaMagica', 'velocidadeMovimento', 'esquiva']);
+const ARMOR_ATTRIBUTE_KEYS = new Set(['armadura', 'vida', 'mobilidade', 'esquiva']);
+const ACCESSORY_ATTRIBUTE_KEYS = new Set(['forca', 'inteligencia', 'destreza', 'vida', 'armadura', 'mobilidade', 'esquiva']);
+function parseAttributes(value: unknown, allowed: Set<string>, minItems = 1, maxItems = 16): MarketAttribute[] | null {
+  if (!Array.isArray(value) || value.length < minItems || value.length > maxItems) return null;
   const result: MarketAttribute[] = [];
+  const seen = new Set<string>();
   for (const entry of value) {
-    if (!record(entry) || !exactKeys(entry, ['key', 'value']) || !text(entry.key, 64) || !finite(entry.value, -1_000_000, 1_000_000)) return null;
+    if (!record(entry) || !exactKeys(entry, ['key', 'value']) || !text(entry.key, 64)
+      || !allowed.has(entry.key) || seen.has(entry.key) || !finite(entry.value, 0, 1_000_000)) return null;
+    seen.add(entry.key);
     result.push({ key: entry.key, value: entry.value });
   }
   return result;
 }
 function parseWeapon(value: unknown): MarketWeapon | null {
   const keys = ['id', 'model', 'rarity', 'tier', 'damage', 'surp', 'core_surp', 'core_affinity', 'attributes', 'crafted_by', 'created_at'];
-  if (!record(value) || !exactKeys(value, keys)
-    || !text(value.id, 128) || !['espada', 'arco', 'cajado'].includes(String(value.model))
-    || !RARITY_SET.has(String(value.rarity)) || !integer(value.tier, 1, 100)
+  if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
+    || !['espada', 'arco', 'cajado', 'bastao'].includes(String(value.model))
+    || !RARITY_SET.has(String(value.rarity)) || !integer(value.tier, 1, 2)
     || !finite(value.damage, 0, 1_000_000) || typeof value.surp !== 'boolean'
-    || !(value.core_surp === null || typeof value.core_surp === 'boolean')
+    || typeof value.core_surp !== 'boolean'
     || !(value.core_affinity === null || value.core_affinity === 'dano' || value.core_affinity === 'natureza')
-    || !nullableText(value.crafted_by, 128) || !nullableDate(value.created_at)) return null;
-  const attributes = parseAttributes(value.attributes);
+    || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
+  const attributes = parseAttributes(value.attributes, CORE_ATTRIBUTE_KEYS);
   if (!attributes) return null;
   return { id: value.id, model: value.model as MarketWeapon['model'], rarity: value.rarity as Exclude<MarketRarity, null>,
     tier: value.tier, damage: value.damage, surp: value.surp, core_surp: value.core_surp,
@@ -127,31 +133,33 @@ function parseWeapon(value: unknown): MarketWeapon | null {
 function parseArmor(value: unknown): MarketArmor | null {
   const keys = ['id', 'piece', 'type', 'rarity', 'stars', 'surp', 'attributes', 'lining', 'lining_value', 'crafted_by', 'created_at'];
   if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
-    || !['capacete', 'peitoral', 'leggings', 'bota', 'luva'].includes(String(value.piece))
-    || !text(value.type, 64) || !RARITY_SET.has(String(value.rarity)) || !integer(value.stars, 1, 100)
-    || typeof value.surp !== 'boolean' || !nullableText(value.lining, 64)
-    || !(value.lining_value === null || finite(value.lining_value, 0, 1_000_000))
-    || !nullableText(value.crafted_by, 128) || !nullableDate(value.created_at)) return null;
-  const attributes = parseAttributes(value.attributes);
+    || !['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(String(value.piece))
+    || (value.type !== 'couro' && value.type !== 'bronze') || !RARITY_SET.has(String(value.rarity))
+    || !integer(value.stars, 1, 100) || typeof value.surp !== 'boolean'
+    || !['algodao', 'linho', 'couro_refinado'].includes(String(value.lining))
+    || !finite(value.lining_value, 0, 1_000_000)
+    || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
+  const attributes = parseAttributes(value.attributes, ARMOR_ATTRIBUTE_KEYS);
   if (!attributes) return null;
-  return { id: value.id, piece: value.piece as MarketArmor['piece'], type: value.type,
+  return { id: value.id, piece: value.piece as MarketArmor['piece'], type: value.type as MarketArmor['type'],
     rarity: value.rarity as Exclude<MarketRarity, null>, stars: value.stars, surp: value.surp,
-    attributes, lining: value.lining, lining_value: value.lining_value as number | null,
+    attributes, lining: value.lining as MarketArmor['lining'], lining_value: value.lining_value,
     crafted_by: value.crafted_by, created_at: value.created_at };
 }
 function parseAccessory(value: unknown): MarketAccessory | null {
   const keys = ['id', 'type', 'rarity', 'metal', 'stars', 'surp', 'attributes', 'lining', 'crafted_by', 'created_at'];
-  if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128) || !text(value.type, 64)
-    || !RARITY_SET.has(String(value.rarity)) || !text(value.metal, 64) || !integer(value.stars, 1, 100)
-    || typeof value.surp !== 'boolean' || !nullableText(value.lining, 64)
-    || !nullableText(value.crafted_by, 128) || !nullableDate(value.created_at)) return null;
-  const attributes = parseAttributes(value.attributes);
+  if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
+    || !['colar', 'pulseira', 'cinto'].includes(String(value.type))
+    || !RARITY_SET.has(String(value.rarity)) || (value.metal !== 'bronze' && value.metal !== 'ferro')
+    || !integer(value.stars, 1, 100) || typeof value.surp !== 'boolean'
+    || (value.lining !== 'linho' && value.lining !== 'couro_refinado')
+    || !nullableText(value.crafted_by, 128) || !isoDate(value.created_at)) return null;
+  const attributes = parseAttributes(value.attributes, ACCESSORY_ATTRIBUTE_KEYS, 2, 4);
   if (!attributes) return null;
-  return { id: value.id, type: value.type, rarity: value.rarity as Exclude<MarketRarity, null>,
-    metal: value.metal, stars: value.stars, surp: value.surp, attributes, lining: value.lining,
-    crafted_by: value.crafted_by, created_at: value.created_at };
+  return { id: value.id, type: value.type as MarketAccessory['type'], rarity: value.rarity as Exclude<MarketRarity, null>,
+    metal: value.metal as MarketAccessory['metal'], stars: value.stars, surp: value.surp, attributes,
+    lining: value.lining as MarketAccessory['lining'], crafted_by: value.crafted_by, created_at: value.created_at };
 }
-
 export function parseMarketConfig(value: unknown): MarketConfig {
   const keys = ['lotSize', 'maxActiveListings', 'listingDays', 'auctionHours', 'minIncrement', 'feePct', 'maxPrice', 'serverNow'];
   if (!record(value) || !exactKeys(value, keys)

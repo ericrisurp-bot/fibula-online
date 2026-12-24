@@ -17,6 +17,18 @@ const base = {
 assert.deepEqual(parseMarketConfig(config), config);
 assert.deepEqual(MARKET_CATEGORIES, ['material', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
 assert.equal(parseMarketListing(base, config.maxPrice).quantity, 12);
+const weaponListing = {
+  ...base, id: 'weapon-1', kind: 'weapon', category: 'arma', classKey: 'druida', rarity: 'rare',
+  itemId: null, quantity: 1, equipment: {
+    id: 'weapon-e1', model: 'bastao', rarity: 'rare', tier: 2, damage: 55, surp: true,
+    core_surp: false, core_affinity: 'natureza', attributes: [{ key: 'inteligencia', value: 4 }],
+    crafted_by: null, created_at: '2026-12-23T10:00:00.000Z',
+  }, startPrice: 300, currentBid: 400, bidCount: 2, expiresAt: null,
+  endsAt: '2026-12-23T13:00:00.000Z', isHighBidder: true,
+};
+assert.equal(parseMarketListing(weaponListing, config.maxPrice).equipment.model, 'bastao');
+assert.throws(() => parseMarketListing({ ...weaponListing, equipment: { ...weaponListing.equipment, model: 'invalid' } }, config.maxPrice));
+
 assert.deepEqual(parseMarketListResult({ listings: [base], serverNow: config.serverNow }, config.maxPrice, 50).listings.map(item => item.id), ['listing-1']);
 assert.equal(formatMarketCountdown('2026-12-23T12:00:05.000Z', Date.parse(config.serverNow)), '5s');
 assert.equal(formatMarketCountdown('2026-12-29T17:00:00.000Z', Date.parse(config.serverNow)), '6d 5h');
@@ -61,6 +73,7 @@ assert.match(pageSource, /Melhor lance/);
 assert.match(pageSource, /O Market precisa de internet/);
 assert.match(pageSource, /itemRarityGlow/);
 assert.match(pageSource, /listingDetails/);
+assert.match(pageSource, /Bastão da Natureza/);
 assert.doesNotMatch(pageSource, /\.rpc\(['"]fibula_market_(?:create|bid|cancel|claim)/);
 assert.doesNotMatch(pageSource, /setListings\([\s\S]*sort\(/);
 assert.match(appSource, /lobby-market-trigger/);

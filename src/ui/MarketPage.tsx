@@ -42,7 +42,7 @@ function listingTitle(listing: MarketListing): string {
   if (listing.equipment) {
     if ('model' in listing.equipment) return `Arma · ${listing.equipment.model === 'espada' ? 'Espada' : listing.equipment.model === 'arco' ? 'Arco' : 'Cajado'}`;
     if ('piece' in listing.equipment) {
-      const piece = ({ capacete: 'Capacete', peitoral: 'Peitoral', leggings: 'Calça', bota: 'Bota', luva: 'Luva' } as const)[listing.equipment.piece];
+      const piece = ({ capacete: 'Capacete', peitoral: 'Peitoral', calca: 'Calça', bota: 'Bota', luva: 'Luva' } as const)[listing.equipment.piece];
       return `Armadura · ${piece}`;
     }
     return `Acessório · ${listing.equipment.type}`;
