@@ -17228,14 +17228,21 @@ body:has(.tailor-page) {
   .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:24px!important}
   .lobby-screen .lobby-market-trigger>.lobby-market-coin+span{font-size:8px!important}
 }
+/* Candidata B: abaixo do Ranking e 8px à esquerda do APK.
+   O Ranking efetivo mede 48px até 650px, 68px entre 651–1024px e 72px no desktop. */
 @media(orientation:landscape) and (max-height:520px){
   .lobby-screen .lobby-market-trigger{
     top:calc(max(8px,env(safe-area-inset-top)) + 56px)!important;
-    right:max(12px,env(safe-area-inset-right))!important;
+    right:calc(max(10px,env(safe-area-inset-right)) + 42px + 8px)!important;
     width:48px!important;min-width:48px!important;max-width:48px!important;
     height:48px!important;min-height:48px!important;max-height:48px!important;
   }
   .lobby-screen .lobby-market-trigger>.lobby-market-coin{font-size:30px!important}
+}
+@media(min-width:651px) and (orientation:landscape) and (max-height:520px){
+  .lobby-screen .lobby-market-trigger{
+    top:calc(max(8px,env(safe-area-inset-top)) + 76px)!important;
+  }
 }
 /* O Ranking tem regras anteriores de 48px em max-height:700px e pointer:coarse;
    a cascata final efetiva é 64px padrão, 56px mobile, 48px landscape curto e 72px desktop. */
