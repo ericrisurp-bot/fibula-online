@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
 import {
   getMarketConfig, getMarketListings, MARKET_CLASSES,
-  formatMarketCountdown, type MarketCategory, type MarketClassKey, type MarketConfig,
+  formatMarketCountdown, getExpiredMarketListingsKey, type MarketCategory, type MarketClassKey, type MarketConfig,
   type MarketAttribute, type MarketListing, type MarketScope,
 } from '../game/market';
 import LoadingSpinner from './LoadingSpinner';
@@ -142,6 +142,18 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
+  const listingsRequestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+  const expiryRefreshInFlightRef = useRef(false);
+  const lastExpiryRefreshKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      listingsRequestIdRef.current += 1;
+    };
+  }, []);
 
   const loadConfig = useCallback(async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) { setConfigError(''); setLoading(false); return; }
@@ -158,24 +170,38 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   }, []);
 
   const loadListings = useCallback(async (showSpinner = false) => {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) { setError(''); setLoading(false); setRefreshing(false); return; }
-    if (!fibulaSupabase) { setError('Conexão com o servidor indisponível.'); setLoading(false); setRefreshing(false); return; }
+    const requestId = ++listingsRequestIdRef.current;
+    const isLatestRequest = () => mountedRef.current && listingsRequestIdRef.current === requestId;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (isLatestRequest()) { setError(''); setLoading(false); setRefreshing(false); }
+      return;
+    }
+    if (!fibulaSupabase) {
+      if (isLatestRequest()) { setError('Conexão com o servidor indisponível.'); setLoading(false); setRefreshing(false); }
+      return;
+    }
     if (!config) return;
-    if (showSpinner) setRefreshing(true);
-    else setLoading(true);
-    setError('');
+    if (isLatestRequest()) {
+      if (showSpinner) setRefreshing(true);
+      else setLoading(true);
+      setError('');
+    }
     try {
       const result = await getMarketListings(fibulaSupabase, {
         scope, category, classKey: category === 'arma' ? classKey : null,
         limit: PAGE_SIZE, offset: page * PAGE_SIZE, maxPrice: config.maxPrice,
       });
-      setListings(result.listings);
-      setServerOffset(Date.parse(result.serverNow) - Date.now());
+      if (isLatestRequest()) {
+        setListings(result.listings);
+        setServerOffset(Date.parse(result.serverNow) - Date.now());
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os anúncios.');
+      if (isLatestRequest()) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os anúncios.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (isLatestRequest()) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [scope, category, classKey, page, config]);
 
@@ -201,6 +227,20 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   }, [loadListings, loadConfig, config]);
 
   const serverNow = now + serverOffset;
+  const expiredListingsKey = useMemo(() => getExpiredMarketListingsKey(listings, serverNow), [listings, serverNow]);
+  useEffect(() => {
+    if (!expiredListingsKey) {
+      lastExpiryRefreshKeyRef.current = null;
+      return;
+    }
+    if (lastExpiryRefreshKeyRef.current === expiredListingsKey) return;
+    lastExpiryRefreshKeyRef.current = expiredListingsKey;
+    if (expiryRefreshInFlightRef.current) return;
+    expiryRefreshInFlightRef.current = true;
+    void loadListings(true).finally(() => {
+      expiryRefreshInFlightRef.current = false;
+    });
+  }, [expiredListingsKey, loadListings]);
   const hasNextPage = listings.length === PAGE_SIZE;
   const rangeLabel = useMemo(() => listings.length ? `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + listings.length}` : '0', [page, listings.length]);
 
@@ -237,15 +277,6 @@ export default function MarketPage({ onBack, coinCount }: Props) {
             </select>
           </label>}
         </div>
-        {config && <div className="market-rules">
-          <span>Lote: <b>{formatCoins(config.lotSize)}</b></span>
-          <span>Limite: <b>{config.maxActiveListings}</b></span>
-          <span>Prazo: <b>{config.listingDays} dias</b></span>
-          <span>Leilão: <b>{config.auctionHours} h</b></span>
-          <span>Taxa: <b>{config.feePct}%</b></span>
-          <span>Incremento: <b>🪙 {formatCoins(config.minIncrement)}</b></span>
-          <span>Preço máximo: <b>🪙 {formatCoins(config.maxPrice)}</b></span>
-        </div>}
         <div className="market-results-heading">
           <strong>{scope === 'browse' ? 'Anúncios disponíveis' : scope === 'mine' ? 'Seus anúncios ativos' : 'Leilões em que você participa'}</strong>
           <span>{rangeLabel} · página {page + 1}</span>
@@ -260,7 +291,6 @@ export default function MarketPage({ onBack, coinCount }: Props) {
           <span>Página {page + 1}</span>
           <button type="button" disabled={!hasNextPage || loading} onClick={() => setPage(current => current + 1)}>Próxima →</button>
         </footer>
-        <p className="market-readonly-note">Esta etapa é somente para consulta. Anúncios e lances não podem ser criados ou alterados aqui.</p>
       </section>
     </div>
   </PageFrame>;

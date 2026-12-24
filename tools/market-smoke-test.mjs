@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  getMarketConfig, getMarketListings, MARKET_CATEGORIES, formatMarketCountdown, parseMarketConfig, parseMarketListResult, parseMarketListing,
+  getMarketConfig, getMarketListings, MARKET_CATEGORIES, formatMarketCountdown, getExpiredMarketListingsKey, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
 
 const config = {
@@ -55,6 +55,11 @@ assert.deepEqual(parseMarketListResult({ listings: [base], serverNow: config.ser
 assert.equal(formatMarketCountdown('2026-12-23T12:00:05.000Z', Date.parse(config.serverNow)), '5s');
 assert.equal(formatMarketCountdown('2026-12-29T17:00:00.000Z', Date.parse(config.serverNow)), '6d 5h');
 assert.equal(formatMarketCountdown('2026-12-23T11:59:59.000Z', Date.parse(config.serverNow)), 'Encerrado');
+assert.equal(getExpiredMarketListingsKey([base], Date.parse('2026-12-23T11:59:59.000Z')), null);
+const expiredKey = getExpiredMarketListingsKey([base], Date.parse('2026-12-30T10:00:00.000Z'));
+assert.equal(expiredKey, 'listing-1:2026-12-30T10:00:00.000Z');
+assert.equal(getExpiredMarketListingsKey([base], Date.parse('2026-12-30T10:00:01.000Z')), expiredKey, 'a listing that stays expired must keep one stable refresh key');
+assert.equal(getExpiredMarketListingsKey([{ ...base, id: 'listing-2' }, base], Date.parse('2026-12-30T10:00:00.000Z')), 'listing-1:2026-12-30T10:00:00.000Z|listing-2:2026-12-30T10:00:00.000Z');
 assert.throws(() => parseMarketConfig({ ...config, feePct: 101 }));
 assert.throws(() => parseMarketConfig({ ...config, extra: true }));
 assert.throws(() => parseMarketListing({ ...base, kind: 'unknown' }, config.maxPrice));
@@ -92,6 +97,15 @@ assert.match(marketSource, /p_scope:[\s\S]*p_category:[\s\S]*p_class_key:[\s\S]*
 assert.match(marketSource, /MARKET_SCOPES = \['browse', 'mine', 'bidding'\]/);
 assert.match(pageSource, /currentBid \?\? listing\.startPrice/);
 assert.match(pageSource, /serverOffset/);
+assert.match(pageSource, /const requestId = \+\+listingsRequestIdRef\.current/);
+assert.match(pageSource, /listingsRequestIdRef\.current === requestId/);
+assert.match(pageSource, /listingsRequestIdRef\.current \+= 1/);
+assert.match(pageSource, /if \(isLatestRequest\(\)\) \{\s*setListings/);
+assert.match(pageSource, /if \(isLatestRequest\(\)\) setError/);
+assert.match(pageSource, /if \(isLatestRequest\(\)\) \{\s*setLoading/);
+assert.match(pageSource, /expiryRefreshInFlightRef\.current/);
+assert.match(pageSource, /lastExpiryRefreshKeyRef\.current === expiredListingsKey/);
+assert.match(pageSource, /void loadListings\(true\)\.finally/);
 assert.match(pageSource, /PAGE_SIZE = 50/);
 assert.match(pageSource, /Seu lance é o melhor/);
 assert.ok(pageSource.includes('Lance inicial: ${formatCoins(price)} 🪙'));
@@ -106,6 +120,11 @@ assert.match(pageSource, /Bastão da Natureza/);
 assert.doesNotMatch(pageSource, /\.rpc\(['"]fibula_market_(?:create|bid|cancel|claim)/);
 assert.doesNotMatch(pageSource, /setListings\([\s\S]*sort\(/);
 assert.match(appSource, /lobby-market-trigger/);
+const lobbyRouteLists = [...appSource.matchAll(/\['classes', 'status', 'arsenal', 'amigos', 'bau', 'jogador', 'ranking'[^\]]*\]\.includes\(activeGameRoute\.page\)/g)];
+assert.equal(lobbyRouteLists.length, 3, 'App deve manter exatamente as três listas de páginas com backdrop');
+for (const list of lobbyRouteLists) assert.match(list[0], /'market'/, 'market precisa estar nas três listas de backdrop');
+assert.doesNotMatch(pageSource, /market-rules|Taxa|fee_pct|market-readonly-note|somente para consulta/i);
+assert.doesNotMatch(cssSource, /market-rules|market-readonly-note|market-offline|market-listing-start/);
 assert.match(cssSource, /top:calc\(41% \+ 78px\)!important/);
 assert.match(cssSource, /top:calc\(37% \+ 69px\)!important/);
 assert.match(cssSource, /top:calc\(max\(8px,env\(safe-area-inset-top\)\) \+ 56px\)!important/);

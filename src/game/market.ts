@@ -271,3 +271,17 @@ export function formatMarketCountdown(target: string | null, now: number): strin
   if (minutes > 0) return `${minutes}m ${seconds}s`;
   return `${seconds}s`;
 }
+
+/** Stable key for listings that have crossed their end time; used to refresh once per expiry transition. */
+export function getExpiredMarketListingsKey(listings: MarketListing[], serverNow: number): string | null {
+  const expired = listings
+    .map(listing => {
+      const target = listing.endsAt ?? listing.expiresAt;
+      return target && Number.isFinite(Date.parse(target)) && Date.parse(target) <= serverNow
+        ? listing.id + ':' + target
+        : null;
+    })
+    .filter((key): key is string => key !== null)
+    .sort();
+  return expired.length ? expired.join('|') : null;
+}
