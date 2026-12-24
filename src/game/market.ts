@@ -17,20 +17,20 @@ export type MarketKind = 'stack' | 'rcore' | 'weapon' | 'armor' | 'accessory';
 export type MarketAttribute = { key: string; value: number };
 export type MarketWeapon = {
   id: string; model: 'espada' | 'arco' | 'cajado' | 'bastao'; rarity: Exclude<MarketRarity, null>;
-  tier: number; damage: number; surp: boolean; core_surp: boolean | null;
+  tier: 1 | 2; damage: number; surp: boolean; core_surp: boolean;
   core_affinity: 'dano' | 'natureza' | null; attributes: MarketAttribute[];
-  crafted_by: string | null; created_at: string | null;
+  crafted_by: string | null; created_at: string;
 };
 export type MarketArmor = {
   id: string; piece: 'capacete' | 'peitoral' | 'calca' | 'bota' | 'luva';
   type: 'couro' | 'bronze'; rarity: Exclude<MarketRarity, null>; stars: number; surp: boolean;
-  attributes: MarketAttribute[]; lining: string | null; lining_value: number | null;
-  crafted_by: string | null; created_at: string | null;
+  attributes: MarketAttribute[]; lining: 'algodao' | 'linho' | 'couro_refinado'; lining_value: number;
+  crafted_by: string | null; created_at: string;
 };
 export type MarketAccessory = {
   id: string; type: 'colar' | 'pulseira' | 'cinto'; rarity: Exclude<MarketRarity, null>; metal: 'bronze' | 'ferro';
   stars: number; surp: boolean; attributes: MarketAttribute[]; lining: 'linho' | 'couro_refinado';
-  crafted_by: string | null; created_at: string | null;
+  crafted_by: string | null; created_at: string;
 };
 export type MarketEquipment = MarketWeapon | MarketArmor | MarketAccessory;
 

@@ -40,7 +40,7 @@ const formatDate = (value: string) => new Intl.DateTimeFormat('pt-BR', { dateSty
 
 function listingTitle(listing: MarketListing): string {
   if (listing.equipment) {
-    if ('model' in listing.equipment) return `Arma · ${listing.equipment.model === 'espada' ? 'Espada' : listing.equipment.model === 'arco' ? 'Arco' : 'Cajado'}`;
+    if ('model' in listing.equipment) return `Arma · ${listing.equipment.model === 'espada' ? 'Espada' : listing.equipment.model === 'arco' ? 'Arco' : listing.equipment.model === 'bastao' ? 'Bastão da Natureza' : 'Cajado'}`;
     if ('piece' in listing.equipment) {
       const piece = ({ capacete: 'Capacete', peitoral: 'Peitoral', calca: 'Calça', bota: 'Bota', luva: 'Luva' } as const)[listing.equipment.piece];
       return `Armadura · ${piece}`;
