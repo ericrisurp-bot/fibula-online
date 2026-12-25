@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock,
+  createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid,
 } from '../src/game/market.ts';
 
 const now='2026-12-25T12:00:00.000Z';
@@ -10,6 +10,16 @@ const listing={id,kind:'stack',category:'material',classKey:null,rarity:'common'
 const calls=[];
 const client={rpc:async(name,args)=>{calls.push({name,args});return {data:{listing,serverNow:now},error:null};}};
 assert.equal(MARKET_SELLING_ENABLED,false,'venda deve permanecer travada nesta etapa');
+const noBid={startPrice:100,currentBid:null}; const priorBid={startPrice:100,currentBid:150}; const bidConfig={minIncrement:10,maxPrice:1000};
+assert.equal(getMarketMinimumBid(noBid,bidConfig.minIncrement),100);
+assert.equal(getMarketMinimumBid(priorBid,bidConfig.minIncrement),160);
+assert.equal(isMarketBidAmountValid(100,noBid,100,bidConfig),true);
+assert.equal(isMarketBidAmountValid(99,noBid,100,bidConfig),false);
+assert.equal(isMarketBidAmountValid(160,priorBid,160,bidConfig),true);
+assert.equal(isMarketBidAmountValid(159,priorBid,1000,bidConfig),false);
+assert.equal(isMarketBidAmountValid(161,priorBid,160,bidConfig),false);
+assert.equal(isMarketBidAmountValid(1001,noBid,2000,bidConfig),false);
+assert.equal(isMarketBidAmountValid(1.5,noBid,2000,bidConfig),false);
 const lock={current:false}; let guardedCalls=0;
 const guardedAction=async()=>{if(!acquireMarketActionLock(lock))return;try{guardedCalls++;await Promise.resolve();}finally{releaseMarketActionLock(lock);}};
 await Promise.all([guardedAction(),guardedAction()]);
@@ -34,7 +44,7 @@ assert.equal(callsOnError,1,'não pode repetir RPC não idempotente');
 const malformed={rpc:async()=>({data:{listing:{...listing,quantity:0},serverNow:now},error:null})};
 await assert.rejects(()=>placeMarketBid(malformed,{listingId:id,amount:100}),/Anúncio do Market inválido/);
 assert.equal(isMarketSellAllowed(false,{kind:'stack',itemId:'wood',quantity:5}),false);
-assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);\nassert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:true}),false);
