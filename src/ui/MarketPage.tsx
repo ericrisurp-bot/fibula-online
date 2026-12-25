@@ -3,7 +3,7 @@ import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
 import {
-  getMarketConfig, getMarketListings, placeMarketBid, cancelMarketListing, MARKET_CLASSES,
+  getMarketConfig, getMarketListings, placeMarketBid, cancelMarketListing, acquireMarketActionLock, releaseMarketActionLock, MARKET_CLASSES,
   formatMarketCountdown, getExpiredMarketListingsKey, type MarketCategory, type MarketClassKey, type MarketConfig,
   type MarketAttribute, type MarketListing, type MarketScope,
 } from '../game/market';
@@ -299,8 +299,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
   const bidIsValid = Number.isSafeInteger(parsedBidAmount) && parsedBidAmount >= minimumBid
     && parsedBidAmount <= coinCount && parsedBidAmount <= (config?.maxPrice ?? 0);
   const runBid = async () => {
-    if (!bidTarget || !config || !fibulaSupabase || actionBusyRef.current || !online || !bidIsValid) return;
-    actionBusyRef.current = true; setActionBusy(true); setActionError('');
+    if (!bidTarget || !config || !fibulaSupabase || !acquireMarketActionLock(actionBusyRef) || !online || !bidIsValid) return; setActionBusy(true); setActionError('');
     try {
       const result = await placeMarketBid(fibulaSupabase, { listingId: bidTarget.id, amount: parsedBidAmount });
       setListings(current => current.map(item => item.id === result.listing.id ? result.listing : item));
@@ -310,11 +309,10 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
       const message = cause instanceof Error ? cause.message : 'Não foi possível registrar o lance.';
       setActionError(message);
       if (/terminou|lance mínimo/i.test(message)) void loadListings(true);
-    } finally { actionBusyRef.current = false; setActionBusy(false); }
+    } finally { releaseMarketActionLock(actionBusyRef); setActionBusy(false); }
   };
   const runCancel = async () => {
-    if (!cancelTarget || !fibulaSupabase || actionBusyRef.current || !online) return;
-    actionBusyRef.current = true; setActionBusy(true); setActionError('');
+    if (!cancelTarget || !fibulaSupabase || !acquireMarketActionLock(actionBusyRef) || !online) return; setActionBusy(true); setActionError('');
     try {
       const result = await cancelMarketListing(fibulaSupabase, cancelTarget.id);
       setListings(current => current.filter(item => item.id !== cancelTarget.id));
