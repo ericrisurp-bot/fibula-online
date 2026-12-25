@@ -328,6 +328,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Ações do Market — wrappers, lance e cancelamento
+        run: npm run test:market-actions
+
       - name: Teste da escala automática do lobby
         run: npm run test:lobby-scale
 
