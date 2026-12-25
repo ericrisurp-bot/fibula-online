@@ -29,6 +29,7 @@ await assert.rejects(() => claimMarketClaim(malformedClient, stackClaim.id), /Re
 
 const page = await readFile(new URL('../src/ui/MarketPage.tsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 assert.match(page, /claim\.type === 'item_returned'/);
 assert.match(page, /claim\.type === 'item_won'/);
 assert.match(page, /claim\.type === 'coins_sale' \|\| claim\.type === 'coins_refund'/);
@@ -49,4 +50,34 @@ assert.match(app, /itemId !== 'presente_natal'/);
 assert.match(app, /onClaimEquipmentRefresh=/);
 assert.doesNotMatch(page, /Taxa|fee/i);
 assert.doesNotMatch(page, /notification|notificação|selo no lobby/i);
+
+const claimsCssStart = css.indexOf('/* Market — resgates */');
+assert.notEqual(claimsCssStart, -1, 'estilos da aba Resgate precisam existir');
+const claimsCss = css.slice(claimsCssStart);
+assert.doesNotMatch(claimsCss, /#[0-9a-f]{3,8}|rgba?\\(/i, 'novos estilos não podem usar cores cruas');
+const tokenStart = css.indexOf('/* L4a — Tokens compartilhados da identidade Royale.');
+assert.notEqual(tokenStart, -1, 'tokens reais Royale precisam existir');
+const tokenOpen = css.indexOf('{', tokenStart);
+const tokenEnd = css.indexOf('}', tokenOpen);
+const tokens = Object.fromEntries([...css.slice(tokenOpen + 1, tokenEnd).matchAll(/(--rl-[\\w-]+)\\s*:\\s*(#[0-9a-fA-F]{3,8})/g)].map(match => [match[1], match[2]]));
+const luminance = hex => {
+  let value = hex.slice(1);
+  if (value.length === 3) value = [...value].map(char => char + char).join('');
+  const channels = value.match(/../g).map(part => parseInt(part, 16) / 255).map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+};
+const ratio = (foreground, background) => {
+  const a = luminance(foreground), b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+for (const [label, foreground, background] of [
+  ['texto dos cards', '--rl-text', '--rl-panel-soft'],
+  ['ícone do item', '--rl-card-fg', '--rl-card'],
+  ['botão Retirar', '--rl-head-fg', '--rl-head'],
+  ['mensagem de erro', '--rl-card-fg', '--rl-card'],
+]) {
+  assert.ok(tokens[foreground] && tokens[background], 'Tokens reais ausentes para ' + label);
+  assert.ok(ratio(tokens[foreground], tokens[background]) >= 4.5, label + ' abaixo de 4,5:1');
+}
+
 console.log('market-claims: wrappers estritos, RPC sem retry, agrupamento, resgate, atualizações e interface OK.');
