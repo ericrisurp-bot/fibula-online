@@ -7951,7 +7951,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 const isOpenCore = itemId.startsWith('rcore:');
                 const kind: MarketKind = isOpenCore ? 'rcore' : 'stack';
                 const isClosedCore = parseCoreItemId(itemId)?.kind === 'closed';
-                const isMaterial = Object.prototype.hasOwnProperty.call(ITEM_SPRITE_FILES, getBaseItemId(itemId)) && itemId !== 'jabuticaba';
+                const isMaterial = Object.prototype.hasOwnProperty.call(ITEM_SPRITE_FILES, getBaseItemId(itemId)) && itemId !== 'jabuticaba' && itemId !== 'presente_natal';
                 const allowed = isMarketSellAllowed(true, kind === 'stack' ? { kind, itemId, quantity: 5 } : { kind, itemId })
                   && (isOpenCore || isClosedCore || isMaterial);
                 if (!allowed) return null;
