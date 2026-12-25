@@ -7580,7 +7580,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </section></div>
           <BackToLobbyButton onClick={closeGamePage} />
         </PageFrame>}
-        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} />}
+        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} onClaimEquipmentRefresh={async kind => { if (!fibulaSupabase) return; if (kind === 'weapon') setCraftedWeapons(await listMyWeapons(fibulaSupabase)); else if (kind === 'armor') setCraftedArmors(await listMyArmors(fibulaSupabase)); else setCraftedAccessories(await listMyAccessories(fibulaSupabase)); }} />}
         {playerProfileOpen && <PlayerProfileModal
           pageMode={activeGameRoute.page === 'jogador'}
           userId={viewedProfileUserId ?? session.user.sub}
@@ -7951,7 +7951,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 const isOpenCore = itemId.startsWith('rcore:');
                 const kind: MarketKind = isOpenCore ? 'rcore' : 'stack';
                 const isClosedCore = parseCoreItemId(itemId)?.kind === 'closed';
-                const isMaterial = Object.prototype.hasOwnProperty.call(ITEM_SPRITE_FILES, getBaseItemId(itemId)) && itemId !== 'jabuticaba';
+                const isMaterial = Object.prototype.hasOwnProperty.call(ITEM_SPRITE_FILES, getBaseItemId(itemId)) && itemId !== 'jabuticaba' && itemId !== 'presente_natal';
                 const allowed = isMarketSellAllowed(true, kind === 'stack' ? { kind, itemId, quantity: 5 } : { kind, itemId })
                   && (isOpenCore || isClosedCore || isMaterial);
                 if (!allowed) return null;
