@@ -60,6 +60,7 @@ try {
         const metrics = await page.locator(`.${family.dialog}`).evaluate(dialog => {
           const close = dialog.querySelector('header button');
           const rect = close.getBoundingClientRect();
+          const touch = getComputedStyle(close, '::after');
           const hit = document.elementFromPoint(rect.left - 1, rect.top + rect.height / 2);
           return {
             width: dialog.getBoundingClientRect().width,
@@ -68,6 +69,8 @@ try {
             scrollHeight: dialog.scrollHeight,
             closeWidth: rect.width,
             closeHeight: rect.height,
+            touchWidth: parseFloat(touch.width),
+            touchHeight: parseFloat(touch.height),
             closeTouchHit: hit === close,
           };
         });
@@ -76,6 +79,7 @@ try {
         assert.ok(metrics.height <= maxHeight, `${family.name} ${viewport.label} ${withMarket ? 'com Market' : 'sem Market'}: altura ${metrics.height}px > ${maxHeight}px`);
         assert.ok(metrics.scrollHeight <= metrics.clientHeight, `${family.name} ${viewport.label}: modal precisou de rolagem interna`);
         assert.ok(metrics.closeWidth >= 40 && metrics.closeHeight >= 40, `${family.name} ${viewport.label}: botão × menor que 40x40`);
+        assert.ok(metrics.touchWidth >= 44 && metrics.touchHeight >= 44, `${family.name} ${viewport.label}: área de toque do × menor que 44x44 (${metrics.touchWidth}x${metrics.touchHeight})`);
         assert.ok(metrics.closeTouchHit, `${family.name} ${viewport.label}: área de toque externa do × não foi atingida`);
         console.log(`${family.name} ${viewport.label} ${withMarket ? 'com Market' : 'sem Market'}: ${metrics.width.toFixed(0)}x${metrics.height.toFixed(0)}px, sem rolagem, × com área de toque >=44x44.`);
       }
