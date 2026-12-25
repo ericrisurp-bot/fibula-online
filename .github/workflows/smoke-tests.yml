@@ -29,6 +29,8 @@ jobs:
         run: npm run test:market
       - name: Wrappers, ações, trava de venda e anti-toque duplo
         run: npm run test:market-actions
+      - name: Resgate de itens e moedas do Market
+        run: npm run test:market-claims
       - name: Verificação TypeScript
         run: npx tsc -b
       - name: Build
