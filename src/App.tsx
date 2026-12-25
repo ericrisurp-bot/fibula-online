@@ -7893,7 +7893,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <div className="market-sell-item"><span aria-hidden="true">{marketSellDraft.icon}</span><div><strong>{marketSellDraft.name}</strong><small>Raridade: {marketSellDraft.rarity}</small></div><b>{marketSellDraft.quantity}×</b></div>
               <label htmlFor="market-sell-start-price">Lance inicial</label>
               <input id="market-sell-start-price" type="number" inputMode="numeric" min="1" max={marketSellConfig?.maxPrice ?? 1} step="1" value={marketSellPrice}
-                disabled={!marketSellConfig || marketSellBusy} onChange={event => setMarketSellPrice(event.target.value.replace(/[^0-9]/g, ''))} />
+                disabled={!marketSellConfig || marketSellBusy} onChange={event => { const value = event.target.value; if (/^\\d*$/.test(value)) setMarketSellPrice(value); }} />
               {marketSellConfig && <small>O anúncio ficará disponível por {marketSellConfig.listingDays} dias. O leilão termina após {marketSellConfig.auctionHours} horas.</small>}
               <p>O item sai do seu inventário enquanto estiver anunciado.</p>
               {marketSellError && <p className="market-action-error" role="alert">{marketSellError}</p>}
