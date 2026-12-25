@@ -295,7 +295,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
   const rangeLabel = useMemo(() => listings.length ? `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + listings.length}` : '0', [page, listings.length]);
 
   const minimumBid = bidTarget ? (bidTarget.currentBid === null ? bidTarget.startPrice : bidTarget.currentBid + (config?.minIncrement ?? 1)) : 0;
-  const parsedBidAmount = /^\\d+$/.test(bidAmount) ? Number(bidAmount) : NaN;
+  const parsedBidAmount = /^\d+$/.test(bidAmount) ? Number(bidAmount) : NaN;
   const bidIsValid = Number.isSafeInteger(parsedBidAmount) && parsedBidAmount >= minimumBid
     && parsedBidAmount <= coinCount && parsedBidAmount <= (config?.maxPrice ?? 0);
   const runBid = async () => {
