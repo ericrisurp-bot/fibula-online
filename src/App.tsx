@@ -7950,7 +7950,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 const itemId = bauAction.item.itemId;
                 const isOpenCore = itemId.startsWith('rcore:');
                 const kind: MarketKind = isOpenCore ? 'rcore' : 'stack';
-                const allowed = isMarketSellAllowed(true, kind === 'stack' ? { kind, itemId, quantity: 5 } : { kind, itemId });
+                const isClosedCore = parseCoreItemId(itemId)?.kind === 'closed';
+                const isMaterial = Object.prototype.hasOwnProperty.call(ITEM_SPRITE_FILES, getBaseItemId(itemId)) && itemId !== 'jabuticaba';
+                const allowed = isMarketSellAllowed(true, kind === 'stack' ? { kind, itemId, quantity: 5 } : { kind, itemId })
+                  && (isOpenCore || isClosedCore || isMaterial);
                 if (!allowed) return null;
                 const insufficient = kind === 'stack' && bauAction.item.quantity < 5;
                 return <button type="button" className="bau-action-button" disabled={insufficient}

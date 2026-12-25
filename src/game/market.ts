@@ -301,7 +301,6 @@ function validMarketUuid(value: unknown): value is string {
 }
 const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
 const MATERIAL_ITEM_ID = /^(?!moeda$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
-const MARKET_MATERIAL_ITEM_IDS = new Set(['wood', 'stone', 'tin', 'wolf_hide', 'cotton', 'bronze', 'linen', 'refined_leather']);
 export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number };
 
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
@@ -349,9 +348,7 @@ export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind;
   if (!enabled) return false;
   if (input.kind === 'stack') {
     if (!input.itemId || input.itemId === 'moeda' || /^(?:meal|cooking-meal):/.test(input.itemId)) return false;
-    const baseItemId = input.itemId.split(':', 1)[0];
-    return input.quantity !== undefined && input.quantity >= 5
-      && (CLOSED_CORE_ITEM_ID.test(input.itemId) || MARKET_MATERIAL_ITEM_IDS.has(baseItemId));
+    return input.quantity !== undefined && input.quantity >= 5;
   }
   if (input.kind === 'rcore') return typeof input.itemId === 'string' && input.itemId.startsWith('rcore:');
   return validMarketUuid(input.equipmentId) && input.equipped !== true;
