@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed,
+} from '../src/game/market.ts';
+
+const now='2026-12-25T12:00:00.000Z';
+const id='00000000-0000-4000-8000-000000000001';
+const listing={id,kind:'stack',category:'material',classKey:null,rarity:'common',itemId:'wood',quantity:5,equipment:null,startPrice:100,currentBid:null,bidCount:0,createdAt:now,expiresAt:'2027-01-01T12:00:00.000Z',endsAt:null,status:'active',isMine:false,isHighBidder:false};
+const calls=[];
+const client={rpc:async(name,args)=>{calls.push({name,args});return {data:{listing,serverNow:now},error:null};}};
+assert.equal(MARKET_SELLING_ENABLED,false,'venda deve permanecer travada nesta etapa');
+await createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100});
+assert.deepEqual(calls.pop(),{name:'fibula_market_create_listing',args:{p_kind:'stack',p_item_id:'wood',p_equipment_id:null,p_start_price:100}});
+await placeMarketBid(client,{listingId:id,amount:120});
+assert.deepEqual(calls.pop(),{name:'fibula_market_bid',args:{p_listing_id:id,p_amount:120}});
+const cancelClient={rpc:async(name,args)=>{calls.push({name,args});return {data:{ok:true,serverNow:now},error:null};}};
+assert.deepEqual(await cancelMarketListing(cancelClient,id),{ok:true,serverNow:now});
+assert.deepEqual(calls.pop(),{name:'fibula_market_cancel',args:{p_listing_id:id}});
+for(const fn of [
+  ()=>createMarketListing(client,{kind:'stack',itemId:'moeda',startPrice:1}),
+  ()=>createMarketListing(client,{kind:'weapon',equipmentId:'not-a-uuid',startPrice:1}),
+  ()=>placeMarketBid(client,{listingId:id,amount:0}),
+  ()=>cancelMarketListing(client,'bad'),
+]) await assert.rejects(fn);
+let callsOnError=0;
+const serverError={rpc:async()=>{callsOnError++;return {data:null,error:{message:'O leilão terminou.'}};}};
+await assert.rejects(()=>placeMarketBid(serverError,{listingId:id,amount:100}),e=>e instanceof Error&&e.message==='O leilão terminou.');
+assert.equal(callsOnError,1,'não pode repetir RPC não idempotente');
+const malformed={rpc:async()=>({data:{listing:{...listing,quantity:0},serverNow:now},error:null})};
+await assert.rejects(()=>placeMarketBid(malformed,{listingId:id,amount:100}),/Anúncio do Market inválido/);
+assert.equal(isMarketSellAllowed(false,{kind:'stack',itemId:'wood',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipped:false}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'armor',equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'accessory',equipped:true}),false);
+
+const market=await readFile(new URL('../src/game/market.ts',import.meta.url),'utf8');
+const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'utf8');
+const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
+const css=await readFile(new URL('../src/style.css',import.meta.url),'utf8');
+assert.match(market,/export const MARKET_SELLING_ENABLED = false/);
+assert.match(page,/currentBid === null \? bidTarget\.startPrice : bidTarget\.currentBid \+ \(config\?\.minIncrement/);
+assert.match(page,/parsedBidAmount >= minimumBid/);
+assert.match(page,/parsedBidAmount <= coinCount/);
+assert.match(page,/parsedBidAmount <= \(config\?\.maxPrice/);
+assert.match(page,/Seu lance é o maior/);
+assert.match(page,/<span>Seu lance<\/span>/);
+assert.match(page,/listing\.isMine && scope === 'mine' && listing\.bidCount === 0/);
+assert.match(page,/Recebeu lance — não pode cancelar/);
+assert.match(page,/actionBusyRef\.current/);
+assert.match(page,/O Market precisa de internet/);
+assert.match(page,/As moedas do lance ficam reservadas e voltam se alguém cobrir/);
+assert.match(page,/Anúncio cancelado\. O item ficará guardado para resgate/);
+assert.match(page,/setListings\(current => current\.map/);
+assert.match(page,/setListings\(current => current\.filter/);
+assert.match(app,/onWalletRefresh=\{\(\) => \{ void refreshLobbyChestFromCloud\(\); \}\}/);
+assert.doesNotMatch(app,/Vender no Market/);
+assert.doesNotMatch(page,/Vender no Market/);
+assert.doesNotMatch(page,/Taxa|fee/i);
+assert.match(page,/cancelMarketListing/);
+assert.match(page,/placeMarketBid/);
+assert.match(css,/\.market-action-dialog/);
+assert.match(css,/background:var\(--rl-head/);
+assert.match(css,/background:var\(--rl-gold/);
+assert.match(css,/color:var\(--rl-gold-fg/);
+function rgb(hex){let s=hex.replace('#','');if(s.length===3)s=[...s].map(x=>x+x).join('');return s.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);}
+function lum(hex){const x=rgb(hex);return .2126*x[0]+.7152*x[1]+.0722*x[2];}
+function contrast(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+const declarations=[...css.matchAll(/(--rl-[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})/g)];
+const tokens=Object.fromEntries(declarations.map(x=>[x[1],x[2]]));
+const palette={head:tokens['--rl-head']??'#8247ee',panel:tokens['--rl-panel']??'#5d7fc8',gold:tokens['--rl-gold']??'#f5b82e',goldFg:tokens['--rl-gold-fg']??'#3a2600',card:tokens['--rl-card']??'#eef5ff',cardFg:tokens['--rl-card-fg']??'#14305f',muted:tokens['--rl-card-muted']??'#4b628f'};
+for(const [label,fg,bg] of [['cabeçalho','#ffffff',palette.head],['botão primário',palette.goldFg,palette.gold],['texto do cartão',palette.cardFg,palette.card],['texto secundário',palette.muted,palette.card]]) assert.ok(contrast(fg,bg)>=4.5,label+' abaixo de 4,5:1');
+console.log('market-actions: wrappers, erros, sem retry, elegibilidade de venda e ações de lance/cancelamento OK.');
