@@ -81,9 +81,13 @@ assert.match(css,/color:var\(--rl-gold-fg/);
 function rgb(hex){let s=hex.replace('#','');if(s.length===3)s=[...s].map(x=>x+x).join('');return s.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);}
 function lum(hex){const x=rgb(hex);return .2126*x[0]+.7152*x[1]+.0722*x[2];}
 function contrast(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
-const declarations=[...css.matchAll(/(--rl-[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})/g)];
-const tokens=Object.fromEntries(declarations.map(x=>[x[1],x[2]]));
-const palette={head:tokens['--rl-head']??'#8247ee',panel:tokens['--rl-panel']??'#5d7fc8',gold:tokens['--rl-gold']??'#f5b82e',goldFg:tokens['--rl-gold-fg']??'#3a2600',card:tokens['--rl-card']??'#eef5ff',cardFg:tokens['--rl-card-fg']??'#14305f',muted:tokens['--rl-card-muted']??'#4b628f'};
+const tokenStart=css.indexOf('/* L4a — Tokens compartilhados da identidade Royale.');
+assert.notEqual(tokenStart,-1,'tokens Royale compartilhados precisam existir');
+const tokenOpen=css.indexOf('{',tokenStart),tokenEnd=css.indexOf('}',tokenOpen);
+const tokens=Object.fromEntries([...css.slice(tokenOpen+1,tokenEnd).matchAll(/(--rl-[\\w-]+)\\s*:\\s*(#[0-9a-fA-F]{3,8})/g)].map(x=>[x[1],x[2].toLowerCase()]));
+for(const required of ['--rl-head','--rl-head-fg','--rl-gold','--rl-gold-fg','--rl-card','--rl-card-fg','--rl-card-muted','--rl-down'])assert.ok(tokens[required],'Token real ausente: '+required);
+for(const m of css.matchAll(/var\\((--rl-[\\w-]+)\\s*,\\s*(#[0-9a-fA-F]{3,8})\\)/g))assert.equal(m[2].toLowerCase(),tokens[m[1]],'Fallback divergente: '+m[1]);
+const palette={head:tokens['--rl-head'],gold:tokens['--rl-gold'],goldFg:tokens['--rl-gold-fg'],card:tokens['--rl-card'],cardFg:tokens['--rl-card-fg'],muted:tokens['--rl-card-muted'],down:tokens['--rl-down']};
 for(const [label,fg,bg] of [['cabeçalho','#ffffff',palette.head],['botão primário',palette.goldFg,palette.gold],['texto do cartão',palette.cardFg,palette.card],['texto secundário',palette.muted,palette.card]]) assert.ok(contrast(fg,bg)>=4.5,label+' abaixo de 4,5:1');
 
 const armorSource=await readFile(new URL('../src/ui/ArmorArsenal.tsx',import.meta.url),'utf8');

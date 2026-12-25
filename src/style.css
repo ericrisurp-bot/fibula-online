@@ -12730,7 +12730,7 @@ body:has(.side-page.arsenal-side) .arsenal-weapon-comparison .is-equal {color:va
  --rl-class-arqueiro:#865e05;--rl-class-druida:#236b3b;--rl-slot-name-display:none;
 }
 body:has(.jewelry-page){background:var(--rl-bg)}
-.jewelry-page{background:var(--rl-bg);color:var(--rl-text)}
+.jewelry-page{background:color-mix(in srgb,var(--rl-bg) 78%,transparent);color:var(--rl-text)}
 .jewelry-page .station-page-content,.jewelry-page .lobby-crafting-content{background:var(--rl-bg)!important;color:var(--rl-text)!important}
 
 /* Painéis: o invólucro inferior é transparente; cada zona tem uma única borda. */

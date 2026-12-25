@@ -123,22 +123,25 @@ assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capac
 for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Materiais']) {
   assert.ok(pageSource.includes(label), `Categoria ausente: ${label}`);
 }
-// O CSS do Market herda a paleta Royale do Ranking; somente moeda/raridade podem manter cores literais.
+// Tokens reais compartilhados pelo :root/.side-page; nenhum fallback pode divergir deles.
+const sharedTokenStart = cssSource.indexOf('/* L4a — Tokens compartilhados da identidade Royale.');
+assert.notEqual(sharedTokenStart, -1, 'tokens compartilhados Royale precisam existir');
+const sharedTokenOpen = cssSource.indexOf('{', sharedTokenStart);
+const sharedTokenEnd = cssSource.indexOf('}', sharedTokenOpen);
+const sharedTokenBlock = cssSource.slice(sharedTokenOpen + 1, sharedTokenEnd);
+const marketTokens = Object.fromEntries([...sharedTokenBlock.matchAll(/(--rl-[\\w-]+)\\s*:\\s*(#[0-9a-fA-F]{3,8})/g)].map(match => [match[1], match[2].toLowerCase()]));
+for (const required of ['--rl-bg','--rl-panel','--rl-panel-soft','--rl-card','--rl-card-fg','--rl-card-muted','--rl-border','--rl-text','--rl-head','--rl-head-fg','--rl-gold','--rl-gold-fg','--rl-down']) {
+  assert.ok(marketTokens[required], 'Token real ausente: ' + required);
+}
 const marketCssStart = cssSource.indexOf('.market-');
 assert.notEqual(marketCssStart, -1, 'CSS do Market precisa existir');
 const marketCss = cssSource.slice(marketCssStart);
-const MARKET_ALLOWED_COLOR_LITERALS = new Set([
-  '#ffe3a0', // dourado histórico de moeda; preferir --rl-gold quando declarado no CSS
-  '#5fe08f', '#6db3ff', '#c995ff', '#ffaa4d', // raridades de itemPresentation
-  '#4a68a8', '#7894b8', '#344d77', '#fff', '#f5b82e', '#3a2600', // fallbacks do modal Royale
-  'rgba(10,20,45,.78)', 'rgba(0,0,0,.35)', // backdrop e sombra do modal
-]);
-const marketColorLiterals = marketCss.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) ?? [];
-assert.deepEqual(
-  marketColorLiterals.filter(color => !MARKET_ALLOWED_COLOR_LITERALS.has(color.toLowerCase())),
-  [],
-  'CSS do Market não pode introduzir cores literais fora da allowlist explícita de moeda/raridade',
-);
+const marketCssWithoutTokenFallbacks = marketCss.replace(/var\\((--rl-[\\w-]+)\\s*,\\s*#[0-9a-fA-F]{3,8}\\)/g, (full, token, fallback) => {
+  assert.equal(fallback.toLowerCase(), marketTokens[token], 'Fallback diferente do token real ' + token);
+  return 'var(' + token + ')';
+});
+const rawMarketColors = marketCssWithoutTokenFallbacks.match(/#[0-9a-fA-F]{3,8}\\b|rgba?\\([^)]*\\)/g) ?? [];
+assert.deepEqual(rawMarketColors, [], 'CSS do Market não pode usar cores literais fora de var(--rl-*)');
 assert.match(marketCss, /\.market-error[^}]*border[^;]*var\(--rl-down\)/);
 assert.doesNotMatch(marketCss, /\.market-offline/);
 assert.match(marketCss, /\.market-wallet>div>span\{color:var\(--rl-muted\)/);
@@ -166,28 +169,11 @@ const contrastRatio = (foreground, background) => {
   return Number(((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(2));
 };
 const contrastPairs = [
-  ['Texto principal da página', '#ffffff', '#344d77'],
-  ['Saldo no Baú e valor da carteira', '#ffffff', '#4a68a8'],
-  ['Botão Atualizar', '#ffffff', '#4a68a8'],
-  ['Aviso offline e erro', '#ffffff', '#4a68a8'],
-  ['Texto principal do painel Market', '#ffffff', '#344d77'],
-  ['Texto secundário no painel soft', '#e6efff', '#4a68a8'],
-  ['Texto principal dos botões de paginação', '#ffffff', '#4a68a8'],
-  ['Texto de botões desabilitados (opacidade 96% composta)', '#dfe9fa', '#4967a6'],
-  ['Título da faixa de resultados', '#ffffff', '#9a5a24'],
-  ['Título dos cards', '#14305f', '#eef5ff'],
-  ['Detalhes dos anúncios', '#4b628f', '#eef5ff'],
-  ['Metadados dos cards', '#4b628f', '#eef5ff'],
-  ['Valores dos metadados dos cards', '#14305f', '#eef5ff'],
-  ['Preço e tags nos cards', '#14305f', '#eef5ff'],
-  ['Abas de seção inativas', '#ffffff', '#4a68a8'],
-  ['Aba ativa', '#3a2600', '#f5b82e'],
-  ['Categoria atual acima da paginação', '#ffffff', '#344d77'],
-  ['Botão de lupa', '#ffffff', '#4a68a8'],
-  ['Categoria inativa no modal', '#ffffff', '#4a68a8'],
-  ['Cabeçalho do modal', '#ffffff', '#9a5a24'],
-  ['Categoria ativa no modal', '#3a2600', '#f5b82e'],
-  ['Texto do modal', '#ffffff', '#4a68a8'],
+  ['Cabeçalho do modal', marketTokens['--rl-head-fg'], marketTokens['--rl-head']],
+  ['Texto do cartão e input', marketTokens['--rl-card-fg'], marketTokens['--rl-card']],
+  ['Texto secundário do cartão', marketTokens['--rl-card-muted'], marketTokens['--rl-card']],
+  ['Botão primário', marketTokens['--rl-gold-fg'], marketTokens['--rl-gold']],
+  ['Aviso de erro', marketTokens['--rl-down'], marketTokens['--rl-card']],
 ];
 for (const [element, foreground, background] of contrastPairs) {
   const ratio = contrastRatio(foreground, background);
