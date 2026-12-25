@@ -283,8 +283,8 @@ try {
   // A taxa do tomate não depende de um teto diário já acumulado.
   const lateDayEngine = createEngine(); lateDayEngine.state.player.maxHp = 200; lateDayEngine.state.player.hp = 50;
   lateDayEngine.state.activeMeals = [{ ...meal('late-day', { healingPerSecond: 2.5 }), remainingSeconds: 500 }];
-  lateDayEngine.local.dailyMealHealed = 249.9; lateDayEngine.phase = 'day'; lateDayEngine.phaseElapsed = 0; lateDayEngine.step(0.04);
-  assert.ok(Math.abs(lateDayEngine.state.player.hp - 50.1) < 1e-8); assert.ok(lateDayEngine.local.dailyMealHealed > 250); lateDayEngine.stop();
+  lateDayEngine.local.dailyMealHealed = 251; lateDayEngine.phase = 'day'; lateDayEngine.phaseElapsed = 0; lateDayEngine.step(0.04);
+  assert.ok(Math.abs(lateDayEngine.state.player.hp - 50.1) < 1e-8); assert.ok(lateDayEngine.local.dailyMealHealed > 251); lateDayEngine.stop();
 
   // Cura de tomate usa HP fixos por segundo, independentemente da vida máxima da classe.
   const classHealing = [];
