@@ -35,6 +35,17 @@ const accessoryAttributeLabels: Record<string, string> = {
   forca: 'Força', inteligencia: 'Inteligência', destreza: 'Destreza', vida: 'Vida',
   armadura: 'Armadura', mobilidade: 'Mobilidade', esquiva: 'Esquiva',
 };
+export function getContrastTextColor(background: string): '#ffffff' | '#000000' {
+  const hex = background.replace('#', '');
+  const channels = hex.match(/.{2}/g)?.map(value => parseInt(value, 16) / 255) ?? [];
+  if (channels.length !== 3 || channels.some(value => !Number.isFinite(value))) return '#000000';
+  const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const blackContrast = (luminance + 0.05) / 0.05;
+  return whiteContrast >= blackContrast ? '#ffffff' : '#000000';
+}
+
 const liningLabels: Record<CraftedArmor['lining'], string> = {
   algodao: 'Algodão', linho: 'Linho', couro_refinado: 'Couro refinado',
 };
@@ -69,14 +80,19 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
     : isArmor ? props.armor.type === 'bronze' ? 'Bronze' : 'Couro'
       : accessory!.metal === 'bronze' ? 'Bronze' : 'Ferro';
   const signature = isWeapon ? props.weapon.craftedBy : isArmor ? props.armor.craftedBy : accessory!.craftedBy;
+  const rarityColor = rarityColors[rarity] ?? '#a5a5a5';
+  const rarityStyle = { backgroundColor: rarityColor, color: getContrastTextColor(rarityColor) };
 
   return createPortal(
     <div className="forge-production-backdrop" role="presentation"
       onMouseDown={event => { if (event.target === event.currentTarget) props.onClose(); }}>
       <section className="forge-production-result" role="dialog" aria-modal="true" aria-label={props.heading ?? "Detalhes do equipamento fabricado"} aria-live="polite"
         onMouseDown={event => event.stopPropagation()}>
-        <button type="button" className="forge-production-close" aria-label="Fechar detalhes do equipamento" onClick={props.onClose}>×</button>
-        <h2 className="forge-production-modal-title">{props.heading ?? "Equipamento fabricado"}</h2>
+        <header className="forge-production-modal-header">
+          <h2 className="forge-production-modal-title">{props.heading ?? (isWeapon ? 'Arma fabricada' : isArmor ? 'Armadura fabricada' : 'Acessório fabricado')}</h2>
+          <button type="button" className="forge-production-close" aria-label="Fechar detalhes do equipamento" onClick={props.onClose}>×</button>
+        </header>
+        <div className="forge-production-result-card">
         <div className="forge-production-result-main">
       <div className="forge-production-result-art">
         {isWeapon
@@ -85,8 +101,9 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
       </div>
       <div className="forge-production-result-copy">
         <strong>{name}</strong>
-        <span style={{ color: rarityColors[rarity] }}>{materialName} · {rarityLabels[rarity]}</span>
-        <small>{stars !== null ? `${'★'.repeat(stars)}` : surp ? 'SURP' : 'Sem SURP'}{surp && stars !== null ? ' · SURP' : ''}</small>
+        <span className="forge-production-material">{materialName}</span>
+        <span className="forge-production-rarity-pill" style={rarityStyle}>{rarityLabels[rarity]}</span>
+        <small className={stars !== null ? 'forge-production-stars' : 'forge-production-surp'}>{stars !== null ? `${'★'.repeat(stars)}` : surp ? 'SURP' : 'Sem SURP'}{surp && stars !== null ? ' · SURP' : ''}</small>
       </div>
     </div>
     {signature && <p className="item-signature-line">{signature}</p>}
@@ -113,6 +130,7 @@ export default function ForgeProductionPreview(props: ForgeProductionPreviewProp
     </details>
         <p>{props.description ?? (isArmor ? 'Armadura salva no Arsenal.' : accessory ? 'Acessório salvo no Arsenal.' : 'Arma salva no Arsenal.')}</p>
         {props.footer}
+        </div>
       </section>
     </div>,
     document.body,
