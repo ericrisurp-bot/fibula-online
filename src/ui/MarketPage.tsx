@@ -239,7 +239,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
     }
     categoryDialogWasOpenRef.current = true;
     const dialog = categoryDialogRef.current;
-    const getFocusable = () => dialog?.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    const getFocusable = () => dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
     getFocusable()?.[0]?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); setCategoryDialogOpen(false); return; }
