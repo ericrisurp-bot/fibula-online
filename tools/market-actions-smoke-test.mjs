@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 import {
   createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid,
 } from '../src/game/market.ts';
-
 const now='2026-12-25T12:00:00.000Z';
 const id='00000000-0000-4000-8000-000000000001';
 const listing={id,kind:'stack',category:'material',classKey:null,rarity:'common',itemId:'wood',quantity:5,equipment:null,startPrice:100,currentBid:null,bidCount:0,createdAt:now,expiresAt:'2027-01-01T12:00:00.000Z',endsAt:null,status:'active',isMine:false,isHighBidder:false};
@@ -52,21 +51,18 @@ assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:tru
 assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:false}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'armor',equipmentId:id,equipped:true}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'accessory',equipmentId:id,equipped:true}),false);
-
 const market=await readFile(new URL('../src/game/market.ts',import.meta.url),'utf8');
 const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'utf8');
 const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
 const css=await readFile(new URL('../src/style.css',import.meta.url),'utf8');
 assert.match(market,/export const MARKET_SELLING_ENABLED = false/);
 assert.match(page,/getMarketMinimumBid\(bidTarget/);
-assert.match(page,/parsedBidAmount >= minimumBid/);
-assert.match(page,/parsedBidAmount <= coinCount/);
-assert.match(page,/parsedBidAmount <= \(config\?\.maxPrice/);
+assert.match(page,/isMarketBidAmountValid\(parsedBidAmount, bidTarget, coinCount, config\)/);
 assert.match(page,/Seu lance é o maior/);
 assert.match(page,/<span>Seu lance<\/span>/);
 assert.match(page,/listing\.isMine && scope === 'mine' && listing\.status === 'active' && listing\.bidCount === 0/);
 assert.match(page,/Recebeu lance — não pode cancelar/);
-assert.match(page,/actionBusyRef\.current/);
+assert.match(page,/acquireMarketActionLock\(actionBusyRef\)/);
 assert.match(page,/O Market precisa de internet/);
 assert.match(page,/As moedas do lance ficam reservadas e voltam se alguém cobrir/);
 assert.match(page,/Anúncio cancelado\. O item ficará guardado para resgate/);
