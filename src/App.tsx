@@ -100,7 +100,7 @@ import { isKnownGamePath, navigateToLobby, navigateToPage, navigateToPlayerProfi
 import PageFrame from './ui/PageFrame';
 import MarketPage from './ui/MarketPage';
 import LoadingSpinner from './ui/LoadingSpinner';
-import ForgeProductionPreview from './ui/ForgeProductionPreview';
+import ForgeProductionPreview, { getContrastTextColor } from './ui/ForgeProductionPreview';
 import CoreDetail from './ui/CoreDetail';
 import { planCoreReveal, type CoreRevealRarity } from './game/coreRevealPlan';
 import { ArmorActionDialogs, ArmorBonusSummary, ArmorInventoryCard, ArmorPieceIcon } from './ui/ArmorArsenal';
@@ -8065,9 +8065,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         && lobbyChestItems.some(item => item.itemId === 'presente_natal' && item.quantity > 0);
       const closeGiftResult = () => setChristmasGiftResult(null);
       const openAnotherGift = () => { setChristmasGiftResult(null); void openChristmasGift(); };
-      const rarityStyle = { color: CHRISTMAS_GIFT_RARITY_COLORS[result.rarity], fontWeight: 700 };
+      const rarityColor = CHRISTMAS_GIFT_RARITY_COLORS[result.rarity];
+      const rarityStyle = { backgroundColor: rarityColor, color: getContrastTextColor(rarityColor) };
       const giftActions = <div className="forge-production-actions">
-        <button type="button" className="bau-action-button" autoFocus={!canOpenAnother} onClick={closeGiftResult}>Fechar</button>
+        <button type="button" className="bau-action-button is-secondary" autoFocus={!canOpenAnother} onClick={closeGiftResult}>Fechar</button>
         {canOpenAnother && <button type="button" className="bau-action-button" autoFocus={canOpenAnother} disabled={christmasGiftOpeningBusy} onClick={openAnotherGift}>Abrir outro</button>}
       </div>;
       if (result.kind === 'equipment') {
@@ -8079,13 +8080,16 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       }
       return createPortal(<div className="forge-production-backdrop" role="presentation" onClick={closeGiftResult}>
         <section className="forge-production-result" role="dialog" aria-modal="true" aria-label="Presente aberto!" aria-live="polite" onClick={event=>event.stopPropagation()}>
-          <button type="button" className="forge-production-close" aria-label="Fechar presente" onClick={closeGiftResult}>×</button>
-          <h2 className="forge-production-modal-title">Presente aberto!</h2>
+          <header className="forge-production-modal-header">
+            <h2 className="forge-production-modal-title">Presente aberto!</h2>
+            <button type="button" className="forge-production-close" aria-label="Fechar presente" onClick={closeGiftResult}>×</button>
+          </header>
+          <div className="forge-production-result-card">
           <div className="forge-production-result-main">
             <div className="forge-production-result-art"><span aria-hidden="true">{christmasGiftIcon(result)}</span></div>
             <div className="forge-production-result-copy">
               <strong>{christmasGiftTitle(result)}</strong>
-              <span style={rarityStyle}>{CHRISTMAS_GIFT_RARITY_LABELS[result.rarity]}</span>
+              <span className="forge-production-rarity-pill" style={rarityStyle}>{CHRISTMAS_GIFT_RARITY_LABELS[result.rarity]}</span>
               {result.kind === 'material' && <small>Quantidade: {result.reward.quantity}</small>}
             </div>
           </div>
@@ -8097,6 +8101,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           {result.kind === 'core' && <CoreDetail itemId={coreToItemId(result.reward.core)} armorTypes={['couro','bronze']}/>}
           {result.kind === 'material' && <p>{christmasGiftMaterialName(result.reward.itemId)} × {result.reward.quantity}</p>}
           {giftActions}
+          </div>
         </section>
       </div>, document.body);
     })()}
