@@ -362,3 +362,17 @@ export function acquireMarketActionLock(lock: { current: boolean }): boolean {
 export function releaseMarketActionLock(lock: { current: boolean }): void {
   lock.current = false;
 }
+
+
+export function getMarketMinimumBid(listing: Pick<MarketListing, 'startPrice' | 'currentBid'>, minIncrement: number): number {
+  return listing.currentBid === null ? listing.startPrice : listing.currentBid + minIncrement;
+}
+export function isMarketBidAmountValid(
+  amount: number,
+  listing: Pick<MarketListing, 'startPrice' | 'currentBid'>,
+  coinCount: number,
+  config: Pick<MarketConfig, 'minIncrement' | 'maxPrice'>,
+): boolean {
+  return Number.isSafeInteger(amount) && amount >= getMarketMinimumBid(listing, config.minIncrement)
+    && amount <= coinCount && amount <= config.maxPrice;
+}
