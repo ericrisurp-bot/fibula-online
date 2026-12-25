@@ -14,12 +14,25 @@ function fixture(count) {
   const slots = Array.from({ length: count }, (_, index) =>
     `<button class="arsenal-inventory-slot filled" aria-label="Item ${index + 1}"><span>🛡️</span><small>Item ${index + 1}</small></button>`
   ).join('');
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>:root{--side-nav-clearance:calc(68px + env(safe-area-inset-bottom));}${css}</style></head><body>
     <main class="side-page arsenal-side">
       <div class="side-page-content">
         <div class="arsenal-side-panel">
           <section class="arsenal-equipment-section" aria-label="Equipamento">
-            <div class="arsenal-equipment-stage" style="height:220px;min-height:166px"></div>
+            <div class="arsenal-character-tabs">
+              <button class="active">Guerreiro</button><button>Mago</button><button>Arqueiro</button><button>Druida</button>
+            </div>
+            <div class="arsenal-equipment-stage">
+              <div class="arsenal-character-canvas"></div>
+              <div class="arsenal-equipment-grid"></div>
+            </div>
+            <section class="arsenal-armor-bonus-summary">
+              <strong>BÔNUS DA ARMADURA · Guerreiro</strong>
+              <div><span>Vida</span><b>+20</b></div>
+              <div><span>Armadura</span><b>15% de redução</b></div>
+              <div><span>Mobilidade</span><b>+5</b></div>
+              <div><span>Esquiva</span><b>+2% da armadura</b></div>
+            </section>
           </section>
           <section class="arsenal-inventory-section" aria-label="Inventário de equipamentos">
             <div class="arsenal-section-heading"><strong>INVENTÁRIO</strong><span>${count}/30</span></div>
