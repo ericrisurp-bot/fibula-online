@@ -49,7 +49,7 @@ assert.match(page,/parsedBidAmount <= coinCount/);
 assert.match(page,/parsedBidAmount <= \(config\?\.maxPrice/);
 assert.match(page,/Seu lance é o maior/);
 assert.match(page,/<span>Seu lance<\/span>/);
-assert.match(page,/listing\.isMine && scope === 'mine' && listing\.bidCount === 0/);
+assert.match(page,/listing\.isMine && scope === 'mine' && listing\.status === 'active' && listing\.bidCount === 0/);
 assert.match(page,/Recebeu lance — não pode cancelar/);
 assert.match(page,/actionBusyRef\.current/);
 assert.match(page,/O Market precisa de internet/);
