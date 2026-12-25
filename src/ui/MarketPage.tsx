@@ -234,7 +234,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
     }
   }, [scope, category, classKey, page, config]);
 
-  const loadClaims = useCallback(async (showSpinner = false) => {
+  const loadClaims = useCallback(async () => {
     const requestId = ++claimsRequestIdRef.current;
     const isLatest = () => mountedRef.current && claimsRequestIdRef.current === requestId;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -255,7 +255,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
   }, []);
   useEffect(() => { void loadClaims(); }, [loadClaims]);
   useEffect(() => {
-    const refreshClaims = () => { if (document.visibilityState === 'visible') void loadClaims(true); };
+    const refreshClaims = () => { if (document.visibilityState === 'visible') void loadClaims(); };
     window.addEventListener('focus', refreshClaims);
     document.addEventListener('visibilitychange', refreshClaims);
     return () => { window.removeEventListener('focus', refreshClaims); document.removeEventListener('visibilitychange', refreshClaims); };
@@ -441,7 +441,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
         </> : <div className="market-claims-body">
           {!online ? <div className="market-empty" role="status"><strong>O Market precisa de internet</strong></div>
             : claimsLoading ? <div className="market-loading"><LoadingSpinner /></div>
-            : claimsError ? <div className="market-empty" role="alert"><strong>Não foi possível carregar os resgates</strong><p>{claimsError}</p><button type="button" onClick={() => { void loadClaims(true); }}>Tentar de novo</button></div>
+            : claimsError ? <div className="market-empty" role="alert"><strong>Não foi possível carregar os resgates</strong><p>{claimsError}</p><button type="button" onClick={() => { void loadClaims(); }}>Tentar de novo</button></div>
             : claims.length === 0 ? <div className="market-empty"><strong>Nada para resgatar.</strong></div>
             : <>{claimGroup('Itens que voltaram', returnedClaims)}{claimGroup('Itens arrematados', wonClaims)}{claimGroup('Moedas a receber', coinClaims)}</>}
         </div>}
@@ -450,7 +450,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
             <button type="button" role="tab" className={!showClaims && scope === 'browse' ? 'active' : ''} aria-selected={!showClaims && scope === 'browse'} onClick={() => { setShowClaims(false); changeScope('browse'); }}>Explorar</button>
             <button type="button" role="tab" className={!showClaims && scope === 'mine' ? 'active' : ''} aria-selected={!showClaims && scope === 'mine'} onClick={() => { setShowClaims(false); changeScope('mine'); }}>Meus anúncios</button>
             <button type="button" role="tab" className={!showClaims && scope === 'bidding' ? 'active' : ''} aria-selected={!showClaims && scope === 'bidding'} onClick={() => { setShowClaims(false); changeScope('bidding'); }}>Meus lances</button>
-            <button type="button" role="tab" className={showClaims ? 'active' : ''} aria-selected={showClaims} onClick={() => { setShowClaims(true); void loadClaims(true); }}>Resgate{claims.length > 0 ? ` (${claims.length})` : ''}</button>
+            <button type="button" role="tab" className={showClaims ? 'active' : ''} aria-selected={showClaims} onClick={() => { setShowClaims(true); void loadClaims(); }}>Resgate{claims.length > 0 ? ` (${claims.length})` : ''}</button>
           </div>
         </nav>
         {actionNotice && <p className="market-action-notice" role="status">{actionNotice}</p>}
