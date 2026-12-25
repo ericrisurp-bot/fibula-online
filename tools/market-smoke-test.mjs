@@ -129,18 +129,18 @@ assert.notEqual(sharedTokenStart, -1, 'tokens compartilhados Royale precisam exi
 const sharedTokenOpen = cssSource.indexOf('{', sharedTokenStart);
 const sharedTokenEnd = cssSource.indexOf('}', sharedTokenOpen);
 const sharedTokenBlock = cssSource.slice(sharedTokenOpen + 1, sharedTokenEnd);
-const marketTokens = Object.fromEntries([...sharedTokenBlock.matchAll(/(--rl-[\\w-]+)\\s*:\\s*(#[0-9a-fA-F]{3,8})/g)].map(match => [match[1], match[2].toLowerCase()]));
+const marketTokens = Object.fromEntries([...sharedTokenBlock.matchAll(/(--rl-[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})/g)].map(match => [match[1], match[2].toLowerCase()]));
 for (const required of ['--rl-bg','--rl-panel','--rl-panel-soft','--rl-card','--rl-card-fg','--rl-card-muted','--rl-border','--rl-text','--rl-head','--rl-head-fg','--rl-gold','--rl-gold-fg','--rl-down']) {
   assert.ok(marketTokens[required], 'Token real ausente: ' + required);
 }
 const marketCssStart = cssSource.indexOf('.market-');
 assert.notEqual(marketCssStart, -1, 'CSS do Market precisa existir');
 const marketCss = cssSource.slice(marketCssStart);
-const marketCssWithoutTokenFallbacks = marketCss.replace(/var\\((--rl-[\\w-]+)\\s*,\\s*#[0-9a-fA-F]{3,8}\\)/g, (full, token, fallback) => {
+const marketCssWithoutTokenFallbacks = marketCss.replace(/var\((--rl-[\w-]+)\s*,\s*#[0-9a-fA-F]{3,8}\)/g, (full, token, fallback) => {
   assert.equal(fallback.toLowerCase(), marketTokens[token], 'Fallback diferente do token real ' + token);
   return 'var(' + token + ')';
 });
-const rawMarketColors = marketCssWithoutTokenFallbacks.match(/#[0-9a-fA-F]{3,8}\\b|rgba?\\([^)]*\\)/g) ?? [];
+const rawMarketColors = marketCssWithoutTokenFallbacks.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) ?? [];
 assert.deepEqual(rawMarketColors, [], 'CSS do Market não pode usar cores literais fora de var(--rl-*)');
 assert.match(marketCss, /\.market-error[^}]*border[^;]*var\(--rl-down\)/);
 assert.doesNotMatch(marketCss, /\.market-offline/);
