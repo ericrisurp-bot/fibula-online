@@ -16308,7 +16308,7 @@ body:has(.tailor-page) {
   background:var(--rl-gold,#f5b82e);color:var(--rl-gold-fg,#3a2600);
   font:inherit;font-size:12px;font-weight:900;text-align:center;text-shadow:none;box-shadow:none;
 }
-.forge-production-backdrop .bau-action-button:disabled{opacity:.65;cursor:not-allowed}
+.forge-production-backdrop .bau-action-button:disabled{opacity:1;cursor:not-allowed}
 .forge-production-backdrop .core-detail-card{
   display:flex;min-width:0;max-height:min(60dvh,480px);flex:0 1 auto;flex-direction:column;gap:7px;
   padding:9px;border:1px solid var(--rl-border,#1f3a6e);border-radius:10px;
@@ -16335,7 +16335,7 @@ body:has(.tailor-page) {
 .forge-production-backdrop .core-detail-note,
 .forge-production-backdrop .core-detail-armor-column>strong{color:var(--rl-card-muted,#4b628f);font-size:10px}
 .forge-production-backdrop .core-detail-attributes li.is-inactive,
-.forge-production-backdrop .core-detail-attributes li.is-inactive>b{color:var(--rl-card-muted,#4b628f)}
+.forge-production-backdrop .core-detail-attributes li.is-inactive>b{color:var(--rl-card-muted,#4b628f);opacity:1}
 .forge-production-backdrop .core-detail-note{margin:0;line-height:1.4}
 .forge-production-backdrop .core-detail-armor-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .forge-production-backdrop .core-detail-armor-column{display:grid;gap:5px;min-width:0}
