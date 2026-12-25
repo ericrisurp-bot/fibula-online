@@ -144,10 +144,10 @@ export function ArmorActionDialogs({ armor, equipped, deleteConfirmation, busy, 
         <header><strong>{pieceLabel}</strong><button type="button" aria-label="Fechar" onClick={onClose}>×</button></header>
         {equipped
           ? <button type="button" className="arsenal-action-button is-primary" autoFocus onClick={onUnequip}>Desequipar</button>
-          : <button type="button" className="arsenal-action-button" autoFocus onClick={onEquip}>Equipar</button>}
-        {MARKET_SELLING_ENABLED && !equipped && <button type="button" className="arsenal-action-button" onClick={onSell}>{getMarketSellButtonLabel()}</button>}
+          : <button type="button" className="arsenal-action-button is-primary" autoFocus onClick={onEquip}>Equipar</button>}
+        {MARKET_SELLING_ENABLED && !equipped && <button type="button" className="arsenal-action-button is-market" onClick={onSell}>{getMarketSellButtonLabel()}</button>}
         {MARKET_SELLING_ENABLED && equipped && <p className="arsenal-action-hint">Desequipe antes de anunciar</p>}
-        <button type="button" className="arsenal-action-button" onClick={() => setDetailsOpen(true)}>Detalhes</button>
+        <button type="button" className="arsenal-action-button is-secondary" onClick={() => setDetailsOpen(true)}>Detalhes</button>
         <button type="button" className="arsenal-action-button danger" onClick={onRequestDelete}>Excluir</button>
       </section>
     </div>}
