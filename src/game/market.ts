@@ -1,5 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+export const MARKET_SELLING_ENABLED = false;
+export const getMarketSellButtonLabel = () => 'Vender no Market';
+
 export const MARKET_SCOPES = ['browse', 'mine', 'bidding'] as const;
 export type MarketScope = typeof MARKET_SCOPES[number];
 
@@ -284,4 +287,93 @@ export function getExpiredMarketListingsKey(listings: MarketListing[], serverNow
     .filter((key): key is string => key !== null)
     .sort();
   return expired.length ? expired.join('|') : null;
+}
+
+
+function parseMarketActionListing(value: unknown): { listing: MarketListing; serverNow: string } {
+  if (!record(value) || !exactKeys(value, ['listing', 'serverNow']) || !isoDate(value.serverNow)) {
+    throw new Error('Resposta do Market inválida.');
+  }
+  return { listing: parseMarketListing(value.listing, Number.MAX_SAFE_INTEGER), serverNow: value.serverNow };
+}
+function validMarketUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
+const MATERIAL_ITEM_ID = /^(?!moeda$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
+export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number };
+
+export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
+  const allowed = ['kind', 'itemId', 'equipmentId', 'startPrice'];
+  if (!record(input) || Object.keys(input).some(key => !allowed.includes(key))
+    || !['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(input.kind)
+    || !integer(input.startPrice, 1)
+    || (input.kind === 'stack' && (!text(input.itemId, 128) || !(MATERIAL_ITEM_ID.test(input.itemId) || CLOSED_CORE_ITEM_ID.test(input.itemId)) || input.equipmentId !== undefined))
+    || (input.kind === 'rcore' && (!text(input.itemId, 128) || !input.itemId.startsWith('rcore:') || input.equipmentId !== undefined))
+    || (['weapon', 'armor', 'accessory'].includes(input.kind) && (!validMarketUuid(input.equipmentId) || input.itemId !== undefined))) {
+    throw new Error('Dados do anúncio inválidos.');
+  }
+  const { data, error } = await client.rpc('fibula_market_create_listing', {
+    p_kind: input.kind, p_item_id: input.itemId ?? null, p_equipment_id: input.equipmentId ?? null,
+    p_start_price: input.startPrice,
+  });
+  if (error) throw new Error(error.message);
+  return parseMarketActionListing(data);
+}
+
+export async function placeMarketBid(client: SupabaseClient, input: { listingId: string; amount: number }): Promise<{ listing: MarketListing; serverNow: string }> {
+  if (!record(input) || !exactKeys(input, ['listingId', 'amount']) || !validMarketUuid(input.listingId) || !integer(input.amount, 1)) {
+    throw new Error('Dados do lance inválidos.');
+  }
+  const { data, error } = await client.rpc('fibula_market_bid', {
+    p_listing_id: input.listingId, p_amount: input.amount,
+  });
+  if (error) throw new Error(error.message);
+  return parseMarketActionListing(data);
+}
+
+export async function cancelMarketListing(client: SupabaseClient, listingId: string): Promise<{ ok: true; serverNow: string }> {
+  if (!validMarketUuid(listingId)) throw new Error('Anúncio inválido.');
+  const { data, error } = await client.rpc('fibula_market_cancel', { p_listing_id: listingId });
+  if (error) throw new Error(error.message);
+  if (!record(data) || !exactKeys(data, ['ok', 'serverNow']) || data.ok !== true || !isoDate(data.serverNow)) {
+    throw new Error('Resposta do Market inválida.');
+  }
+  return { ok: true, serverNow: data.serverNow };
+}
+
+
+/** Pure client guard shared by the Baú and Arsenal sell entry points. */
+export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind; itemId?: string; equipmentId?: string; quantity?: number; equipped?: boolean }): boolean {
+  if (!enabled) return false;
+  if (input.kind === 'stack') {
+    if (!input.itemId || input.itemId === 'moeda' || /^(?:meal|cooking-meal):/.test(input.itemId)) return false;
+    return input.quantity !== undefined && input.quantity >= 5;
+  }
+  if (input.kind === 'rcore') return typeof input.itemId === 'string' && input.itemId.startsWith('rcore:');
+  return validMarketUuid(input.equipmentId) && input.equipped !== true;
+}
+
+
+export function acquireMarketActionLock(lock: { current: boolean }): boolean {
+  if (lock.current) return false;
+  lock.current = true;
+  return true;
+}
+export function releaseMarketActionLock(lock: { current: boolean }): void {
+  lock.current = false;
+}
+
+
+export function getMarketMinimumBid(listing: Pick<MarketListing, 'startPrice' | 'currentBid'>, minIncrement: number): number {
+  return listing.currentBid === null ? listing.startPrice : listing.currentBid + minIncrement;
+}
+export function isMarketBidAmountValid(
+  amount: number,
+  listing: Pick<MarketListing, 'startPrice' | 'currentBid'>,
+  coinCount: number,
+  config: Pick<MarketConfig, 'minIncrement' | 'maxPrice'>,
+): boolean {
+  return Number.isSafeInteger(amount) && amount >= getMarketMinimumBid(listing, config.minIncrement)
+    && amount <= coinCount && amount <= config.maxPrice;
 }

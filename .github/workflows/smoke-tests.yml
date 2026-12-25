@@ -12,6 +12,28 @@ permissions:
   contents: read
 
 jobs:
+  market-actions-validation:
+    name: Market — wrappers, lances, cancelamento, TypeScript e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Testes de leitura e regras existentes do Market
+        run: npm run test:market
+      - name: Wrappers, ações, trava de venda e anti-toque duplo
+        run: npm run test:market-actions
+      - name: Verificação TypeScript
+        run: npx tsc -b
+      - name: Build
+        run: npm run build
+
   all-test-scripts:
     name: Todos os test:* exceto test:engine
     runs-on: ubuntu-latest
@@ -327,6 +349,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Ações do Market — wrappers, lance e cancelamento
+        run: npm run test:market-actions
 
       - name: Teste da escala automática do lobby
         run: npm run test:lobby-scale

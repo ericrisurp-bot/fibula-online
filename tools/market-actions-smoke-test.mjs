@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid,
+} from '../src/game/market.ts';
+const market=await readFile(new URL('../src/game/market.ts',import.meta.url),'utf8');
+const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'utf8');
+const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
+const css=await readFile(new URL('../src/style.css',import.meta.url),'utf8');
+const armorSource=await readFile(new URL('../src/ui/ArmorArsenal.tsx',import.meta.url),'utf8');
+const accessorySource=await readFile(new URL('../src/ui/AccessoryArsenal.tsx',import.meta.url),'utf8');
+const now='2026-12-25T12:00:00.000Z';
+const id='00000000-0000-4000-8000-000000000001';
+const listing={id,kind:'stack',category:'material',classKey:null,rarity:'common',itemId:'wood',quantity:5,equipment:null,startPrice:100,currentBid:null,bidCount:0,createdAt:now,expiresAt:'2027-01-01T12:00:00.000Z',endsAt:null,status:'active',isMine:false,isHighBidder:false};
+const calls=[];
+const client={rpc:async(name,args)=>{calls.push({name,args});return {data:{listing,serverNow:now},error:null};}};
+assert.equal(MARKET_SELLING_ENABLED,false,'venda deve permanecer travada nesta etapa');
+const noBid={startPrice:100,currentBid:null}; const priorBid={startPrice:100,currentBid:150}; const bidConfig={minIncrement:10,maxPrice:1000};
+assert.equal(getMarketMinimumBid(noBid,bidConfig.minIncrement),100);
+assert.equal(getMarketMinimumBid(priorBid,bidConfig.minIncrement),160);
+assert.equal(isMarketBidAmountValid(100,noBid,100,bidConfig),true);
+assert.equal(isMarketBidAmountValid(99,noBid,100,bidConfig),false);
+assert.equal(isMarketBidAmountValid(160,priorBid,160,bidConfig),true);
+assert.equal(isMarketBidAmountValid(159,priorBid,1000,bidConfig),false);
+assert.equal(isMarketBidAmountValid(161,priorBid,160,bidConfig),false);
+assert.equal(isMarketBidAmountValid(1001,noBid,2000,bidConfig),false);
+assert.equal(isMarketBidAmountValid(1.5,noBid,2000,bidConfig),false);
+const lock={current:false}; let guardedCalls=0;
+const guardedAction=async()=>{if(!acquireMarketActionLock(lock))return;try{guardedCalls++;await Promise.resolve();}finally{releaseMarketActionLock(lock);}};
+await Promise.all([guardedAction(),guardedAction()]);
+assert.equal(guardedCalls,1,'dois toques simultâneos devem produzir uma única chamada');
+await createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100});
+assert.deepEqual(calls.pop(),{name:'fibula_market_create_listing',args:{p_kind:'stack',p_item_id:'wood',p_equipment_id:null,p_start_price:100}});
+await placeMarketBid(client,{listingId:id,amount:120});
+assert.deepEqual(calls.pop(),{name:'fibula_market_bid',args:{p_listing_id:id,p_amount:120}});
+const cancelClient={rpc:async(name,args)=>{calls.push({name,args});return {data:{ok:true,serverNow:now},error:null};}};
+assert.deepEqual(await cancelMarketListing(cancelClient,id),{ok:true,serverNow:now});
+assert.deepEqual(calls.pop(),{name:'fibula_market_cancel',args:{p_listing_id:id}});
+for(const fn of [
+  ()=>createMarketListing(client,{kind:'stack',itemId:'moeda',startPrice:1}),
+  ()=>createMarketListing(client,{kind:'weapon',equipmentId:'not-a-uuid',startPrice:1}),
+  ()=>placeMarketBid(client,{listingId:id,amount:0}),
+  ()=>cancelMarketListing(client,'bad'),
+]) await assert.rejects(fn);
+let callsOnError=0;
+const serverError={rpc:async()=>{callsOnError++;return {data:null,error:{message:'O leilão terminou.'}};}};
+await assert.rejects(()=>placeMarketBid(serverError,{listingId:id,amount:100}),e=>e instanceof Error&&e.message==='O leilão terminou.');
+assert.equal(callsOnError,1,'não pode repetir RPC não idempotente');
+const malformed={rpc:async()=>({data:{listing:{...listing,quantity:0},serverNow:now},error:null})};
+await assert.rejects(()=>placeMarketBid(malformed,{listingId:id,amount:100}),/Anúncio do Market inválido/);
+assert.equal(isMarketSellAllowed(false,{kind:'stack',itemId:'wood',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
+assert.match(app,/Object\.prototype\.hasOwnProperty\.call\(ITEM_SPRITE_FILES, getBaseItemId\(itemId\)\)/,'Baú deve limitar o botão aos itens materiais');
+assert.match(app,/itemId !== 'jabuticaba'/,'consumível especial não deve ser anunciado como material');
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:false}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'armor',equipmentId:id,equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'accessory',equipmentId:id,equipped:true}),false);
+assert.match(market,/export const MARKET_SELLING_ENABLED = false/);
+assert.match(page,/getMarketMinimumBid\(bidTarget/);
+assert.match(page,/isMarketBidAmountValid\(parsedBidAmount, bidTarget, coinCount, config\)/);
+assert.match(page,/Seu lance é o maior/);
+assert.match(page,/<span>Seu lance<\/span>/);
+assert.match(page,/listing\.isMine && scope === 'mine' && listing\.status === 'active' && listing\.bidCount === 0/);
+assert.match(page,/Recebeu lance — não pode cancelar/);
+assert.match(page,/acquireMarketActionLock\(actionBusyRef\)/);
+assert.match(page,/O Market precisa de internet/);
+assert.match(page,/As moedas do lance ficam reservadas e voltam se alguém cobrir/);
+assert.match(page,/Anúncio cancelado\. O item ficará guardado para resgate/);
+assert.match(page,/setListings\(current => current\.map/);
+assert.match(page,/setListings\(current => current\.filter/);
+assert.match(app,/onWalletRefresh=\{\(\) => \{ void refreshLobbyChestFromCloud\(\); \}\}/);
+assert.doesNotMatch(app,/Vender no Market/);
+assert.doesNotMatch(page,/Vender no Market/);
+assert.doesNotMatch(page,/Taxa|fee/i);
+assert.match(page,/cancelMarketListing/);
+assert.match(page,/placeMarketBid/);
+assert.match(css,/\.market-action-dialog/);
+assert.match(css,/background:var\(--rl-head/);
+assert.match(css,/background:var\(--rl-gold/);
+assert.match(css,/color:var\(--rl-gold-fg/);
+function rgb(hex){let s=hex.replace('#','');if(s.length===3)s=[...s].map(x=>x+x).join('');return s.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);}
+function lum(hex){const x=rgb(hex);return .2126*x[0]+.7152*x[1]+.0722*x[2];}
+function contrast(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+const tokenStart=css.indexOf('/* L4a — Tokens compartilhados da identidade Royale.');
+assert.notEqual(tokenStart,-1,'tokens Royale compartilhados precisam existir');
+const tokenOpen=css.indexOf('{',tokenStart),tokenEnd=css.indexOf('}',tokenOpen);
+const tokens=Object.fromEntries([...css.slice(tokenOpen+1,tokenEnd).matchAll(/(--rl-[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})/g)].map(x=>[x[1],x[2].toLowerCase()]));
+for(const required of ['--rl-head','--rl-head-fg','--rl-gold','--rl-gold-fg','--rl-card','--rl-card-fg','--rl-card-muted','--rl-down'])assert.ok(tokens[required],'Token real ausente: '+required);
+const normalizeHex=hex=>{const value=hex.slice(1).toLowerCase();return '#'+(value.length===3?[...value].map(channel=>channel+channel).join(''):value);};
+const marketCssStart=css.indexOf('/* Market: estilos atualizados do PR #953');
+assert.notEqual(marketCssStart,-1,'bloco de estilos do Market precisa existir');
+const marketCss=css.slice(marketCssStart);
+for(const m of marketCss.matchAll(/var\((--rl-[\w-]+)\s*,\s*(#[0-9a-fA-F]{3,8})\)/g))assert.equal(normalizeHex(m[2]),normalizeHex(tokens[m[1]]),'Fallback divergente: '+m[1]);
+const palette={head:tokens['--rl-head'],headFg:tokens['--rl-head-fg'],gold:tokens['--rl-gold'],goldFg:tokens['--rl-gold-fg'],card:tokens['--rl-card'],cardFg:tokens['--rl-card-fg'],muted:tokens['--rl-card-muted'],down:tokens['--rl-down'],text:tokens['--rl-text'],panelSoft:tokens['--rl-panel-soft']};
+for(const [label,fg,bg] of [['cabeçalho',palette.headFg,palette.head],['botão primário',palette.goldFg,palette.gold],['texto do cartão',palette.cardFg,palette.card],['texto secundário',palette.muted,palette.card],['resumo do item',palette.text,palette.panelSoft]]) assert.ok(contrast(fg,bg)>=4.5,label+' abaixo de 4,5:1');
+
+assert.match(app,/MARKET_SELLING_ENABLED && bauAction\.kind === 'item'/,'Baú precisa respeitar a constante de venda');
+assert.match(app,/MARKET_SELLING_ENABLED && !arsenalActionItem\.equipped/,'Arsenal de armas/acessórios precisa respeitar constante e estado equipado');
+assert.match(armorSource,/MARKET_SELLING_ENABLED && !equipped/,'Armaduras precisam respeitar constante e estado equipado');
+assert.match(accessorySource,/if \(!MARKET_SELLING_ENABLED\) return null/,'acessórios precisam respeitar a constante de venda');
+assert.match(accessorySource,/if \(equipped\) return/,'acessórios equipados não podem receber o botão');
+assert.match(app,/draft\.kind === 'stack' && config\.lotSize !== 5/,'lotes de materiais e núcleos fechados devem ser de exatamente cinco unidades');
+assert.match(app,/const insufficient = kind === 'stack' && bauAction\.item\.quantity < 5/,'stack abaixo de cinco unidades deve ficar desabilitado');
+assert.match(app,/Você precisa de 5 unidades/,'mensagem de quantidade mínima ausente');
+assert.match(app,/quantity: kind === 'stack' \? 5 : 1/,'quantidade anunciada deve ser cinco ou uma unidade');
+assert.doesNotMatch(app,/Vender no Market/,'o texto de venda não deve estar embutido no JSX com a constante desligada');
+assert.doesNotMatch(armorSource,/Vender no Market/,'o texto de venda da armadura deve vir do helper protegido pela constante');
+assert.doesNotMatch(accessorySource,/Vender no Market/,'o texto de venda do acessório deve vir do helper protegido pela constante');
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'armor',equipmentId:id,equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'accessory',equipmentId:id,equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'rcore',itemId:'rcore:common:weapon'}),true);
+const mapped=[];
+const mapClient={rpc:async(name,args)=>{mapped.push({name,args});return {data:{listing,serverNow:now},error:null};}};
+for(const input of [
+ {kind:'stack',itemId:'wood',startPrice:10},
+ {kind:'stack',itemId:'core:normal:closed',startPrice:10},
+ {kind:'rcore',itemId:'rcore:common:weapon',startPrice:10},
+ {kind:'weapon',equipmentId:id,startPrice:10},
+ {kind:'armor',equipmentId:id,startPrice:10},
+ {kind:'accessory',equipmentId:id,startPrice:10},
+]) await createMarketListing(mapClient,input);
+assert.deepEqual(mapped.map(x=>[x.args.p_kind,x.args.p_item_id,x.args.p_equipment_id]),[
+ ['stack','wood',null],['stack','core:normal:closed',null],['rcore','rcore:common:weapon',null],['weapon',null,id],['armor',null,id],['accessory',null,id],
+]);
+const doubleCalls=[];
+const doubleClient={rpc:async(name,args)=>{doubleCalls.push(name);return {data:{listing,serverNow:now},error:null};}};
+const doubleLock={current:false};
+const doubleSubmit=async()=>{if(!acquireMarketActionLock(doubleLock))return;try{await createMarketListing(doubleClient,{kind:'stack',itemId:'wood',startPrice:10});}finally{releaseMarketActionLock(doubleLock);}};
+await Promise.all([doubleSubmit(),doubleSubmit()]);
+assert.equal(doubleCalls.filter(name=>name==='fibula_market_create_listing').length,1,'toque duplo deve gerar uma única RPC');
+const sellModal=app.slice(app.indexOf('market-sell-dialog'),app.indexOf('{bauAction && createPortal'));
+assert.doesNotMatch(sellModal,/Taxa|fee/i,'modal de venda não pode mostrar taxa');
+assert.match(sellModal,/Lance inicial/);
+assert.match(sellModal,/inputMode="numeric"/);
+assert.match(app,/Number\.isSafeInteger\(Number\(marketSellPrice\)\)/,'lance inicial precisa ser inteiro');
+assert.match(app,/Number\(marketSellPrice\) > marketSellConfig\.maxPrice/,'lance inicial deve respeitar maxPrice');
+assert.match(sellModal,/marketSellConfig\.listingDays/);
+assert.match(sellModal,/marketSellConfig\.auctionHours/);
+assert.match(sellModal,/O item sai do seu inventário enquanto estiver anunciado\./);
+assert.match(sellModal,/'Anunciar'/);
+assert.match(sellModal,/>Cancelar</);
+
+console.log('market-actions: wrappers, erros, sem retry, elegibilidade, mapeamento, trava anti-toque duplo e contraste OK.');
