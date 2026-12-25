@@ -1,5 +1,6 @@
 import type { AccessoryAttributeKey, CraftedAccessory } from '../game/accessoryCrafting';
 import { accessoryEffectiveValue } from '../game/accessoryCrafting';
+import { MARKET_SELLING_ENABLED, getMarketSellButtonLabel } from '../game/market';
 const TYPE_LABELS: Record<CraftedAccessory['type'], string> = { colar: 'Colar', pulseira: 'Pulseira', cinto: 'Cinto' };
 const TYPE_ICONS: Record<CraftedAccessory['type'], string> = { colar: '📿', pulseira: '💠', cinto: '🪢' };
 const RARITY_LABELS: Record<CraftedAccessory['rarity'], string> = { normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' };
@@ -15,6 +16,12 @@ export function AccessoryInventoryCard({ accessory, selected, onClick }: { acces
     <small>{TYPE_LABELS[accessory.type]}</small><span className="arsenal-armor-stars">{'★'.repeat(accessory.stars)}</span>
   </button>;
 }
+export function AccessoryMarketSellButton({ equipped, onSell }: { equipped: boolean; onSell: () => void }) {
+  if (!MARKET_SELLING_ENABLED) return null;
+  if (equipped) return <p className="arsenal-action-hint">Desequipe antes de anunciar</p>;
+  return <button type="button" className="arsenal-action-button" onClick={onSell}>{getMarketSellButtonLabel()}</button>;
+}
+
 export function AccessoryDetailsDialog({ accessory, onClose }: { accessory: CraftedAccessory | null; onClose: () => void }) {
   if (!accessory) return null;
   const color = RARITY_COLORS[accessory.rarity];

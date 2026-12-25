@@ -44,6 +44,7 @@ const malformed={rpc:async()=>({data:{listing:{...listing,quantity:0},serverNow:
 await assert.rejects(()=>placeMarketBid(malformed,{listingId:id,amount:100}),/Anúncio do Market inválido/);
 assert.equal(isMarketSellAllowed(false,{kind:'stack',itemId:'wood',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
@@ -93,11 +94,15 @@ const palette={head:tokens['--rl-head'],gold:tokens['--rl-gold'],goldFg:tokens['
 for(const [label,fg,bg] of [['cabeçalho','#ffffff',palette.head],['botão primário',palette.goldFg,palette.gold],['texto do cartão',palette.cardFg,palette.card],['texto secundário',palette.muted,palette.card]]) assert.ok(contrast(fg,bg)>=4.5,label+' abaixo de 4,5:1');
 
 const armorSource=await readFile(new URL('../src/ui/ArmorArsenal.tsx',import.meta.url),'utf8');
+const accessorySource=await readFile(new URL('../src/ui/AccessoryArsenal.tsx',import.meta.url),'utf8');
 assert.match(app,/MARKET_SELLING_ENABLED && bauAction\.kind === 'item'/,'Baú precisa respeitar a constante de venda');
 assert.match(app,/MARKET_SELLING_ENABLED && !arsenalActionItem\.equipped/,'Arsenal de armas/acessórios precisa respeitar constante e estado equipado');
 assert.match(armorSource,/MARKET_SELLING_ENABLED && !equipped/,'Armaduras precisam respeitar constante e estado equipado');
+assert.match(accessorySource,/if \(!MARKET_SELLING_ENABLED\) return null/,'acessórios precisam respeitar a constante de venda');
+assert.match(accessorySource,/if \(equipped\) return/,'acessórios equipados não podem receber o botão');
 assert.doesNotMatch(app,/Vender no Market/,'o texto de venda não deve estar embutido no JSX com a constante desligada');
 assert.doesNotMatch(armorSource,/Vender no Market/,'o texto de venda da armadura deve vir do helper protegido pela constante');
+assert.doesNotMatch(accessorySource,/Vender no Market/,'o texto de venda do acessório deve vir do helper protegido pela constante');
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);

@@ -105,7 +105,7 @@ import ForgeProductionPreview, { getContrastTextColor } from './ui/ForgeProducti
 import CoreDetail from './ui/CoreDetail';
 import { planCoreReveal, type CoreRevealRarity } from './game/coreRevealPlan';
 import { ArmorActionDialogs, ArmorBonusSummary, ArmorInventoryCard, ArmorPieceIcon } from './ui/ArmorArsenal';
-import { AccessoryDetailsDialog, AccessoryInventoryCard } from './ui/AccessoryArsenal';
+import { AccessoryDetailsDialog, AccessoryInventoryCard, AccessoryMarketSellButton } from './ui/AccessoryArsenal';
 import StationNav from './ui/StationNav';
 import ClassStatBars, { ClassFace } from './ui/ClassStatBars';
 import StatusDuo from './ui/StatusDuo';
@@ -7405,10 +7405,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             {arsenalActionItem.equipped
               ? <button type="button" className="arsenal-action-button" autoFocus onClick={unequipSelectedArsenalItem}>Desequipar</button>
               : <button type="button" className="arsenal-action-button" autoFocus={Boolean(activeArsenalClassId) && (arsenalActionItem.kind !== 'weapon' || activeArsenalClassId === WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} disabled={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={equipSelectedArsenalItem}>Equipar</button>}
-            {MARKET_SELLING_ENABLED && !arsenalActionItem.equipped && arsenalActionItem.kind !== 'equipment' && <button type="button" className="arsenal-action-button" onClick={() => {
-              if (arsenalActionItem.kind === 'weapon') void openMarketSell({ kind: 'weapon', equipmentId: arsenalActionItem.weapon.id, quantity: 1, name: arsenalWeaponLabels[arsenalActionItem.weapon.model], rarity: marketRarityLabel(arsenalActionItem.weapon.rarity), icon: '⚔️' });
-              else void openMarketSell({ kind: 'accessory', equipmentId: arsenalActionItem.accessory.id, quantity: 1, name: JEWELRY_ACCESSORY_TYPE_LABELS[arsenalActionItem.accessory.type], rarity: marketRarityLabel(arsenalActionItem.accessory.rarity), icon: '📿' });
-            }}>{getMarketSellButtonLabel()}</button>}
+            {MARKET_SELLING_ENABLED && !arsenalActionItem.equipped && arsenalActionItem.kind === 'weapon' && <button type="button" className="arsenal-action-button" onClick={() => { void openMarketSell({ kind: 'weapon', equipmentId: arsenalActionItem.weapon.id, quantity: 1, name: arsenalWeaponLabels[arsenalActionItem.weapon.model], rarity: marketRarityLabel(arsenalActionItem.weapon.rarity), icon: '⚔️' }); }}>{getMarketSellButtonLabel()}</button>}
+            {arsenalActionItem.kind === 'accessory' && <AccessoryMarketSellButton equipped={arsenalActionItem.equipped} onSell={() => { void openMarketSell({ kind: 'accessory', equipmentId: arsenalActionItem.accessory.id, quantity: 1, name: JEWELRY_ACCESSORY_TYPE_LABELS[arsenalActionItem.accessory.type], rarity: marketRarityLabel(arsenalActionItem.accessory.rarity), icon: '📿' }); }} />}
             <button type="button" className="arsenal-action-button" autoFocus={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={showArsenalItemDetails}>Detalhes</button>
             <button type="button" className="arsenal-action-button danger" onClick={requestArsenalItemDeletion}>Excluir</button>
           </section>
