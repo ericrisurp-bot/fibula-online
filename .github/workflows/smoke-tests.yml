@@ -278,6 +278,9 @@ jobs:
         if: always()
         run: npm run test:christmas-gift-opening
 
+      - name: Teste da capa e título da entrada
+        run: npm run test:entry-cover
+
       - name: Teste das datas e fuso da abertura de Natal
         run: npm run test:christmas-splash
 

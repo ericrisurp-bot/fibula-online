@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'fibula-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest'];
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/capa.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

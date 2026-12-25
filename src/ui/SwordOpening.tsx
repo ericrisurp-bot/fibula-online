@@ -107,12 +107,35 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
 
   const overlay: React.CSSProperties = {
     position: 'fixed', inset: 0, zIndex: 10000, overflow: 'hidden',
-    background: christmasActive ? '#3b3b73' : '#222322', isolation: 'isolate',
+    background: christmasActive ? '#3b3b73' : 'linear-gradient(180deg,#14233f 0%,#344d77 100%)', isolation: 'isolate',
   };
 
-  return <div className={christmasActive ? 'sword-opening-christmas' : undefined} style={overlay}>
+  return <div className={[christmasActive ? 'sword-opening-christmas' : '', started ? 'sword-opening-started' : ''].filter(Boolean).join(' ')} style={overlay}>
+    <style>{`
+      @keyframes arena-entry-letter { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
+      @keyframes arena-entry-glow { 0%,100% { filter:drop-shadow(0 0 5px rgba(245,184,46,.25)) } 50% { filter:drop-shadow(0 0 9px rgba(245,184,46,.42)) } }
+      @keyframes arena-entry-push-in { from { opacity:0 } to { opacity:1 } }
+      .arena-entry-title { position:absolute; z-index:2; top:clamp(120px,22dvh,176px); left:50%; transform:translateX(-50%); width:78%; margin:0; display:flex; flex-direction:column; align-items:center; color:#f5b82e; font-family:monospace; font-size:clamp(28px,8vw,48px); line-height:1.12; letter-spacing:.12em; text-align:center; -webkit-text-stroke:1px #14233f; text-shadow:2px 2px 0 #14233f,-2px -2px 0 #14233f,0 0 12px rgba(245,184,46,.45); animation:arena-entry-glow 3s ease-in-out 1.2s infinite; pointer-events:none; }
+      .arena-entry-title-line { display:flex; justify-content:center; white-space:nowrap; }
+      .arena-entry-title-line > span { display:inline-block; animation:arena-entry-letter 220ms ease both; }
+      .arena-entry-title-online { font-size:.7em; }
+      .arena-entry-push-wrap { z-index:4; }
+      .arena-entry-cover { object-fit:contain; object-position:center; }
+      @media (max-aspect-ratio:5/8) { .arena-entry-cover { object-fit:cover; object-position:50% 70%; } }
+      .sword-opening-started .arena-entry-title { opacity:0; transition:opacity 200ms ease; }
+      @media (max-height:520px) { .arena-entry-title { top:5dvh; font-size:clamp(18px,5vw,30px); } .arena-entry-push-wrap { top:auto!important; bottom:max(16px,env(safe-area-inset-bottom))!important; transform:translateX(-50%)!important; } }
+      @media (min-aspect-ratio: 5/3) { .arena-entry-cover { object-fit:contain!important; object-position:center!important; } }
+      @media (prefers-reduced-motion:reduce) { .arena-entry-title,.arena-entry-title span,.arena-touch-pulse { animation:none!important; transition:none!important; } .arena-entry-title-line > span { opacity:1!important; transform:none!important; } }
+    `}</style>
+    {mode === 'entry' && !christmasActive && <img
+      className="arena-entry-cover" src="/icons/capa.png" alt="" decoding="async" fetchPriority="high"
+      style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',objectPosition:'50% 70%',zIndex:0}}
+    />}
     {christmasActive && <ChristmasBackdrop />}
-    {started && <div className={christmasActive ? 'arena-opening-content' : undefined} aria-hidden="true" style={christmasActive ? {position:'absolute',inset:0,zIndex:2,pointerEvents:'none'} : undefined}>
+    {mode === 'entry' && !christmasActive && <h1 aria-label="Fíbula Online" className="arena-entry-title">
+      <span className="arena-entry-title-line" aria-hidden="true">{Array.from('FÍBULA').map((letter,index)=><span key={index} style={{animationDelay:`${index*70}ms`}}>{letter}</span>)}</span><span className="arena-entry-title-line arena-entry-title-online" aria-hidden="true">{Array.from('ONLINE').map((letter,index)=><span key={index} style={{animationDelay:`${420+index*70}ms`}}>{letter}</span>)}</span>
+    </h1>}
+    {started && <div className={christmasActive ? 'arena-opening-content' : 'sword-opening-started'} aria-hidden="true" style={christmasActive ? {position:'absolute',inset:0,zIndex:2,pointerEvents:'none'} : undefined}>
       <div style={{
         position:'absolute',left:'50%',top:'50%',width:160,height:96,
         transform:'translate(-50%,-50%)',pointerEvents:'none',
@@ -138,11 +161,11 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
         </div>
       </div>
     </div>}
-    {mode === 'entry' && !started && <div className={christmasActive ? 'christmas-opening-button-wrap' : undefined} style={{
-      position:'absolute',left:'50%',top:'calc(50% + 88px)',transform:'translateX(-50%)',...(christmasActive ? {zIndex:2} : {}),
+    {mode === 'entry' && !started && <div className={christmasActive ? 'christmas-opening-button-wrap' : 'arena-entry-push-wrap'} style={{
+      position:'absolute',left:'50%',top:'86%',transform:'translate(-50%,-50%)',...(christmasActive ? {zIndex:2} : {zIndex:4,animation:'arena-entry-push-in 400ms ease 600ms both'}),
     }}>
       <button type="button" onClick={handleTouch} aria-label="Push para iniciar a abertura"
-        className="arena-touch-pulse" style={{
+        className="arena-touch-pulse arena-entry-push" style={{
           ...(christmasActive ? {position:'relative',zIndex:2} : {}),minWidth:144,minHeight:50,padding:'14px 36px',border:'1px solid rgba(147,197,253,.55)',
           borderRadius:12,background:'#2563eb',color:'#fff',fontFamily:'inherit',
           fontSize:14,fontWeight:900,letterSpacing:'.22em',
