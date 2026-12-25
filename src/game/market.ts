@@ -345,7 +345,7 @@ export async function cancelMarketListing(client: SupabaseClient, listingId: str
 
 /** Pure client guard shared by the Baú and Arsenal sell entry points. */
 export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind; itemId?: string; equipmentId?: string; quantity?: number; equipped?: boolean }): boolean {
-  if (!enabled) return false;
+  if (!enabled || input.itemId === 'presente_natal') return false;
   if (input.kind === 'stack') {
     if (!input.itemId || input.itemId === 'moeda' || input.itemId === 'presente_natal' || /^(?:meal|cooking-meal):/.test(input.itemId)) return false;
     return input.quantity !== undefined && input.quantity >= 5;
