@@ -9167,7 +9167,7 @@ body:has(.side-page.bau-side) .bau-action-dialog .core-detail-card .core-detail-
   display:flex;
   width:100%;
   min-width:0;
-  min-height:0;
+  min-height:auto;
   height:auto;
   aspect-ratio:1;
   flex-direction:column;
