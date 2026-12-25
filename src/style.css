@@ -17391,6 +17391,7 @@ body:has(.tailor-page) {
 
 /* Modais de resultado: moldura Royale externa + cartão interno claro. */
 .forge-production-backdrop{
+  --rl-head:#8247ee;--rl-head-fg:#ffffff;
   background:rgba(10,20,45,.78);
   padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
 }

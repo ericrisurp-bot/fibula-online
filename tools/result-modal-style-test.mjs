@@ -19,6 +19,10 @@ function lastRule(selector) {
   }
   throw new Error(`bloco CSS sem fechamento: ${selector}`);
 }
+const backdrop = lastRule('.forge-production-backdrop{');
+assert.match(backdrop, /--rl-head:#8247ee/);
+assert.match(backdrop, /--rl-head-fg:#ffffff/);
+assert.match(backdrop, /background:rgba\\(10,20,45,\\.78\\)/);
 const panel = lastRule('.forge-production-backdrop .forge-production-result{');
 assert.match(panel, /border:\s*3px solid var\(--rl-border,/);
 assert.match(panel, /border-radius:\s*14px/);
