@@ -33,10 +33,10 @@ assert.equal(isMarketSellAllowed(false,{kind:'stack',itemId:'wood',quantity:5}),
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
-assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipped:true}),false);
-assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipped:false}),true);
-assert.equal(isMarketSellAllowed(true,{kind:'armor',equipped:true}),false);
-assert.equal(isMarketSellAllowed(true,{kind:'accessory',equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:false}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'armor',equipmentId:id,equipped:true}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'accessory',equipmentId:id,equipped:true}),false);
 
 const market=await readFile(new URL('../src/game/market.ts',import.meta.url),'utf8');
 const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'utf8');
