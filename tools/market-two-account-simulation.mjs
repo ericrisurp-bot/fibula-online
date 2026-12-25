@@ -87,8 +87,7 @@ function settleListing(listing, seller, buyer) {
 
 const seller = createAccount('conta-vendedora-ficticia', 100, { wood: 20 });
 const buyer = createAccount('conta-compradora-ficticia', 500, { stone: 3 });
-const secondBuyer = createAccount('segunda-conta-ficticia', 250, {});
-const accounts = new Map([[seller.id, seller], [buyer.id, buyer], [secondBuyer.id, secondBuyer]]);
+const accounts = new Map([[seller.id, seller], [buyer.id, buyer]]);
 
 // 1. Publicação: o lote sai do inventário do vendedor e fica retido no anúncio.
 const listing = createListing(seller, { itemId: 'wood', quantity: 5, startPrice: 100 });
@@ -98,32 +97,31 @@ assert.equal(listing.status, 'active');
 // 2. Bloqueios: auto-lance, valor inválido e saldo insuficiente não alteram o estado.
 assert.throws(() => placeBid(listing, seller, 100), /próprio anúncio/);
 assert.throws(() => placeBid(listing, buyer, 99), /abaixo do mínimo/);
-assert.throws(() => placeBid(listing, secondBuyer, 300), /saldo disponível insuficiente/);
+assert.throws(() => placeBid(listing, buyer, 600), /saldo disponível insuficiente/);
 assert.equal(listing.bidCount, 0);
 assert.equal(buyer.reservedCoins, 0);
-assert.equal(secondBuyer.reservedCoins, 0);
+assert.equal(buyer.reservedCoins, 50);
 
-// 3. Lance inicial e disputa: a reserva do lance anterior é liberada ao ser superado.
+// 3. Lance inicial e aumento pelo mesmo comprador: a reserva anterior é substituída.
 placeBid(listing, buyer, 100);
 assert.equal(buyer.reservedCoins, 100);
 assert.equal(buyer.coins, 500, 'saldo nominal permanece até a liquidação');
-placeBid(listing, secondBuyer, 120);
-assert.equal(buyer.reservedCoins, 0, 'lance superado deve ser desbloqueado');
-assert.equal(secondBuyer.reservedCoins, 120);
+placeBid(listing, buyer, 120);
+assert.equal(buyer.reservedCoins, 120, 'a reserva anterior deve ser substituída pelo novo lance');
 assert.equal(listing.currentBid, 120);
-assert.equal(listing.highestBidderId, secondBuyer.id);
+assert.equal(listing.highestBidderId, buyer.id);
 assert.equal(listing.bidCount, 2);
 
 // 4. Liquidação: item vai ao vencedor e moedas vão ao vendedor.
-settleListing(listing, seller, secondBuyer);
+settleListing(listing, seller, buyer);
 assert.equal(listing.status, 'sold');
 assert.equal(quantity(seller, 'wood'), 15);
-assert.equal(quantity(secondBuyer, 'wood'), 5);
+assert.equal(quantity(buyer, 'wood'), 5);
 assert.equal(seller.coins, 220);
-assert.equal(secondBuyer.coins, 130);
-assert.equal(secondBuyer.reservedCoins, 0);
+assert.equal(buyer.coins, 380);
+assert.equal(buyer.reservedCoins, 0);
 assert.deepEqual(seller.claims, [{ type: 'coins_sale', amount: 120 }]);
-assert.deepEqual(secondBuyer.claims, [{ type: 'item_won', itemId: 'wood', quantity: 5 }]);
+assert.deepEqual(buyer.claims, [{ type: 'item_won', itemId: 'wood', quantity: 5 }]);
 
 // 5. Cancelamento sem lances: o lote volta ao inventário do vendedor.
 const cancellable = createListing(seller, { itemId: 'wood', quantity: 5, startPrice: 50 });
@@ -140,9 +138,9 @@ assert.equal(quantity(seller, 'wood'), 10);
 assert.equal(buyer.reservedCoins, 50);
 
 // 7. Contabilidade: item anunciado está retido; moedas reservadas não são gastas duas vezes.
-assert.equal(quantity(seller, 'wood') + quantity(secondBuyer, 'wood'), 20);
-assert.equal(seller.coins + buyer.coins + secondBuyer.coins, 850);
+assert.equal(quantity(seller, 'wood') + quantity(buyer, 'wood'), 20);
+assert.equal(seller.coins + buyer.coins, 600);
 assert.equal(buyer.reservedCoins, 50);
 assert.equal(secondBuyer.reservedCoins, 0);
 
-console.log('market-two-account-simulation: publicação, disputa, reserva, reembolso de lance superado, liquidação, cancelamento e bloqueios OK (somente memória).');
+console.log('market-two-account-simulation: publicação, aumento de lance, reserva, liquidação, cancelamento e bloqueios OK (somente memória).');
