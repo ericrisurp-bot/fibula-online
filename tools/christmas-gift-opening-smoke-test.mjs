@@ -16,8 +16,8 @@ try {
   const inventory = [{ itemId: 'wood:common', quantity: 7 }];
   const meal = {
     id: 'gift-meal-1', slot: 'quick', name: 'Sopa de tomate', icon: '🍅',
-    rarity: 'common', effects: { healingPerSecond: 1, healingCapPerDay: 500 },
-    effectVersion: 6, ingredients: [{ itemId: 'tomato:common', quantity: 10 }],
+    rarity: 'common', effects: { healingPerSecond: 5 },
+    effectVersion: 7, ingredients: [{ itemId: 'tomato:common', quantity: 10 }],
     durationSeconds: 1800, herbExtended: false,
   };
   const core = {
