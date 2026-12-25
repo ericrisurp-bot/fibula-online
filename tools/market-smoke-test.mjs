@@ -211,7 +211,7 @@ assert.match(pageSource, /expiryRefreshInFlightRef\.current/);
 assert.match(pageSource, /lastExpiryRefreshKeyRef\.current === expiredListingsKey/);
 assert.match(pageSource, /void loadListings\(true\)\.finally/);
 assert.match(pageSource, /PAGE_SIZE = 50/);
-assert.match(pageSource, /Seu lance é o melhor/);
+assert.match(pageSource, /Seu lance é o maior/);
 assert.ok(pageSource.includes('Lance inicial: ${formatCoins(price)} 🪙'));
 assert.ok(pageSource.includes('Melhor lance: ${formatCoins(price)} 🪙'));
 assert.match(pageSource, /Sem lances · expira em/);
