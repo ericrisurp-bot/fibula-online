@@ -100,6 +100,10 @@ assert.match(app,/MARKET_SELLING_ENABLED && !arsenalActionItem\.equipped/,'Arsen
 assert.match(armorSource,/MARKET_SELLING_ENABLED && !equipped/,'Armaduras precisam respeitar constante e estado equipado');
 assert.match(accessorySource,/if \(!MARKET_SELLING_ENABLED\) return null/,'acessórios precisam respeitar a constante de venda');
 assert.match(accessorySource,/if \(equipped\) return/,'acessórios equipados não podem receber o botão');
+assert.match(app,/draft\.kind === 'stack' && config\.lotSize !== 5/,'lotes de materiais e núcleos fechados devem ser de exatamente cinco unidades');
+assert.match(app,/const insufficient = kind === 'stack' && bauAction\.item\.quantity < 5/,'stack abaixo de cinco unidades deve ficar desabilitado');
+assert.match(app,/Você precisa de 5 unidades/,'mensagem de quantidade mínima ausente');
+assert.match(app,/quantity: kind === 'stack' \? 5 : 1/,'quantidade anunciada deve ser cinco ou uma unidade');
 assert.doesNotMatch(app,/Vender no Market/,'o texto de venda não deve estar embutido no JSX com a constante desligada');
 assert.doesNotMatch(armorSource,/Vender no Market/,'o texto de venda da armadura deve vir do helper protegido pela constante');
 assert.doesNotMatch(accessorySource,/Vender no Market/,'o texto de venda do acessório deve vir do helper protegido pela constante');

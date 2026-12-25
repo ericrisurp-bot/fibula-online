@@ -4541,6 +4541,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setMarketSellError('');
     try {
       const config = await getMarketConfig(fibulaSupabase);
+      if (draft.kind === 'stack' && config.lotSize !== 5) {
+        setMarketSellError('O Market está configurado para lotes de 5 unidades.');
+        return;
+      }
       setMarketSellConfig(config);
       setMarketSellPrice(String(Math.min(1, config.maxPrice)));
     } catch (cause) {
