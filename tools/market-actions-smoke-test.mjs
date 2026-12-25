@@ -141,7 +141,7 @@ assert.match(app,/Number\(marketSellPrice\) > marketSellConfig\.maxPrice/,'lance
 assert.match(sellModal,/marketSellConfig\.listingDays/);
 assert.match(sellModal,/marketSellConfig\.auctionHours/);
 assert.match(sellModal,/O item sai do seu inventário enquanto estiver anunciado\./);
-assert.match(sellModal,/>Anunciar</);
+assert.match(sellModal,/'Anunciar'/);
 assert.match(sellModal,/>Cancelar</);
 
 console.log('market-actions: wrappers, erros, sem retry, elegibilidade, mapeamento, trava anti-toque duplo e contraste OK.');
