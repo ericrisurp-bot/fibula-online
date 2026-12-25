@@ -29,9 +29,12 @@ jobs:
         run: npm install
       - name: Rastrear a origem dos seletores do inventário
         run: |
-          git log --all --oneline -S'.arsenal-inventory-grid' -- src/style.css
-          git log --all --oneline -S'.arsenal-inventory-slot' -- src/style.css
-          git log --all --oneline -S'aspect-ratio:1' -- src/style.css
+          echo '--- Primeiro commit de .arsenal-inventory-grid ---'
+          git log --all --reverse --format='%h %ad %s' --date=short -S'.arsenal-inventory-grid' -- src/style.css | head -1
+          echo '--- Primeiro commit de .arsenal-inventory-slot ---'
+          git log --all --reverse --format='%h %ad %s' --date=short -S'.arsenal-inventory-slot' -- src/style.css | head -1
+          echo '--- Primeiro commit de aspect-ratio:1 ---'
+          git log --all --reverse --format='%h %ad %s' --date=short -S'aspect-ratio:1' -- src/style.css | head -1
       - name: Instalar Chromium para medições Playwright
         run: npx playwright install --with-deps chromium
       - name: Medir e validar sobreposição dos cards do Arsenal
