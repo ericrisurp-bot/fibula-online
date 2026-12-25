@@ -24,7 +24,7 @@ assert.match(panel, /border:\s*3px solid var\(--rl-border,/);
 assert.match(panel, /border-radius:\s*14px/);
 assert.match(panel, /background:\s*var\(--rl-panel,/);
 assert.match(panel, /padding:\s*8px/);
-assert.match(panel, /outline:\s*1px solid var\(--rl-text,/);
+assert.match(panel, /outline:\s*1px solid var\(--rl-text,/);\nassert.match(panel, /outline-offset:\s*1px/);
 const header = lastRule('.forge-production-backdrop .forge-production-modal-header{');
 assert.match(header, /background:\s*var\(--rl-head,/);
 assert.match(header, /color:\s*var\(--rl-head-fg,/);
@@ -34,7 +34,7 @@ const close = lastRule('.forge-production-backdrop .forge-production-close{');
 assert.match(close, /width:\s*40px/);
 assert.match(close, /height:\s*40px/);
 assert.match(close, /background:\s*var\(--rl-panel-soft,/);
-assert.match(close, /color:\s*#ffffff/);
+assert.match(close, /color:\s*#ffffff/);\nassert.match(close, /border:\s*1px solid var\(--rl-head-fg,/);
 const card = lastRule('.forge-production-backdrop .forge-production-result-card{');
 assert.match(card, /background:\s*var\(--rl-card,/);
 assert.match(card, /border:\s*2px solid var\(--rl-border,/);
@@ -42,7 +42,7 @@ assert.match(card, /border-radius:\s*10px/);
 assert.match(card, /color:\s*var\(--rl-card-fg,/);
 const summary = lastRule('.forge-production-backdrop .forge-production-details>summary{');
 assert.match(summary, /background:\s*var\(--rl-panel-soft,/);
-assert.match(summary, /color:\s*var\(--rl-text,/);
+assert.match(summary, /color:\s*var\(--rl-text,/);\nassert.match(css, /forge-production-details>summary::after\\{content:' ＋'/);\nassert.match(css, /forge-production-details\\[open\\]>summary::after\\{content:' −'/);\nassert.match(css, /border-bottom:1px solid color-mix\\(in srgb,var\\(--rl-border,[^)]*25%,transparent\\)/);
 const button = lastRule('.forge-production-backdrop .bau-action-button{');
 assert.match(button, /background:\s*var\(--rl-gold,/);
 assert.match(button, /color:\s*var\(--rl-gold-fg,/);
@@ -53,16 +53,18 @@ assert.match(preview, /forge-production-result-card/);
 assert.match(preview, /forge-production-material/);
 assert.match(preview, /forge-production-rarity-pill/);
 assert.match(preview, /forge-production-stars/);
-assert.match(preview, /getContrastTextColor/);
+assert.match(preview, /getContrastTextColor/);\nassert.match(css, /forge-production-stars[\\s\\S]*?text-shadow:/);\nassert.match(css, /forge-production-material[\\s\\S]*?color:var\\(--rl-card-fg,/);\nassert.match(css, /forge-production-material-quantity[\\s\\S]*?color:var\\(--rl-card-fg,/);
 assert.match(app, /getContrastTextColor\(rarityColor\)/);
 assert.match(app, /forge-production-result-card/);
 assert.match(app, /forge-production-rarity-pill/);
-assert.match(app, /is-secondary/);
+assert.match(app, /is-secondary/);\nassert.match(app, /className=\\"forge-production-material-quantity\\"/);\nassert.match(app, /<CoreDetail itemId=\\{coreToItemId/);\nassert.match(app, /<h3>Efeitos<\\/h3>/);
 assert.match(css, /\.forge-production-backdrop \.core-detail-card[\s\S]*?background:var\(--rl-card,/);
 assert.match(css, /\.forge-production-backdrop \.core-detail-attributes li[\s\S]*?color:var\(--rl-card-fg,/);
 assert.match(css, /\.forge-production-backdrop \.forge-production-result-card>ul li\{color:var\(--rl-card-fg,/);
 assert.match(css, /@media\(max-height:520px\)/);
+const modalStyles = css.slice(css.lastIndexOf('/* Modais de resultado: moldura Royale'));
 for (const legacy of ['#302b25', '#171a18', '#d7a56f']) {
+  assert.doesNotMatch(modalStyles, new RegExp(legacy, 'i'));
   assert.doesNotMatch(panel, new RegExp(legacy, 'i'));
   assert.doesNotMatch(header, new RegExp(legacy, 'i'));
   assert.doesNotMatch(card, new RegExp(legacy, 'i'));
@@ -101,6 +103,9 @@ for (const [label, foreground, background] of [
   ['botão primário', '#3a2600', '#f5b82e'],
   ['botão Fechar', '#ffffff', '#4a68a8'],
   ['SURP/assinatura', '#4b628f', '#eef5ff'],
+  ['texto de material × quantidade', '#14305f', '#eef5ff'],
+  ['CoreDetail — atributos', '#14305f', '#eef5ff'],
+  ['efeitos de refeição', '#14305f', '#eef5ff'],
 ]) {
   const ratio = contrast(foreground, background);
   assert.ok(ratio >= 4.5, `contraste ${label} abaixo de 4,5:1 (${ratio.toFixed(2)}:1)`);
