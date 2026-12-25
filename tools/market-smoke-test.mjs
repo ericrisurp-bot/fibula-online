@@ -125,6 +125,8 @@ const marketCss = cssSource.slice(marketCssStart);
 const MARKET_ALLOWED_COLOR_LITERALS = new Set([
   '#ffe3a0', // dourado histórico de moeda; preferir --rl-gold quando declarado no CSS
   '#5fe08f', '#6db3ff', '#c995ff', '#ffaa4d', // raridades de itemPresentation
+  '#4a68a8', '#7894b8', '#344d77', '#fff', '#f5b82e', '#3a2600', // fallbacks do modal Royale
+  'rgba(10,20,45,.78)', 'rgba(0,0,0,.35)', // backdrop e sombra do modal
 ]);
 const marketColorLiterals = marketCss.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) ?? [];
 assert.deepEqual(
@@ -140,6 +142,8 @@ assert.match(marketCss, /\.market-empty p\{margin:0;color:var\(--rl-muted\)/);
 assert.match(marketCss, /\.market-pagination span\{color:var\(--rl-text\)/);
 assert.match(marketCss, /\.market-listing-price strong\{color:var\(--rl-card-fg\)/);
 assert.match(marketCss, /\.market-listing-details\{margin:0;color:var\(--rl-card-muted\)/);
+assert.match(marketCss, /\.market-listing-meta b\{color:var\(--rl-card-fg\)/);
+assert.match(marketCss, /\.market-wallet>div>strong\{color:var\(--rl-text\)!important\}/);
 assert.match(marketCss, /\.market-category-dialog\{[\s\S]*?background:var\(--rl-panel/);
 assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?rgba\(10,20,45,\.78\)/);
 assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
@@ -161,6 +165,7 @@ const contrastPairs = [
   ['Texto principal dos botões de paginação', '#ffffff', '#4a68a8'],
   ['Título e detalhes dos cards', '#14305f', '#eef5ff'],
   ['Metadados dos cards', '#4b628f', '#eef5ff'],
+  ['Valores dos metadados dos cards', '#14305f', '#eef5ff'],
   ['Preço e tags nos cards', '#14305f', '#eef5ff'],
   ['Categoria ativa', '#3a2600', '#f5b82e'],
   ['Texto do modal', '#ffffff', '#4a68a8'],
