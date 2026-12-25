@@ -3,6 +3,12 @@ import { readFile } from 'node:fs/promises';
 import {
   createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid,
 } from '../src/game/market.ts';
+const market=await readFile(new URL('../src/game/market.ts',import.meta.url),'utf8');
+const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'utf8');
+const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
+const css=await readFile(new URL('../src/style.css',import.meta.url),'utf8');
+const armorSource=await readFile(new URL('../src/ui/ArmorArsenal.tsx',import.meta.url),'utf8');
+const accessorySource=await readFile(new URL('../src/ui/AccessoryArsenal.tsx',import.meta.url),'utf8');
 const now='2026-12-25T12:00:00.000Z';
 const id='00000000-0000-4000-8000-000000000001';
 const listing={id,kind:'stack',category:'material',classKey:null,rarity:'common',itemId:'wood',quantity:5,equipment:null,startPrice:100,currentBid:null,bidCount:0,createdAt:now,expiresAt:'2027-01-01T12:00:00.000Z',endsAt:null,status:'active',isMine:false,isHighBidder:false};
@@ -55,10 +61,6 @@ assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:tru
 assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:false}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'armor',equipmentId:id,equipped:true}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'accessory',equipmentId:id,equipped:true}),false);
-const market=await readFile(new URL('../src/game/market.ts',import.meta.url),'utf8');
-const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'utf8');
-const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
-const css=await readFile(new URL('../src/style.css',import.meta.url),'utf8');
 assert.match(market,/export const MARKET_SELLING_ENABLED = false/);
 assert.match(page,/getMarketMinimumBid\(bidTarget/);
 assert.match(page,/isMarketBidAmountValid\(parsedBidAmount, bidTarget, coinCount, config\)/);
@@ -94,8 +96,6 @@ for(const m of css.matchAll(/var\((--rl-[\w-]+)\s*,\s*(#[0-9a-fA-F]{3,8})\)/g))a
 const palette={head:tokens['--rl-head'],headFg:tokens['--rl-head-fg'],gold:tokens['--rl-gold'],goldFg:tokens['--rl-gold-fg'],card:tokens['--rl-card'],cardFg:tokens['--rl-card-fg'],muted:tokens['--rl-card-muted'],down:tokens['--rl-down'],text:tokens['--rl-text'],panelSoft:tokens['--rl-panel-soft']};
 for(const [label,fg,bg] of [['cabeçalho',palette.headFg,palette.head],['botão primário',palette.goldFg,palette.gold],['texto do cartão',palette.cardFg,palette.card],['texto secundário',palette.muted,palette.card],['resumo do item',palette.text,palette.panelSoft]]) assert.ok(contrast(fg,bg)>=4.5,label+' abaixo de 4,5:1');
 
-const armorSource=await readFile(new URL('../src/ui/ArmorArsenal.tsx',import.meta.url),'utf8');
-const accessorySource=await readFile(new URL('../src/ui/AccessoryArsenal.tsx',import.meta.url),'utf8');
 assert.match(app,/MARKET_SELLING_ENABLED && bauAction\.kind === 'item'/,'Baú precisa respeitar a constante de venda');
 assert.match(app,/MARKET_SELLING_ENABLED && !arsenalActionItem\.equipped/,'Arsenal de armas/acessórios precisa respeitar constante e estado equipado');
 assert.match(armorSource,/MARKET_SELLING_ENABLED && !equipped/,'Armaduras precisam respeitar constante e estado equipado');
