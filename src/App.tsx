@@ -7580,7 +7580,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </section></div>
           <BackToLobbyButton onClick={closeGamePage} />
         </PageFrame>}
-        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} />}
+        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} onClaimEquipmentRefresh={async kind => { if (!fibulaSupabase) return; if (kind === 'weapon') setCraftedWeapons(await listMyWeapons(fibulaSupabase)); else if (kind === 'armor') setCraftedArmors(await listMyArmors(fibulaSupabase)); else setCraftedAccessories(await listMyAccessories(fibulaSupabase)); }} />}
         {playerProfileOpen && <PlayerProfileModal
           pageMode={activeGameRoute.page === 'jogador'}
           userId={viewedProfileUserId ?? session.user.sub}
