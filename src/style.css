@@ -17266,7 +17266,7 @@ body:has(.tailor-page) {
 .market-wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--rl-border);border-radius:12px;background:var(--rl-panel-soft)}
 .market-wallet>div{display:grid;gap:3px}.market-wallet>div>span{color:var(--rl-muted);font-size:11px;font-weight:800}.market-wallet>div>strong{color:var(--rl-gold);font-size:18px}
 .market-refresh,.market-pagination button,.market-empty button{min-height:38px;padding:8px 12px;border:1px solid var(--rl-border);border-radius:9px;background:var(--rl-panel-soft);color:var(--rl-text);font:inherit;font-size:12px;font-weight:900}
-.market-refresh:disabled,.market-pagination button:disabled{opacity:.85}
+.market-refresh:disabled,.market-pagination button:disabled{opacity:.96}
 .market-error{margin:0;padding:9px 11px;border:1px solid var(--rl-down);border-radius:8px;background:var(--rl-panel-soft);color:var(--rl-text)}
 .market-scope-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .market-scope-tabs button{min-height:40px;padding:7px 5px;border:1px solid var(--rl-border);border-radius:9px;background:var(--rl-panel-soft);color:var(--rl-text);font:inherit;font-size:11px;font-weight:900}
@@ -17484,7 +17484,7 @@ body:has(.tailor-page) {
 .side-page.market-page .market-category-trigger{display:grid;flex:0 0 44px;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid var(--rl-border);border-radius:9px;background:var(--rl-panel-soft);color:var(--rl-text);font-size:19px;line-height:1}
 .side-page.market-page .market-pagination{gap:8px}
 .side-page.market-page .market-pagination button{min-width:0;min-height:44px;padding:8px 10px;background:var(--rl-panel-soft);color:var(--rl-text)}
-.side-page.market-page .market-pagination button:disabled{opacity:.85;color:var(--rl-muted)}
+.side-page.market-page .market-pagination button:disabled{opacity:.96;color:var(--rl-muted)}
 .side-page.market-page .market-pagination span{color:var(--rl-text)!important}
 .side-page.market-page .market-empty{background:var(--rl-panel-soft);color:var(--rl-text)}
 .side-page.market-page .market-empty strong{color:var(--rl-text)!important}

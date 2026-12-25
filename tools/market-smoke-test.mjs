@@ -154,7 +154,7 @@ assert.match(marketCss, /\.market-category-dialog\{[\s\S]*?background:var\(--rl-
 assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?z-index:1300[\s\S]*?rgba\(10,20,45,\.78\)/);
 assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
 assert.match(marketCss, /\.market-category-trigger\{[^}]*width:44px;height:44px/);
-assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.85/);
+assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.96/);
 assert.match(marketCss, /\.market-refresh:disabled,\.market-pagination button:disabled\{opacity:\.85/);
 const contrastRatio = (foreground, background) => {
   const luminance = hex => {
@@ -173,7 +173,7 @@ const contrastPairs = [
   ['Texto principal do painel Market', '#ffffff', '#344d77'],
   ['Texto secundário no painel soft', '#e6efff', '#4a68a8'],
   ['Texto principal dos botões de paginação', '#ffffff', '#4a68a8'],
-  ['Texto secundário dos botões desabilitados', '#e6efff', '#4a68a8'],
+  ['Texto de botões desabilitados (opacidade 96% composta)', '#dfe9fa', '#4967a6'],
   ['Título da faixa de resultados', '#ffffff', '#9a5a24'],
   ['Título dos cards', '#14305f', '#eef5ff'],
   ['Detalhes dos anúncios', '#4b628f', '#eef5ff'],
