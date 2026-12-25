@@ -92,11 +92,114 @@ const pageSource = await readFile(new URL('../src/ui/MarketPage.tsx', import.met
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const cssSource = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 const layoutSource = await readFile(new URL('./lobby-duo-layout-check.mjs', import.meta.url), 'utf8');
+const marketLayoutSource = await readFile(new URL('./market-layout-playwright.mjs', import.meta.url), 'utf8');
 assert.match(marketSource, /fibula_market_config_get/);
 assert.match(marketSource, /fibula_market_list/);
 assert.match(marketSource, /p_scope:[\s\S]*p_category:[\s\S]*p_class_key:[\s\S]*p_limit:[\s\S]*p_offset:/);
 assert.match(marketSource, /MARKET_SCOPES = \['browse', 'mine', 'bidding'\]/);
 assert.match(pageSource, /currentBid \?\? listing\.startPrice/);
+assert.match(pageSource, /<PageFrame[\s\S]*?hideHeader[\s\S]*?stateClassName="side-page market-page"/);
+assert.match(pageSource, /<BackToLobbyButton onClick=\{onBack\} \/>/);
+assert.doesNotMatch(pageSource, /<button[^>]*>← Lobby<\/button>/);
+assert.match(pageSource, /<div className="market-results-body">[\s\S]*?<footer className="market-pagination">[\s\S]*?<nav className="market-bottom-filters"/);
+assert.doesNotMatch(pageSource, /<select/);
+assert.doesNotMatch(pageSource, /market-filters ranking-category-tabs|market-class-filters/);
+assert.match(pageSource, /aria-label="Filtrar por categoria"/);
+assert.match(pageSource, /aria-haspopup="dialog"/);
+assert.match(pageSource, /aria-expanded=\{categoryDialogOpen\}/);
+assert.match(pageSource, /role="dialog" aria-modal="true" aria-label="Escolher categoria"/);
+assert.match(pageSource, /market-category-options/);
+assert.match(pageSource, /changeCategory\(option\.value\)/);
+assert.match(pageSource, /changeClass\(key\)/);
+assert.match(pageSource, /document\.addEventListener\('keydown', onKeyDown\)/);
+assert.match(pageSource, /document\.addEventListener\('focusin', onFocusIn\)/);
+assert.match(pageSource, /event\.key === 'Escape'/);
+assert.match(pageSource, /categoryTriggerRef\.current\?\.focus\(\)/);
+assert.match(pageSource, /market-active-filters/);
+assert.match(pageSource, /category === 'arma' && classKey/);
+const categoryOptionsBlock = pageSource.match(/const CATEGORY_OPTIONS:[\s\S]*?\];/)?.[0] ?? '';
+const renderedCategoryOrder = [...categoryOptionsBlock.matchAll(/value: '([^']+)'/g)].map(match => match[1]);
+assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material']);
+for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Materiais']) {
+  assert.ok(pageSource.includes(label), `Categoria ausente: ${label}`);
+}
+// O CSS do Market herda a paleta Royale do Ranking; somente moeda/raridade podem manter cores literais.
+const marketCssStart = cssSource.indexOf('.market-');
+assert.notEqual(marketCssStart, -1, 'CSS do Market precisa existir');
+const marketCss = cssSource.slice(marketCssStart);
+const MARKET_ALLOWED_COLOR_LITERALS = new Set([
+  '#ffe3a0', // dourado histórico de moeda; preferir --rl-gold quando declarado no CSS
+  '#5fe08f', '#6db3ff', '#c995ff', '#ffaa4d', // raridades de itemPresentation
+  '#4a68a8', '#7894b8', '#344d77', '#fff', '#f5b82e', '#3a2600', // fallbacks do modal Royale
+  'rgba(10,20,45,.78)', 'rgba(0,0,0,.35)', // backdrop e sombra do modal
+]);
+const marketColorLiterals = marketCss.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) ?? [];
+assert.deepEqual(
+  marketColorLiterals.filter(color => !MARKET_ALLOWED_COLOR_LITERALS.has(color.toLowerCase())),
+  [],
+  'CSS do Market não pode introduzir cores literais fora da allowlist explícita de moeda/raridade',
+);
+assert.match(marketCss, /\.market-error[^}]*border[^;]*var\(--rl-down\)/);
+assert.doesNotMatch(marketCss, /\.market-offline/);
+assert.match(marketCss, /\.market-wallet>div>span\{color:var\(--rl-muted\)/);
+assert.match(marketCss, /\.side-page\.market-page \.market-panel\s*\{[\s\S]*?background:var\(--rl-bg\)!important/);
+assert.match(marketCss, /\.market-empty strong\{color:var\(--rl-text\)/);
+assert.match(marketCss, /\.market-empty p\{margin:0;color:var\(--rl-muted\)/);
+assert.match(marketCss, /\.market-pagination span\{color:var\(--rl-text\)/);
+assert.match(marketCss, /\.market-listing-price strong\{color:var\(--rl-card-fg\)/);
+assert.match(marketCss, /\.market-listing-details\{margin:0;color:var\(--rl-card-muted\)/);
+assert.match(marketCss, /\.market-listing-meta b\{color:var\(--rl-card-fg\)/);
+assert.match(marketCss, /\.market-wallet>div>strong\{color:var\(--rl-text\)!important\}/);
+assert.match(marketCss, /\.market-category-dialog\{[\s\S]*?background:var\(--rl-panel/);
+assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?z-index:1300[\s\S]*?rgba\(10,20,45,\.78\)/);
+assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
+assert.match(marketCss, /\.market-category-trigger\{[^}]*width:44px;height:44px/);
+assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.96/);
+assert.match(marketCss, /\.market-refresh:disabled,\.market-pagination button:disabled\{opacity:\.96/);
+const contrastRatio = (foreground, background) => {
+  const luminance = hex => {
+    const channels = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255)
+      .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+    return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+  };
+  const a = luminance(foreground), b = luminance(background);
+  return Number(((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(2));
+};
+const contrastPairs = [
+  ['Texto principal da página', '#ffffff', '#344d77'],
+  ['Saldo no Baú e valor da carteira', '#ffffff', '#4a68a8'],
+  ['Botão Atualizar', '#ffffff', '#4a68a8'],
+  ['Aviso offline e erro', '#ffffff', '#4a68a8'],
+  ['Texto principal do painel Market', '#ffffff', '#344d77'],
+  ['Texto secundário no painel soft', '#e6efff', '#4a68a8'],
+  ['Texto principal dos botões de paginação', '#ffffff', '#4a68a8'],
+  ['Texto de botões desabilitados (opacidade 96% composta)', '#dfe9fa', '#4967a6'],
+  ['Título da faixa de resultados', '#ffffff', '#9a5a24'],
+  ['Título dos cards', '#14305f', '#eef5ff'],
+  ['Detalhes dos anúncios', '#4b628f', '#eef5ff'],
+  ['Metadados dos cards', '#4b628f', '#eef5ff'],
+  ['Valores dos metadados dos cards', '#14305f', '#eef5ff'],
+  ['Preço e tags nos cards', '#14305f', '#eef5ff'],
+  ['Abas de seção inativas', '#ffffff', '#4a68a8'],
+  ['Aba ativa', '#3a2600', '#f5b82e'],
+  ['Categoria atual acima da paginação', '#ffffff', '#344d77'],
+  ['Botão de lupa', '#ffffff', '#4a68a8'],
+  ['Categoria inativa no modal', '#ffffff', '#4a68a8'],
+  ['Cabeçalho do modal', '#ffffff', '#9a5a24'],
+  ['Categoria ativa no modal', '#3a2600', '#f5b82e'],
+  ['Texto do modal', '#ffffff', '#4a68a8'],
+];
+for (const [element, foreground, background] of contrastPairs) {
+  const ratio = contrastRatio(foreground, background);
+  assert.ok(ratio >= 4.5, `${element}: contraste ${ratio}:1 abaixo de 4,5:1`);
+}
+
+assert.match(cssSource, /\.side-page\.market-page\s*\{[\s\S]*?background:var\(--rl-bg\)!important/);
+assert.match(cssSource, /\.side-page\.market-page \.station-page-content,[\s\S]*?\.side-page\.market-page \.side-page-content\s*\{[\s\S]*?background:var\(--rl-bg\)!important[\s\S]*?color:var\(--rl-text\)!important/);
+assert.match(cssSource, /\.side-page\.market-page \.market-results-body\s*\{[\s\S]*?overflow-y:auto/);
+assert.match(cssSource, /@media\(orientation:landscape\) and \(max-height:520px\)/);
+assert.match(cssSource, /var\(--back-button-clearance\)/);
+assert.match(cssSource, /env\(safe-area-inset-bottom\)/);
 assert.match(pageSource, /serverOffset/);
 assert.match(pageSource, /const requestId = \+\+listingsRequestIdRef\.current/);
 assert.match(pageSource, /listingsRequestIdRef\.current === requestId/);
@@ -149,7 +252,14 @@ assert.match(layoutSource, /Market: botão totalmente dentro do viewport/);
 assert.match(layoutSource, /lobbyButtonRects/);
 assert.match(layoutSource, /rankingMenuOverlapArea/);
 assert.match(layoutSource, /FIBULA_LAYOUT_SKIP_MARKET/);
+for (const viewport of ['width: 360, height: 640','width: 412, height: 915','width: 800, height: 360']) assert.ok(marketLayoutSource.includes(viewport), 'Auditoria Market sem viewport '+viewport);
+assert.match(marketLayoutSource, /market-category-trigger/);
+assert.match(marketLayoutSource, /back-to-lobby-button/);
+assert.match(marketLayoutSource, /triggerLobbyOverlap/);
+assert.match(marketLayoutSource, /tabsLobbyOverlap/);
 assert.match(layoutSource, /main-css-local-server/);
 assert.ok(MARKET_CATEGORIES_TEST_GUARD());
 function MARKET_CATEGORIES_TEST_GUARD() { return marketSource.includes("'nucleo_fechado'") && marketSource.includes("'acessorio'"); }
-console.log('Market smoke test: schema estrito, filtros/RPC somente leitura, cards, paginação e countdown passaram.');
+console.log('Market smoke test: schema estrito, filtros/RPC somente leitura, modal, acessibilidade e contraste >= 4,5:1 passaram.');
+console.log('Contrastes Market (elemento -> cor do texto -> cor do fundo -> contraste):');
+for (const [element, foreground, background] of contrastPairs) console.log(`- ${element} -> ${foreground} -> ${background} -> ${contrastRatio(foreground, background)}:1`);

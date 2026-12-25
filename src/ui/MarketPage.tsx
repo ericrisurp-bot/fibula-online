@@ -9,6 +9,7 @@ import {
 } from '../game/market';
 import LoadingSpinner from './LoadingSpinner';
 import PageFrame from './PageFrame';
+import BackToLobbyButton from './BackToLobbyButton';
 
 const PAGE_SIZE = 50;
 const CATEGORY_OPTIONS: Array<{ value: MarketCategory; label: string }> = [
@@ -28,8 +29,8 @@ const CLASS_LABELS: Record<MarketClassKey, string> = {
 };
 const CATEGORY_LABELS: Record<MarketCategory, string> = {
   material: 'Materiais', nucleo_fechado: 'Núcleo fechado', nucleo_aberto: 'Núcleo aberto',
-  arma: 'Arma', capacete: 'Capacete', peitoral: 'Armadura', calca: 'Calça',
-  bota: 'Bota', luva: 'Luva', acessorio: 'Acessórios',
+  arma: 'Arma', capacete: 'Capacete', peitoral: 'Armadura/Peitoral', calca: 'Calça',
+  bota: 'Bota', luva: 'Luva', acessorio: 'Acessório',
 };
 const RARITY_LABELS: Record<string, string> = {
   normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Raro', legendary: 'Lendário',
@@ -142,6 +143,10 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const categoryTriggerRef = useRef<HTMLButtonElement>(null);
+  const categoryDialogRef = useRef<HTMLDivElement>(null);
+  const categoryDialogWasOpenRef = useRef(false);
   const listingsRequestIdRef = useRef(0);
   const mountedRef = useRef(true);
   const expiryRefreshInFlightRef = useRef(false);
@@ -226,6 +231,35 @@ export default function MarketPage({ onBack, coinCount }: Props) {
     };
   }, [loadListings, loadConfig, config]);
 
+  useEffect(() => {
+    if (!categoryDialogOpen) {
+      if (categoryDialogWasOpenRef.current) categoryTriggerRef.current?.focus();
+      categoryDialogWasOpenRef.current = false;
+      return;
+    }
+    categoryDialogWasOpenRef.current = true;
+    const dialog = categoryDialogRef.current;
+    const getFocusable = () => dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    getFocusable()?.[0]?.focus();
+    const onFocusIn = (event: FocusEvent) => {
+      if (dialog && event.target instanceof Node && !dialog.contains(event.target)) getFocusable()?.[0]?.focus();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setCategoryDialogOpen(false); return; }
+      if (event.key !== 'Tab') return;
+      const items = Array.from(getFocusable() ?? []) as HTMLElement[];
+      if (!items.length) { event.preventDefault(); return; }
+      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }
+      else if (!event.shiftKey && document.activeElement === items[items.length - 1]) { event.preventDefault(); items[0].focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, [categoryDialogOpen]);
+
   const serverNow = now + serverOffset;
   const expiredListingsKey = useMemo(() => getExpiredMarketListingsKey(listings, serverNow), [listings, serverNow]);
   useEffect(() => {
@@ -248,7 +282,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const changeCategory = (next: MarketCategory | null) => { setCategory(next); setClassKey(null); setPage(0); };
   const changeClass = (next: MarketClassKey | null) => { setClassKey(next); setPage(0); };
 
-  return <PageFrame eyebrow="MERCADO" title="Market" onBack={onBack} stateClassName="side-page market-page">
+  return <PageFrame eyebrow="MERCADO" title="Market" onBack={onBack} hideHeader stateClassName="side-page market-page">
     <div className="station-page-content side-page-content market-page-content">
       <section className="side-page-panel market-panel">
         <header className="market-wallet">
@@ -258,40 +292,50 @@ export default function MarketPage({ onBack, coinCount }: Props) {
           </button>
         </header>
         {configError && <p className="market-error" role="alert">{configError}</p>}
-        <nav className="market-scope-tabs" aria-label="Seção do Market">
-          <button type="button" className={scope === 'browse' ? 'active' : ''} aria-pressed={scope === 'browse'} onClick={() => changeScope('browse')}>Mercado</button>
-          <button type="button" className={scope === 'mine' ? 'active' : ''} aria-pressed={scope === 'mine'} onClick={() => changeScope('mine')}>Meus anúncios</button>
-          <button type="button" className={scope === 'bidding' ? 'active' : ''} aria-pressed={scope === 'bidding'} onClick={() => changeScope('bidding')}>Meus lances</button>
-        </nav>
-        <div className="market-filters">
-          <label>Categoria
-            <select value={category ?? ''} onChange={event => changeCategory(event.target.value ? event.target.value as MarketCategory : null)}>
-              <option value="">Todas as categorias</option>
-              {CATEGORY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-          </label>
-          {category === 'arma' && <label>Classe
-            <select value={classKey ?? ''} onChange={event => changeClass(event.target.value ? event.target.value as MarketClassKey : null)}>
-              <option value="">Todas as classes</option>
-              {MARKET_CLASSES.map(key => <option key={key} value={key}>{CLASS_LABELS[key]}</option>)}
-            </select>
-          </label>}
-        </div>
         <div className="market-results-heading">
           <strong>{scope === 'browse' ? 'Anúncios disponíveis' : scope === 'mine' ? 'Seus anúncios ativos' : 'Leilões em que você participa'}</strong>
           <span>{rangeLabel} · página {page + 1}</span>
         </div>
-        {!online ? <div className="market-empty" role="status"><span aria-hidden="true">📡</span><strong>O Market precisa de internet.</strong></div>
-          : loading ? <div className="market-loading"><LoadingSpinner /></div>
-          : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
-          : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
-          : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} />)}</div>}
+        <div className="market-results-body">
+          {!online ? <div className="market-empty" role="status"><span aria-hidden="true">📡</span><strong>O Market precisa de internet.</strong></div>
+            : loading ? <div className="market-loading"><LoadingSpinner /></div>
+            : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
+            : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
+            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} />)}</div>}
+        </div>
+        <div className="market-filter-row">
+          <span className="market-active-filters">Categoria: {category === null ? 'Todas' : CATEGORY_LABELS[category]}{category === 'arma' && classKey ? ' · ' + CLASS_LABELS[classKey] : ''}</span>
+          <button ref={categoryTriggerRef} type="button" className="market-category-trigger" aria-label="Filtrar por categoria" aria-haspopup="dialog" aria-expanded={categoryDialogOpen} onClick={() => setCategoryDialogOpen(true)}>🔍</button>
+        </div>
         <footer className="market-pagination">
           <button type="button" disabled={page === 0 || loading} onClick={() => setPage(current => Math.max(0, current - 1))}>← Anterior</button>
           <span>Página {page + 1}</span>
           <button type="button" disabled={!hasNextPage || loading} onClick={() => setPage(current => current + 1)}>Próxima →</button>
         </footer>
+        <nav className="market-bottom-filters" aria-label="Seções do Market">
+          <div className="market-scope-tabs ranking-mode-tabs" role="tablist" aria-label="Seção">
+            <button type="button" role="tab" className={scope === 'browse' ? 'active' : ''} aria-selected={scope === 'browse'} onClick={() => changeScope('browse')}>Explorar</button>
+            <button type="button" role="tab" className={scope === 'mine' ? 'active' : ''} aria-selected={scope === 'mine'} onClick={() => changeScope('mine')}>Meus anúncios</button>
+            <button type="button" role="tab" className={scope === 'bidding' ? 'active' : ''} aria-selected={scope === 'bidding'} onClick={() => changeScope('bidding')}>Meus lances</button>
+          </div>
+        </nav>
+        {categoryDialogOpen && <div className="market-category-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setCategoryDialogOpen(false); }}>
+          <div ref={categoryDialogRef} className="market-category-dialog" role="dialog" aria-modal="true" aria-label="Escolher categoria" tabIndex={-1}>
+            <header className="market-category-dialog-head"><h2>Categorias</h2><button type="button" className="market-category-close" aria-label="Fechar categorias" onClick={() => setCategoryDialogOpen(false)}>×</button></header>
+            <div className="market-category-dialog-content">
+              <section className="market-category-section" aria-label="Categoria"><div className="market-category-options">
+                <button type="button" className={category === null ? 'active' : ''} aria-pressed={category === null} onClick={() => { changeCategory(null); setCategoryDialogOpen(false); }}>Todas</button>
+                {CATEGORY_OPTIONS.map(option => <button key={option.value} type="button" className={category === option.value ? 'active' : ''} aria-pressed={category === option.value} onClick={() => { changeCategory(option.value); setCategoryDialogOpen(false); }}>{CATEGORY_LABELS[option.value]}</button>)}
+              </div></section>
+              {category === 'arma' && <section className="market-category-section" aria-label="Classe"><h3>Classe</h3><div className="market-category-options">
+                <button type="button" className={classKey === null ? 'active' : ''} aria-pressed={classKey === null} onClick={() => { changeClass(null); setCategoryDialogOpen(false); }}>Todas classes</button>
+                {MARKET_CLASSES.map(key => <button key={key} type="button" className={classKey === key ? 'active' : ''} aria-pressed={classKey === key} onClick={() => { changeClass(key); setCategoryDialogOpen(false); }}>{CLASS_LABELS[key]}</button>)}
+              </div></section>}
+            </div>
+          </div>
+        </div>}
       </section>
     </div>
+    <BackToLobbyButton onClick={onBack} />
   </PageFrame>;
 }
