@@ -47,6 +47,8 @@ assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),t
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'jabuticaba',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'presente_natal',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:true}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:false}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'armor',equipmentId:id,equipped:true}),false);

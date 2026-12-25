@@ -154,7 +154,7 @@ assert.match(marketCss, /\.market-listing-details\{margin:0;color:var\(--rl-card
 assert.match(marketCss, /\.market-listing-meta b\{color:var\(--rl-card-fg\)/);
 assert.match(marketCss, /\.market-wallet>div>strong\{color:var\(--rl-text\)!important\}/);
 assert.match(marketCss, /\.market-category-dialog\{[\s\S]*?background:var\(--rl-panel/);
-assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?z-index:1300[\s\S]*?rgba\(10,20,45,\.78\)/);
+assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?z-index:1300[\s\S]*?color-mix\(in srgb,var\(--rl-bg\) 78%,transparent\)/);
 assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
 assert.match(marketCss, /\.market-category-trigger\{[^}]*width:44px;height:44px/);
 assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.96/);
