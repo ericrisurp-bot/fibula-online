@@ -134,5 +134,14 @@ await Promise.all([doubleSubmit(),doubleSubmit()]);
 assert.equal(doubleCalls.filter(name=>name==='fibula_market_create_listing').length,1,'toque duplo deve gerar uma única RPC');
 const sellModal=app.slice(app.indexOf('market-sell-dialog'),app.indexOf('{bauAction && createPortal'));
 assert.doesNotMatch(sellModal,/Taxa|fee/i,'modal de venda não pode mostrar taxa');
+assert.match(sellModal,/Lance inicial/);
+assert.match(sellModal,/inputMode="numeric"/);
+assert.match(app,/Number\.isSafeInteger\(Number\(marketSellPrice\)\)/,'lance inicial precisa ser inteiro');
+assert.match(app,/Number\(marketSellPrice\) > marketSellConfig\.maxPrice/,'lance inicial deve respeitar maxPrice');
+assert.match(sellModal,/marketSellConfig\.listingDays/);
+assert.match(sellModal,/marketSellConfig\.auctionHours/);
+assert.match(sellModal,/O item sai do seu inventário enquanto estiver anunciado\./);
+assert.match(sellModal,/>Anunciar</);
+assert.match(sellModal,/>Cancelar</);
 
 console.log('market-actions: wrappers, erros, sem retry, elegibilidade, mapeamento, trava anti-toque duplo e contraste OK.');
