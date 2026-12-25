@@ -115,8 +115,9 @@
     "test:core-drop-sprite": "node tools/core-drop-sprite-smoke-test.mjs",
     "test:coins": "node --experimental-strip-types tools/coins-smoke-test.mjs",
     "test:market": "node --experimental-strip-types tools/market-smoke-test.mjs",
-    "test:market-layout": "node tools/market-layout-playwright.mjs",
-    "test:lobby-duo-layout": "node tools/lobby-duo-layout-check.mjs"
+    "test:lobby-duo-layout": "node tools/lobby-duo-layout-check.mjs",
+    "test:result-modal-style": "node tools/result-modal-style-test.mjs",
+    "test:market-layout": "node tools/market-layout-playwright.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
