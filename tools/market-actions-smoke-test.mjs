@@ -58,7 +58,7 @@ const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'u
 const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
 const css=await readFile(new URL('../src/style.css',import.meta.url),'utf8');
 assert.match(market,/export const MARKET_SELLING_ENABLED = false/);
-assert.match(page,/currentBid === null \? bidTarget\.startPrice : bidTarget\.currentBid \+ \(config\?\.minIncrement/);
+assert.match(page,/getMarketMinimumBid\(bidTarget/);
 assert.match(page,/parsedBidAmount >= minimumBid/);
 assert.match(page,/parsedBidAmount <= coinCount/);
 assert.match(page,/parsedBidAmount <= \(config\?\.maxPrice/);
