@@ -3,7 +3,7 @@ import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
 import {
-  getMarketConfig, getMarketListings, placeMarketBid, cancelMarketListing, acquireMarketActionLock, releaseMarketActionLock, MARKET_CLASSES,
+  getMarketConfig, getMarketListings, placeMarketBid, cancelMarketListing, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid, MARKET_CLASSES,
   formatMarketCountdown, getExpiredMarketListingsKey, type MarketCategory, type MarketClassKey, type MarketConfig,
   type MarketAttribute, type MarketListing, type MarketScope,
 } from '../game/market';
@@ -294,10 +294,9 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
   const hasNextPage = listings.length === PAGE_SIZE;
   const rangeLabel = useMemo(() => listings.length ? `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + listings.length}` : '0', [page, listings.length]);
 
-  const minimumBid = bidTarget ? (bidTarget.currentBid === null ? bidTarget.startPrice : bidTarget.currentBid + (config?.minIncrement ?? 1)) : 0;
+  const minimumBid = bidTarget ? getMarketMinimumBid(bidTarget, config?.minIncrement ?? 1) : 0;
   const parsedBidAmount = /^\d+$/.test(bidAmount) ? Number(bidAmount) : NaN;
-  const bidIsValid = Number.isSafeInteger(parsedBidAmount) && parsedBidAmount >= minimumBid
-    && parsedBidAmount <= coinCount && parsedBidAmount <= (config?.maxPrice ?? 0);
+  const bidIsValid = Boolean(bidTarget && config && isMarketBidAmountValid(parsedBidAmount, bidTarget, coinCount, config));
   const runBid = async () => {
     if (!bidTarget || !config || !fibulaSupabase || !online || !bidIsValid || !acquireMarketActionLock(actionBusyRef)) return; setActionBusy(true); setActionError('');
     try {
