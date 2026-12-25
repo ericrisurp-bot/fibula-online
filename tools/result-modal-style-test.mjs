@@ -23,7 +23,7 @@ function rulesFor(selector, media = false) {
     if (ch === '"' || ch === "'") {
       const quote = ch;
       while (++i < css.length) {
-        if (css[i] === '\\\\') i += 1;
+        if (css[i] === '\\') i += 1;
         else if (css[i] === quote) break;
       }
       continue;
