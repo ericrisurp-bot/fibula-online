@@ -54,12 +54,12 @@ assert.doesNotMatch(page, /notification|notificação|selo no lobby/i);
 const claimsCssStart = css.indexOf('/* Market — resgates */');
 assert.notEqual(claimsCssStart, -1, 'estilos da aba Resgate precisam existir');
 const claimsCss = css.slice(claimsCssStart);
-assert.doesNotMatch(claimsCss, /#[0-9a-f]{3,8}|rgba?\\(/i, 'novos estilos não podem usar cores cruas');
+assert.doesNotMatch(claimsCss, /#[0-9a-f]{3,8}|rgba?\(/i, 'novos estilos não podem usar cores cruas');
 const tokenStart = css.indexOf('/* L4a — Tokens compartilhados da identidade Royale.');
 assert.notEqual(tokenStart, -1, 'tokens reais Royale precisam existir');
 const tokenOpen = css.indexOf('{', tokenStart);
 const tokenEnd = css.indexOf('}', tokenOpen);
-const tokens = Object.fromEntries([...css.slice(tokenOpen + 1, tokenEnd).matchAll(/(--rl-[\\w-]+)\\s*:\\s*(#[0-9a-fA-F]{3,8})/g)].map(match => [match[1], match[2]]));
+const tokens = Object.fromEntries([...css.slice(tokenOpen + 1, tokenEnd).matchAll(/(--rl-[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})/g)].map(match => [match[1], match[2]]));
 const luminance = hex => {
   let value = hex.slice(1);
   if (value.length === 3) value = [...value].map(char => char + char).join('');
