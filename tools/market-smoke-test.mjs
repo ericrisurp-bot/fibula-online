@@ -163,16 +163,26 @@ const contrastRatio = (foreground, background) => {
 };
 const contrastPairs = [
   ['Texto principal da página', '#ffffff', '#344d77'],
+  ['Saldo no Baú e valor da carteira', '#ffffff', '#4a68a8'],
+  ['Botão Atualizar', '#ffffff', '#4a68a8'],
+  ['Aviso offline e erro', '#ffffff', '#4a68a8'],
   ['Texto principal do painel Market', '#ffffff', '#344d77'],
   ['Texto secundário no painel soft', '#e6efff', '#4a68a8'],
   ['Texto principal dos botões de paginação', '#ffffff', '#4a68a8'],
   ['Texto secundário dos botões desabilitados', '#e6efff', '#4a68a8'],
   ['Título da faixa de resultados', '#ffffff', '#9a5a24'],
-  ['Título e detalhes dos cards', '#14305f', '#eef5ff'],
+  ['Título dos cards', '#14305f', '#eef5ff'],
+  ['Detalhes dos anúncios', '#4b628f', '#eef5ff'],
   ['Metadados dos cards', '#4b628f', '#eef5ff'],
   ['Valores dos metadados dos cards', '#14305f', '#eef5ff'],
   ['Preço e tags nos cards', '#14305f', '#eef5ff'],
-  ['Categoria ativa', '#3a2600', '#f5b82e'],
+  ['Abas de seção inativas', '#ffffff', '#4a68a8'],
+  ['Aba ativa', '#3a2600', '#f5b82e'],
+  ['Categoria atual acima da paginação', '#ffffff', '#344d77'],
+  ['Botão de lupa', '#ffffff', '#4a68a8'],
+  ['Categoria inativa no modal', '#ffffff', '#4a68a8'],
+  ['Cabeçalho do modal', '#ffffff', '#9a5a24'],
+  ['Categoria ativa no modal', '#3a2600', '#f5b82e'],
   ['Texto do modal', '#ffffff', '#4a68a8'],
 ];
 for (const [element, foreground, background] of contrastPairs) {
