@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const MARKET_SELLING_ENABLED = false;
+export const getMarketSellButtonLabel = () => 'Vender no Market';
 
 export const MARKET_SCOPES = ['browse', 'mine', 'bidding'] as const;
 export type MarketScope = typeof MARKET_SCOPES[number];

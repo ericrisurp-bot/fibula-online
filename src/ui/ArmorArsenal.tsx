@@ -1,4 +1,5 @@
 import LoadingSpinner from './LoadingSpinner';
+import { MARKET_SELLING_ENABLED, getMarketSellButtonLabel } from '../game/market';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { ClassId } from '../game/config';
@@ -116,7 +117,7 @@ export function ArmorBonusSummary({ classId, bonuses, equippedCount, rulesV2Enab
   </section>;
 }
 
-export function ArmorActionDialogs({ armor, equipped, deleteConfirmation, busy, onClose, onEquip, onUnequip, onRequestDelete, onCancelDelete, onConfirmDelete }: {
+export function ArmorActionDialogs({ armor, equipped, deleteConfirmation, busy, onClose, onEquip, onUnequip, onRequestDelete, onCancelDelete, onConfirmDelete, onSell }: {
   armor: CraftedArmor | null;
   equipped: boolean;
   deleteConfirmation: boolean;
@@ -127,6 +128,7 @@ export function ArmorActionDialogs({ armor, equipped, deleteConfirmation, busy, 
   onRequestDelete: () => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
+  onSell: () => void;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   if (!armor) return null;
@@ -143,6 +145,8 @@ export function ArmorActionDialogs({ armor, equipped, deleteConfirmation, busy, 
         {equipped
           ? <button type="button" className="arsenal-action-button" autoFocus onClick={onUnequip}>Desequipar</button>
           : <button type="button" className="arsenal-action-button" autoFocus onClick={onEquip}>Equipar</button>}
+        {MARKET_SELLING_ENABLED && !equipped && <button type="button" className="arsenal-action-button" onClick={onSell}>{getMarketSellButtonLabel()}</button>}
+        {MARKET_SELLING_ENABLED && equipped && <p className="arsenal-action-hint">Desequipe antes de anunciar</p>}
         <button type="button" className="arsenal-action-button" onClick={() => setDetailsOpen(true)}>Detalhes</button>
         <button type="button" className="arsenal-action-button danger" onClick={onRequestDelete}>Excluir</button>
       </section>
