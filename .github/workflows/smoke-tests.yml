@@ -19,12 +19,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Instalar dependências
         run: npm install
+      - name: Rastrear a origem dos seletores do inventário
+        run: |
+          git log --all --oneline -S'.arsenal-inventory-grid' -- src/style.css
+          git log --all --oneline -S'.arsenal-inventory-slot' -- src/style.css
+          git log --all --oneline -S'aspect-ratio:1' -- src/style.css
       - name: Instalar Chromium para medições Playwright
         run: npx playwright install --with-deps chromium
       - name: Medir e validar sobreposição dos cards do Arsenal
