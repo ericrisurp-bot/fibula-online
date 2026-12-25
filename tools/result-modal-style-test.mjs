@@ -59,8 +59,8 @@ const secondary = lastRule('.forge-production-backdrop .bau-action-button.is-sec
 assert.match(secondary, /background:\s*var\(--rl-panel-soft,/);
 assert.match(secondary, /color:\s*var\(--rl-text,/);
 assert.match(preview, /forge-production-result-card/);
-assert.match(preview, /isWeapon \\? 'Arma fabricada' : isArmor \\? 'Armadura fabricada' : 'Acessório fabricado'/);
-assert.match(preview, /createPortal\\([\\s\\S]*document.body/);
+assert.match(preview, /isWeapon \? 'Arma fabricada' : isArmor \? 'Armadura fabricada' : 'Acessório fabricado'/);
+assert.match(preview, /createPortal\([\s\S]*document.body/);
 for (const stationSelector of ['.forge-page .forge-production-result{', '.tailor-page .tailor-scene .forge-production-result{', '.jewelry-page .forge-production-result{']) {
   assert.ok(css.includes(stationSelector), `override da estação removido: ${stationSelector}`);
 }
