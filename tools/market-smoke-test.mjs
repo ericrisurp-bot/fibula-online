@@ -155,7 +155,7 @@ assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?z-index:1300[\s\S]*
 assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
 assert.match(marketCss, /\.market-category-trigger\{[^}]*width:44px;height:44px/);
 assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.96/);
-assert.match(marketCss, /\.market-refresh:disabled,\.market-pagination button:disabled\{opacity:\.85/);
+assert.match(marketCss, /\.market-refresh:disabled,\.market-pagination button:disabled\{opacity:\.96/);
 const contrastRatio = (foreground, background) => {
   const luminance = hex => {
     const channels = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255)
