@@ -119,10 +119,11 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
       .arena-entry-title-line { display:flex; justify-content:center; white-space:nowrap; }
       .arena-entry-title-line > span { display:inline-block; animation:arena-entry-letter 220ms ease both; }
       .arena-entry-title-online { font-size:.7em; }
+      .arena-entry-push-wrap { z-index:4; }
       .arena-entry-cover { object-fit:contain; object-position:center; }
       @media (max-aspect-ratio:5/8) { .arena-entry-cover { object-fit:cover; object-position:50% 70%; } }
       .sword-opening-started .arena-entry-title { opacity:0; transition:opacity 200ms ease; }
-      @media (max-height:520px) { .arena-entry-title { top:5dvh; font-size:clamp(18px,5vw,30px); } .arena-entry-push { top:auto!important; bottom:max(16px,env(safe-area-inset-bottom))!important; } }
+      @media (max-height:520px) { .arena-entry-title { top:5dvh; font-size:clamp(18px,5vw,30px); } .arena-entry-push-wrap { top:auto!important; bottom:max(16px,env(safe-area-inset-bottom))!important; transform:translateX(-50%)!important; } }
       @media (min-aspect-ratio: 5/3) { .arena-entry-cover { object-fit:contain!important; object-position:center!important; } }
       @media (prefers-reduced-motion:reduce) { .arena-entry-title,.arena-entry-title span,.arena-touch-pulse { animation:none!important; transition:none!important; } .arena-entry-title-line > span { opacity:1!important; transform:none!important; } }
     `}</style>
@@ -160,7 +161,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
         </div>
       </div>
     </div>}
-    {mode === 'entry' && !started && <div className={christmasActive ? 'christmas-opening-button-wrap' : undefined} style={{
+    {mode === 'entry' && !started && <div className={christmasActive ? 'christmas-opening-button-wrap' : 'arena-entry-push-wrap'} style={{
       position:'absolute',left:'50%',top:'86%',transform:'translate(-50%,-50%)',...(christmasActive ? {zIndex:2} : {zIndex:4,animation:'arena-entry-push-in 400ms ease 600ms both'}),
     }}>
       <button type="button" onClick={handleTouch} aria-label="Push para iniciar a abertura"
