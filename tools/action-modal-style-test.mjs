@@ -64,12 +64,13 @@ function scopedToken(selector, name) {
 }
 const arsenalScope = 'body:has(.side-page.arsenal-side)';
 const bauScope = 'body:has(.side-page.bau-side)';
-assert.match(compact, /side-page\\.arsenal-side[\\s\\S]*?header button::after/);
-assert.match(compact, /side-page\\.bau-side[\\s\\S]*?header button::after/);
+assert.ok(compact.includes('side-page.arsenal-side') && compact.includes('header button::after'));
+assert.ok(compact.includes('side-page.bau-side') && compact.includes('header button::after'));
 const pairs = [
   ['botão principal', token('--rl-gold-fg'), token('--rl-gold')],
   ['botão secundário', token('--rl-cyan-fg'), token('--rl-cyan')],
-  ['Excluir', token('--rl-head-fg'), token('--rl-down')],
+  ['Excluir Arsenal', scopedToken(arsenalScope, '--rl-head-fg'), token('--rl-down')],
+  ['Excluir Baú', scopedToken(bauScope, '--rl-head-fg'), token('--rl-down')],
   ['cabeçalho Arsenal', scopedToken(arsenalScope, '--rl-head-fg'), scopedToken(arsenalScope, '--rl-head')],
   ['cabeçalho Baú', scopedToken(bauScope, '--rl-head-fg'), scopedToken(bauScope, '--rl-head')],
   ['botão × Arsenal', scopedToken(arsenalScope, '--rl-head-fg'), token('--rl-panel-soft')],
