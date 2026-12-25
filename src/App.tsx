@@ -8099,7 +8099,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             <p>A refeição foi para o seu Baú.</p>
           </>}
           {result.kind === 'core' && <CoreDetail itemId={coreToItemId(result.reward.core)} armorTypes={['couro','bronze']}/>}
-          {result.kind === 'material' && <p>{christmasGiftMaterialName(result.reward.itemId)} × {result.reward.quantity}</p>}
+          {result.kind === 'material' && <p className="forge-production-material-quantity">{christmasGiftMaterialName(result.reward.itemId)} × {result.reward.quantity}</p>}
           {giftActions}
           </div>
         </section>

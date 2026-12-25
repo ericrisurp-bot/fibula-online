@@ -17525,3 +17525,7 @@ body:has(.tailor-page) {
   .forge-production-backdrop .forge-production-result-card{gap:7px;padding:8px}
   .forge-production-backdrop .forge-production-result-art{max-height:74px}
 }
+
+.forge-production-backdrop .forge-production-result-card>p.forge-production-material-quantity{
+  color:var(--rl-card-fg,#14305f);font-weight:900;
+}
