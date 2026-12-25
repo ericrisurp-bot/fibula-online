@@ -54,6 +54,12 @@ assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'presente_natal',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'rcore',itemId:'presente_natal'}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'weapon',itemId:'presente_natal',equipmentId:id,equipped:false}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'armor',itemId:'presente_natal',equipmentId:id,equipped:false}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'accessory',itemId:'presente_natal',equipmentId:id,equipped:false}),false);
+assert.match(app,/itemId !== 'presente_natal'/,'presente de Natal não pode receber botão de venda no Baú');
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
 assert.match(app,/Object\.prototype\.hasOwnProperty\.call\(ITEM_SPRITE_FILES, getBaseItemId\(itemId\)\)/,'Baú deve limitar o botão aos itens materiais');
 assert.match(app,/itemId !== 'jabuticaba'/,'consumível especial não deve ser anunciado como material');
