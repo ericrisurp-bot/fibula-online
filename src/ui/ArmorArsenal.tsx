@@ -143,7 +143,7 @@ export function ArmorActionDialogs({ armor, equipped, deleteConfirmation, busy, 
       <section className="arsenal-action-dialog arsenal-armor-action-dialog" role="dialog" aria-modal="true" aria-label={pieceLabel} onClick={event => event.stopPropagation()}>
         <header><strong>{pieceLabel}</strong><button type="button" aria-label="Fechar" onClick={onClose}>×</button></header>
         {equipped
-          ? <button type="button" className="arsenal-action-button" autoFocus onClick={onUnequip}>Desequipar</button>
+          ? <button type="button" className="arsenal-action-button is-primary" autoFocus onClick={onUnequip}>Desequipar</button>
           : <button type="button" className="arsenal-action-button" autoFocus onClick={onEquip}>Equipar</button>}
         {MARKET_SELLING_ENABLED && !equipped && <button type="button" className="arsenal-action-button" onClick={onSell}>{getMarketSellButtonLabel()}</button>}
         {MARKET_SELLING_ENABLED && equipped && <p className="arsenal-action-hint">Desequipe antes de anunciar</p>}
