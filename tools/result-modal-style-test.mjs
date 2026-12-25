@@ -47,7 +47,7 @@ assert.match(summary, /background:\s*var\(--rl-panel-soft,/);
 assert.match(summary, /color:\s*var\(--rl-text,/);
 assert.match(css, /forge-production-details>summary::after\{content:' ＋'/);
 assert.match(css, /forge-production-details\[open\]>summary::after\{content:' −'/);
-assert.match(css, /border-bottom:1px solid color-mix\(in srgb,var\(--rl-border,[^)]*25%,transparent\)/);
+assert.ok(css.includes('border-bottom:1px solid color-mix(in srgb,var(--rl-border,#1f3a6e) 25%,transparent)'), 'divisores dos atributos devem usar --rl-border a 25%');
 const button = lastRule('.forge-production-backdrop .bau-action-button{');
 assert.match(button, /background:\s*var\(--rl-gold,/);
 assert.match(button, /color:\s*var\(--rl-gold-fg,/);
@@ -97,6 +97,10 @@ const rarityBlock = gifts.match(/CHRISTMAS_GIFT_RARITY_COLORS:\s*Record<CoreRari
 assert.ok(rarityBlock, 'não foi possível ler as cores oficiais de raridade');
 const rarityPairs = Object.fromEntries([...rarityBlock.matchAll(/(normal|common|uncommon|rare|legendary):\s*'([^']+)'/g)].map(match => [match[1], match[2]]));
 assert.deepEqual(Object.keys(rarityPairs), ['normal','common','uncommon','rare','legendary']);
+const componentRarityBlock = preview.match(/const rarityColors:\s*Record<string, string>\s*=\s*\{([^}]+)\}/)?.[1];
+assert.ok(componentRarityBlock, 'não foi possível ler rarityColors do modal de equipamento');
+const componentRarityPairs = Object.fromEntries([...componentRarityBlock.matchAll(/(normal|common|uncommon|rare|legendary):\s*'([^']+)'/g)].map(match => [match[1], match[2]]));
+assert.deepEqual(componentRarityPairs, rarityPairs, 'rarityColors e CHRISTMAS_GIFT_RARITY_COLORS precisam permanecer iguais');
 for (const [rarity, background] of Object.entries(rarityPairs)) {
   const foreground = choosePillText(background);
   const ratio = contrast(foreground, background);
