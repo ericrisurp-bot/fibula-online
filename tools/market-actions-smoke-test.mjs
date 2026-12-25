@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed,
+  createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock,
 } from '../src/game/market.ts';
 
 const now='2026-12-25T12:00:00.000Z';
@@ -10,6 +10,10 @@ const listing={id,kind:'stack',category:'material',classKey:null,rarity:'common'
 const calls=[];
 const client={rpc:async(name,args)=>{calls.push({name,args});return {data:{listing,serverNow:now},error:null};}};
 assert.equal(MARKET_SELLING_ENABLED,false,'venda deve permanecer travada nesta etapa');
+const lock={current:false}; let guardedCalls=0;
+const guardedAction=async()=>{if(!acquireMarketActionLock(lock))return;try{guardedCalls++;await Promise.resolve();}finally{releaseMarketActionLock(lock);}};
+await Promise.all([guardedAction(),guardedAction()]);
+assert.equal(guardedCalls,1,'dois toques simultâneos devem produzir uma única chamada');
 await createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100});
 assert.deepEqual(calls.pop(),{name:'fibula_market_create_listing',args:{p_kind:'stack',p_item_id:'wood',p_equipment_id:null,p_start_price:100}});
 await placeMarketBid(client,{listingId:id,amount:120});
