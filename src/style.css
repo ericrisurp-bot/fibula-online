@@ -17323,7 +17323,7 @@ body:has(.tailor-page) {
   min-height:0;
   flex-direction:column;
   align-items:stretch;
-  padding:max(8px,env(safe-area-inset-top)) 10px calc(var(--back-button-clearance) + env(safe-area-inset-bottom))!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px var(--back-button-clearance)!important;
   overflow:hidden;
   overscroll-behavior:contain;
   background:var(--rl-bg)!important;
