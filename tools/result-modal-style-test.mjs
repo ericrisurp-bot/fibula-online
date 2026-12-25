@@ -40,7 +40,7 @@ function rulesFor(selector, media = false) {
         assert.equal(depth, 0, `bloco CSS sem fechamento: ${selector}`);
         found.push(css.slice(i + 1, end - 1));
       }
-      stack.push(/^@media\\b/i.test(prelude) ? 'media' : 'other');
+      stack.push(/^@media\b/i.test(prelude) ? 'media' : 'other');
       boundary = i + 1;
     } else if (ch === '}') {
       stack.pop();
@@ -57,8 +57,8 @@ function ruleWith(selector, property, media = false) {
   return candidates.at(-1);
 }
 const backdrop = ruleWith('.forge-production-backdrop', /--rl-head:/);
-const backdropLayout = ruleWith('.forge-production-backdrop', /position:\\s*fixed/);
-assert.match(backdropLayout, /position:\\s*fixed/);
+const backdropLayout = ruleWith('.forge-production-backdrop', /position:\s*fixed/);
+assert.match(backdropLayout, /position:\s*fixed/);
 const smallScreenBackdrop = ruleWith('.forge-production-backdrop', /padding-top:/, true);
 assert.match(smallScreenBackdrop, /align-items:flex-start/);
 assert.match(backdrop, /--rl-head:#8247ee/);
