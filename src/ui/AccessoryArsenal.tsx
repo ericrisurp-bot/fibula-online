@@ -19,7 +19,7 @@ export function AccessoryInventoryCard({ accessory, selected, onClick }: { acces
 export function AccessoryMarketSellButton({ equipped, onSell }: { equipped: boolean; onSell: () => void }) {
   if (!MARKET_SELLING_ENABLED) return null;
   if (equipped) return <p className="arsenal-action-hint">Desequipe antes de anunciar</p>;
-  return <button type="button" className="arsenal-action-button" onClick={onSell}>{getMarketSellButtonLabel()}</button>;
+  return <button type="button" className="arsenal-action-button arsenal-action-market" onClick={onSell}>{getMarketSellButtonLabel()}</button>;
 }
 
 export function AccessoryDetailsDialog({ accessory, onClose }: { accessory: CraftedAccessory | null; onClose: () => void }) {

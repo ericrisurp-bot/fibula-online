@@ -119,7 +119,9 @@
     "test:result-modal-style": "node tools/result-modal-style-test.mjs",
     "test:market-layout": "node tools/market-layout-playwright.mjs",
     "test:market-actions": "node --experimental-strip-types tools/market-actions-smoke-test.mjs",
-    "test:market-claims": "node --experimental-strip-types tools/market-claims-smoke-test.mjs"
+    "test:market-claims": "node --experimental-strip-types tools/market-claims-smoke-test.mjs",
+    "test:action-modals": "node tools/action-modal-style-test.mjs",
+    "test:action-modals-playwright": "node tools/action-modal-layout-playwright.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",

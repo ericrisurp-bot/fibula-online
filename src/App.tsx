@@ -7407,11 +7407,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             {arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model] && <p className="arsenal-action-hint">Esta arma é do {CLASSES[WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model]].label}. Troque a aba.</p>}
             {arsenalActionItem.kind === 'accessory' && <p className="arsenal-action-hint">Espaço: {JEWELRY_ACCESSORY_TYPE_LABELS[arsenalActionItem.accessory.type]}.</p>}
             {arsenalActionItem.equipped
-              ? <button type="button" className="arsenal-action-button" autoFocus onClick={unequipSelectedArsenalItem}>Desequipar</button>
-              : <button type="button" className="arsenal-action-button" autoFocus={Boolean(activeArsenalClassId) && (arsenalActionItem.kind !== 'weapon' || activeArsenalClassId === WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} disabled={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={equipSelectedArsenalItem}>Equipar</button>}
-            {MARKET_SELLING_ENABLED && !arsenalActionItem.equipped && arsenalActionItem.kind === 'weapon' && <button type="button" className="arsenal-action-button" onClick={() => { void openMarketSell({ kind: 'weapon', equipmentId: arsenalActionItem.weapon.id, quantity: 1, name: arsenalWeaponLabels[arsenalActionItem.weapon.model], rarity: marketRarityLabel(arsenalActionItem.weapon.rarity), icon: '⚔️' }); }}>{getMarketSellButtonLabel()}</button>}
+              ? <button type="button" className="arsenal-action-button is-primary" autoFocus onClick={unequipSelectedArsenalItem}>Desequipar</button>
+              : <button type="button" className="arsenal-action-button is-primary" autoFocus={Boolean(activeArsenalClassId) && (arsenalActionItem.kind !== 'weapon' || activeArsenalClassId === WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} disabled={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={equipSelectedArsenalItem}>Equipar</button>}
+            {MARKET_SELLING_ENABLED && !arsenalActionItem.equipped && arsenalActionItem.kind === 'weapon' && <button type="button" className="arsenal-action-button is-market" onClick={() => { void openMarketSell({ kind: 'weapon', equipmentId: arsenalActionItem.weapon.id, quantity: 1, name: arsenalWeaponLabels[arsenalActionItem.weapon.model], rarity: marketRarityLabel(arsenalActionItem.weapon.rarity), icon: '⚔️' }); }}>{getMarketSellButtonLabel()}</button>}
             {arsenalActionItem.kind === 'accessory' && <AccessoryMarketSellButton equipped={arsenalActionItem.equipped} onSell={() => { void openMarketSell({ kind: 'accessory', equipmentId: arsenalActionItem.accessory.id, quantity: 1, name: JEWELRY_ACCESSORY_TYPE_LABELS[arsenalActionItem.accessory.type], rarity: marketRarityLabel(arsenalActionItem.accessory.rarity), icon: '📿' }); }} />}
-            <button type="button" className="arsenal-action-button" autoFocus={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={showArsenalItemDetails}>Detalhes</button>
+            <button type="button" className="arsenal-action-button is-secondary" autoFocus={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={showArsenalItemDetails}>Detalhes</button>
             <button type="button" className="arsenal-action-button danger" onClick={requestArsenalItemDeletion}>Excluir</button>
           </section>
         </div>}
@@ -7912,38 +7912,38 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             {bauAction.view==='actions'?<>
               <header><strong>{bauAction.kind==='meal'?bauAction.meal.name:itemLabel(bauAction.item.itemId)}</strong><button type="button" aria-label="Fechar" onClick={()=>setBauAction(null)}>×</button></header>
               {bauAction.kind==='meal'?<>
-                <button type="button" className="bau-action-button" autoFocus={cookingOnline} disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={()=>{void queueReadyCookingMeal(bauAction.meal);setBauAction(null);}}>Consumir</button>
-                <button type="button" className="bau-action-button" autoFocus={!cookingOnline} onClick={showBauActionDetails}>Detalhes</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus={cookingOnline} disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={()=>{void queueReadyCookingMeal(bauAction.meal);setBauAction(null);}}>Consumir</button>
+                <button type="button" className="bau-action-button is-secondary" autoFocus={!cookingOnline} onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={requestBauActionDeletion}>Excluir</button>
                 {!cookingOnline&&<p className="bau-action-hint">Sem conexão: excluir refeições exige internet.</p>}
               </>:parseCoreItemId(bauAction.item.itemId)?.kind==='closed'?<>
-                <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauReveal(bauAction.item);}}>Revelar</button>
-                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauReveal(bauAction.item);}}>Revelar</button>
+                <button type="button" className="bau-action-button is-secondary" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:(()=>{const parsedCore=parseCoreItemId(bauAction.item.itemId);return parsedCore?.kind==='revealed'&&parsedCore.core.category==='weapon';})()?<>
-                <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauCraft(bauAction.item);}}>Criar</button>
-                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauCraft(bauAction.item);}}>Criar</button>
+                <button type="button" className="bau-action-button is-secondary" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:(()=>{const parsedCore=parseCoreItemId(bauAction.item.itemId);return CONFIG.rulesV2.armorCraftingEnabled&&parsedCore?.kind==='revealed'&&parsedCore.core.category==='armor'&&!!armorPieceFromCore(parsedCore.core);})()?<>
-                <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauArmorCraft(bauAction.item);}}>Criar</button>
-                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauArmorCraft(bauAction.item);}}>Criar</button>
+                <button type="button" className="bau-action-button is-secondary" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:(()=>{const parsedCore=parseCoreItemId(bauAction.item.itemId);return parsedCore?.kind==='revealed'&&parsedCore.core.category==='accessory'&&!!JEWELRY_ACCESSORY_TYPE_LABELS[parsedCore.core.equipmentType??''];})()?<>
-                <button type="button" className="bau-action-button" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauAccessoryCraft(bauAction.item);}}>Criar</button>
-                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Propriedades</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus onClick={()=>{if(bauAction.kind==='item')openBauAccessoryCraft(bauAction.item);}}>Criar</button>
+                <button type="button" className="bau-action-button is-secondary" onClick={showBauActionDetails}>Propriedades</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='presente_natal'?<>
-                <button type="button" className="bau-action-button" autoFocus disabled={christmasGiftOpeningBusy || (isChristmasOpeningOpen(new Date()) && (!cookingOnline || lobbyChestStatus !== 'ready'))} onClick={()=>{void openChristmasGift();}}>{christmasGiftOpeningBusy?<LoadingSpinner size={18} label="Abrindo presente"/>:'Abrir'}</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus disabled={christmasGiftOpeningBusy || (isChristmasOpeningOpen(new Date()) && (!cookingOnline || lobbyChestStatus !== 'ready'))} onClick={()=>{void openChristmasGift();}}>{christmasGiftOpeningBusy?<LoadingSpinner size={18} label="Abrindo presente"/>:'Abrir'}</button>
                 {bauAction.christmasMessage&&<p role="status" className="bau-action-hint">{bauAction.christmasMessage}</p>}
                 {isChristmasOpeningOpen(new Date())&&!cookingOnline&&!bauAction.christmasMessage&&<p role="status" className="bau-action-hint">Sem internet: abrir presentes exige conexão.</p>}
                 {isChristmasOpeningOpen(new Date())&&lobbyChestStatus!=='ready'&&!bauAction.christmasMessage&&<p role="status" className="bau-action-hint">Aguarde a sincronização do Baú.</p>}
-                <button type="button" className="bau-action-button" onClick={showBauActionDetails}>Detalhes</button>
+                <button type="button" className="bau-action-button is-secondary" onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='jabuticaba'?<>
-                <button type="button" className="bau-action-button" autoFocus={chestCloudReady&&!jabuticabaBusy} disabled={!chestCloudReady||jabuticabaBusy} onClick={()=>{void consumeJabuticaba();setBauAction(null);}}>Consumir</button>
-                <button type="button" className="bau-action-button" autoFocus={!chestCloudReady||jabuticabaBusy} onClick={showBauActionDetails}>Detalhes</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus={chestCloudReady&&!jabuticabaBusy} disabled={!chestCloudReady||jabuticabaBusy} onClick={()=>{void consumeJabuticaba();setBauAction(null);}}>Consumir</button>
+                <button type="button" className="bau-action-button is-secondary" autoFocus={!chestCloudReady||jabuticabaBusy} onClick={showBauActionDetails}>Detalhes</button>
               </>:<>
-                <button type="button" className="bau-action-button" autoFocus onClick={showBauActionDetails}>Detalhes</button>
+                <button type="button" className="bau-action-button is-secondary" autoFocus onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>}
               {MARKET_SELLING_ENABLED && bauAction.kind === 'item' && (() => {
@@ -7956,7 +7956,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                   && (isOpenCore || isClosedCore || isMaterial);
                 if (!allowed) return null;
                 const insufficient = kind === 'stack' && bauAction.item.quantity < 5;
-                return <button type="button" className="bau-action-button" disabled={insufficient}
+                return <button type="button" className="bau-action-button is-market" disabled={insufficient}
                   onClick={() => { void openMarketSell({ kind, itemId, quantity: kind === 'stack' ? 5 : 1, name: itemLabel(itemId), rarity: marketRarityLabel(itemRarityKey(itemId) ?? 'normal'), icon: isOpenCore ? '💎' : '📦' }); }}>
                   {insufficient ? 'Você precisa de 5 unidades' : getMarketSellButtonLabel()}
                 </button>;

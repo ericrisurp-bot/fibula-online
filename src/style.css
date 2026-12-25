@@ -17775,3 +17775,112 @@ body:has(.tailor-page) {
 .market-claim-card>button{justify-self:end;min-width:104px;min-height:36px;padding:7px 14px;border:1px solid var(--rl-border);border-radius:7px;background:var(--rl-head);color:var(--rl-head-fg);font-weight:900}
 .market-claim-card>button:disabled{opacity:.55;cursor:wait}
 .market-claim-error{margin:0;padding:8px;border:1px solid var(--rl-down);border-radius:7px;background:var(--rl-card);color:var(--rl-card-fg);font-size:11px;font-weight:800}
+
+
+/* Modais de ação compactos: Arsenal e Baú compartilham dimensões e tokens Royale. */
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog),
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button) {
+  width:min(300px,calc(100% - 32px));
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-width:0;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;
+  gap:6px;
+  padding:10px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>header,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>header {
+  position:relative;
+  grid-column:1 / -1;
+  min-height:40px;
+  margin:-10px -10px 0;
+  padding:4px 8px;
+  gap:6px;
+  align-items:center;
+  background:var(--rl-head);
+  color:var(--rl-head-fg);
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>header strong,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>header strong {
+  font-size:14px;
+  font-weight:950;
+  color:var(--rl-head-fg);
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>header button,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>header button {
+  position:relative;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  border:1px solid var(--rl-head-fg);
+  border-radius:8px;
+  background:var(--rl-panel-soft);
+  color:var(--rl-head-fg);
+  font-size:20px;
+  font-weight:900;
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>header button::after,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>header button::after {
+  position:absolute;
+  inset:-2px;
+  content:"";
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-button,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>.bau-action-button {
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:8px 10px;
+  font-size:12px;
+  grid-column:auto;
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-button.is-primary,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>.bau-action-button.is-primary {
+  grid-column:1 / -1;
+  min-height:44px;
+  order:0;
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-button.is-market,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>.bau-action-button.is-market {
+  grid-column:1 / -1;
+  min-height:42px;
+  order:2;
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-button.is-secondary,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>.bau-action-button.is-secondary,
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-button.danger,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>.bau-action-button.danger {
+  grid-column:auto;
+  min-height:42px;
+  order:3;
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-hint,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>.bau-action-hint {
+  grid-column:1 / -1;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--rl-muted);
+  font-size:11px;
+  line-height:1.3;
+  order:1;
+}
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-button.danger,
+body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-action-details):has(> .bau-action-button)>.bau-action-button.danger {
+  border-color:var(--rl-down);
+  background:var(--rl-down);
+  color:var(--rl-head-fg);
+}
+
+.side-page.arsenal-side ~ .arsenal-action-backdrop .arsenal-action-dialog:not(.arsenal-confirm-dialog)>.arsenal-action-market {
+  grid-column:1 / -1;
+  min-height:42px;
+  order:2;
+}

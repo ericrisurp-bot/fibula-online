@@ -25,6 +25,8 @@ jobs:
           node-version: 24
       - name: Instalar dependências
         run: npm install
+      - name: Estilo dos modais de ação do Arsenal e Baú
+        run: npm run test:action-modals
       - name: Testes de leitura e regras existentes do Market
         run: npm run test:market
       - name: Wrappers, ações, trava de venda e anti-toque duplo
