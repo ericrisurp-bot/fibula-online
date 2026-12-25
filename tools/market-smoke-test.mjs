@@ -111,13 +111,13 @@ const MARKET_ALLOWED_COLOR_LITERALS = new Set([
   '#ffe3a0', // dourado histórico de moeda; preferir --rl-gold quando declarado no CSS
   '#5fe08f', '#6db3ff', '#c995ff', '#ffaa4d', // raridades de itemPresentation
 ]);
-const marketColorLiterals = marketCss.match(/#[0-9a-fA-F]{3,8}\\b|rgba?\\([^)]*\\)/g) ?? [];
+const marketColorLiterals = marketCss.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) ?? [];
 assert.deepEqual(
   marketColorLiterals.filter(color => !MARKET_ALLOWED_COLOR_LITERALS.has(color.toLowerCase())),
   [],
   'CSS do Market não pode introduzir cores literais fora da allowlist explícita de moeda/raridade',
 );
-assert.match(marketCss, /\.market-error[^}]*border[^;]*var\\(--rl-down\\)/);
+assert.match(marketCss, /\.market-error[^}]*border[^;]*var\(--rl-down\)/);
 assert.doesNotMatch(marketCss, /\.market-offline/);
 
 assert.match(cssSource, /\.side-page\.market-page\s*\{[\s\S]*?background:var\(--rl-bg\)!important/);
