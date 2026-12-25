@@ -7512,7 +7512,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </section></div>
           <BackToLobbyButton onClick={closeGamePage} />
         </PageFrame>}
-        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} coinCount={lobbyCoinQuantity} />}
+        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} />}
         {playerProfileOpen && <PlayerProfileModal
           pageMode={activeGameRoute.page === 'jogador'}
           userId={viewedProfileUserId ?? session.user.sub}
