@@ -154,7 +154,7 @@ try {
   assert.equal(pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 1 }]).effects.healingPerSecond, 2.525);
   const normalHerbTomato = pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsNormal, quantity: 10 }]);
   assert.equal(normalHerbTomato.effects.healingPerSecond, 2.75);
-  assert.equal(normalHerbTomato.durationSeconds, 1836);
+  assert.equal(normalHerbTomato.durationSeconds, COOKING_DURATION_SECONDS * 1.1);
   const legendaryHerbTomato = pan([{ itemId: tomato, quantity: 10 }, { itemId: herbsLegendary, quantity: 10 }]);
   assert.equal(legendaryHerbTomato.effects.healingPerSecond, 3.75);
   assert.equal(legendaryHerbTomato.durationSeconds, COOKING_DURATION_SECONDS * 1.5);
