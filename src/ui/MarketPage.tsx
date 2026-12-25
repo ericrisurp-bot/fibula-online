@@ -3,9 +3,9 @@ import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
 import {
-  getMarketConfig, getMarketListings, placeMarketBid, cancelMarketListing, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid, MARKET_CLASSES,
+  getMarketConfig, getMarketListings, getMarketClaims, claimMarketClaim, placeMarketBid, cancelMarketListing, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid, MARKET_CLASSES,
   formatMarketCountdown, getExpiredMarketListingsKey, type MarketCategory, type MarketClassKey, type MarketConfig,
-  type MarketAttribute, type MarketListing, type MarketScope,
+  type MarketAttribute, type MarketListing, type MarketScope, type MarketClaim,
 } from '../game/market';
 import LoadingSpinner from './LoadingSpinner';
 import PageFrame from './PageFrame';
@@ -137,9 +137,16 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing
   </article>;
 }
 
-type Props = { onBack: () => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown> };
-export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props) {
+type Props = { onBack: () => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown>; onClaimEquipmentRefresh?: (kind: 'weapon' | 'armor' | 'accessory') => void | Promise<unknown> };
+export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaimEquipmentRefresh }: Props) {
   const [scope, setScope] = useState<MarketScope>('browse');
+  const [showClaims, setShowClaims] = useState(false);
+  const [claims, setClaims] = useState<MarketClaim[]>([]);
+  const [claimsLoading, setClaimsLoading] = useState(false);
+  const [claimsError, setClaimsError] = useState('');
+  const [claimBusyIds, setClaimBusyIds] = useState<Set<string>>(() => new Set());
+  const [claimErrors, setClaimErrors] = useState<Record<string, string>>({});
+  const claimsRequestIdRef = useRef(0);
   const [category, setCategory] = useState<MarketCategory | null>(null);
   const [classKey, setClassKey] = useState<MarketClassKey | null>(null);
   const [page, setPage] = useState(0);
@@ -173,6 +180,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
     return () => {
       mountedRef.current = false;
       listingsRequestIdRef.current += 1;
+      claimsRequestIdRef.current += 1;
     };
   }, []);
 
@@ -225,6 +233,79 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
       }
     }
   }, [scope, category, classKey, page, config]);
+
+  const loadClaims = useCallback(async (showSpinner = false) => {
+    const requestId = ++claimsRequestIdRef.current;
+    const isLatest = () => mountedRef.current && claimsRequestIdRef.current === requestId;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (isLatest()) { setClaimsError(''); setClaimsLoading(false); }
+      return;
+    }
+    if (!fibulaSupabase) {
+      if (isLatest()) { setClaimsError('Conexão com o servidor indisponível.'); setClaimsLoading(false); }
+      return;
+    }
+    if (isLatest()) { if (showSpinner) setClaimsLoading(true); setClaimsError(''); }
+    try {
+      const result = await getMarketClaims(fibulaSupabase);
+      if (isLatest()) { setClaims(result.claims); setServerOffset(Date.parse(result.serverNow) - Date.now()); }
+    } catch (cause) {
+      if (isLatest()) setClaimsError(cause instanceof Error ? cause.message : 'Não foi possível carregar os resgates.');
+    } finally { if (isLatest()) setClaimsLoading(false); }
+  }, []);
+  useEffect(() => { void loadClaims(); }, [loadClaims]);
+  useEffect(() => {
+    const refreshClaims = () => { if (document.visibilityState === 'visible') void loadClaims(true); };
+    window.addEventListener('focus', refreshClaims);
+    document.addEventListener('visibilitychange', refreshClaims);
+    return () => { window.removeEventListener('focus', refreshClaims); document.removeEventListener('visibilitychange', refreshClaims); };
+  }, [loadClaims]);
+  const runClaim = async (claim: MarketClaim) => {
+    if (!fibulaSupabase || !online || !acquireMarketActionLock(actionBusyRef)) return;
+    setClaimBusyIds(current => new Set(current).add(claim.id));
+    setClaimErrors(current => { const next = { ...current }; delete next[claim.id]; return next; });
+    try {
+      await claimMarketClaim(fibulaSupabase, claim.id);
+      setClaims(current => current.filter(item => item.id !== claim.id));
+      setActionNotice('Retirado.');
+      window.setTimeout(() => setActionNotice(''), 3500);
+      void onWalletRefresh?.();
+      if (claim.kind === 'weapon' || claim.kind === 'armor' || claim.kind === 'accessory') void onClaimEquipmentRefresh?.(claim.kind);
+    } catch (cause) {
+      setClaimErrors(current => ({ ...current, [claim.id]: cause instanceof Error ? cause.message : 'Não foi possível retirar este resgate.' }));
+    } finally {
+      releaseMarketActionLock(actionBusyRef);
+      setClaimBusyIds(current => { const next = new Set(current); next.delete(claim.id); return next; });
+    }
+  };
+  const returnedClaims = claims.filter(claim => claim.type === 'item_returned');
+  const wonClaims = claims.filter(claim => claim.type === 'item_won');
+  const coinClaims = claims.filter(claim => claim.type === 'coins_sale' || claim.type === 'coins_refund');
+  const claimTitle = (claim: MarketClaim) => claim.equipment
+    ? 'model' in claim.equipment ? `Arma · ${claim.equipment.model}`
+      : 'piece' in claim.equipment ? `Armadura · ${claim.equipment.piece}` : `Acessório · ${claim.equipment.type}`
+    : claim.itemId ? itemLabel(claim.itemId) : 'Moedas';
+  const claimIcon = (claim: MarketClaim) => claim.itemId ? inventoryItemIcon(claim.itemId)
+    : claim.kind === 'weapon' ? <span aria-hidden="true">⚔️</span>
+    : claim.kind === 'armor' ? <span aria-hidden="true">🛡️</span>
+    : claim.kind === 'accessory' ? <span aria-hidden="true">💍</span> : <span aria-hidden="true">🪙</span>;
+  const claimCard = (claim: MarketClaim) => <article className="market-claim-card" key={claim.id}>
+    <div className="market-claim-main">
+      <span className="market-claim-icon">{claimIcon(claim)}</span>
+      <div><strong>{claim.type === 'coins_refund' ? 'Moedas devolvidas' : claimTitle(claim)}</strong>
+        {claim.equipment && <small>{RARITY_LABELS[claim.equipment.rarity]} · {attributesSummary(claim.equipment.attributes)}</small>}
+        {claim.itemId && <small>{claim.kind === 'rcore' ? 'Núcleo' : 'Item'}</small>}
+      </div>
+      <b>{claim.coins !== null ? `🪙 ${formatCoins(claim.coins)}` : `× ${claim.quantity ?? 1}`}</b>
+    </div>
+    {claimErrors[claim.id] && <p className="market-claim-error" role="alert">{claimErrors[claim.id]}</p>}
+    <button type="button" disabled={!online || claimBusyIds.has(claim.id)} onClick={() => { void runClaim(claim); }}>
+      {claimBusyIds.has(claim.id) ? 'Retirando…' : 'Retirar'}
+    </button>
+  </article>;
+  const claimGroup = (title: string, items: MarketClaim[]) => items.length > 0 && <section className="market-claim-group">
+    <h3>{title}</h3><div className="market-claim-list">{items.map(claimCard)}</div>
+  </section>;
 
   useEffect(() => { void loadConfig(); }, [loadConfig]);
   useEffect(() => { if (config) void loadListings(); }, [config, loadListings]);
@@ -336,6 +417,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
           </button>
         </header>
         {configError && <p className="market-error" role="alert">{configError}</p>}
+        {!showClaims ? <>
         <div className="market-results-heading">
           <strong>{scope === 'browse' ? 'Anúncios disponíveis' : scope === 'mine' ? 'Seus anúncios ativos' : 'Leilões em que você participa'}</strong>
           <span>{rangeLabel} · página {page + 1}</span>
@@ -356,11 +438,19 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
           <span>Página {page + 1}</span>
           <button type="button" disabled={!hasNextPage || loading} onClick={() => setPage(current => current + 1)}>Próxima →</button>
         </footer>
+        </> : <div className="market-claims-body">
+          {!online ? <div className="market-empty" role="status"><strong>O Market precisa de internet</strong></div>
+            : claimsLoading ? <div className="market-loading"><LoadingSpinner /></div>
+            : claimsError ? <div className="market-empty" role="alert"><strong>Não foi possível carregar os resgates</strong><p>{claimsError}</p><button type="button" onClick={() => { void loadClaims(true); }}>Tentar de novo</button></div>
+            : claims.length === 0 ? <div className="market-empty"><strong>Nada para resgatar.</strong></div>
+            : <>{claimGroup('Itens que voltaram', returnedClaims)}{claimGroup('Itens arrematados', wonClaims)}{claimGroup('Moedas a receber', coinClaims)}</>}
+        </div>}
         <nav className="market-bottom-filters" aria-label="Seções do Market">
           <div className="market-scope-tabs ranking-mode-tabs" role="tablist" aria-label="Seção">
-            <button type="button" role="tab" className={scope === 'browse' ? 'active' : ''} aria-selected={scope === 'browse'} onClick={() => changeScope('browse')}>Explorar</button>
-            <button type="button" role="tab" className={scope === 'mine' ? 'active' : ''} aria-selected={scope === 'mine'} onClick={() => changeScope('mine')}>Meus anúncios</button>
-            <button type="button" role="tab" className={scope === 'bidding' ? 'active' : ''} aria-selected={scope === 'bidding'} onClick={() => changeScope('bidding')}>Meus lances</button>
+            <button type="button" role="tab" className={!showClaims && scope === 'browse' ? 'active' : ''} aria-selected={!showClaims && scope === 'browse'} onClick={() => { setShowClaims(false); changeScope('browse'); }}>Explorar</button>
+            <button type="button" role="tab" className={!showClaims && scope === 'mine' ? 'active' : ''} aria-selected={!showClaims && scope === 'mine'} onClick={() => { setShowClaims(false); changeScope('mine'); }}>Meus anúncios</button>
+            <button type="button" role="tab" className={!showClaims && scope === 'bidding' ? 'active' : ''} aria-selected={!showClaims && scope === 'bidding'} onClick={() => { setShowClaims(false); changeScope('bidding'); }}>Meus lances</button>
+            <button type="button" role="tab" className={showClaims ? 'active' : ''} aria-selected={showClaims} onClick={() => { setShowClaims(true); void loadClaims(true); }}>Resgate{claims.length > 0 ? ` (${claims.length})` : ''}</button>
           </div>
         </nav>
         {actionNotice && <p className="market-action-notice" role="status">{actionNotice}</p>}
