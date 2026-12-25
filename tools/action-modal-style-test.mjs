@@ -52,12 +52,32 @@ function contrast(fg,bg) {
   const a=luminance(fg), b=luminance(bg);
   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
 }
-const pairs = [
+function scopedToken(selector, name) {
+  const escaped = selector.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\const pairs = [
   ['botão principal', token('--rl-gold-fg'), token('--rl-gold')],
   ['botão secundário', token('--rl-cyan-fg'), token('--rl-cyan')],
   ['Excluir', token('--rl-head-fg'), token('--rl-down')],
   ['cabeçalho', token('--rl-head-fg'), token('--rl-head')],
   ['botão ×', token('--rl-head-fg'), token('--rl-panel-soft')],
+];');
+  const block = css.match(new RegExp(escaped+'\\s*\\{([^{}]*)\\}'))?.[1];
+  assert.ok(block, 'escopo real ausente: '+selector);
+  const value = block.match(new RegExp(name+'\\s*:\\s*(#[0-9a-fA-F]{6})'))?.[1];
+  assert.ok(value, 'token '+name+' ausente em '+selector);
+  return value.toLowerCase();
+}
+const arsenalScope = 'body:has(.side-page.arsenal-side)';
+const bauScope = 'body:has(.side-page.bau-side)';
+assert.match(compact, /side-page\\.arsenal-side[\\s\\S]*?header button::after/);
+assert.match(compact, /side-page\\.bau-side[\\s\\S]*?header button::after/);
+const pairs = [
+  ['botão principal', token('--rl-gold-fg'), token('--rl-gold')],
+  ['botão secundário', token('--rl-cyan-fg'), token('--rl-cyan')],
+  ['Excluir', token('--rl-head-fg'), token('--rl-down')],
+  ['cabeçalho Arsenal', scopedToken(arsenalScope, '--rl-head-fg'), scopedToken(arsenalScope, '--rl-head')],
+  ['cabeçalho Baú', scopedToken(bauScope, '--rl-head-fg'), scopedToken(bauScope, '--rl-head')],
+  ['botão × Arsenal', scopedToken(arsenalScope, '--rl-head-fg'), token('--rl-panel-soft')],
+  ['botão × Baú', scopedToken(bauScope, '--rl-head-fg'), token('--rl-panel-soft')],
 ];
 for (const [label,fg,bg] of pairs) {
   const ratio=contrast(fg,bg);
