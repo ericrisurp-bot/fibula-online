@@ -172,6 +172,7 @@ const contrastPairs = [
   ['Cabeçalho do modal', marketTokens['--rl-head-fg'], marketTokens['--rl-head']],
   ['Texto do cartão e input', marketTokens['--rl-card-fg'], marketTokens['--rl-card']],
   ['Texto secundário do cartão', marketTokens['--rl-card-muted'], marketTokens['--rl-card']],
+  ['Resumo do item', marketTokens['--rl-text'], marketTokens['--rl-panel-soft']],
   ['Botão primário', marketTokens['--rl-gold-fg'], marketTokens['--rl-gold']],
   ['Aviso de erro', marketTokens['--rl-down'], marketTokens['--rl-card']],
 ];

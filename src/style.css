@@ -17757,5 +17757,5 @@ body:has(.tailor-page) {
 .market-sell-item>span{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:8px;background:var(--rl-card);color:var(--rl-card-fg);font-size:24px}
 .market-sell-item>div{display:grid;flex:1;min-width:0;gap:3px}
 .market-sell-item strong{overflow-wrap:anywhere;font-size:13px}
-.market-sell-item small{color:var(--rl-card-muted);font-size:10px}
+.market-sell-item small{color:var(--rl-text);font-size:10px}
 .market-sell-item>b{font-size:12px;white-space:nowrap}
