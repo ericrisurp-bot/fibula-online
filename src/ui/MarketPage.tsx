@@ -3,7 +3,7 @@ import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
 import {
-  getMarketConfig, getMarketListings, MARKET_CLASSES,
+  getMarketConfig, getMarketListings, placeMarketBid, cancelMarketListing, MARKET_CLASSES,
   formatMarketCountdown, getExpiredMarketListingsKey, type MarketCategory, type MarketClassKey, type MarketConfig,
   type MarketAttribute, type MarketListing, type MarketScope,
 } from '../game/market';
@@ -94,7 +94,7 @@ function listingIcon(listing: MarketListing) {
   if (listing.kind === 'rcore') return <span aria-hidden="true">💎</span>;
   return <span aria-hidden="true">📦</span>;
 }
-function ListingCard({ listing, now }: { listing: MarketListing; now: number }) {
+function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing: MarketListing; now: number; scope: MarketScope; online: boolean; onBid: (listing: MarketListing) => void; onCancel: (listing: MarketListing) => void }) {
   const target = listing.endsAt ?? listing.expiresAt;
   const hasBids = listing.bidCount > 0;
   const price = listing.currentBid ?? listing.startPrice;
@@ -112,7 +112,7 @@ function ListingCard({ listing, now }: { listing: MarketListing; now: number }) 
       </div>
       <div className="market-listing-tags">
         {listing.isMine && <span>Seu anúncio</span>}
-        {listing.isHighBidder && <span>Seu lance é o melhor</span>}
+        {listing.isHighBidder && <span>Seu lance</span>}
       </div>
     </header>
     {details.length > 0 && <p className="market-listing-details">{details.join(' · ')}</p>}
@@ -125,11 +125,20 @@ function ListingCard({ listing, now }: { listing: MarketListing; now: number }) 
         ? <><span>Lances <b>{listing.bidCount}</b></span><span className="market-listing-expiry">Termina em <b>{countdown}</b></span></>
         : <span className="market-listing-expiry">Sem lances · expira em <b>{countdown}</b></span>}
     </div>
+    <div className="market-listing-actions">
+      {!listing.isMine && (scope === 'browse' || scope === 'bidding') && (
+        listing.isHighBidder
+          ? <button type="button" disabled>Seu lance é o maior</button>
+          : <button type="button" disabled={!online} title={!online ? 'O Market precisa de internet' : undefined} onClick={() => onBid(listing)}>Dar lance</button>
+      )}
+      {listing.isMine && scope === 'mine' && listing.bidCount === 0 && <button type="button" onClick={() => onCancel(listing)}>Cancelar anúncio</button>}
+      {listing.isMine && scope === 'mine' && listing.bidCount > 0 && <span className="market-cannot-cancel">Recebeu lance — não pode cancelar</span>}
+    </div>
   </article>;
 }
 
-type Props = { onBack: () => void; coinCount: number };
-export default function MarketPage({ onBack, coinCount }: Props) {
+type Props = { onBack: () => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown> };
+export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props) {
   const [scope, setScope] = useState<MarketScope>('browse');
   const [category, setCategory] = useState<MarketCategory | null>(null);
   const [classKey, setClassKey] = useState<MarketClassKey | null>(null);
@@ -144,6 +153,13 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const [error, setError] = useState('');
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [bidTarget, setBidTarget] = useState<MarketListing | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<MarketListing | null>(null);
+  const [bidAmount, setBidAmount] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
+  const actionBusyRef = useRef(false);
+  const [actionNotice, setActionNotice] = useState('');
   const categoryTriggerRef = useRef<HTMLButtonElement>(null);
   const categoryDialogRef = useRef<HTMLDivElement>(null);
   const categoryDialogWasOpenRef = useRef(false);
@@ -278,6 +294,37 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const hasNextPage = listings.length === PAGE_SIZE;
   const rangeLabel = useMemo(() => listings.length ? `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + listings.length}` : '0', [page, listings.length]);
 
+  const minimumBid = bidTarget ? (bidTarget.currentBid === null ? bidTarget.startPrice : bidTarget.currentBid + (config?.minIncrement ?? 1)) : 0;
+  const parsedBidAmount = /^\\d+$/.test(bidAmount) ? Number(bidAmount) : NaN;
+  const bidIsValid = Number.isSafeInteger(parsedBidAmount) && parsedBidAmount >= minimumBid
+    && parsedBidAmount <= coinCount && parsedBidAmount <= (config?.maxPrice ?? 0);
+  const runBid = async () => {
+    if (!bidTarget || !config || !fibulaSupabase || actionBusyRef.current || !online || !bidIsValid) return;
+    actionBusyRef.current = true; setActionBusy(true); setActionError('');
+    try {
+      const result = await placeMarketBid(fibulaSupabase, { listingId: bidTarget.id, amount: parsedBidAmount });
+      setListings(current => current.map(item => item.id === result.listing.id ? result.listing : item));
+      setServerOffset(Date.parse(result.serverNow) - Date.now());
+      setBidTarget(null); setBidAmount(''); void onWalletRefresh?.();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Não foi possível registrar o lance.';
+      setActionError(message);
+      if (/terminou|lance mínimo/i.test(message)) void loadListings(true);
+    } finally { actionBusyRef.current = false; setActionBusy(false); }
+  };
+  const runCancel = async () => {
+    if (!cancelTarget || !fibulaSupabase || actionBusyRef.current || !online) return;
+    actionBusyRef.current = true; setActionBusy(true); setActionError('');
+    try {
+      const result = await cancelMarketListing(fibulaSupabase, cancelTarget.id);
+      setListings(current => current.filter(item => item.id !== cancelTarget.id));
+      setServerOffset(Date.parse(result.serverNow) - Date.now());
+      setCancelTarget(null); setActionNotice('Anúncio cancelado. O item ficará guardado para resgate.');
+      window.setTimeout(() => setActionNotice(''), 3500); void onWalletRefresh?.();
+    } catch (cause) { setActionError(cause instanceof Error ? cause.message : 'Não foi possível cancelar o anúncio.'); }
+    finally { actionBusyRef.current = false; setActionBusy(false); }
+  };
+
   const changeScope = (next: MarketScope) => { setScope(next); setPage(0); };
   const changeCategory = (next: MarketCategory | null) => { setCategory(next); setClassKey(null); setPage(0); };
   const changeClass = (next: MarketClassKey | null) => { setClassKey(next); setPage(0); };
@@ -301,7 +348,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
             : loading ? <div className="market-loading"><LoadingSpinner /></div>
             : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
             : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
-            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} />)}</div>}
+            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} scope={scope} online={online} onBid={item => { setBidTarget(item); setBidAmount(String(item.currentBid === null ? item.startPrice : item.currentBid + (config?.minIncrement ?? 1))); setActionError(''); }} onCancel={item => { setCancelTarget(item); setActionError(''); }} />)}</div>}
         </div>
         <div className="market-filter-row">
           <span className="market-active-filters">Categoria: {category === null ? 'Todas' : CATEGORY_LABELS[category]}{category === 'arma' && classKey ? ' · ' + CLASS_LABELS[classKey] : ''}</span>
@@ -319,6 +366,32 @@ export default function MarketPage({ onBack, coinCount }: Props) {
             <button type="button" role="tab" className={scope === 'bidding' ? 'active' : ''} aria-selected={scope === 'bidding'} onClick={() => changeScope('bidding')}>Meus lances</button>
           </div>
         </nav>
+        {actionNotice && <p className="market-action-notice" role="status">{actionNotice}</p>}
+        {bidTarget && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !actionBusy) setBidTarget(null); }}>
+          <section className="market-action-dialog" role="dialog" aria-modal="true" aria-label="Dar lance">
+            <header><h2>Dar lance</h2><button type="button" aria-label="Fechar" disabled={actionBusy} onClick={() => setBidTarget(null)}>×</button></header>
+            <div className="market-action-card">
+              <p>Valor mínimo: <strong>{formatCoins(minimumBid)} 🪙</strong></p>
+              <label htmlFor="market-bid-amount">Seu lance</label>
+              <input id="market-bid-amount" type="number" inputMode="numeric" step="1" min={minimumBid} max={Math.min(coinCount, config?.maxPrice ?? coinCount)} value={bidAmount} onChange={event => setBidAmount(event.target.value)} />
+              <p>Saldo atual: <strong>{formatCoins(coinCount)} 🪙</strong></p>
+              <small>As moedas do lance ficam reservadas e voltam se alguém cobrir.</small>
+              {!online && <p role="status">O Market precisa de internet</p>}
+              {actionError && <p className="market-action-error" role="alert">{actionError}</p>}
+              <div className="market-action-buttons"><button type="button" className="market-action-primary" disabled={!online || actionBusy || !bidIsValid} onClick={() => { void runBid(); }}>{actionBusy ? 'Enviando…' : 'Confirmar lance'}</button><button type="button" disabled={actionBusy} onClick={() => setBidTarget(null)}>Cancelar</button></div>
+            </div>
+          </section>
+        </div>}
+        {cancelTarget && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !actionBusy) setCancelTarget(null); }}>
+          <section className="market-action-dialog" role="dialog" aria-modal="true" aria-label="Cancelar anúncio">
+            <header><h2>Cancelar anúncio</h2><button type="button" aria-label="Fechar" disabled={actionBusy} onClick={() => setCancelTarget(null)}>×</button></header>
+            <div className="market-action-card"><p>Cancelar este anúncio? O item voltará para a sua área de resgate.</p>
+              {!online && <p role="status">O Market precisa de internet</p>}
+              {actionError && <p className="market-action-error" role="alert">{actionError}</p>}
+              <div className="market-action-buttons"><button type="button" className="market-action-primary" disabled={!online || actionBusy} onClick={() => { void runCancel(); }}>{actionBusy ? 'Cancelando…' : 'Confirmar cancelamento'}</button><button type="button" disabled={actionBusy} onClick={() => setCancelTarget(null)}>Cancelar</button></div>
+            </div>
+          </section>
+        </div>}
         {categoryDialogOpen && <div className="market-category-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setCategoryDialogOpen(false); }}>
           <div ref={categoryDialogRef} className="market-category-dialog" role="dialog" aria-modal="true" aria-label="Escolher categoria" tabIndex={-1}>
             <header className="market-category-dialog-head"><h2>Categorias</h2><button type="button" className="market-category-close" aria-label="Fechar categorias" onClick={() => setCategoryDialogOpen(false)}>×</button></header>
