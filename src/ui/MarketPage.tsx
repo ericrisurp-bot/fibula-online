@@ -131,8 +131,8 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing
           ? <button type="button" disabled>Seu lance é o maior</button>
           : <button type="button" disabled={!online} title={!online ? 'O Market precisa de internet' : undefined} onClick={() => onBid(listing)}>Dar lance</button>
       )}
-      {listing.isMine && scope === 'mine' && listing.bidCount === 0 && <button type="button" onClick={() => onCancel(listing)}>Cancelar anúncio</button>}
-      {listing.isMine && scope === 'mine' && listing.bidCount > 0 && <span className="market-cannot-cancel">Recebeu lance — não pode cancelar</span>}
+      {listing.isMine && scope === 'mine' && listing.status === 'active' && listing.bidCount === 0 && <button type="button" onClick={() => onCancel(listing)}>Cancelar anúncio</button>}
+      {listing.isMine && scope === 'mine' && listing.status === 'active' && listing.bidCount > 0 && <span className="market-cannot-cancel">Recebeu lance — não pode cancelar</span>}
     </div>
   </article>;
 }
