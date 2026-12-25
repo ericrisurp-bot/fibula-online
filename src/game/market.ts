@@ -377,3 +377,73 @@ export function isMarketBidAmountValid(
   return Number.isSafeInteger(amount) && amount >= getMarketMinimumBid(listing, config.minIncrement)
     && amount <= coinCount && amount <= config.maxPrice;
 }
+
+
+export type MarketClaimType = 'item_returned' | 'item_won' | 'coins_sale' | 'coins_refund';
+export type MarketClaim = {
+  id: string; type: MarketClaimType; kind: MarketKind | null; itemId: string | null;
+  quantity: number | null; equipment: MarketEquipment | null; coins: number | null; createdAt: string;
+};
+export type MarketClaimsResult = { claims: MarketClaim[]; serverNow: string };
+export type MarketClaimResult = { inventory: Array<{ itemId: string; quantity: number }>; serverNow: string };
+
+export function parseMarketClaimsResult(value: unknown): MarketClaimsResult {
+  if (!record(value) || !exactKeys(value, ['claims', 'serverNow']) || !Array.isArray(value.claims)
+    || value.claims.length > 500 || !isoDate(value.serverNow)) throw new Error('Resposta de resgates do Market inválida.');
+  const claims: MarketClaim[] = value.claims.map(entry => {
+    const keys = ['id', 'type', 'kind', 'itemId', 'quantity', 'equipment', 'coins', 'createdAt'];
+    if (!record(entry) || !exactKeys(entry, keys) || !validMarketUuid(entry.id)
+      || !['item_returned', 'item_won', 'coins_sale', 'coins_refund'].includes(String(entry.type))
+      || !isoDate(entry.createdAt)) throw new Error('Resgate do Market inválido.');
+    const type = entry.type as MarketClaimType;
+    if (type === 'coins_sale' || type === 'coins_refund') {
+      if (entry.kind !== null || entry.itemId !== null || entry.quantity !== null || entry.equipment !== null
+        || !integer(entry.coins, 1)) throw new Error('Resgate de moedas inválido.');
+      return { id: entry.id, type, kind: null, itemId: null, quantity: null, equipment: null, coins: entry.coins, createdAt: entry.createdAt };
+    }
+    if (!['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(String(entry.kind)) || entry.coins !== null) {
+      throw new Error('Resgate de item inválido.');
+    }
+    const kind = entry.kind as MarketKind;
+    let equipment: MarketEquipment | null = null;
+    if (kind === 'stack' || kind === 'rcore') {
+      if (!text(entry.itemId, 1000) || !integer(entry.quantity, 1, 1_000_000) || entry.equipment !== null) {
+        throw new Error('Item do resgate inválido.');
+      }
+    } else {
+      if (entry.itemId !== null || entry.quantity !== null) throw new Error('Peça do resgate inválida.');
+      equipment = kind === 'weapon' ? parseWeapon(entry.equipment)
+        : kind === 'armor' ? parseArmor(entry.equipment) : parseAccessory(entry.equipment);
+      if (!equipment) throw new Error('Equipamento do resgate inválido.');
+    }
+    return { id: entry.id, type, kind, itemId: entry.itemId as string | null,
+      quantity: entry.quantity as number | null, equipment, coins: null, createdAt: entry.createdAt };
+  });
+  return { claims, serverNow: value.serverNow };
+}
+
+export function parseMarketClaimResult(value: unknown): MarketClaimResult {
+  if (!record(value) || !exactKeys(value, ['inventory', 'serverNow']) || !Array.isArray(value.inventory)
+    || value.inventory.length > 10_000 || !isoDate(value.serverNow)) throw new Error('Resposta do resgate inválida.');
+  const seen = new Set<string>();
+  const inventory = value.inventory.map(entry => {
+    if (!record(entry) || !exactKeys(entry, ['itemId', 'quantity']) || !text(entry.itemId, 1000)
+      || !integer(entry.quantity, 1, 1_000_000) || seen.has(entry.itemId)) throw new Error('Inventário do resgate inválido.');
+    seen.add(entry.itemId);
+    return { itemId: entry.itemId, quantity: entry.quantity };
+  });
+  return { inventory, serverNow: value.serverNow };
+}
+
+export async function getMarketClaims(client: SupabaseClient): Promise<MarketClaimsResult> {
+  const { data, error } = await client.rpc('fibula_market_claims_list');
+  if (error) throw new Error(error.message);
+  return parseMarketClaimsResult(data);
+}
+
+export async function claimMarketClaim(client: SupabaseClient, claimId: string): Promise<MarketClaimResult> {
+  if (!validMarketUuid(claimId)) throw new Error('Resgate inválido.');
+  const { data, error } = await client.rpc('fibula_market_claim', { p_claim_id: claimId });
+  if (error) throw new Error(error.message);
+  return parseMarketClaimResult(data);
+}
