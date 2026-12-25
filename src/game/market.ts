@@ -298,7 +298,7 @@ function parseMarketActionListing(value: unknown): { listing: MarketListing; ser
 function validMarketUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
-const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
+const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;\nconst MATERIAL_ITEM_ID = /^(?!moeda$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
 export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number };
 
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
@@ -306,7 +306,7 @@ export async function createMarketListing(client: SupabaseClient, input: CreateM
   if (!record(input) || Object.keys(input).some(key => !allowed.includes(key))
     || !['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(input.kind)
     || !integer(input.startPrice, 1)
-    || (input.kind === 'stack' && (!text(input.itemId, 128) || !(input.itemId === 'wood' || input.itemId === 'cotton:common' || CLOSED_CORE_ITEM_ID.test(input.itemId)) || input.equipmentId !== undefined))
+    || (input.kind === 'stack' && (!text(input.itemId, 128) || !(MATERIAL_ITEM_ID.test(input.itemId) || CLOSED_CORE_ITEM_ID.test(input.itemId)) || input.equipmentId !== undefined))
     || (input.kind === 'rcore' && (!text(input.itemId, 128) || !input.itemId.startsWith('rcore:') || input.equipmentId !== undefined))
     || (['weapon', 'armor', 'accessory'].includes(input.kind) && (!validMarketUuid(input.equipmentId) || input.itemId !== undefined))) {
     throw new Error('Dados do anúncio inválidos.');
