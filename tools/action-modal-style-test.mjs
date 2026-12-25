@@ -39,7 +39,7 @@ assert.match(armor, /className="arsenal-action-button is-secondary"/);
 assert.match(accessory, /arsenal-action-market/);
 
 function token(name) {
-  const matches = [...css.matchAll(new RegExp('(?:^|[;{\\s])'+name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')+'\\s*:\\s*(#[0-9a-fA-F]{6})', 'g'))];
+  const matches = [...css.matchAll(new RegExp('(?:^|[;{\\s])'+name+'\\s*:\\s*(#[0-9a-fA-F]{6})', 'g'))];
   assert.ok(matches.length, 'token real ausente: '+name);
   return matches.at(-1)[1].toLowerCase();
 }
