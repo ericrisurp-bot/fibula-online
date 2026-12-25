@@ -137,7 +137,7 @@ assert.equal(quantity(seller, 'wood'), 10);
 assert.equal(buyer.reservedCoins, 50);
 
 // 7. Contabilidade: item anunciado está retido; moedas reservadas não são gastas duas vezes.
-assert.equal(quantity(seller, 'wood') + quantity(buyer, 'wood'), 20);
+assert.equal(quantity(seller, 'wood') + quantity(buyer, 'wood') + nonCancellable.quantity, 20);
 assert.equal(seller.coins + buyer.coins, 600);
 assert.equal(buyer.reservedCoins, 50);
 
