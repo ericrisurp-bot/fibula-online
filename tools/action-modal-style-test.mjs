@@ -53,15 +53,11 @@ function contrast(fg,bg) {
   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
 }
 function scopedToken(selector, name) {
-  const escaped = selector.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\const pairs = [
-  ['botão principal', token('--rl-gold-fg'), token('--rl-gold')],
-  ['botão secundário', token('--rl-cyan-fg'), token('--rl-cyan')],
-  ['Excluir', token('--rl-head-fg'), token('--rl-down')],
-  ['cabeçalho', token('--rl-head-fg'), token('--rl-head')],
-  ['botão ×', token('--rl-head-fg'), token('--rl-panel-soft')],
-];');
-  const block = css.match(new RegExp(escaped+'\\s*\\{([^{}]*)\\}'))?.[1];
-  assert.ok(block, 'escopo real ausente: '+selector);
+  const start = css.indexOf(selector+' {');
+  assert.ok(start >= 0, 'escopo real ausente: '+selector);
+  const end = css.indexOf('}', start);
+  assert.ok(end > start, 'bloco CSS sem fechamento: '+selector);
+  const block = css.slice(start, end);
   const value = block.match(new RegExp(name+'\\s*:\\s*(#[0-9a-fA-F]{6})'))?.[1];
   assert.ok(value, 'token '+name+' ausente em '+selector);
   return value.toLowerCase();
