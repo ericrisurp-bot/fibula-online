@@ -245,7 +245,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
       if (isLatest()) { setClaimsError('Conexão com o servidor indisponível.'); setClaimsLoading(false); }
       return;
     }
-    if (isLatest()) { if (showSpinner) setClaimsLoading(true); setClaimsError(''); }
+    if (isLatest()) { setClaimsLoading(true); setClaimsError(''); }
     try {
       const result = await getMarketClaims(fibulaSupabase);
       if (isLatest()) { setClaims(result.claims); setServerOffset(Date.parse(result.serverNow) - Date.now()); }
