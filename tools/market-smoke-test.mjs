@@ -103,6 +103,23 @@ assert.doesNotMatch(pageSource, /<button[^>]*>← Lobby<\/button>/);
 assert.match(pageSource, /<div className="market-results-body">[\s\S]*?<footer className="market-pagination">[\s\S]*?<nav className="market-bottom-filters"/);
 assert.doesNotMatch(pageSource, /<select/);
 assert.match(pageSource, /className="market-filters ranking-category-tabs"/);
+// O CSS do Market herda a paleta Royale do Ranking; somente moeda/raridade podem manter cores literais.
+const marketCssStart = cssSource.indexOf('.market-');
+assert.notEqual(marketCssStart, -1, 'CSS do Market precisa existir');
+const marketCss = cssSource.slice(marketCssStart);
+const MARKET_ALLOWED_COLOR_LITERALS = new Set([
+  '#ffe3a0', // dourado histórico de moeda; preferir --rl-gold quando declarado no CSS
+  '#5fe08f', '#6db3ff', '#c995ff', '#ffaa4d', // raridades de itemPresentation
+]);
+const marketColorLiterals = marketCss.match(/#[0-9a-fA-F]{3,8}\\b|rgba?\\([^)]*\\)/g) ?? [];
+assert.deepEqual(
+  marketColorLiterals.filter(color => !MARKET_ALLOWED_COLOR_LITERALS.has(color.toLowerCase())),
+  [],
+  'CSS do Market não pode introduzir cores literais fora da allowlist explícita de moeda/raridade',
+);
+assert.match(marketCss, /\.market-error[^}]*border[^;]*var\\(--rl-down\\)/);
+assert.doesNotMatch(marketCss, /\.market-offline/);
+
 assert.match(cssSource, /\.side-page\.market-page\s*\{[\s\S]*?background:var\(--rl-bg\)!important/);
 assert.match(cssSource, /\.side-page\.market-page \.station-page-content,[\s\S]*?\.side-page\.market-page \.side-page-content\s*\{[\s\S]*?background:var\(--rl-bg\)!important[\s\S]*?color:var\(--rl-text\)!important/);
 assert.match(cssSource, /\.side-page\.market-page \.market-results-body\s*\{[\s\S]*?overflow-y:auto/);
