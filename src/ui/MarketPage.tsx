@@ -313,7 +313,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
     const refresh = window.setInterval(() => { if (document.visibilityState === 'visible') void loadListings(true); }, 30_000);
     const onFocus = () => { if (document.visibilityState === 'visible') void loadListings(true); };
-    const onOnline = () => { setOnline(true); void loadConfig(); if (config) void loadListings(true); };
+    const onOnline = () => { setOnline(true); void loadConfig(); void loadClaims(); if (config) void loadListings(true); };
     const onOffline = () => setOnline(false);
     window.addEventListener('focus', onFocus);
     window.addEventListener('online', onOnline);
@@ -326,7 +326,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onFocus);
     };
-  }, [loadListings, loadConfig, config]);
+  }, [loadListings, loadConfig, loadClaims, config]);
 
   useEffect(() => {
     if (!categoryDialogOpen) {
