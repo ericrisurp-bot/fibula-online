@@ -112,6 +112,7 @@ assert.match(pageSource, /market-category-options/);
 assert.match(pageSource, /changeCategory\(option\.value\)/);
 assert.match(pageSource, /changeClass\(key\)/);
 assert.match(pageSource, /document\.addEventListener\('keydown', onKeyDown\)/);
+assert.match(pageSource, /document\.addEventListener\('focusin', onFocusIn\)/);
 assert.match(pageSource, /event\.key === 'Escape'/);
 assert.match(pageSource, /categoryTriggerRef\.current\?\.focus\(\)/);
 assert.match(pageSource, /market-active-filters/);
@@ -150,7 +151,7 @@ assert.match(marketCss, /\.market-listing-details\{margin:0;color:var\(--rl-card
 assert.match(marketCss, /\.market-listing-meta b\{color:var\(--rl-card-fg\)/);
 assert.match(marketCss, /\.market-wallet>div>strong\{color:var\(--rl-text\)!important\}/);
 assert.match(marketCss, /\.market-category-dialog\{[\s\S]*?background:var\(--rl-panel/);
-assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?rgba\(10,20,45,\.78\)/);
+assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?z-index:1300[\s\S]*?rgba\(10,20,45,\.78\)/);
 assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
 assert.match(marketCss, /\.market-category-trigger\{[^}]*width:44px;height:44px/);
 assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.85/);
