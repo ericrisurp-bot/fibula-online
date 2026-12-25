@@ -241,6 +241,9 @@ export default function MarketPage({ onBack, coinCount }: Props) {
     const dialog = categoryDialogRef.current;
     const getFocusable = () => dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
     getFocusable()?.[0]?.focus();
+    const onFocusIn = (event: FocusEvent) => {
+      if (dialog && event.target instanceof Node && !dialog.contains(event.target)) getFocusable()?.[0]?.focus();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); setCategoryDialogOpen(false); return; }
       if (event.key !== 'Tab') return;
@@ -250,7 +253,11 @@ export default function MarketPage({ onBack, coinCount }: Props) {
       else if (!event.shiftKey && document.activeElement === items[items.length - 1]) { event.preventDefault(); items[0].focus(); }
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocusIn);
+    };
   }, [categoryDialogOpen]);
 
   const serverNow = now + serverOffset;
