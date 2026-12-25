@@ -352,3 +352,13 @@ export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind;
   if (input.kind === 'rcore') return typeof input.itemId === 'string' && input.itemId.startsWith('rcore:');
   return validMarketUuid(input.equipmentId) && input.equipped !== true;
 }
+
+
+export function acquireMarketActionLock(lock: { current: boolean }): boolean {
+  if (lock.current) return false;
+  lock.current = true;
+  return true;
+}
+export function releaseMarketActionLock(lock: { current: boolean }): void {
+  lock.current = false;
+}
