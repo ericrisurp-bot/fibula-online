@@ -9,6 +9,7 @@ import {
 } from '../game/market';
 import LoadingSpinner from './LoadingSpinner';
 import PageFrame from './PageFrame';
+import BackToLobbyButton from './BackToLobbyButton';
 
 const PAGE_SIZE = 50;
 const CATEGORY_OPTIONS: Array<{ value: MarketCategory; label: string }> = [
@@ -248,7 +249,7 @@ export default function MarketPage({ onBack, coinCount }: Props) {
   const changeCategory = (next: MarketCategory | null) => { setCategory(next); setClassKey(null); setPage(0); };
   const changeClass = (next: MarketClassKey | null) => { setClassKey(next); setPage(0); };
 
-  return <PageFrame eyebrow="MERCADO" title="Market" onBack={onBack} stateClassName="side-page market-page">
+  return <PageFrame eyebrow="MERCADO" title="Market" onBack={onBack} hideHeader stateClassName="side-page market-page">
     <div className="station-page-content side-page-content market-page-content">
       <section className="side-page-panel market-panel">
         <header className="market-wallet">
@@ -258,40 +259,39 @@ export default function MarketPage({ onBack, coinCount }: Props) {
           </button>
         </header>
         {configError && <p className="market-error" role="alert">{configError}</p>}
-        <nav className="market-scope-tabs" aria-label="Seção do Market">
-          <button type="button" className={scope === 'browse' ? 'active' : ''} aria-pressed={scope === 'browse'} onClick={() => changeScope('browse')}>Mercado</button>
-          <button type="button" className={scope === 'mine' ? 'active' : ''} aria-pressed={scope === 'mine'} onClick={() => changeScope('mine')}>Meus anúncios</button>
-          <button type="button" className={scope === 'bidding' ? 'active' : ''} aria-pressed={scope === 'bidding'} onClick={() => changeScope('bidding')}>Meus lances</button>
-        </nav>
-        <div className="market-filters">
-          <label>Categoria
-            <select value={category ?? ''} onChange={event => changeCategory(event.target.value ? event.target.value as MarketCategory : null)}>
-              <option value="">Todas as categorias</option>
-              {CATEGORY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-          </label>
-          {category === 'arma' && <label>Classe
-            <select value={classKey ?? ''} onChange={event => changeClass(event.target.value ? event.target.value as MarketClassKey : null)}>
-              <option value="">Todas as classes</option>
-              {MARKET_CLASSES.map(key => <option key={key} value={key}>{CLASS_LABELS[key]}</option>)}
-            </select>
-          </label>}
-        </div>
         <div className="market-results-heading">
           <strong>{scope === 'browse' ? 'Anúncios disponíveis' : scope === 'mine' ? 'Seus anúncios ativos' : 'Leilões em que você participa'}</strong>
           <span>{rangeLabel} · página {page + 1}</span>
         </div>
-        {!online ? <div className="market-empty" role="status"><span aria-hidden="true">📡</span><strong>O Market precisa de internet.</strong></div>
-          : loading ? <div className="market-loading"><LoadingSpinner /></div>
-          : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
-          : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
-          : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} />)}</div>}
+        <div className="market-results-body">
+          {!online ? <div className="market-empty" role="status"><span aria-hidden="true">📡</span><strong>O Market precisa de internet.</strong></div>
+            : loading ? <div className="market-loading"><LoadingSpinner /></div>
+            : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
+            : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
+            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} />)}</div>}
+        </div>
         <footer className="market-pagination">
           <button type="button" disabled={page === 0 || loading} onClick={() => setPage(current => Math.max(0, current - 1))}>← Anterior</button>
           <span>Página {page + 1}</span>
           <button type="button" disabled={!hasNextPage || loading} onClick={() => setPage(current => current + 1)}>Próxima →</button>
         </footer>
+        <nav className="market-bottom-filters" aria-label="Filtros do Market">
+          <div className="market-scope-tabs ranking-mode-tabs" role="tablist" aria-label="Seção">
+            <button type="button" role="tab" className={scope === 'browse' ? 'active' : ''} aria-selected={scope === 'browse'} onClick={() => changeScope('browse')}>Explorar</button>
+            <button type="button" role="tab" className={scope === 'mine' ? 'active' : ''} aria-selected={scope === 'mine'} onClick={() => changeScope('mine')}>Meus anúncios</button>
+            <button type="button" role="tab" className={scope === 'bidding' ? 'active' : ''} aria-selected={scope === 'bidding'} onClick={() => changeScope('bidding')}>Meus lances</button>
+          </div>
+          <div className="market-filters ranking-category-tabs" role="group" aria-label="Categoria">
+            <button type="button" className={category === null ? 'active' : ''} aria-pressed={category === null} onClick={() => changeCategory(null)}>Todas</button>
+            {CATEGORY_OPTIONS.map(option => <button key={option.value} type="button" className={category === option.value ? 'active' : ''} aria-pressed={category === option.value} onClick={() => changeCategory(option.value)}>{CATEGORY_LABELS[option.value]}</button>)}
+            {category === 'arma' && <div className="market-class-filters" role="group" aria-label="Classe da arma">
+              <button type="button" className={classKey === null ? 'active' : ''} aria-pressed={classKey === null} onClick={() => changeClass(null)}>Todas classes</button>
+              {MARKET_CLASSES.map(key => <button key={key} type="button" className={classKey === key ? 'active' : ''} aria-pressed={classKey === key} onClick={() => changeClass(key)}>{CLASS_LABELS[key]}</button>)}
+            </div>}
+          </div>
+        </nav>
       </section>
     </div>
+    <BackToLobbyButton onClick={onBack} />
   </PageFrame>;
 }
