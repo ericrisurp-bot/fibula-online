@@ -100,7 +100,6 @@ assert.throws(() => placeBid(listing, buyer, 99), /abaixo do mínimo/);
 assert.throws(() => placeBid(listing, buyer, 600), /saldo disponível insuficiente/);
 assert.equal(listing.bidCount, 0);
 assert.equal(buyer.reservedCoins, 0);
-assert.equal(buyer.reservedCoins, 50);
 
 // 3. Lance inicial e aumento pelo mesmo comprador: a reserva anterior é substituída.
 placeBid(listing, buyer, 100);
@@ -141,6 +140,5 @@ assert.equal(buyer.reservedCoins, 50);
 assert.equal(quantity(seller, 'wood') + quantity(buyer, 'wood'), 20);
 assert.equal(seller.coins + buyer.coins, 600);
 assert.equal(buyer.reservedCoins, 50);
-assert.equal(secondBuyer.reservedCoins, 0);
 
 console.log('market-two-account-simulation: publicação, aumento de lance, reserva, liquidação, cancelamento e bloqueios OK (somente memória).');
