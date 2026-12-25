@@ -128,7 +128,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
       @media (prefers-reduced-motion:reduce) { .arena-entry-title,.arena-entry-title span,.arena-touch-pulse { animation:none!important; transition:none!important; } .arena-entry-title-line > span { opacity:1!important; transform:none!important; } }
     `}</style>
     {mode === 'entry' && !christmasActive && <img
-      className="arena-entry-cover" src="/icons/capa.png" alt="" decoding="async" fetchPriority="high"
+      className="arena-entry-cover" src="/icons/capa.webp" alt="" decoding="async" fetchPriority="high"
       style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',objectPosition:'50% 70%',zIndex:0}}
     />}
     {christmasActive && <ChristmasBackdrop />}
