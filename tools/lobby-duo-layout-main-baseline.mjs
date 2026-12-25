@@ -1,3 +1,4 @@
+// Ferramenta manual de diagnóstico da main; não faz parte do package.json nem do CI.
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { spawn } from 'node:child_process';

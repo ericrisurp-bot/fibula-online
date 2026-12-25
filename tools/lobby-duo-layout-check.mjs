@@ -45,7 +45,7 @@ try {
     await page.setViewportSize(viewport);
     await page.waitForTimeout(100);
     for (const role of ['host', 'guest']) {
-      const result = await page.evaluate(({ role }) => {
+      const result = await page.evaluate(({ role, skipMarket }) => {
         const screen = document.querySelector('.lobby-screen:not(.is-page-backdrop)');
         const wrap = screen?.querySelector('.lobby-character-wrap');
         const player = wrap?.querySelector(':scope > .lobby-character-canvas');
@@ -192,7 +192,7 @@ try {
         const peerRight = peerX + halfPeerWidth;
         const peerInside = peerRight <= window.innerWidth - 8;
         const failures = [];
-        if (!market && process.env.FIBULA_LAYOUT_SKIP_MARKET !== '1') failures.push('Market: botão não encontrado no lobby');
+        if (!market && !skipMarket) failures.push('Market: botão não encontrado no lobby');
         if (market && !marketHitOk) failures.push('Market: elementFromPoint');
         if (market && !marketInsideViewport) failures.push('Market: botão totalmente dentro do viewport');
         for (const overlap of marketBlockerChecks) if (overlap.area > 0) failures.push(`Market: sobreposição com ${overlap.blocker} de ${overlap.area.toFixed(2)}px²`);
@@ -250,7 +250,7 @@ try {
           distanceToPlay: playCenter ? Number(Math.hypot(actionRect.left + actionRect.width / 2 - playCenter.x, actionRect.top + actionRect.height / 2 - playCenter.y).toFixed(2)) : null,
           failures,
         };
-      }, { role });
+      }, { role, skipMarket: process.env.FIBULA_LAYOUT_SKIP_MARKET === '1' });
       result.source = process.env.FIBULA_LAYOUT_SKIP_MARKET === '1' ? 'main-css-local-server' : url ? 'authenticated-lobby' : 'local-app-css-fixture';
       console.log(JSON.stringify(result));
       if (result.failures.length) failures += result.failures.length;
