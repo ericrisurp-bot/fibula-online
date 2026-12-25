@@ -299,7 +299,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
   const bidIsValid = Number.isSafeInteger(parsedBidAmount) && parsedBidAmount >= minimumBid
     && parsedBidAmount <= coinCount && parsedBidAmount <= (config?.maxPrice ?? 0);
   const runBid = async () => {
-    if (!bidTarget || !config || !fibulaSupabase || !acquireMarketActionLock(actionBusyRef) || !online || !bidIsValid) return; setActionBusy(true); setActionError('');
+    if (!bidTarget || !config || !fibulaSupabase || !online || !bidIsValid || !acquireMarketActionLock(actionBusyRef)) return; setActionBusy(true); setActionError('');
     try {
       const result = await placeMarketBid(fibulaSupabase, { listingId: bidTarget.id, amount: parsedBidAmount });
       setListings(current => current.map(item => item.id === result.listing.id ? result.listing : item));
@@ -312,7 +312,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
     } finally { releaseMarketActionLock(actionBusyRef); setActionBusy(false); }
   };
   const runCancel = async () => {
-    if (!cancelTarget || !fibulaSupabase || !acquireMarketActionLock(actionBusyRef) || !online) return; setActionBusy(true); setActionError('');
+    if (!cancelTarget || !fibulaSupabase || !online || !acquireMarketActionLock(actionBusyRef)) return; setActionBusy(true); setActionError('');
     try {
       const result = await cancelMarketListing(fibulaSupabase, cancelTarget.id);
       setListings(current => current.filter(item => item.id !== cancelTarget.id));
@@ -320,7 +320,7 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh }: Props
       setCancelTarget(null); setActionNotice('Anúncio cancelado. O item ficará guardado para resgate.');
       window.setTimeout(() => setActionNotice(''), 3500); void onWalletRefresh?.();
     } catch (cause) { setActionError(cause instanceof Error ? cause.message : 'Não foi possível cancelar o anúncio.'); }
-    finally { actionBusyRef.current = false; setActionBusy(false); }
+    finally { releaseMarketActionLock(actionBusyRef); setActionBusy(false); }
   };
 
   const changeScope = (next: MarketScope) => { setScope(next); setPage(0); };
