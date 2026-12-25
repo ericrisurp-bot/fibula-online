@@ -17775,3 +17775,26 @@ body:has(.tailor-page) {
 .side-page.market-page .market-category-options button.active{border-color:var(--rl-gold, #f5b82e);background:var(--rl-gold, #f5b82e);color:var(--rl-gold-fg, #3a2600)}
 .side-page.market-page .market-category-trigger:focus-visible,.side-page.market-page .market-category-close:focus-visible,.side-page.market-page .market-category-options button:focus-visible{outline:2px solid var(--rl-gold, #f5b82e);outline-offset:2px}
 @media(orientation:landscape) and (max-height:520px){.side-page.market-page .market-category-dialog{width:min(100%,520px)}.side-page.market-page .market-category-dialog-content{padding:8px}.side-page.market-page .market-category-options{gap:5px}.side-page.market-page .market-category-options button{min-height:44px;padding:7px 10px}}
+
+
+/* Ações do Market — modais compactos no padrão Royale. */
+.market-listing-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.market-listing-actions button{min-height:38px;padding:7px 12px;border:1px solid var(--rl-border,#1f3a6e);border-radius:8px;background:var(--rl-gold,#f5b82e);color:var(--rl-gold-fg,#3a2600);font-size:11px;font-weight:900}
+.market-listing-actions button:disabled{opacity:1;cursor:not-allowed}
+.market-cannot-cancel{align-self:center;color:var(--rl-card-muted,#4b628f);font-size:10px;font-weight:800}
+.market-action-backdrop{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(10,20,45,.78)}
+.market-action-dialog{width:min(390px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:9px;border:3px solid var(--rl-border,#1f3a6e);border-radius:14px;background:var(--rl-panel,#5d7fc8);color:var(--rl-text,#fff)}
+.market-action-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:var(--rl-head,#8247ee);color:var(--rl-head-fg,#fff)}
+.market-action-dialog>header h2{margin:0;font-size:15px;font-weight:950}
+.market-action-dialog>header button{width:40px;height:40px;border:1px solid var(--rl-head-fg,#fff);border-radius:8px;background:var(--rl-panel-soft,#4a68a8);color:#fff;font-size:23px}
+.market-action-card{display:flex;flex-direction:column;gap:9px;margin-top:9px;padding:12px;border:2px solid var(--rl-border,#1f3a6e);border-radius:10px;background:var(--rl-card,#eef5ff);color:var(--rl-card-fg,#14305f)}
+.market-action-card p{margin:0;color:var(--rl-card-fg,#14305f);font-size:12px;line-height:1.45}
+.market-action-card label{font-size:11px;font-weight:900;color:var(--rl-card-fg,#14305f)}
+.market-action-card input{width:100%;min-height:42px;padding:8px;border:1px solid var(--rl-border,#1f3a6e);border-radius:7px;background:#fff;color:#14305f;font:inherit;font-weight:850}
+.market-action-card small{color:var(--rl-card-muted,#4b628f);font-size:10px;line-height:1.4}
+.market-action-buttons{display:flex;gap:8px}
+.market-action-buttons button{flex:1;min-height:44px;padding:8px;border:1px solid var(--rl-border,#1f3a6e);border-radius:8px;background:var(--rl-panel-soft,#4a68a8);color:var(--rl-text,#fff);font-size:11px;font-weight:900}
+.market-action-buttons .market-action-primary{background:var(--rl-gold,#f5b82e);color:var(--rl-gold-fg,#3a2600)}
+.market-action-buttons button:disabled{opacity:1;cursor:not-allowed}
+.market-action-error{padding:7px;border:1px solid var(--rl-down,#b52d45);border-radius:6px;background:var(--rl-card,#eef5ff);color:var(--rl-down,#8c1d32)!important}
+.market-action-notice{position:fixed;z-index:13001;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 24px);padding:10px 14px;border:1px solid var(--rl-border,#1f3a6e);border-radius:8px;background:var(--rl-card,#eef5ff);color:var(--rl-card-fg,#14305f);font-size:11px;font-weight:900}
