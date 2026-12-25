@@ -121,7 +121,7 @@ try {
   for (const [rarity, value] of [['normal',6],['common',10],['uncommon',15],['rare',20],['legendary',25]]) {
     const itemId = rarity === 'normal' ? 'chicken_meat' : 'chicken_meat:' + rarity;
     assert.equal(getQuickRecipe(itemId, 10).effects.velocidadeColeta, value, 'coleta do frango ' + rarity);
-    assert.equal(getQuickRecipe(itemId, 1).effects.velocidadeColeta, value / 10, 'coleta fracionada do frango ' + rarity);
+    assert.ok(Math.abs(getQuickRecipe(itemId, 1).effects.velocidadeColeta - value / 10) < 1e-10, 'coleta fracionada do frango ' + rarity);
   }
   for (const [itemId, value] of [['tilapia',5],['tambaqui',10],['pintado_surubim',15],['lambari',20],['tucunare',25]]) {
     assert.equal(getQuickRecipe(itemId, 10).effects.velocidadeAtaque, value, 'velocidade de ataque do peixe ' + itemId);
@@ -136,7 +136,7 @@ try {
   for (const [rarity, rate] of Object.entries(tomatoRates)) {
     const itemId = rarity === 'normal' ? 'tomato' : 'tomato:' + rarity;
     assert.equal(getQuickRecipe(itemId, 10).effects.healingPerSecond, rate, 'cura por segundo do tomate ' + rarity);
-    assert.equal(getQuickRecipe(itemId, 1).effects.healingPerSecond, rate / 10, 'cura fracionada do tomate ' + rarity);
+    assert.ok(Math.abs(getQuickRecipe(itemId, 1).effects.healingPerSecond - rate / 10) < 1e-10, 'cura fracionada do tomate ' + rarity);
   }
   assert.equal(getQuickRecipe('tomato', 10).effectVersion, 7);
   assert.equal(getQuickRecipe('tomato', 10).effects.healingCapPerDay, undefined,
