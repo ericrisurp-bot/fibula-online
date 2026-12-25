@@ -6,56 +6,97 @@ const preview = readFileSync(new URL('../src/ui/ForgeProductionPreview.tsx', imp
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const gifts = readFileSync(new URL('../src/game/christmasGifts.ts', import.meta.url), 'utf8');
 
-function lastRule(selector) {
-  const start = css.lastIndexOf(selector);
-  assert.notEqual(start, -1, `seletor ausente: ${selector}`);
-  const open = css.indexOf('{', start);
-  assert.notEqual(open, -1, `bloco CSS ausente: ${selector}`);
-  let depth = 0;
-  for (let i = open; i < css.length; i += 1) {
-    if (css[i] === '{') depth += 1;
-    if (css[i] === '}') depth -= 1;
-    if (depth === 0) return css.slice(open + 1, i);
+// Lê regras por seletor e contexto, sem confundir overrides de @media com regras
+// de topo. Para propriedades duplicadas fora de @media, a última regra que define
+// a propriedade vence quando a especificidade é igual (ordem da cascata).
+function rulesFor(selector, media = false) {
+  const found = [];
+  const stack = [];
+  let boundary = 0;
+  for (let i = 0; i < css.length; i += 1) {
+    if (css.startsWith('/*', i)) {
+      const end = css.indexOf('*/', i + 2);
+      i = end < 0 ? css.length : end + 1;
+      continue;
+    }
+    const ch = css[i];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      while (++i < css.length) {
+        if (css[i] === '\\\\') i += 1;
+        else if (css[i] === quote) break;
+      }
+      continue;
+    }
+    if (ch === '{') {
+      const prelude = css.slice(boundary, i).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      const inMedia = stack.some(entry => entry === 'media');
+      if (prelude === selector && inMedia === media) {
+        let depth = 1, end = i + 1;
+        for (; end < css.length && depth; end += 1) {
+          if (css[end] === '{') depth += 1;
+          else if (css[end] === '}') depth -= 1;
+        }
+        assert.equal(depth, 0, `bloco CSS sem fechamento: ${selector}`);
+        found.push(css.slice(i + 1, end - 1));
+      }
+      stack.push(/^@media\\b/i.test(prelude) ? 'media' : 'other');
+      boundary = i + 1;
+    } else if (ch === '}') {
+      stack.pop();
+      boundary = i + 1;
+    } else if (ch === ';') boundary = i + 1;
   }
-  throw new Error(`bloco CSS sem fechamento: ${selector}`);
+  return found;
 }
-const backdrop = lastRule('.forge-production-backdrop{');
+function ruleWith(selector, property, media = false) {
+  const matches = rulesFor(selector, media);
+  assert.ok(matches.length, `regra ${media ? 'em @media' : 'de topo'} ausente: ${selector}`);
+  const candidates = matches.filter(block => property.test(block));
+  assert.ok(candidates.length, `nenhum bloco de ${selector} define ${property}`);
+  return candidates.at(-1);
+}
+const backdrop = ruleWith('.forge-production-backdrop', /--rl-head:/);
+const backdropLayout = ruleWith('.forge-production-backdrop', /position:\\s*fixed/);
+assert.match(backdropLayout, /position:\\s*fixed/);
+const smallScreenBackdrop = ruleWith('.forge-production-backdrop', /padding-top:/, true);
+assert.match(smallScreenBackdrop, /align-items:flex-start/);
 assert.match(backdrop, /--rl-head:#8247ee/);
 assert.match(backdrop, /--rl-head-fg:#ffffff/);
 assert.ok(backdrop.includes('background:rgba(10,20,45,.78)'));
-const panel = lastRule('.forge-production-backdrop .forge-production-result{');
+const panel = ruleWith('.forge-production-backdrop .forge-production-result', /border:/);
 assert.match(panel, /border:\s*3px solid var\(--rl-border,/);
 assert.match(panel, /border-radius:\s*14px/);
 assert.match(panel, /background:\s*var\(--rl-panel,/);
 assert.match(panel, /padding:\s*8px/);
 assert.match(panel, /outline:\s*1px solid var\(--rl-text,/);
 assert.match(panel, /outline-offset:\s*1px/);
-const header = lastRule('.forge-production-backdrop .forge-production-modal-header{');
+const header = ruleWith('.forge-production-backdrop .forge-production-modal-header', /background:/);
 assert.match(header, /background:\s*var\(--rl-head,/);
 assert.match(header, /color:\s*var\(--rl-head-fg,/);
-const title = lastRule('.forge-production-backdrop .forge-production-modal-title{');
+const title = ruleWith('.forge-production-backdrop .forge-production-modal-title', /color:/);
 assert.match(title, /color:\s*var\(--rl-head-fg,/);
-const close = lastRule('.forge-production-backdrop .forge-production-close{');
+const close = ruleWith('.forge-production-backdrop .forge-production-close', /width:/);
 assert.match(close, /width:\s*40px/);
 assert.match(close, /height:\s*40px/);
 assert.match(close, /background:\s*var\(--rl-panel-soft,/);
 assert.match(close, /color:\s*#ffffff/);
 assert.match(close, /border:\s*1px solid var\(--rl-head-fg,/);
-const card = lastRule('.forge-production-backdrop .forge-production-result-card{');
+const card = ruleWith('.forge-production-backdrop .forge-production-result-card', /background:/);
 assert.match(card, /background:\s*var\(--rl-card,/);
 assert.match(card, /border:\s*2px solid var\(--rl-border,/);
 assert.match(card, /border-radius:\s*10px/);
 assert.match(card, /color:\s*var\(--rl-card-fg,/);
-const summary = lastRule('.forge-production-backdrop .forge-production-details>summary{');
+const summary = ruleWith('.forge-production-backdrop .forge-production-details>summary', /background:/);
 assert.match(summary, /background:\s*var\(--rl-panel-soft,/);
 assert.match(summary, /color:\s*var\(--rl-text,/);
 assert.match(css, /forge-production-details>summary::after\{content:' ＋'/);
 assert.match(css, /forge-production-details\[open\]>summary::after\{content:' −'/);
 assert.ok(css.includes('border-bottom:1px solid color-mix(in srgb,var(--rl-border,#1f3a6e) 25%,transparent)'), 'divisores dos atributos devem usar --rl-border a 25%');
-const button = lastRule('.forge-production-backdrop .bau-action-button{');
+const button = ruleWith('.forge-production-backdrop .bau-action-button', /background:/);
 assert.match(button, /background:\s*var\(--rl-gold,/);
 assert.match(button, /color:\s*var\(--rl-gold-fg,/);
-const secondary = lastRule('.forge-production-backdrop .bau-action-button.is-secondary{');
+const secondary = ruleWith('.forge-production-backdrop .bau-action-button.is-secondary', /background:/);
 assert.match(secondary, /background:\s*var\(--rl-panel-soft,/);
 assert.match(secondary, /color:\s*var\(--rl-text,/);
 assert.match(preview, /forge-production-result-card/);
