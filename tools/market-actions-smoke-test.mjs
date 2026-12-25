@@ -90,8 +90,8 @@ const tokenOpen=css.indexOf('{',tokenStart),tokenEnd=css.indexOf('}',tokenOpen);
 const tokens=Object.fromEntries([...css.slice(tokenOpen+1,tokenEnd).matchAll(/(--rl-[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})/g)].map(x=>[x[1],x[2].toLowerCase()]));
 for(const required of ['--rl-head','--rl-head-fg','--rl-gold','--rl-gold-fg','--rl-card','--rl-card-fg','--rl-card-muted','--rl-down'])assert.ok(tokens[required],'Token real ausente: '+required);
 for(const m of css.matchAll(/var\((--rl-[\w-]+)\s*,\s*(#[0-9a-fA-F]{3,8})\)/g))assert.equal(m[2].toLowerCase(),tokens[m[1]],'Fallback divergente: '+m[1]);
-const palette={head:tokens['--rl-head'],gold:tokens['--rl-gold'],goldFg:tokens['--rl-gold-fg'],card:tokens['--rl-card'],cardFg:tokens['--rl-card-fg'],muted:tokens['--rl-card-muted'],down:tokens['--rl-down'],text:tokens['--rl-text'],panelSoft:tokens['--rl-panel-soft']};
-for(const [label,fg,bg] of [['cabeçalho','#ffffff',palette.head],['botão primário',palette.goldFg,palette.gold],['texto do cartão',palette.cardFg,palette.card],['texto secundário',palette.muted,palette.card],['resumo do item',palette.text,palette.panelSoft]]) assert.ok(contrast(fg,bg)>=4.5,label+' abaixo de 4,5:1');
+const palette={head:tokens['--rl-head'],headFg:tokens['--rl-head-fg'],gold:tokens['--rl-gold'],goldFg:tokens['--rl-gold-fg'],card:tokens['--rl-card'],cardFg:tokens['--rl-card-fg'],muted:tokens['--rl-card-muted'],down:tokens['--rl-down'],text:tokens['--rl-text'],panelSoft:tokens['--rl-panel-soft']};
+for(const [label,fg,bg] of [['cabeçalho',palette.headFg,palette.head],['botão primário',palette.goldFg,palette.gold],['texto do cartão',palette.cardFg,palette.card],['texto secundário',palette.muted,palette.card],['resumo do item',palette.text,palette.panelSoft]]) assert.ok(contrast(fg,bg)>=4.5,label+' abaixo de 4,5:1');
 
 const armorSource=await readFile(new URL('../src/ui/ArmorArsenal.tsx',import.meta.url),'utf8');
 const accessorySource=await readFile(new URL('../src/ui/AccessoryArsenal.tsx',import.meta.url),'utf8');
