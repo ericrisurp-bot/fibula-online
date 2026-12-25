@@ -92,6 +92,7 @@ const pageSource = await readFile(new URL('../src/ui/MarketPage.tsx', import.met
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const cssSource = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 const layoutSource = await readFile(new URL('./lobby-duo-layout-check.mjs', import.meta.url), 'utf8');
+const marketLayoutSource = await readFile(new URL('./market-layout-playwright.mjs', import.meta.url), 'utf8');
 assert.match(marketSource, /fibula_market_config_get/);
 assert.match(marketSource, /fibula_market_list/);
 assert.match(marketSource, /p_scope:[\s\S]*p_category:[\s\S]*p_class_key:[\s\S]*p_limit:[\s\S]*p_offset:/);
@@ -137,6 +138,7 @@ assert.deepEqual(
 assert.match(marketCss, /\.market-error[^}]*border[^;]*var\(--rl-down\)/);
 assert.doesNotMatch(marketCss, /\.market-offline/);
 assert.match(marketCss, /\.market-wallet>div>span\{color:var\(--rl-muted\)/);
+assert.match(marketCss, /\.side-page\.market-page \.market-panel\s*\{[\s\S]*?background:var\(--rl-bg\)!important/);
 assert.match(marketCss, /\.market-empty strong\{color:var\(--rl-text\)/);
 assert.match(marketCss, /\.market-empty p\{margin:0;color:var\(--rl-muted\)/);
 assert.match(marketCss, /\.market-pagination span\{color:var\(--rl-text\)/);
@@ -149,6 +151,7 @@ assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?rgba\(10,20,45,\.78
 assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
 assert.match(marketCss, /\.market-category-trigger\{[^}]*width:44px;height:44px/);
 assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.85/);
+assert.match(marketCss, /\.market-refresh:disabled,\.market-pagination button:disabled\{opacity:\.85/);
 const contrastRatio = (foreground, background) => {
   const luminance = hex => {
     const channels = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255)
@@ -163,6 +166,8 @@ const contrastPairs = [
   ['Texto principal do painel Market', '#ffffff', '#344d77'],
   ['Texto secundário no painel soft', '#e6efff', '#4a68a8'],
   ['Texto principal dos botões de paginação', '#ffffff', '#4a68a8'],
+  ['Texto secundário dos botões desabilitados', '#e6efff', '#4a68a8'],
+  ['Título da faixa de resultados', '#ffffff', '#9a5a24'],
   ['Título e detalhes dos cards', '#14305f', '#eef5ff'],
   ['Metadados dos cards', '#4b628f', '#eef5ff'],
   ['Valores dos metadados dos cards', '#14305f', '#eef5ff'],
@@ -233,6 +238,11 @@ assert.match(layoutSource, /Market: botão totalmente dentro do viewport/);
 assert.match(layoutSource, /lobbyButtonRects/);
 assert.match(layoutSource, /rankingMenuOverlapArea/);
 assert.match(layoutSource, /FIBULA_LAYOUT_SKIP_MARKET/);
+for (const viewport of ['width: 360, height: 640','width: 412, height: 915','width: 800, height: 360']) assert.ok(marketLayoutSource.includes(viewport), 'Auditoria Market sem viewport '+viewport);
+assert.match(marketLayoutSource, /market-category-trigger/);
+assert.match(marketLayoutSource, /back-to-lobby-button/);
+assert.match(marketLayoutSource, /triggerLobbyOverlap/);
+assert.match(marketLayoutSource, /tabsLobbyOverlap/);
 assert.match(layoutSource, /main-css-local-server/);
 assert.ok(MARKET_CATEGORIES_TEST_GUARD());
 function MARKET_CATEGORIES_TEST_GUARD() { return marketSource.includes("'nucleo_fechado'") && marketSource.includes("'acessorio'"); }
