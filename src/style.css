@@ -17357,7 +17357,7 @@ body:has(.tailor-page) {
   background:var(--rl-panel-soft);
 }
 .side-page.market-page .market-wallet>div>span{color:var(--rl-muted)!important}
-.side-page.market-page .market-wallet>div>strong{color:var(--rl-gold)!important}
+.side-page.market-page .market-wallet>div>strong{color:var(--rl-text)!important}
 .side-page.market-page .market-refresh,
 .side-page.market-page .market-pagination button,
 .side-page.market-page .market-empty button{
@@ -17400,8 +17400,8 @@ body:has(.tailor-page) {
 }
 .side-page.market-page .market-listing-title small,
 .side-page.market-page .market-listing-details,
-.side-page.market-page .market-listing-meta>span,
-.side-page.market-page .market-listing-meta b,
+.side-page.market-page .market-listing-meta>span{color:var(--rl-card-muted)!important}
+.side-page.market-page .market-listing-meta b{color:var(--rl-card-fg)!important}
 .side-page.market-page .market-empty p{color:var(--rl-muted)!important}
 .side-page.market-page .market-listing-price{border-color:var(--rl-border)}
 .side-page.market-page .market-listing-price strong{color:var(--rl-card-fg)!important}
@@ -17484,7 +17484,7 @@ body:has(.tailor-page) {
 .side-page.market-page .market-category-trigger{display:grid;flex:0 0 44px;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid var(--rl-border);border-radius:9px;background:var(--rl-panel-soft);color:var(--rl-text);font-size:19px;line-height:1}
 .side-page.market-page .market-pagination{gap:8px}
 .side-page.market-page .market-pagination button{min-width:0;min-height:44px;padding:8px 10px;background:var(--rl-panel-soft);color:var(--rl-text)}
-.side-page.market-page .market-pagination button:disabled{opacity:.72;color:var(--rl-muted)}
+.side-page.market-page .market-pagination button:disabled{opacity:.85;color:var(--rl-muted)}
 .side-page.market-page .market-pagination span{color:var(--rl-text)!important}
 .side-page.market-page .market-empty{background:var(--rl-panel-soft);color:var(--rl-text)}
 .side-page.market-page .market-empty strong{color:var(--rl-text)!important}
