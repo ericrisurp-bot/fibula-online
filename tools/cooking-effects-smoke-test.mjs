@@ -243,8 +243,7 @@ try {
   // Refeições persistidas antes da versão 5 são recalculadas, sem mudar durationSeconds.
   const legacyMeal = meal('legacy-meal', { forca: 12, destreza: 12 });
   legacyMeal.effectVersion = 4;
-  assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
-    { forca: 2, destreza: 2, inteligencia: 2 });
+  assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects, { bonusDano: 15 });
   assert.equal(normalizeCookingMealEffects(legacyMeal).durationSeconds, 60);
   assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 7);
 
