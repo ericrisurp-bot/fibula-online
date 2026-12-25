@@ -342,12 +342,12 @@ export async function cancelMarketListing(client: SupabaseClient, listingId: str
 
 
 /** Pure client guard shared by the Baú and Arsenal sell entry points. */
-export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind; itemId?: string; quantity?: number; equipped?: boolean }): boolean {
+export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind; itemId?: string; equipmentId?: string; quantity?: number; equipped?: boolean }): boolean {
   if (!enabled) return false;
   if (input.kind === 'stack') {
     if (!input.itemId || input.itemId === 'moeda' || /^(?:meal|cooking-meal):/.test(input.itemId)) return false;
-    return input.quantity === undefined || input.quantity >= 5;
+    return input.quantity !== undefined && input.quantity >= 5;
   }
   if (input.kind === 'rcore') return typeof input.itemId === 'string' && input.itemId.startsWith('rcore:');
-  return validMarketUuid(input.itemId) ? false : input.equipped !== true && typeof input.itemId === 'undefined';
+  return validMarketUuid(input.equipmentId) && input.equipped !== true;
 }
