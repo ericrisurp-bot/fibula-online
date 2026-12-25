@@ -456,21 +456,21 @@ const bauItemDetails = (itemId: string) => {
  const parsed = parseCoreItemId(itemId);
  if (parsed) return { usage: parsed.kind === 'closed' ? 'Toque e escolha Revelar no Baú.' : 'Usado na criação de equipamentos.', property: '' };
  const recipe = isCookingIngredient(itemId) ? getQuickRecipe(itemId,10) : null;
- const labels: Record<string,string> = {forca:'força',destreza:'destreza',inteligencia:'inteligência',velocidadeAtaque:'velocidade de ataque',velocidadeMovimento:'velocidade de movimento',velocidadeColeta:'velocidade de coleta',healingPerSecond:'regeneração de vida durante o dia'};
+ const labels: Record<string,string> = {forca:'força',destreza:'destreza',inteligencia:'inteligência',bonusDano:'dano fixo',velocidadeAtaque:'velocidade de ataque',velocidadeMovimento:'velocidade de movimento',velocidadeColeta:'velocidade de coleta',healingPerSecond:'regeneração de vida durante o dia'};
  const properties = recipe ? Object.entries(recipe.effects).filter(([,value]) => typeof value === 'number' && value > 0).map(([key]) => labels[key]).filter(Boolean) : [];
  return {property:properties.length?'Propriedade: '+properties.join(' e '):'',
   usage:isCookingIngredient(itemId)?'Uso: usado em receitas':'Uso: usado em armas, armaduras, construção e outras criações.'};
 };
 const bauMealEffects = (meal: CookingMeal) => {
  const currentMeal = normalizeCookingMealEffects(meal);
- const labels: Record<string,string> = {forca:'Força',destreza:'Destreza',inteligencia:'Inteligência',velocidadeAtaque:'Velocidade de ataque',velocidadeMovimento:'Velocidade de movimento',velocidadeColeta:'Velocidade de coleta'};
+ const labels: Record<string,string> = {forca:'Força',destreza:'Destreza',inteligencia:'Inteligência',bonusDano:'Dano',velocidadeAtaque:'Velocidade de ataque',velocidadeMovimento:'Velocidade de movimento',velocidadeColeta:'Velocidade de coleta'};
  return Object.entries(currentMeal.effects).filter(([,value])=>typeof value==='number'&&value>0).map(([key,value])=>{
-  const percentage = Number(value.toFixed(1)) + '%';
-  if (key === 'healingCapPerDay') return null;
-  return key==='healingPerSecond'
-   ? 'Regeneração: +'+Number(value.toFixed(2))+' vida/s, até '+Number((currentMeal.effects.healingCapPerDay??0).toFixed(1))+' HP por dia (durante o dia)'
-   : (labels[key]??key)+': +'+percentage;
- }).filter((effect): effect is string => effect !== null);
+  const amount = Number(value.toFixed(1));
+  if (key==='healingPerSecond') return 'Regeneração: +'+Number(value.toFixed(2))+' vida/s durante o dia';
+  if (key==='bonusDano') return 'Dano: +'+amount;
+  if (key==='velocidadeMovimento') return 'Velocidade de movimento: +'+amount+' unid./s';
+  return (labels[key]??key)+': +'+amount+'%';
+ });
 };
 const bauIngredientName = (itemId: string) => itemLabel(itemId).replace(/ · (Comum|Incomum|Raro|Lendário)$/,'');
 
@@ -7258,11 +7258,11 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               const remainingLabel = `${minutes} minutos e ${seconds} segundos restantes`;
               const healingPerSecond = meal.effects.healingPerSecond ?? 0;
               const healingTooltip = healingPerSecond > 0
-                ? `; regeneração efetiva +${Number(healingPerSecond.toFixed(2))} vida/s (até ${Number((meal.effects.healingCapPerDay ?? 0).toFixed(1))} HP no dia)`
+                ? `; regeneração +${Number(healingPerSecond.toFixed(2))} vida/s durante o dia`
                 : '';
               const mealTooltip = `${meal.name}, ${remainingLabel}${healingTooltip}`;
               return <div className="cooking-active-meal" key={meal.id} title={mealTooltip} aria-label={mealTooltip}>
-                <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Ervas potencializam os efeitos, o teto diário de cura e a duração">✦</i>}</span>
+                <span>{cookingMealArtwork(meal)}{meal.herbExtended && <i className="cooking-herb-sparkle" aria-label="Ervas amplificam os efeitos e a duração">✦</i>}</span>
                 <small>{minutes}:{String(seconds).padStart(2, '0')}</small>
               </div>;
             })} />

@@ -698,8 +698,8 @@ export class GameEngine {
   }
 
   private cookingBaseBonuses() {
-    const bonuses: Record<'forca' | 'destreza' | 'inteligencia' | 'velocidadeAtaque' | 'velocidadeMovimento' | 'velocidadeColeta', number> = {
-      forca: 0, destreza: 0, inteligencia: 0, velocidadeAtaque: 0, velocidadeMovimento: 0, velocidadeColeta: 0,
+    const bonuses: Record<'forca' | 'destreza' | 'inteligencia' | 'velocidadeAtaque' | 'velocidadeMovimento' | 'velocidadeColeta' | 'bonusDano', number> = {
+      forca: 0, destreza: 0, inteligencia: 0, velocidadeAtaque: 0, velocidadeMovimento: 0, velocidadeColeta: 0, bonusDano: 0,
     };
     for (const meal of this.state.activeMeals) {
       for (const key of Object.keys(bonuses) as Array<keyof typeof bonuses>) {
@@ -769,9 +769,12 @@ export class GameEngine {
       this.pointsPerLevel(),
       this.getAccessoryAttributeBonuses(),
     );
+    const baseDamage = this.getWeaponBaseDamage();
+    const flatDamageBonus = bonuses.bonusDano;
     return weaponMultiplier
       * (1 + baseDamageBonus / 100)
-      * this.getCombatDamageProficiencyMultiplier();
+      * this.getCombatDamageProficiencyMultiplier()
+      + (baseDamage > 0 ? flatDamageBonus / baseDamage : 0);
   }
 
   setEquippedWeapon(weapon: EquippedWeapon | null): void {
@@ -3540,14 +3543,12 @@ export class GameEngine {
       ? Math.min(dt, Math.max(0, healingWindowSeconds - this.phaseElapsed))
       : 0;
     if (healingSeconds > 0 && healingWindowSeconds > 0) {
-      const dailyHealingCap = this.state.activeMeals.reduce(
-        (maximum, meal) => Math.max(maximum, meal.effects.healingCapPerDay ?? 0),
+      const healingPerSecond = this.state.activeMeals.reduce(
+        (maximum, meal) => Math.max(maximum, meal.effects.healingPerSecond ?? 0),
         0,
       );
-      const healingPerSecond = dailyHealingCap / healingWindowSeconds;
-      const remainingDailyCap = Math.max(0, dailyHealingCap - this.local.dailyMealHealed);
       const missingHealth = Math.max(0, this.state.player.maxHp - this.state.player.hp);
-      const appliedHealing = Math.min(healingPerSecond * healingSeconds, remainingDailyCap, missingHealth);
+      const appliedHealing = Math.min(healingPerSecond * healingSeconds, missingHealth);
       if (appliedHealing > 0) {
         const actualHealing = this.healPlayer(appliedHealing, 'tomato-soup');
         this.local.dailyMealHealed += actualHealing;
@@ -5522,8 +5523,8 @@ export class GameEngine {
   }
 
   getPlayerMoveSpeed(): number {
-    return (CONFIG.player.classSpeed[this.state.classId] + this.getLevelStats().speed)
-      * (1 + this.cookingBaseBonuses().velocidadeMovimento / 100)
+    return (CONFIG.player.classSpeed[this.state.classId] + this.getLevelStats().speed
+      + this.cookingBaseBonuses().velocidadeMovimento)
       * (1 + this.local.druidBlessingSpeedBonus);
   }
 
