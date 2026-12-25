@@ -246,7 +246,7 @@ try {
   assert.deepEqual(normalizeCookingMealEffects(legacyMeal).effects,
     { forca: 2, destreza: 2, inteligencia: 2 });
   assert.equal(normalizeCookingMealEffects(legacyMeal).durationSeconds, 60);
-  assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 6);
+  assert.equal(normalizeCookingMealEffects(legacyMeal).effectVersion, 7);
 
   // A cura não possui orçamento diário: continua ao longo de toda a fase diurna.
   const uncappedEngine = createEngine();
