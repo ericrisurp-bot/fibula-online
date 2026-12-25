@@ -45,6 +45,7 @@ await assert.rejects(()=>placeMarketBid(malformed,{listingId:id,amount:100}),/An
 assert.equal(isMarketSellAllowed(false,{kind:'stack',itemId:'wood',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
@@ -118,13 +119,14 @@ const mapped=[];
 const mapClient={rpc:async(name,args)=>{mapped.push({name,args});return {data:{listing,serverNow:now},error:null};}};
 for(const input of [
  {kind:'stack',itemId:'wood',startPrice:10},
+ {kind:'stack',itemId:'core:normal:closed',startPrice:10},
  {kind:'rcore',itemId:'rcore:common:weapon',startPrice:10},
  {kind:'weapon',equipmentId:id,startPrice:10},
  {kind:'armor',equipmentId:id,startPrice:10},
  {kind:'accessory',equipmentId:id,startPrice:10},
 ]) await createMarketListing(mapClient,input);
 assert.deepEqual(mapped.map(x=>[x.args.p_kind,x.args.p_item_id,x.args.p_equipment_id]),[
- ['stack','wood',null],['rcore','rcore:common:weapon',null],['weapon',null,id],['armor',null,id],['accessory',null,id],
+ ['stack','wood',null],['stack','core:normal:closed',null],['rcore','rcore:common:weapon',null],['weapon',null,id],['armor',null,id],['accessory',null,id],
 ]);
 const doubleCalls=[];
 const doubleClient={rpc:async(name,args)=>{doubleCalls.push(name);return {data:{listing,serverNow:now},error:null};}};
