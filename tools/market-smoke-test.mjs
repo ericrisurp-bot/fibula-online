@@ -28,7 +28,7 @@ for (const itemId of expectedIngredientIds) {
   assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'material' }, config.maxPrice), /Categoria incompatível/);
 }
 assert.equal(parseMarketListing({ ...base, id: 'feather-1', category: 'material', itemId: 'feather' }, config.maxPrice).category, 'material');
-assert.throws(() => parseMarketListing({ ...ingredientListing, itemId: 'jabuticaba', category: 'material' }, config.maxPrice), /Categoria incompatível/);
+assert.throws(() => parseMarketListing({ ...base, id: 'jabuticaba-1', category: 'material', itemId: 'jabuticaba' }, config.maxPrice), /Categoria incompatível/);
 for (const itemId of ['meal', 'meal:roasted-meat', 'cooking-meal:stew']) {
   assert.throws(() => parseMarketListing({ ...base, id: `meal-${itemId}`, category: 'material', itemId }, config.maxPrice), /Categoria incompatível/);
 }
