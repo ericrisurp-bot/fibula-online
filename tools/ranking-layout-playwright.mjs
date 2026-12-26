@@ -9,6 +9,9 @@ const rank=app.slice(a,b);
 assert.match(rank,/<SideNav current=\{null\} onLobby=\{closeGamePage\} onOpenPage=\{openSidePage\} \/>/);
 const sideNavSource = await readFile(new URL('../src/ui/SideNav.tsx', import.meta.url), 'utf8');
 assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\\.map/);
+assert.match(sideNavSource, /position: 'fixed'/);
+assert.match(sideNavSource, /safe-area-inset-right/);
+assert.match(sideNavSource, /safe-area-inset-bottom/);
 assert.doesNotMatch(rank,/BackToLobbyButton/);
 assert.match(rank,/ranking-bottom-tabs[\s\S]*ranking-mode-tabs[\s\S]*ranking-category-tabs/);
 assert.ok(app.slice(app.indexOf('const openSidePage'),app.indexOf('const applyCookingInventory')).includes('setRankingOpen(false)'));
@@ -16,7 +19,7 @@ assert.match(css,/\.side-page\.ranking-page \.ranking-bottom-tabs\{[^}]*position
 assert.match(css,/\.side-page\.ranking-page \.ranking-list\s*\{[\s\S]*?overflow-y:auto/);
 assert.match(css,/padding:max\(8px,env\(safe-area-inset-top\)\) 10px calc\(var\(--side-nav-clearance\) \+ 90px\)!important/);
 const rows=Array.from({length:30},(_,i)=>'<article class="ranking-entry"><span class="ranking-entry-position">'+(i+1)+'</span><span class="ranking-entry-avatar">🛡️</span><strong>Jogador '+(i+1)+'</strong><b>'+(1800-i*7)+'</b></article>').join('');
-const side='<nav class="side-nav" aria-label="Navegação das páginas"><button class="side-nav-button is-inactive">Status</button><button class="side-nav-button is-inactive">Arsenal</button><button class="side-nav-button is-inactive">Amigos</button><button class="side-nav-button is-inactive">Baú</button><button class="side-nav-button side-nav-lobby is-inactive">Lobby</button></nav>';
+const side='<nav class="side-nav" aria-label="Navegação das páginas"><button class="side-nav-button side-nav-lobby is-inactive">Lobby</button></nav>';
 const scenarios=[{name:'solo-dias',mode:'SOLO',category:'DIAS',list:true,duo:false},{name:'solo-pd',mode:'SOLO',category:'PD',list:true,duo:false},{name:'solo-abates-vazio',mode:'SOLO',category:'ABATES',list:false,duo:false},{name:'duo',mode:'DUO',category:'DIAS',list:false,duo:true}];
 function html(s){
  const content=s.list?'<div class="ranking-list">'+rows+'</div>':'<div class="ranking-empty"><span>'+(s.duo?'🤝':'💀')+'</span><strong>'+(s.duo?'Ranking Duo em preparação':'Ainda não há abates registrados')+'</strong><p>Os melhores resultados dos jogadores aparecerão aqui.</p></div>';
