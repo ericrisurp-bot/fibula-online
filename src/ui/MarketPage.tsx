@@ -9,7 +9,7 @@ import {
 } from '../game/market';
 import LoadingSpinner from './LoadingSpinner';
 import PageFrame from './PageFrame';
-import BackToLobbyButton from './BackToLobbyButton';
+import SideNav, { type SideNavId } from './SideNav';
 
 const PAGE_SIZE = 50;
 const CATEGORY_OPTIONS: Array<{ value: MarketCategory; label: string }> = [
@@ -138,8 +138,8 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing
   </article>;
 }
 
-type Props = { onBack: () => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown>; onClaimEquipmentRefresh?: (kind: 'weapon' | 'armor' | 'accessory') => void | Promise<unknown> };
-export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaimEquipmentRefresh }: Props) {
+type Props = { onBack: () => void; onOpenSidePage: (id: SideNavId) => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown>; onClaimEquipmentRefresh?: (kind: 'weapon' | 'armor' | 'accessory') => void | Promise<unknown> };
+export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWalletRefresh, onClaimEquipmentRefresh }: Props) {
   const [scope, setScope] = useState<MarketScope>('browse');
   const [showClaims, setShowClaims] = useState(false);
   const [claims, setClaims] = useState<MarketClaim[]>([]);
@@ -497,6 +497,6 @@ export default function MarketPage({ onBack, coinCount, onWalletRefresh, onClaim
         </div>}
       </section>
     </div>
-    <BackToLobbyButton onClick={onBack} />
+    <SideNav current={null} onLobby={onBack} onOpenPage={onOpenSidePage} />
   </PageFrame>;
 }
