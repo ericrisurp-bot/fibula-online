@@ -7044,7 +7044,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   min-height:0;
   flex-direction:column;
   align-items:stretch;
-  padding:max(8px,env(safe-area-inset-top)) 10px calc(var(--side-nav-clearance) + 82px)!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px calc(var(--side-nav-clearance) + 90px)!important;
   overflow:hidden;
   overscroll-behavior:contain;
   background:var(--rl-bg)!important;
@@ -7361,7 +7361,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
     padding-left:7px!important;
     padding-right:7px!important;
     overflow-x:hidden;
-    padding-bottom:calc(var(--side-nav-clearance) + 82px)!important;
+    padding-bottom:calc(var(--side-nav-clearance) + 90px)!important;
     overflow-y:hidden;
   }
   .side-page.ranking-page .ranking-panel {
