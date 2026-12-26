@@ -111,6 +111,7 @@ assert.match(pageSource, /currentBid \?\? listing\.startPrice/);
 assert.match(pageSource, /<PageFrame[\s\S]*?hideHeader[\s\S]*?stateClassName="side-page market-page"/);
 assert.match(pageSource, /<SideNav current=\{null\} onLobby=\{onBack\} onOpenPage=\{onOpenSidePage\} \/>/);
 assert.doesNotMatch(pageSource, /BackToLobbyButton/);
+assert.doesNotMatch(cssSource, /\.side-page\.market-page \.back-to-lobby-button/);
 assert.match(pageSource, /onOpenSidePage: \(id: SideNavId\) => void/);
 assert.match(sideNavSource, /current: SideNavId \| null/);
 assert.match(sideNavSource, /current !== null && id === current/);
