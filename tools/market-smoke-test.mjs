@@ -16,7 +16,7 @@ const base = {
   endsAt: null, status: 'active', isMine: false, isHighBidder: false,
 };
 assert.deepEqual(parseMarketConfig(config), config);
-assert.deepEqual(MARKET_CATEGORIES, ['material', 'ingrediente', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
+assert.deepEqual(MARKET_CATEGORIES, ['material', 'ingrediente', 'food', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
 const expectedIngredientIds = ['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot'];
 const marketIngredientIds = Object.keys(INGREDIENT_SPRITE_FILES).filter(key => key !== 'jabuticaba' && key !== 'feather');
 assert.deepEqual(marketIngredientIds, expectedIngredientIds, 'ingredientes vendáveis devem corresponder às chaves de INGREDIENT_SPRITE_FILES, exceto jabuticaba e feather');
@@ -24,15 +24,24 @@ assert.equal(parseMarketListing(base, config.maxPrice).quantity, 12);
 for (const itemId of expectedIngredientIds) {
   const ingredientListing = { ...base, id: `ingredient-${itemId}`, category: 'ingrediente', itemId };
   assert.equal(parseMarketListing(ingredientListing, config.maxPrice).category, 'ingrediente');
-  assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'food' }, config.maxPrice), /Anúncio do Market inválido/);
+  assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'food' }, config.maxPrice), /Categoria incompatível/);
   assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'material' }, config.maxPrice), /Categoria incompatível/);
 }
 assert.equal(parseMarketListing({ ...base, id: 'feather-1', category: 'material', itemId: 'feather' }, config.maxPrice).category, 'material');
-assert.throws(() => parseMarketListing({ ...base, id: 'jabuticaba-1', category: 'material', itemId: 'jabuticaba' }, config.maxPrice), /Categoria incompatível/);
-for (const itemId of ['meal', 'meal:roasted-meat', 'cooking-meal:stew']) {
+const jabuticabaListing = { ...base, id: 'jabuticaba-1', category: 'food', itemId: 'jabuticaba', quantity: 1 };
+assert.equal(parseMarketListing(jabuticabaListing, config.maxPrice).category, 'food');
+for (const itemId of ['jabuticaba:normal', 'jabuticaba:rare']) assert.equal(parseMarketListing({ ...jabuticabaListing, itemId }, config.maxPrice).quantity, 1);
+for (const category of ['ingrediente', 'material']) assert.throws(() => parseMarketListing({ ...jabuticabaListing, category }, config.maxPrice), /Categoria incompatível/);
+assert.throws(() => parseMarketListing({ ...jabuticabaListing, quantity: 2 }, config.maxPrice), /Anúncio do Market inválido/);
+for (const itemId of ['meal', 'meal:roasted-meat', 'cooking-meal:stew', 'moeda', 'presente_natal']) {
   assert.throws(() => parseMarketListing({ ...base, id: `meal-${itemId}`, category: 'material', itemId }, config.maxPrice), /Categoria incompatível/);
 }
-await assert.rejects(() => createMarketListing({ rpc: async () => { throw new Error('RPC não deveria ser chamada'); } }, { kind: 'stack', itemId: 'jabuticaba', startPrice: 100 }), /Dados do anúncio inválidos/);
+const jabuticabaCreateCalls = [];
+const jabuticabaCreateClient = { rpc: async (name, args) => { jabuticabaCreateCalls.push({ name, args }); return { data: { listing: jabuticabaListing, serverNow: config.serverNow }, error: null }; } };
+await createMarketListing(jabuticabaCreateClient, { kind: 'stack', itemId: 'jabuticaba', startPrice: 100 });
+assert.equal(jabuticabaCreateCalls[0].args.p_packs, 1);
+await assert.rejects(() => createMarketListing(jabuticabaCreateClient, { kind: 'stack', itemId: 'jabuticaba', startPrice: 100, packs: 2 }), /Dados do anúncio inválidos/);
+await assert.rejects(() => createMarketListing(jabuticabaCreateClient, { kind: 'stack', itemId: 'jabuticaba:rare', startPrice: 100, packs: 0 }), /Dados do anúncio inválidos/);
 assert.throws(() => parseMarketListing({ ...base, category: 'unknown' }, config.maxPrice), /Anúncio do Market inválido/);
 const weaponListing = {
   ...base, id: 'weapon-1', kind: 'weapon', category: 'arma', classKey: 'druida', rarity: 'rare',
@@ -153,9 +162,11 @@ assert.match(pageSource, /market-active-filters/);
 assert.match(pageSource, /category === 'arma' && classKey/);
 const categoryOptionsBlock = pageSource.match(/const CATEGORY_OPTIONS:[\s\S]*?\];/)?.[0] ?? '';
 const renderedCategoryOrder = [...categoryOptionsBlock.matchAll(/value: '([^']+)'/g)].map(match => match[1]);
-assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material','ingrediente']);
+assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material','ingrediente','food']);
 assert.match(categoryOptionsBlock, /value: 'ingrediente', label: 'Ingredientes'/);
-for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Material','Ingredientes']) {
+assert.match(categoryOptionsBlock, /value: 'food', label: 'Food'/);
+assert.ok(categoryOptionsBlock.indexOf("value: 'food'") > categoryOptionsBlock.indexOf("value: 'ingrediente'"));
+for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Material','Ingredientes','Food']) {
   assert.ok(pageSource.includes(label), `Categoria ausente: ${label}`);
 }
 // Tokens reais compartilhados pelo :root/.side-page; nenhum fallback pode divergir deles.
