@@ -37,7 +37,7 @@ try {
   for (const variant of [
     { slot: 'quick' },
     { rarity: 'legendary' },
-    { effects: { velocidadeMovimento: 1.234568, healingPerSecond: 2.5 } },
+    { effects: { velocidadeMovimento: 1.234569, healingPerSecond: 2.5 } },
     { durationSeconds: 181 },
     { herbExtended: false },
   ]) assert.notEqual(getCookingMealStackKey(base), getCookingMealStackKey({ ...base, ...variant }));

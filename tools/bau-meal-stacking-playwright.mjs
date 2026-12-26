@@ -35,7 +35,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#243b61}
 const browser = await chromium.launch({ headless: process.env.HEADLESS !== '0' });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
-  await page.setContent(html.replace('</style>', css + '\\n</style>'), { waitUntil: 'domcontentloaded' });
+  await page.setContent(html.replace('</style>', css + '</style>'), { waitUntil: 'domcontentloaded' });
   const metrics = await page.evaluate(() => {
     const grid = document.querySelector('.lobby-chest-meals');
     const cards = [...document.querySelectorAll('.lobby-chest-meal-card')];
