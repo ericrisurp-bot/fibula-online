@@ -57,7 +57,9 @@ assert.doesNotMatch(page, /notification|notificação|selo no lobby/i);
 
 const claimsCssStart = css.indexOf('/* Market — resgates */');
 assert.notEqual(claimsCssStart, -1, 'estilos da aba Resgate precisam existir');
-const claimsCss = css.slice(claimsCssStart);
+const claimsCssEnd = css.indexOf('/* Baú: refeições prontas', claimsCssStart);
+assert.ok(claimsCssEnd > claimsCssStart, 'fim dos estilos de resgates precisa existir antes dos estilos do Baú');
+const claimsCss = css.slice(claimsCssStart, claimsCssEnd);
 assert.doesNotMatch(claimsCss, /#[0-9a-f]{3,8}|rgba?\(/i, 'novos estilos não podem usar cores cruas');
 const tokenStart = css.indexOf('/* L4a — Tokens compartilhados da identidade Royale.');
 assert.notEqual(tokenStart, -1, 'tokens reais Royale precisam existir');
