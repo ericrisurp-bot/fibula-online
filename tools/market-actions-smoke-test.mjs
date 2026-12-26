@@ -39,6 +39,12 @@ await createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100,pack
 assert.deepEqual(calls.pop(),{name:'fibula_market_create_listing',args:{p_kind:'stack',p_item_id:'wood',p_equipment_id:null,p_start_price:100,p_packs:3}});
 await createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100});
 assert.equal(calls.pop().args.p_packs,1);
+const jabuticabaListing={...listing,category:'food',itemId:'jabuticaba',quantity:1};
+const jabuticabaClient={rpc:async(name,args)=>{calls.push({name,args});return {data:{listing:jabuticabaListing,serverNow:now},error:null};}};
+await createMarketListing(jabuticabaClient,{kind:'stack',itemId:'jabuticaba',startPrice:100});
+assert.equal(calls.pop().args.p_packs,1,'jabuticaba deve enviar exatamente um pacote');
+await assert.rejects(()=>createMarketListing(jabuticabaClient,{kind:'stack',itemId:'jabuticaba',startPrice:100,packs:2}),/Dados do anúncio inválidos/);
+await assert.rejects(()=>createMarketListing(jabuticabaClient,{kind:'stack',itemId:'jabuticaba:rare',startPrice:100,packs:3}),/Dados do anúncio inválidos/);
 for(const packs of [0,11,1.5,'2']) await assert.rejects(()=>createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100,packs}));
 for(const kind of ['weapon','armor','accessory']) await assert.rejects(()=>createMarketListing(client,{kind,equipmentId:id,startPrice:100,packs:2}));
 await assert.rejects(()=>createMarketListing(client,{kind:'rcore',itemId:'rcore:normal',startPrice:100,packs:2}));
@@ -66,6 +72,9 @@ assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),t
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'jabuticaba',quantity:1}),true,'jabuticaba pode ser anunciada individualmente');
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'jabuticaba:rare',quantity:1}),true,'qualquer raridade-base jabuticaba pode ser anunciada');
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'jabuticaba',quantity:0}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'moeda',quantity:5}),false);
 assert.equal(isMarketSellAllowed(MARKET_SELLING_ENABLED,{kind:'stack',itemId:'moeda',quantity:5}),false,'moeda nunca pode receber botão de vender');
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'presente_natal',quantity:5}),false);
@@ -77,8 +86,13 @@ assert.equal(isMarketSellAllowed(true,{kind:'accessory',itemId:'presente_natal',
 assert.match(app,/itemId !== 'presente_natal'/,'presente de Natal não pode receber botão de venda no Baú');
 assert.match(app,/const allowed = isMarketSellAllowed\(true,[\s\S]*?if \(!allowed\) return null;/,'Baú só renderiza o botão quando o helper confirma elegibilidade; moeda e presente_natal ficam sem botão');
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'cooking-meal:stew',quantity:5}),false);
 assert.match(app,/Object\.prototype\.hasOwnProperty\.call\(ITEM_SPRITE_FILES, getBaseItemId\(itemId\)\)/,'Baú deve limitar o botão aos itens materiais');
-assert.match(app,/itemId !== 'jabuticaba'/,'consumível especial não deve ser anunciado como material');
+assert.match(app,/isJabuticaba \|\| isOpenCore \|\| isClosedCore \|\| isMaterial/,'jabuticaba deve ter elegibilidade própria, fora dos materiais');
+assert.match(app,/maxPacks: isJabuticaba \? 1/,'jabuticaba deve ter limite de um anúncio');
+assert.match(app,/marketSellDraft\.itemId\?\.split\(':', 1\)\[0\] !== 'jabuticaba'/,'jabuticaba não deve exibir seletor de pacotes');
+assert.match(app,/Consumo em breve: o nível da conta ainda está em ajuste\./,'aviso de consumo deve permanecer no anúncio');
+assert.match(app,/Consumir \(em breve\)/,'consumo continua bloqueado no Baú');
 assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:true}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'weapon',equipmentId:id,equipped:false}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'armor',equipmentId:id,equipped:true}),false);
