@@ -7,7 +7,7 @@ export const MARKET_SCOPES = ['browse', 'mine', 'bidding'] as const;
 export type MarketScope = typeof MARKET_SCOPES[number];
 
 export const MARKET_CATEGORIES = [
-  'material', 'nucleo_fechado', 'nucleo_aberto', 'arma',
+  'material', 'ingrediente', 'nucleo_fechado', 'nucleo_aberto', 'arma',
   'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio',
 ] as const;
 export type MarketCategory = typeof MARKET_CATEGORIES[number];
@@ -71,6 +71,7 @@ export type MarketConfig = {
 export type MarketListResult = { listings: MarketListing[]; serverNow: string };
 
 const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
+const MARKET_INGREDIENT_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
 const CLASS_SET = new Set<string>(MARKET_CLASSES);
 const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
 
@@ -195,7 +196,7 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
   }
   const kind = value.kind as MarketKind;
   const category = value.category as MarketCategory;
-  const compatible = kind === 'stack' ? category === 'material'
+  const compatible = kind === 'stack' ? (MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material')
     : kind === 'rcore' ? category === 'nucleo_fechado' || category === 'nucleo_aberto'
     : kind === 'weapon' ? category === 'arma'
     : kind === 'armor' ? ['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(category)

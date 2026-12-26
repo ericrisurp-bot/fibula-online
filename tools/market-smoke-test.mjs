@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { INGREDIENT_SPRITE_FILES } from '../src/game/preloadAssets.ts';
 import {
   getMarketConfig, getMarketListings, MARKET_CATEGORIES, formatMarketCountdown, getExpiredMarketListingsKey, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
@@ -15,8 +16,15 @@ const base = {
   endsAt: null, status: 'active', isMine: false, isHighBidder: false,
 };
 assert.deepEqual(parseMarketConfig(config), config);
-assert.deepEqual(MARKET_CATEGORIES, ['material', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
+assert.deepEqual(MARKET_CATEGORIES, ['material', 'ingrediente', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
+const expectedIngredientIds = ['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot'];
+const marketIngredientIds = Object.keys(INGREDIENT_SPRITE_FILES).filter(key => key !== 'jabuticaba' && key !== 'feather');
+assert.deepEqual(marketIngredientIds, expectedIngredientIds, 'ingredientes vendáveis devem corresponder às chaves de INGREDIENT_SPRITE_FILES, exceto jabuticaba e feather');
 assert.equal(parseMarketListing(base, config.maxPrice).quantity, 12);
+const ingredientListing = { ...base, id: 'ingredient-1', category: 'ingrediente', itemId: 'wolf_meat' };
+assert.equal(parseMarketListing(ingredientListing, config.maxPrice).category, 'ingrediente');
+assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'material' }, config.maxPrice), /Categoria incompatível/);
+assert.throws(() => parseMarketListing({ ...base, category: 'unknown' }, config.maxPrice), /Anúncio do Market inválido/);
 const weaponListing = {
   ...base, id: 'weapon-1', kind: 'weapon', category: 'arma', classKey: 'druida', rarity: 'rare',
   itemId: null, quantity: 1, equipment: {
@@ -119,8 +127,8 @@ assert.match(pageSource, /market-active-filters/);
 assert.match(pageSource, /category === 'arma' && classKey/);
 const categoryOptionsBlock = pageSource.match(/const CATEGORY_OPTIONS:[\s\S]*?\];/)?.[0] ?? '';
 const renderedCategoryOrder = [...categoryOptionsBlock.matchAll(/value: '([^']+)'/g)].map(match => match[1]);
-assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material']);
-for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Materiais']) {
+assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material','ingrediente']);
+for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Material','Ingredientes']) {
   assert.ok(pageSource.includes(label), `Categoria ausente: ${label}`);
 }
 // Tokens reais compartilhados pelo :root/.side-page; nenhum fallback pode divergir deles.
