@@ -54,6 +54,8 @@ jobs:
           node-version: 24
       - name: Instalar dependências
         run: npm install
+      - name: Testar chave estável e agrupamento das refeições
+        run: npm run test:meal-stacking
       - name: Instalar Chromium para validar a grade do Baú
         run: npx playwright install --with-deps chromium
       - name: Validar agrupamento visual e gerar screenshot (390x844)
