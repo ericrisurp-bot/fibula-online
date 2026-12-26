@@ -124,8 +124,12 @@ assert.match(pageSource, /onOpenSidePage: \(id: SideNavId\) => void/);
 assert.match(sideNavSource, /current: SideNavId \| null/);
 assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\.map/);
 assert.match(sideNavSource, /side-nav-lobby-only/);
-assert.match(cssSource, /\.side-nav\.side-nav-lobby-only\s*\{[\s\S]*left:auto[\s\S]*right:max\(8px,env\(safe-area-inset-right\)\)[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
-assert.match(sideNavSource, /position: 'fixed'[\s\S]*right: 'max\\(12px, env\\(safe-area-inset-right\\)\\)'[\s\S]*bottom: 'max\\(12px, env\\(safe-area-inset-bottom\\)\\)'/);
+assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\.map/);
+assert.match(sideNavSource, /className=\{`side-nav\$\{current === null \? ' side-nav-lobby-only' : ''\}`\}/);
+assert.match(sideNavSource, /<button type="button" className=\{`side-nav-button side-nav-lobby/);
+assert.match(sideNavSource, /aria-label="Voltar ao Lobby" onClick=\{onLobby\}>Lobby<\/button>/);
+assert.match(cssSource, /\.side-nav\s*\{[\s\S]*position:fixed/);
+assert.match(cssSource, /\.side-nav\.side-nav-lobby-only\s*\{[\s\S]*right:max\(8px,env\(safe-area-inset-right\)\)[\s\S]*bottom:max\(8px,env\(safe-area-inset-bottom\)\)/);
 assert.match(sideNavSource, /aria-current=\{isActive \? 'page' : undefined\}/);
 assert.match(sideNavSource, /if \(!isActive\) onOpenPage\(id\)/);
 assert.match(sideNavSource, /side-nav-lobby\$\{current === null \? ' is-inactive' : ''\}/);
@@ -150,7 +154,8 @@ assert.match(pageSource, /market-active-filters/);
 assert.match(pageSource, /category === 'arma' && classKey/);
 const categoryOptionsBlock = pageSource.match(/const CATEGORY_OPTIONS:[\s\S]*?\];/)?.[0] ?? '';
 const renderedCategoryOrder = [...categoryOptionsBlock.matchAll(/value: '([^']+)'/g)].map(match => match[1]);
-assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material','food']);
+assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material','ingrediente']);
+assert.match(categoryOptionsBlock, /value: 'ingrediente', label: 'Ingredientes'/);
 for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Material','Ingredientes']) {
   assert.ok(pageSource.includes(label), `Categoria ausente: ${label}`);
 }
