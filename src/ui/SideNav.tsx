@@ -26,6 +26,6 @@ export default function SideNav({ current, onLobby, onOpenPage }: SideNavProps) 
         onClick={() => { if (!isActive) onOpenPage(id); }}
       >{label}</button>;
     })}
-    <button type="button" className="side-nav-button side-nav-lobby" aria-label="Voltar ao Lobby" onClick={onLobby}>Lobby</button>
+    <button type="button" className={`side-nav-button side-nav-lobby${current === null ? ' is-inactive' : ''}`} aria-label="Voltar ao Lobby" onClick={onLobby}>Lobby</button>
   </nav>;
 }
