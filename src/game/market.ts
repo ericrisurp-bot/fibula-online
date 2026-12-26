@@ -9,7 +9,7 @@ export const MARKET_SCOPES = ['browse', 'mine', 'bidding'] as const;
 export type MarketScope = typeof MARKET_SCOPES[number];
 
 export const MARKET_CATEGORIES = [
-  'material', 'food', 'nucleo_fechado', 'nucleo_aberto', 'arma',
+  'material', 'ingrediente', 'nucleo_fechado', 'nucleo_aberto', 'arma',
   'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio',
 ] as const;
 export type MarketCategory = typeof MARKET_CATEGORIES[number];
@@ -73,8 +73,9 @@ export type MarketConfig = {
 export type MarketListResult = { listings: MarketListing[]; serverNow: string };
 
 const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
-// Chave 'food' = ingredientes vendáveis hoje (rótulo: Ingredientes). Receitas prontas virão em uma categoria própria.
-const MARKET_FOOD_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
+// Ingredientes vendáveis. Receitas prontas virão em uma categoria própria.
+const MARKET_INGREDIENT_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
+const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:jabuticaba(?::(?:normal|common|uncommon|rare|legendary))?|meal(?:[:_-]|$)|cooking-meal:)/;
 const CLASS_SET = new Set<string>(MARKET_CLASSES);
 const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
 
@@ -199,7 +200,7 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
   }
   const kind = value.kind as MarketKind;
   const category = value.category as MarketCategory;
-  const compatible = kind === 'stack' ? (MARKET_FOOD_ITEM_IDS.has(value.itemId ?? '') ? category === 'food' : category === 'material')
+  const compatible = kind === 'stack' ? (!MARKET_UNSELLABLE_STACK_ITEM_ID.test(value.itemId ?? '') && (MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material'))
     : kind === 'rcore' ? category === 'nucleo_fechado' || category === 'nucleo_aberto'
     : kind === 'weapon' ? category === 'arma'
     : kind === 'armor' ? ['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(category)
@@ -304,7 +305,7 @@ function validMarketUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
-const MATERIAL_ITEM_ID = /^(?!moeda$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
+const MATERIAL_ITEM_ID = /^(?!moeda$)(?!jabuticaba(?::(?:normal|common|uncommon|rare|legendary))?$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
 export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number; packs?: number };
 
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
