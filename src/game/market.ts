@@ -75,7 +75,7 @@ export type MarketListResult = { listings: MarketListing[]; serverNow: string };
 const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
 // Ingredientes vendáveis. Receitas prontas virão em uma categoria própria.
 const MARKET_INGREDIENT_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
-const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:meal(?:[:_-]|$)|cooking-meal:)/;
+const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:moeda$|presente_natal$|meal(?:[:_-]|$)|cooking-meal:)/;
 const CLASS_SET = new Set<string>(MARKET_CLASSES);
 const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
 
@@ -356,7 +356,7 @@ export async function cancelMarketListing(client: SupabaseClient, listingId: str
 export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind; itemId?: string; equipmentId?: string; quantity?: number; equipped?: boolean }): boolean {
   if (!enabled || input.itemId === 'presente_natal') return false;
   if (input.kind === 'stack') {
-    if (!input.itemId || input.itemId === 'moeda' || input.itemId === 'presente_natal' || /^(?:meal|cooking-meal):/.test(input.itemId)) return false;
+    if (!input.itemId || input.itemId === 'moeda' || input.itemId === 'presente_natal' || /^(?:meal(?:[:_-]|$)|cooking-meal:)/.test(input.itemId)) return false;
     if (input.itemId.split(':', 1)[0] === 'jabuticaba') return input.quantity !== undefined && input.quantity >= 1;
     return input.quantity !== undefined && input.quantity >= 5;
   }
