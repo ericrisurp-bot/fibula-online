@@ -17705,7 +17705,7 @@ body:has(.tailor-page) {
 .side-page.market-page .back-to-lobby-button{z-index:20}
 @media(max-width:650px){
   .side-page.market-page .station-page-content,.side-page.market-page .side-page-content{padding-left:8px!important;padding-right:8px!important}
-  .side-page.market-page .market-panel{padding:8px;gap:7px}
+  .side-page.market-page .market-panel{padding:8px;gap:7px;padding-bottom:calc(58px + 18px)}
   .side-page.market-page .market-bottom-filters{padding:6px}
   .side-page.market-page .market-scope-tabs button,.side-page.market-page .market-filters button{padding-left:6px;padding-right:6px;font-size:10px}
 }
