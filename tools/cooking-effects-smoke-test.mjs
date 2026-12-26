@@ -336,7 +336,7 @@ try {
     meal('quick-chicken', { velocidadeColeta: 2, forca: 2 }, 'quick'),
     meal('pan-chicken-mix', { velocidadeColeta: 1, forca: 4, velocidadeMovimento: 3 }, 'pan'),
   ]);
-  assert.ok(Math.abs(mealStackEngine.getPlayerMoveSpeed() - baseMoveSpeed * 1.03) < 1e-10,
+  assert.ok(Math.abs(mealStackEngine.getPlayerMoveSpeed() - (baseMoveSpeed + 3)) < 1e-10,
     'bônus diferente de movimento continua ativo');
   assert.ok(Math.abs(mealStackEngine.getCookingDamageMultiplier() / baseDamageMultiplier
     - (1 + ATTRIBUTE_USAGE[mealStackEngine.state.classId].forca * 4 / 100)) < 1e-8,
