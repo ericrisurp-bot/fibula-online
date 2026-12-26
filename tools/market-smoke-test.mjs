@@ -114,7 +114,7 @@ assert.doesNotMatch(pageSource, /BackToLobbyButton/);
 assert.doesNotMatch(cssSource, /\.side-page\.market-page \.back-to-lobby-button/);
 assert.match(pageSource, /onOpenSidePage: \(id: SideNavId\) => void/);
 assert.match(sideNavSource, /current: SideNavId \| null/);
-assert.match(sideNavSource, /current !== null && id === current/);
+assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\.map/);
 assert.match(sideNavSource, /aria-current=\{isActive \? 'page' : undefined\}/);
 assert.match(sideNavSource, /if \(!isActive\) onOpenPage\(id\)/);
 assert.match(sideNavSource, /side-nav-lobby\$\{current === null \? ' is-inactive' : ''\}/);
