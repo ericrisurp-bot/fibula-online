@@ -9,6 +9,8 @@ const rank=app.slice(a,b);
 assert.match(rank,/<SideNav current=\{null\} onLobby=\{closeGamePage\} onOpenPage=\{openSidePage\} \/>/);
 const sideNavSource = await readFile(new URL('../src/ui/SideNav.tsx', import.meta.url), 'utf8');
 assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\\.map/);
+assert.match(sideNavSource, /side-nav-lobby-only/);
+assert.match(css, /\.side-nav\.side-nav-lobby-only\s*\{[\s\S]*left:auto[\s\S]*right:max\(8px,env\(safe-area-inset-right\)\)[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
 assert.match(sideNavSource, /position: 'fixed'/);
 assert.match(sideNavSource, /safe-area-inset-right/);
 assert.match(sideNavSource, /safe-area-inset-bottom/);
