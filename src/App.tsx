@@ -112,7 +112,7 @@ import StatusDuo from './ui/StatusDuo';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton } from './ui/AndroidRelease';
 import { useUpdateGate } from './ui/UpdateGate';
-import SwordOpening from './ui/SwordOpening';
+import SwordOpening from './ui/SwordOpening';\nconst JABUTICABA_CONSUMPTION_ENABLED = false;
 type MarketSellDraft = { kind: MarketKind; itemId?: string; equipmentId?: string; quantity: number; maxPacks?: number; name: string; rarity: string; icon: string };
 const marketRarityLabel = (rarity: string) => ({ normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' } as Record<string, string>)[rarity] ?? 'Normal';
 
@@ -4691,6 +4691,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const consumeJabuticaba = async () => {
+    if (!JABUTICABA_CONSUMPTION_ENABLED) return;
     if (jabuticabaBusy || !fibulaSupabase) return;
     setJabuticabaBusy(true);
     setJabuticabaFeedback('');
@@ -7964,7 +7965,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <button type="button" className="bau-action-button is-secondary" onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='jabuticaba'?<>
-                <button type="button" className="bau-action-button is-primary" autoFocus={chestCloudReady&&!jabuticabaBusy} disabled={!chestCloudReady||jabuticabaBusy} onClick={()=>{void consumeJabuticaba();setBauAction(null);}}>Consumir</button>
+                <button type="button" className="bau-action-button is-primary" autoFocus={JABUTICABA_CONSUMPTION_ENABLED&&chestCloudReady&&!jabuticabaBusy} disabled={!JABUTICABA_CONSUMPTION_ENABLED||!chestCloudReady||jabuticabaBusy} onClick={()=>{void consumeJabuticaba();setBauAction(null);}}>{JABUTICABA_CONSUMPTION_ENABLED?'Consumir':'Consumir (em breve)'}</button>
+                {!JABUTICABA_CONSUMPTION_ENABLED&&<small>O nível da conta ainda está em ajuste.</small>}
                 <button type="button" className="bau-action-button is-secondary" autoFocus={!chestCloudReady||jabuticabaBusy} onClick={showBauActionDetails}>Detalhes</button>
               </>:<>
                 <button type="button" className="bau-action-button is-secondary" autoFocus onClick={showBauActionDetails}>Detalhes</button>
