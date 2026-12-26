@@ -117,6 +117,7 @@ assert.match(sideNavSource, /current: SideNavId \| null/);
 assert.match(sideNavSource, /current !== null && id === current/);
 assert.match(sideNavSource, /aria-current=\{isActive \? 'page' : undefined\}/);
 assert.match(sideNavSource, /if \(!isActive\) onOpenPage\(id\)/);
+assert.match(sideNavSource, /side-nav-lobby\$\{current === null \? ' is-inactive' : ''\}/);
 assert.match(appSource, /<MarketPage onBack=\{closeGamePage\} onOpenSidePage=\{openSidePage\}/);
 assert.match(appSource, /setActiveGameRoute\(\{ page: id \}\)/);
 assert.doesNotMatch(pageSource, /<button[^>]*>← Lobby<\/button>/);
