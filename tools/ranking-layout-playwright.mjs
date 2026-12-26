@@ -7,6 +7,8 @@ const a=app.indexOf('{rankingOpen && <PageFrame'), b=app.indexOf('</PageFrame>}'
 assert.ok(a>=0&&b>a,'PageFrame do Ranking existe');
 const rank=app.slice(a,b);
 assert.match(rank,/<SideNav current=\{null\} onLobby=\{closeGamePage\} onOpenPage=\{openSidePage\} \/>/);
+const sideNavSource = await readFile(new URL('../src/ui/SideNav.tsx', import.meta.url), 'utf8');
+assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\\.map/);
 assert.doesNotMatch(rank,/BackToLobbyButton/);
 assert.match(rank,/ranking-bottom-tabs[\s\S]*ranking-mode-tabs[\s\S]*ranking-category-tabs/);
 assert.ok(app.slice(app.indexOf('const openSidePage'),app.indexOf('const applyCookingInventory')).includes('setRankingOpen(false)'));
