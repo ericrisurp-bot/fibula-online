@@ -4555,7 +4555,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const submitMarketSell = async () => {
     if (!MARKET_SELLING_ENABLED || !marketSellDraft || !marketSellConfig || !fibulaSupabase
       || !Number.isSafeInteger(Number(marketSellPrice)) || Number(marketSellPrice) < 1
-      || Number(marketSellPrice) > marketSellConfig.maxPrice || !acquireMarketActionLock(marketSellLockRef)) return;
+      || Number(marketSellPrice) > marketSellConfig.maxPrice || marketSellBusy || marketSellLockRef.current || !acquireMarketActionLock(marketSellLockRef)) return;
     setMarketSellBusy(true);
     setMarketSellError('');
     try {
@@ -4578,7 +4578,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setArsenalActionItem(null);
       setArmorActionArmor(null);
     } catch (cause) {
-      setMarketSellError(cause instanceof Error ? cause.message : 'Não foi possível criar o anúncio.');
+      const message = cause instanceof Error ? cause.message : '';
+      if (message === 'Anúncio do Market inválido.' || message === 'Resposta do Market inválida.') {
+        setMarketSellError('O anúncio pode ter sido criado. Confira na aba Resgate e na página do Market antes de tentar de novo.');
+        void refreshLobbyChestFromCloud();
+      } else {
+        setMarketSellError(message || 'Não foi possível criar o anúncio.');
+      }
     } finally {
       releaseMarketActionLock(marketSellLockRef);
       setMarketSellBusy(false);
@@ -7399,7 +7405,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           <SideNav current="arsenal" onLobby={closeGamePage} onOpenPage={openSidePage} />
         </PageFrame>}
         <AccessoryDetailsDialog accessory={accessoryDetails} onClose={() => { setAccessoryDetails(null); setSelectedArsenalItemId(null); }} />
-        {CONFIG.rulesV2.armorCraftingEnabled && <ArmorActionDialogs armor={armorActionArmor} equipped={Boolean(armorActionArmor && activeArsenalClassId && equippedArmorIds[activeArsenalClassId]?.[armorActionArmor.piece] === armorActionArmor.id)} deleteConfirmation={armorDeleteConfirmation} busy={armorDeleteBusy} onClose={() => { setSelectedArsenalItemId(null); setArmorActionArmor(null); }} onEquip={equipArsenalArmor} onUnequip={unequipArsenalArmor} onRequestDelete={() => setArmorDeleteConfirmation(true)} onCancelDelete={() => setArmorDeleteConfirmation(false)} onConfirmDelete={() => { void confirmArsenalArmorDeletion(); }} onSell={() => { if (armorActionArmor) void openMarketSell({ kind: 'armor', equipmentId: armorActionArmor.id, quantity: 1, name: ({ capacete: 'Capacete', peitoral: 'Peitoral', calca: 'Calça', bota: 'Bota', luva: 'Luva' } as const)[armorActionArmor.piece], rarity: marketRarityLabel(armorActionArmor.rarity), icon: '🛡️' }); }} />}
+        {CONFIG.rulesV2.armorCraftingEnabled && <ArmorActionDialogs armor={armorActionArmor} equipped={Boolean(armorActionArmor && activeArsenalClassId && equippedArmorIds[activeArsenalClassId]?.[armorActionArmor.piece] === armorActionArmor.id)} deleteConfirmation={armorDeleteConfirmation} busy={armorDeleteBusy} onClose={() => { setSelectedArsenalItemId(null); setArmorActionArmor(null); }} onEquip={equipArsenalArmor} onUnequip={unequipArsenalArmor} onRequestDelete={() => setArmorDeleteConfirmation(true)} onCancelDelete={() => setArmorDeleteConfirmation(false)} onConfirmDelete={() => { void confirmArsenalArmorDeletion(); }} onSell={() => { if (armorActionArmor) { const draft: MarketSellDraft = { kind: 'armor', equipmentId: armorActionArmor.id, quantity: 1, name: ({ capacete: 'Capacete', peitoral: 'Peitoral', calca: 'Calça', bota: 'Bota', luva: 'Luva' } as const)[armorActionArmor.piece], rarity: marketRarityLabel(armorActionArmor.rarity), icon: '🛡️' }; setArmorActionArmor(null); void openMarketSell(draft); } }} />}
         {arsenalActionItem && <div className="arsenal-action-backdrop" role="presentation" onClick={() => setArsenalActionItem(null)}>
           <section className="arsenal-action-dialog" role="dialog" aria-modal="true" aria-label={arsenalActionItem.kind === 'weapon' ? arsenalWeaponLabels[arsenalActionItem.weapon.model] : arsenalActionItem.kind === 'accessory' ? ({ colar: 'Colar', pulseira: 'Pulseira', cinto: 'Cinto' } as const)[arsenalActionItem.accessory.type] : cleanItemName(arsenalActionItem.item.name)} onClick={event => event.stopPropagation()}>
             <header><strong>{arsenalActionItem.kind === 'weapon' ? arsenalWeaponLabels[arsenalActionItem.weapon.model] : arsenalActionItem.kind === 'accessory' ? ({ colar: 'Colar', pulseira: 'Pulseira', cinto: 'Cinto' } as const)[arsenalActionItem.accessory.type] : cleanItemName(arsenalActionItem.item.name)}</strong>
@@ -7409,8 +7415,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             {arsenalActionItem.equipped
               ? <button type="button" className="arsenal-action-button is-primary" autoFocus onClick={unequipSelectedArsenalItem}>Desequipar</button>
               : <button type="button" className="arsenal-action-button is-primary" autoFocus={Boolean(activeArsenalClassId) && (arsenalActionItem.kind !== 'weapon' || activeArsenalClassId === WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} disabled={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={equipSelectedArsenalItem}>Equipar</button>}
-            {MARKET_SELLING_ENABLED && !arsenalActionItem.equipped && arsenalActionItem.kind === 'weapon' && <button type="button" className="arsenal-action-button is-market" onClick={() => { void openMarketSell({ kind: 'weapon', equipmentId: arsenalActionItem.weapon.id, quantity: 1, name: arsenalWeaponLabels[arsenalActionItem.weapon.model], rarity: marketRarityLabel(arsenalActionItem.weapon.rarity), icon: '⚔️' }); }}>{getMarketSellButtonLabel()}</button>}
-            {arsenalActionItem.kind === 'accessory' && <AccessoryMarketSellButton equipped={arsenalActionItem.equipped} onSell={() => { void openMarketSell({ kind: 'accessory', equipmentId: arsenalActionItem.accessory.id, quantity: 1, name: JEWELRY_ACCESSORY_TYPE_LABELS[arsenalActionItem.accessory.type], rarity: marketRarityLabel(arsenalActionItem.accessory.rarity), icon: '📿' }); }} />}
+            {MARKET_SELLING_ENABLED && !arsenalActionItem.equipped && arsenalActionItem.kind === 'weapon' && <button type="button" className="arsenal-action-button is-market" onClick={() => { const draft: MarketSellDraft = { kind: 'weapon', equipmentId: arsenalActionItem.weapon.id, quantity: 1, name: arsenalWeaponLabels[arsenalActionItem.weapon.model], rarity: marketRarityLabel(arsenalActionItem.weapon.rarity), icon: '⚔️' }; setArsenalActionItem(null); void openMarketSell(draft); }}>{getMarketSellButtonLabel()}</button>}
+            {arsenalActionItem.kind === 'accessory' && <AccessoryMarketSellButton equipped={arsenalActionItem.equipped} onSell={() => { const draft: MarketSellDraft = { kind: 'accessory', equipmentId: arsenalActionItem.accessory.id, quantity: 1, name: JEWELRY_ACCESSORY_TYPE_LABELS[arsenalActionItem.accessory.type], rarity: marketRarityLabel(arsenalActionItem.accessory.rarity), icon: '📿' }; setArsenalActionItem(null); void openMarketSell(draft); }} />}
             <button type="button" className="arsenal-action-button is-secondary" autoFocus={!activeArsenalClassId || (arsenalActionItem.kind === 'weapon' && activeArsenalClassId !== WEAPON_CLASS_BY_MODEL[arsenalActionItem.weapon.model])} onClick={showArsenalItemDetails}>Detalhes</button>
             <button type="button" className="arsenal-action-button danger" onClick={requestArsenalItemDeletion}>Excluir</button>
           </section>
@@ -7957,7 +7963,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 if (!allowed) return null;
                 const insufficient = kind === 'stack' && bauAction.item.quantity < 5;
                 return <button type="button" className="bau-action-button is-market" disabled={insufficient}
-                  onClick={() => { void openMarketSell({ kind, itemId, quantity: kind === 'stack' ? 5 : 1, name: itemLabel(itemId), rarity: marketRarityLabel(itemRarityKey(itemId) ?? 'normal'), icon: isOpenCore ? '💎' : '📦' }); }}>
+                  onClick={() => { const draft: MarketSellDraft = { kind, itemId, quantity: kind === 'stack' ? 5 : 1, name: itemLabel(itemId), rarity: marketRarityLabel(itemRarityKey(itemId) ?? 'normal'), icon: isOpenCore ? '💎' : '📦' }; setBauAction(null); void openMarketSell(draft); }}>
                   {insufficient ? 'Você precisa de 5 unidades' : getMarketSellButtonLabel()}
                 </button>;
               })()}
