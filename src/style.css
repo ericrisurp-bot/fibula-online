@@ -17702,7 +17702,6 @@ body:has(.tailor-page) {
 }
 .side-page.market-page .market-class-filters{display:flex;flex:0 0 auto;gap:5px}
 .side-page.market-page button:focus-visible{outline:2px solid var(--rl-gold);outline-offset:2px}
-.side-page.market-page .back-to-lobby-button{z-index:20}
 @media(max-width:650px){
   .side-page.market-page .station-page-content,.side-page.market-page .side-page-content{padding-left:8px!important;padding-right:8px!important}
   .side-page.market-page .market-panel{padding:8px;gap:7px;padding-bottom:calc(58px + 18px)}
