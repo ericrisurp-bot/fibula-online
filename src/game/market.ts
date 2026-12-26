@@ -73,7 +73,7 @@ export type MarketConfig = {
 export type MarketListResult = { listings: MarketListing[]; serverNow: string };
 
 const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
-// Food reúne ingredientes e, no futuro, receitas prontas.
+// Chave 'food' = ingredientes vendáveis hoje (rótulo: Ingredientes). Receitas prontas virão em uma categoria própria.
 const MARKET_FOOD_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
 const CLASS_SET = new Set<string>(MARKET_CLASSES);
 const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
