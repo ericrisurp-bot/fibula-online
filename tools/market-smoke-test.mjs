@@ -129,7 +129,7 @@ assert.match(pageSource, /category === 'arma' && classKey/);
 const categoryOptionsBlock = pageSource.match(/const CATEGORY_OPTIONS:[\s\S]*?\];/)?.[0] ?? '';
 const renderedCategoryOrder = [...categoryOptionsBlock.matchAll(/value: '([^']+)'/g)].map(match => match[1]);
 assert.deepEqual(renderedCategoryOrder, ['nucleo_fechado','nucleo_aberto','capacete','peitoral','calca','bota','luva','acessorio','arma','material','food']);
-for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Material','Ingredientes']) {
+for (const label of ['Todas','Núcleo fechado','Núcleo aberto','Capacete','Armadura/Peitoral','Calça','Bota','Luva','Acessório','Arma','Material','Food']) {
   assert.ok(pageSource.includes(label), `Categoria ausente: ${label}`);
 }
 // Tokens reais compartilhados pelo :root/.side-page; nenhum fallback pode divergir deles.
