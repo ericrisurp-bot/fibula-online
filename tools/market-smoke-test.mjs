@@ -124,7 +124,6 @@ assert.match(pageSource, /onOpenSidePage: \(id: SideNavId\) => void/);
 assert.match(sideNavSource, /current: SideNavId \| null/);
 assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\.map/);
 assert.match(sideNavSource, /side-nav-lobby-only/);
-assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\.map/);
 assert.match(sideNavSource, /className=\{`side-nav\$\{current === null \? ' side-nav-lobby-only' : ''\}`\}/);
 assert.match(sideNavSource, /<button type="button" className=\{`side-nav-button side-nav-lobby/);
 assert.match(sideNavSource, /aria-label="Voltar ao Lobby" onClick=\{onLobby\}>Lobby<\/button>/);
