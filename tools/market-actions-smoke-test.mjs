@@ -168,7 +168,7 @@ assert.match(app,/Number\.isSafeInteger\(Number\(marketSellPrice\)\)/,'lance ini
 assert.match(app,/Number\(marketSellPrice\) > marketSellConfig\.maxPrice/,'lance inicial deve respeitar maxPrice');
 assert.match(sellModal,/marketSellConfig\.listingDays/);
 assert.match(sellModal,/marketSellConfig\.auctionHours/);
-assert.match(sellModal,/O item sai do seu inventário enquanto estiver anunciado\./);
+assert.match(sellModal,/O comprador leva o lote inteiro\./);
 assert.match(sellModal,/'Anunciar'/);
 assert.match(sellModal,/>Cancelar</);
 
