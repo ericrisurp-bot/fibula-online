@@ -81,6 +81,11 @@ jobs:
           node-version: 24
       - name: Instalar dependências
         run: npm install
+      - name: Verificar sintaxe dos smoke tests Market
+        run: |
+          node --check tools/market-smoke-test.mjs
+          node --check tools/market-actions-smoke-test.mjs
+          node --check tools/market-claims-smoke-test.mjs
       - name: Estilo dos modais de ação do Arsenal e Baú
         run: npm run test:action-modals
       - name: Testes de leitura e regras existentes do Market
