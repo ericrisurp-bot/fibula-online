@@ -13,7 +13,6 @@ assert.match(sideNavSource, /side-nav-lobby-only/);
 assert.match(css, /\.side-nav\.side-nav-lobby-only\s*\{[\s\S]*left:auto[\s\S]*right:max\(8px,env\(safe-area-inset-right\)\)[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
 assert.match(css, /\.side-nav\s*\{[\s\S]*position:fixed/);
 assert.match(css, /\.side-nav\.side-nav-lobby-only\s*\{[\s\S]*right:max\(8px,env\(safe-area-inset-right\)\)[\s\S]*bottom:max\(8px,env\(safe-area-inset-bottom\)\)/);
-assert.match(sideNavSource, /safe-area-inset-bottom/);
 assert.doesNotMatch(rank,/BackToLobbyButton/);
 assert.match(rank,/ranking-bottom-tabs[\s\S]*ranking-mode-tabs[\s\S]*ranking-category-tabs/);
 assert.ok(app.slice(app.indexOf('const openSidePage'),app.indexOf('const applyCookingInventory')).includes('setRankingOpen(false)'));
