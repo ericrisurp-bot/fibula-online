@@ -22,6 +22,44 @@ export type ActiveCookingMeal = CookingMeal & { remainingSeconds: number };
 
 export const COOKING_PRODUCTION_MS = 30 * 60 * 1000;
 
+export function getCookingMealStackKey(meal: CookingMeal): string {
+  const effects = Object.fromEntries(
+    Object.entries(meal.effects)
+      .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+      .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
+      .map(([key, value]) => [key, Number(value.toFixed(6))]),
+  );
+  const ingredients = meal.ingredients
+    .map(item => ({ itemId: item.itemId, quantity: item.quantity }))
+    .sort((a, b) => (a.itemId < b.itemId ? -1 : a.itemId > b.itemId ? 1 : 0) || a.quantity - b.quantity);
+  return JSON.stringify({
+    slot: meal.slot,
+    name: meal.name,
+    rarity: meal.rarity,
+    effectVersion: meal.effectVersion ?? null,
+    herbExtended: meal.herbExtended ?? false,
+    durationSeconds: meal.durationSeconds ?? null,
+    effects,
+    ingredients,
+  });
+}
+
+export function groupCookingMeals(meals: CookingMeal[]): Array<{ key: string; meal: CookingMeal; count: number; ids: string[] }> {
+  const groups = new Map<string, { key: string; meal: CookingMeal; count: number; ids: string[] }>();
+  for (const meal of meals) {
+    const key = getCookingMealStackKey(meal);
+    const group = groups.get(key);
+    if (group) {
+      group.count += 1;
+      group.ids.push(meal.id);
+    } else {
+      groups.set(key, { key, meal, count: 1, ids: [meal.id] });
+    }
+  }
+  return [...groups.values()];
+}
+
+
 type CookingRpcClient = unknown;
 export type CookingServerState = {
   now_ms: number;
