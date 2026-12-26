@@ -20,9 +20,6 @@ const scenarios = [
 ];
 const sideNav = `<nav class="side-nav" aria-label="Navegação das páginas">
   <button class="side-nav-button is-inactive">Status</button>
-  <button class="side-nav-button is-inactive">Arsenal</button>
-  <button class="side-nav-button is-inactive">Amigos</button>
-  <button class="side-nav-button is-inactive">Baú</button>
   <button class="side-nav-button side-nav-lobby is-inactive">Lobby</button>
 </nav>`;
 const tabs = active => `<nav class="market-bottom-filters" aria-label="Seções do Market">
