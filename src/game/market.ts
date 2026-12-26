@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const MARKET_SELLING_ENABLED = true;
+export const MARKET_MAX_PACKS = 10;
+export const getMarketMaxPacks = (quantity: number): number => Math.min(MARKET_MAX_PACKS, Math.floor(quantity / 5));
 export const getMarketSellButtonLabel = () => 'Vender no Market';
 
 export const MARKET_SCOPES = ['browse', 'mine', 'bidding'] as const;
@@ -303,13 +305,14 @@ function validMarketUuid(value: unknown): value is string {
 }
 const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
 const MATERIAL_ITEM_ID = /^(?!moeda$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
-export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number };
+export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number; packs?: number };
 
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
-  const allowed = ['kind', 'itemId', 'equipmentId', 'startPrice'];
+  const allowed = ['kind', 'itemId', 'equipmentId', 'startPrice', 'packs'];
   if (!record(input) || Object.keys(input).some(key => !allowed.includes(key))
     || !['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(input.kind)
     || !integer(input.startPrice, 1)
+    || (input.packs !== undefined && (input.kind !== 'stack' ? input.packs !== 1 : !integer(input.packs, 1, MARKET_MAX_PACKS)))
     || (input.kind === 'stack' && (!text(input.itemId, 128) || !(MATERIAL_ITEM_ID.test(input.itemId) || CLOSED_CORE_ITEM_ID.test(input.itemId)) || input.equipmentId !== undefined))
     || (input.kind === 'rcore' && (!text(input.itemId, 128) || !input.itemId.startsWith('rcore:') || input.equipmentId !== undefined))
     || (['weapon', 'armor', 'accessory'].includes(input.kind) && (!validMarketUuid(input.equipmentId) || input.itemId !== undefined))) {
@@ -317,7 +320,7 @@ export async function createMarketListing(client: SupabaseClient, input: CreateM
   }
   const { data, error } = await client.rpc('fibula_market_create_listing', {
     p_kind: input.kind, p_item_id: input.itemId ?? null, p_equipment_id: input.equipmentId ?? null,
-    p_start_price: input.startPrice,
+    p_start_price: input.startPrice, p_packs: input.packs ?? 1,
   });
   if (error) throw new Error(error.message);
   return parseMarketActionListing(data);
