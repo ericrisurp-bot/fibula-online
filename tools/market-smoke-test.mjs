@@ -261,13 +261,14 @@ assert.match(layoutSource, /Market: botão totalmente dentro do viewport/);
 assert.match(layoutSource, /lobbyButtonRects/);
 assert.match(layoutSource, /rankingMenuOverlapArea/);
 assert.match(layoutSource, /FIBULA_LAYOUT_SKIP_MARKET/);
-for (const viewport of ['width: 360, height: 640','width: 412, height: 915','width: 800, height: 360']) assert.ok(marketLayoutSource.includes(viewport), 'Auditoria Market sem viewport '+viewport);
+for (const viewport of ['width: 360, height: 640','width: 390, height: 844','width: 412, height: 915','width: 800, height: 360']) assert.ok(marketLayoutSource.includes(viewport), 'Auditoria Market sem viewport '+viewport);
 assert.match(marketLayoutSource, /market-category-trigger/);
 assert.match(marketLayoutSource, /\.side-nav/);
 assert.match(marketLayoutSource, /market-side-nav/);
 assert.match(marketLayoutSource, /artifacts\/market-side-nav/);
-assert.match(marketLayoutSource, /triggerLobbyOverlap/);
-assert.match(marketLayoutSource, /tabsLobbyOverlap/);
+assert.match(marketLayoutSource, /tabsAboveSide/);
+assert.match(marketLayoutSource, /paginationAboveTabs/);
+assert.match(marketLayoutSource, /categoryAboveTabs/);
 assert.match(layoutSource, /main-css-local-server/);
 assert.ok(MARKET_CATEGORIES_TEST_GUARD());
 function MARKET_CATEGORIES_TEST_GUARD() { return marketSource.includes("'nucleo_fechado'") && marketSource.includes("'acessorio'"); }
