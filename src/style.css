@@ -7044,7 +7044,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   min-height:0;
   flex-direction:column;
   align-items:stretch;
-  padding:max(8px,env(safe-area-inset-top)) 10px var(--back-button-clearance)!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px var(--side-nav-clearance)!important;
   overflow:hidden;
   overscroll-behavior:contain;
   background:var(--rl-bg)!important;
@@ -7061,6 +7061,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   gap:clamp(6px,1dvh,9px);
   margin:0 auto;
   padding:clamp(8px,1.35dvh,12px);
+  padding-bottom:calc(58px + 18px);
   overflow:hidden;
   border:2px solid var(--rl-border)!important;
   border-radius:14px!important;
@@ -17645,12 +17646,17 @@ body:has(.tailor-page) {
 .side-page.market-page .market-pagination{flex:0 0 auto;padding-top:2px}
 .side-page.market-page .market-pagination span{color:var(--rl-text)!important}
 .side-page.market-page .market-bottom-filters{
+  position:fixed;
+  z-index:10999;
+  left:50%;
+  bottom:calc(var(--side-nav-clearance) + 6px);
   display:flex;
-  flex:0 0 auto;
+  width:min(calc(100vw - 16px),744px);
   min-width:0;
   flex-direction:column;
   gap:7px;
-  padding:7px 7px calc(7px + env(safe-area-inset-bottom));
+  padding:7px;
+  transform:translateX(-50%);
   border:1px solid var(--rl-border);
   border-radius:10px;
   background:var(--rl-panel-soft);
@@ -17696,7 +17702,6 @@ body:has(.tailor-page) {
 }
 .side-page.market-page .market-class-filters{display:flex;flex:0 0 auto;gap:5px}
 .side-page.market-page button:focus-visible{outline:2px solid var(--rl-gold);outline-offset:2px}
-.side-page.market-page .back-to-lobby-button{z-index:20}
 @media(max-width:650px){
   .side-page.market-page .station-page-content,.side-page.market-page .side-page-content{padding-left:8px!important;padding-right:8px!important}
   .side-page.market-page .market-panel{padding:8px;gap:7px}
