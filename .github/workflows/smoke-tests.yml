@@ -77,6 +77,35 @@ jobs:
       - name: Build
         run: npm run build
 
+  ranking-layout-validation:
+    name: Ranking — SideNav, abas fixas e rolagem interna
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Instalar Chromium para validar o layout do Ranking
+        run: npx playwright install --with-deps chromium
+      - name: Validar abas, rodapé e rolagem e gerar capturas (390x844)
+        run: npm run test:ranking-layout
+      - name: Publicar capturas do Ranking
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ranking-side-nav-390x844
+          path: artifacts/ranking-side-nav/*.png
+          if-no-files-found: error
+      - name: Verificação TypeScript
+        run: npx tsc -b
+      - name: Build
+        run: npm run build
+
   all-test-scripts:
     name: Todos os test:* exceto test:engine
     runs-on: ubuntu-latest
