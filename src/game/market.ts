@@ -307,7 +307,7 @@ function validMarketUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
-const MATERIAL_ITEM_ID = /^(?!moeda$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
+const MATERIAL_ITEM_ID = /^(?!moeda$)(?!presente_natal$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
 export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number; packs?: number };
 
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
