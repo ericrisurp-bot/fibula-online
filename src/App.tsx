@@ -112,7 +112,8 @@ import StatusDuo from './ui/StatusDuo';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton } from './ui/AndroidRelease';
 import { useUpdateGate } from './ui/UpdateGate';
-import SwordOpening from './ui/SwordOpening';\nconst JABUTICABA_CONSUMPTION_ENABLED = false;
+import SwordOpening from './ui/SwordOpening';
+const JABUTICABA_CONSUMPTION_ENABLED = false;
 type MarketSellDraft = { kind: MarketKind; itemId?: string; equipmentId?: string; quantity: number; maxPacks?: number; name: string; rarity: string; icon: string };
 const marketRarityLabel = (rarity: string) => ({ normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' } as Record<string, string>)[rarity] ?? 'Normal';
 
