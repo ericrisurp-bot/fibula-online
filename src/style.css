@@ -7044,7 +7044,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   min-height:0;
   flex-direction:column;
   align-items:stretch;
-  padding:max(8px,env(safe-area-inset-top)) 10px var(--back-button-clearance)!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px calc(var(--side-nav-clearance) + 90px)!important;
   overflow:hidden;
   overscroll-behavior:contain;
   background:var(--rl-bg)!important;
@@ -7361,17 +7361,18 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
     padding-left:7px!important;
     padding-right:7px!important;
     overflow-x:hidden;
-    overflow-y:auto;
+    padding-bottom:calc(var(--side-nav-clearance) + 90px)!important;
+    overflow-y:hidden;
   }
   .side-page.ranking-page .ranking-panel {
-    flex:0 0 auto;
-    min-height: min(540px,calc(100dvh - var(--back-button-clearance) - 16px));
-    overflow:visible;
+    flex:1 1 auto;
+    min-height:0;
+    overflow:hidden;
     padding:7px;
     gap:6px;
   }
-  .side-page.ranking-page .ranking-board {flex:0 0 auto;min-height:300px}
-  .side-page.ranking-page .ranking-list {flex:0 0 auto;max-height:38dvh;min-height:100px}
+  .side-page.ranking-page .ranking-board {flex:1 1 auto;min-height:0}
+  .side-page.ranking-page .ranking-list {flex:1 1 auto;max-height:none;min-height:0}
 }
 @media(max-width:380px) {
   .side-page.ranking-page .ranking-entry {grid-template-columns:24px 27px minmax(0,1fr) auto;gap:5px;padding:4px 5px}
@@ -7385,6 +7386,12 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 }
 
 
+
+/* Abas do Ranking fixas acima da SideNav. */
+.side-page.ranking-page .ranking-bottom-tabs{position:fixed;z-index:10999;left:50%;bottom:calc(var(--side-nav-clearance) + 6px);display:flex;width:min(calc(100% - 16px),760px);flex-direction:column;gap:6px;transform:translateX(-50%)}
+.side-page.ranking-page .ranking-bottom-tabs .ranking-mode-tabs,.side-page.ranking-page .ranking-bottom-tabs .ranking-category-tabs{width:100%}
+.side-page.ranking-page .ranking-bottom-tabs .ranking-mode-tabs{min-height:38px}
+.side-page.ranking-page .ranking-bottom-tabs .ranking-category-tabs button{min-height:36px}
 /* SP2 — Perfil do jogador no padrão claro das páginas laterais. */
 .side-page.player-profile-side {
   display:flex;
