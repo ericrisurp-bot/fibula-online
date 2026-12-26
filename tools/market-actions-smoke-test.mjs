@@ -159,4 +159,19 @@ assert.match(sellModal,/O item sai do seu inventário enquanto estiver anunciado
 assert.match(sellModal,/'Anunciar'/);
 assert.match(sellModal,/>Cancelar</);
 
+
+const bauSellButtonStart = app.indexOf('className="bau-action-button is-market"');
+const bauSellButtonEnd = app.indexOf('</button>', bauSellButtonStart);
+const bauSellButton = app.slice(bauSellButtonStart, bauSellButtonEnd);
+assert.ok(bauSellButtonStart >= 0 && bauSellButtonEnd > bauSellButtonStart, 'botão de venda do Baú precisa existir no JSX');
+assert.ok(bauSellButton.indexOf('setBauAction(null)') >= 0 && bauSellButton.indexOf('setBauAction(null)') < bauSellButton.indexOf('void openMarketSell(draft)'), 'Baú deve fechar o modal antes de abrir o anúncio');
+assert.ok(app.includes("kind: 'weapon', equipmentId: arsenalActionItem.weapon.id") && app.includes("setArsenalActionItem(null); void openMarketSell(draft);"), 'venda de arma deve preservar draft e fechar o modal antes do anúncio');
+assert.ok(app.includes("kind: 'accessory', equipmentId: arsenalActionItem.accessory.id") && app.includes("setArsenalActionItem(null); void openMarketSell(draft);"), 'venda de acessório deve preservar draft e fechar o modal antes do anúncio');
+assert.ok(app.includes("kind: 'armor', equipmentId: armorActionArmor.id") && app.includes("setArmorActionArmor(null); void openMarketSell(draft);"), 'venda de armadura deve preservar draft e fechar o modal antes do anúncio');
+assert.ok(app.includes('O anúncio pode ter sido criado. Confira na aba Resgate e na página do Market antes de tentar de novo.'), 'falha de resposta deve orientar conferência antes de tentar novamente');
+assert.ok(app.includes("message === 'Anúncio do Market inválido.' || message === 'Resposta do Market inválida.'"));
+assert.ok(app.includes('void refreshLobbyChestFromCloud();'));
+assert.ok(app.includes('marketSellBusy || marketSellLockRef.current || !acquireMarketActionLock(marketSellLockRef)'), 'submit precisa respeitar estado busy e lock síncrono');
+assert.ok(app.includes('disabled={!marketSellConfig || marketSellBusy'), 'botão Anunciar deve ficar desabilitado durante o envio');
+
 console.log('market-actions: wrappers, erros, sem retry, elegibilidade, mapeamento, trava anti-toque duplo e contraste OK.');
