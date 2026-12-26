@@ -4565,7 +4565,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         kind: marketSellDraft.kind,
         ...(marketSellDraft.itemId ? { itemId: marketSellDraft.itemId } : {}),
         ...(marketSellDraft.equipmentId ? { equipmentId: marketSellDraft.equipmentId } : {}),
-        ...(marketSellDraft.kind === 'stack' ? { packs: marketSellPacks } : {}),
+        ...(marketSellDraft.kind === 'stack' ? { packs: marketSellDraft.itemId?.split(':', 1)[0] === 'jabuticaba' ? 1 : marketSellPacks } : {}),
         startPrice: Number(marketSellPrice),
       });
       setMarketSellDraft(null);
@@ -7909,8 +7909,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           <section className="market-action-dialog market-sell-dialog" role="dialog" aria-modal="true" aria-label="Anunciar no Market" onClick={event => event.stopPropagation()}>
             <header><h2>Anunciar no Market</h2><button type="button" aria-label="Fechar" disabled={marketSellBusy} onClick={() => setMarketSellDraft(null)}>×</button></header>
             <div className="market-action-card">
-              <div className="market-sell-item"><span aria-hidden="true">{marketSellDraft.icon}</span><div><strong>{marketSellDraft.name}</strong><small>Raridade: {marketSellDraft.rarity}</small></div><b>{marketSellDraft.kind === 'stack' ? marketSellPacks * 5 : marketSellDraft.quantity}×</b></div>
-              {marketSellDraft.kind === 'stack' && <div className="market-sell-packs" aria-label="Quantidade de pacotes">
+              <div className="market-sell-item"><span aria-hidden="true">{marketSellDraft.icon}</span><div><strong>{marketSellDraft.name}</strong><small>Raridade: {marketSellDraft.rarity}</small></div><b>{marketSellDraft.itemId?.split(':', 1)[0] === 'jabuticaba' ? 1 : marketSellDraft.kind === 'stack' ? marketSellPacks * 5 : marketSellDraft.quantity}×</b></div>
+              {marketSellDraft.kind === 'stack' && marketSellDraft.itemId?.split(':', 1)[0] !== 'jabuticaba' && <div className="market-sell-packs" aria-label="Quantidade de pacotes">
                 <span>Pacotes</span>
                 <div><button type="button" aria-label="Diminuir pacotes" disabled={marketSellBusy || marketSellPacks <= 1} onClick={() => setMarketSellPacks(value => Math.max(1, value - 1))}>−</button>
                   <strong>{marketSellPacks}</strong>
@@ -7921,7 +7921,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <input id="market-sell-start-price" type="number" inputMode="numeric" min="1" max={marketSellConfig?.maxPrice ?? 1} step="1" value={marketSellPrice}
                 disabled={!marketSellConfig || marketSellBusy} onChange={event => { const value = event.target.value; if (/^\d*$/.test(value)) setMarketSellPrice(value); }} />
               {marketSellConfig && <small>O anúncio ficará disponível por {marketSellConfig.listingDays} dias. O leilão termina após {marketSellConfig.auctionHours} horas.</small>}
-              <p>O comprador leva o lote inteiro.</p>
+              {marketSellDraft.itemId?.split(':', 1)[0] === 'jabuticaba' ? <p>Consumo em breve: o nível da conta ainda está em ajuste.</p> : <p>O comprador leva o lote inteiro.</p>}
               {marketSellError && <p className="market-action-error" role="alert">{marketSellError}</p>}
               <div className="market-action-buttons">
                 <button type="button" className="market-action-primary" disabled={!marketSellConfig || marketSellBusy || !Number.isSafeInteger(Number(marketSellPrice)) || Number(marketSellPrice) < 1 || Number(marketSellPrice) > (marketSellConfig?.maxPrice ?? 0)} onClick={() => { void submitMarketSell(); }}>{marketSellBusy ? 'Anunciando…' : 'Anunciar'}</button>
@@ -7975,17 +7975,18 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               </>}
               {MARKET_SELLING_ENABLED && bauAction.kind === 'item' && (() => {
                 const itemId = bauAction.item.itemId;
+                const isJabuticaba = getBaseItemId(itemId) === 'jabuticaba';
                 const isOpenCore = itemId.startsWith('rcore:');
                 const kind: MarketKind = isOpenCore ? 'rcore' : 'stack';
                 const isClosedCore = parseCoreItemId(itemId)?.kind === 'closed';
                 const isMaterial = Object.prototype.hasOwnProperty.call(ITEM_SPRITE_FILES, getBaseItemId(itemId)) && itemId !== 'jabuticaba' && itemId !== 'presente_natal';
-                const allowed = isMarketSellAllowed(true, kind === 'stack' ? { kind, itemId, quantity: 5 } : { kind, itemId })
-                  && (isOpenCore || isClosedCore || isMaterial);
+                const allowed = isMarketSellAllowed(true, kind === 'stack' ? { kind, itemId, quantity: isJabuticaba ? 1 : 5 } : { kind, itemId })
+                  && (isJabuticaba || isOpenCore || isClosedCore || isMaterial);
                 if (!allowed) return null;
-                const insufficient = kind === 'stack' && bauAction.item.quantity < 5;
+                const insufficient = kind === 'stack' && bauAction.item.quantity < (isJabuticaba ? 1 : 5);
                 return <button type="button" className="bau-action-button is-market" disabled={insufficient}
-                  onClick={() => { const draft: MarketSellDraft = { kind, itemId, quantity: kind === 'stack' ? 5 : 1, ...(kind === 'stack' ? { maxPacks: getMarketMaxPacks(bauAction.item.quantity) } : {}), name: itemLabel(itemId), rarity: marketRarityLabel(itemRarityKey(itemId) ?? 'normal'), icon: isOpenCore ? '💎' : '📦' }; setBauAction(null); void openMarketSell(draft); }}>
-                  {insufficient ? 'Você precisa de 5 unidades' : getMarketSellButtonLabel()}
+                  onClick={() => { const draft: MarketSellDraft = { kind, itemId, quantity: isJabuticaba ? 1 : kind === 'stack' ? 5 : 1, ...(kind === 'stack' ? { maxPacks: isJabuticaba ? 1 : getMarketMaxPacks(bauAction.item.quantity) } : {}), name: itemLabel(itemId), rarity: marketRarityLabel(itemRarityKey(itemId) ?? 'normal'), icon: isJabuticaba ? '🫐' : isOpenCore ? '💎' : '📦' }; setBauAction(null); void openMarketSell(draft); }}>
+                  {insufficient ? (isJabuticaba ? 'Você precisa de 1 unidade' : 'Você precisa de 5 unidades') : getMarketSellButtonLabel()}
                 </button>;
               })()}
             </>:bauAction.view==='details'?<>
