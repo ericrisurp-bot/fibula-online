@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  createMarketListing, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid,
+  createMarketListing, getMarketMaxPacks, MARKET_MAX_PACKS, placeMarketBid, cancelMarketListing, MARKET_SELLING_ENABLED, isMarketSellAllowed, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid,
 } from '../src/game/market.ts';
 const market=await readFile(new URL('../src/game/market.ts',import.meta.url),'utf8');
 const page=await readFile(new URL('../src/ui/MarketPage.tsx',import.meta.url),'utf8');
@@ -15,6 +15,12 @@ const listing={id,kind:'stack',category:'material',classKey:null,rarity:'common'
 const calls=[];
 const client={rpc:async(name,args)=>{calls.push({name,args});return {data:{listing,serverNow:now},error:null};}};
 assert.equal(MARKET_SELLING_ENABLED,true,'venda deve estar habilitada nesta etapa');
+assert.equal(MARKET_MAX_PACKS,10);
+assert.equal(getMarketMaxPacks(4),0);
+assert.equal(getMarketMaxPacks(5),1);
+assert.equal(getMarketMaxPacks(49),9);
+assert.equal(getMarketMaxPacks(50),10);
+assert.equal(getMarketMaxPacks(500),10);
 const noBid={startPrice:100,currentBid:null}; const priorBid={startPrice:100,currentBid:150}; const bidConfig={minIncrement:10,maxPrice:1000};
 assert.equal(getMarketMinimumBid(noBid,bidConfig.minIncrement),100);
 assert.equal(getMarketMinimumBid(priorBid,bidConfig.minIncrement),160);
@@ -29,8 +35,15 @@ const lock={current:false}; let guardedCalls=0;
 const guardedAction=async()=>{if(!acquireMarketActionLock(lock))return;try{guardedCalls++;await Promise.resolve();}finally{releaseMarketActionLock(lock);}};
 await Promise.all([guardedAction(),guardedAction()]);
 assert.equal(guardedCalls,1,'dois toques simultâneos devem produzir uma única chamada');
+await createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100,packs:3});
+assert.deepEqual(calls.pop(),{name:'fibula_market_create_listing',args:{p_kind:'stack',p_item_id:'wood',p_equipment_id:null,p_start_price:100,p_packs:3}});
 await createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100});
-assert.deepEqual(calls.pop(),{name:'fibula_market_create_listing',args:{p_kind:'stack',p_item_id:'wood',p_equipment_id:null,p_start_price:100}});
+assert.equal(calls.pop().args.p_packs,1);
+for(const packs of [0,11,1.5,'2']) await assert.rejects(()=>createMarketListing(client,{kind:'stack',itemId:'wood',startPrice:100,packs}));
+for(const kind of ['weapon','armor','accessory']) await assert.rejects(()=>createMarketListing(client,{kind,equipmentId:id,startPrice:100,packs:2}));
+await assert.rejects(()=>createMarketListing(client,{kind:'rcore',itemId:'rcore:normal',startPrice:100,packs:2}));
+await createMarketListing(client,{kind:'weapon',equipmentId:id,startPrice:100,packs:1});
+assert.equal(calls.pop().args.p_packs,1);
 await placeMarketBid(client,{listingId:id,amount:120});
 assert.deepEqual(calls.pop(),{name:'fibula_market_bid',args:{p_listing_id:id,p_amount:120}});
 const cancelClient={rpc:async(name,args)=>{calls.push({name,args});return {data:{ok:true,serverNow:now},error:null};}};
@@ -173,5 +186,10 @@ assert.ok(app.includes("message === 'Anúncio do Market inválido.' || message =
 assert.ok(app.includes('void refreshLobbyChestFromCloud();'));
 assert.ok(app.includes('marketSellBusy || marketSellLockRef.current || !acquireMarketActionLock(marketSellLockRef)'), 'submit precisa respeitar estado busy e lock síncrono');
 assert.ok(app.includes('disabled={!marketSellConfig || marketSellBusy'), 'botão Anunciar deve ficar desabilitado durante o envio');
+assert.ok(app.includes('marketSellPacks * 5') && app.includes('pacotes = {marketSellPacks * 5} itens'), 'modal deve mostrar quantidade total e resumo dos pacotes');
+assert.ok(app.includes('maxPacks: getMarketMaxPacks(bauAction.item.quantity)'), 'máximo de pacotes deve respeitar o estoque do Baú');
+assert.ok(app.includes("marketSellDraft.kind === 'stack' && <div className=\"market-sell-packs\""), 'seletor deve aparecer somente para stack');
+assert.ok(app.includes('O comprador leva o lote inteiro.'), 'aviso deve informar que o comprador leva o lote inteiro');
+assert.ok(app.includes("const insufficient = kind === 'stack' && bauAction.item.quantity < 5"), 'venda no Baú deve exigir ao menos cinco unidades');
 
 console.log('market-actions: wrappers, erros, sem retry, elegibilidade, mapeamento, trava anti-toque duplo e contraste OK.');
