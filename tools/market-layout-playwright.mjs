@@ -23,7 +23,7 @@ const sideNav = `<nav class="side-nav" aria-label="Navegação das páginas">
   <button class="side-nav-button is-inactive">Arsenal</button>
   <button class="side-nav-button is-inactive">Amigos</button>
   <button class="side-nav-button is-inactive">Baú</button>
-  <button class="side-nav-button side-nav-lobby">Lobby</button>
+  <button class="side-nav-button side-nav-lobby is-inactive">Lobby</button>
 </nav>`;
 const tabs = active => `<nav class="market-bottom-filters" aria-label="Seções do Market">
   <div class="market-scope-tabs ranking-mode-tabs" role="tablist" aria-label="Seção">
@@ -92,6 +92,9 @@ try {
         paginationAboveTabs:pagination && tabs ? pagination.bottom <= tabs.top : true,
         contentScrollable:content && ['auto','scroll'].includes(getComputedStyle(document.querySelector('.market-results-body') ?? document.querySelector('.market-claims-body')).overflowY),
         tabCount:document.querySelectorAll('.market-scope-tabs [role="tab"]').length,
+        inactiveSideButtons:document.querySelectorAll('.side-nav-button.is-inactive').length,
+        activeSideButtons:document.querySelectorAll('.side-nav-button.is-active').length,
+        sideCurrentCount:document.querySelectorAll('.side-nav-button[aria-current]').length,
       };
     });
     const checks = [
@@ -99,6 +102,8 @@ try {
       ['abas acima da SideNav',result.tabsAboveSide],
       ['abas visíveis',result.tabsVisible],
       ['SideNav visível',result.sideVisible],
+      ['cinco botões inativos',result.inactiveSideButtons === 5],
+      ['nenhum botão ativo ou com aria-current',result.activeSideButtons === 0 && result.sideCurrentCount === 0],
       ['quatro abas renderizadas',result.tabCount === 4],
       ['conteúdo com scroll interno',result.contentScrollable],
       ['lupa visível',result.categoryVisible],
