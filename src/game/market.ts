@@ -75,7 +75,7 @@ export type MarketListResult = { listings: MarketListing[]; serverNow: string };
 const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
 // Ingredientes vendáveis. Receitas prontas virão em uma categoria própria.
 const MARKET_INGREDIENT_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
-const MARKET_UNSELLABLE_STACK_ITEM_IDS = new Set(['jabuticaba']);
+const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:jabuticaba$|meal(?:[:_-]|$)|cooking-meal:)/;
 const CLASS_SET = new Set<string>(MARKET_CLASSES);
 const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
 
@@ -200,7 +200,7 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
   }
   const kind = value.kind as MarketKind;
   const category = value.category as MarketCategory;
-  const compatible = kind === 'stack' ? (!MARKET_UNSELLABLE_STACK_ITEM_IDS.has(value.itemId ?? '') && (MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material'))
+  const compatible = kind === 'stack' ? (!MARKET_UNSELLABLE_STACK_ITEM_ID.test(value.itemId ?? '') && (MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material'))
     : kind === 'rcore' ? category === 'nucleo_fechado' || category === 'nucleo_aberto'
     : kind === 'weapon' ? category === 'arma'
     : kind === 'armor' ? ['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(category)
