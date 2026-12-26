@@ -56,11 +56,17 @@ try {
   const first = { ...base, id: 'first' };
   const second = { ...base, id: 'second', rarity: 'common' };
   const third = { ...base, id: 'third', slot: 'quick' };
-  const orderedGroups = groupCookingMeals([first, second, first, third, second]);
+  const orderedGroups = groupCookingMeals([
+    first,
+    second,
+    { ...first, id: 'first-copy' },
+    third,
+    { ...second, id: 'second-copy' },
+  ]);
   assert.equal(orderedGroups.length, 3);
   assert.deepEqual(orderedGroups.map(group => group.meal.id), ['first', 'second', 'third']);
   assert.deepEqual(orderedGroups.map(group => group.count), [2, 2, 1]);
-  assert.deepEqual(orderedGroups.map(group => group.ids), [['first', 'first'], ['second', 'second'], ['third']]);
+  assert.deepEqual(orderedGroups.map(group => group.ids), [['first', 'first-copy'], ['second', 'second-copy'], ['third']]);
   console.log('meal-stacking: OK — chave estável, diferenças semânticas, agrupamento e ordem.');
 } finally {
   await server.close();

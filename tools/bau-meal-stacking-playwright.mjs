@@ -6,10 +6,14 @@ import { chromium } from 'playwright';
 const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 const outputDir = new URL('../artifacts/bau-meal-stacking/', import.meta.url);
 await mkdir(outputDir, { recursive: true });
-const meals = [
-  { name: 'Sopa de tomate e ervas', type: 'E', rarity: 'rare', count: 4, icon: '🥣' },
-  { name: 'Carne assada com batata', type: 'E', rarity: 'legendary', count: 3, icon: '🍖' },
+const readyMeals = [
+  ...Array.from({ length: 4 }, (_, index) => ({ id: `soup-${index}`, key: 'soup', name: 'Sopa de tomate e ervas', type: 'E', rarity: 'rare', icon: '🥣' })),
+  ...Array.from({ length: 3 }, (_, index) => ({ id: `roast-${index}`, key: 'roast', name: 'Carne assada com batata', type: 'E', rarity: 'legendary', icon: '🍖' })),
 ];
+const meals = [...new Map(readyMeals.map(meal => {
+  const group = readyMeals.filter(item => item.key === meal.key);
+  return [meal.key, { ...meal, count: group.length }];
+})).values()];
 const cards = meals.map(meal => `
   <button type="button" class="quick-slot filled lobby-chest-slot lobby-chest-meal-card" data-rarity="${meal.rarity}"
     aria-label="${meal.name}, quantidade ${meal.count}, Elaborada">
