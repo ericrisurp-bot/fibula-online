@@ -18,13 +18,7 @@ const scenarios = [
   { name: 'resgate-vazio', heading: 'Resgate', active: 'claims', claims: true, empty: true },
   { name: 'resgate-itens', heading: 'Resgate', active: 'claims', claims: true, empty: false },
 ];
-const sideNav = `<nav class="side-nav" aria-label="Navegação das páginas">
-  <button class="side-nav-button is-inactive">Status</button>
-  <button class="side-nav-button is-inactive">Arsenal</button>
-  <button class="side-nav-button is-inactive">Amigos</button>
-  <button class="side-nav-button is-inactive">Baú</button>
-  <button class="side-nav-button side-nav-lobby is-inactive">Lobby</button>
-</nav>`;
+const sideNav = `<nav class="side-nav" aria-label="Navegação das páginas"><button class="side-nav-button side-nav-lobby is-inactive">Lobby</button></nav>`;
 const tabs = active => `<nav class="market-bottom-filters" aria-label="Seções do Market">
   <div class="market-scope-tabs ranking-mode-tabs" role="tablist" aria-label="Seção">
     <button role="tab" aria-selected="${active === 'browse'}" class="${active === 'browse' ? 'active' : ''}">Explorar</button>
