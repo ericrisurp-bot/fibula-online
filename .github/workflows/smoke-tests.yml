@@ -61,6 +61,17 @@ jobs:
         run: npm run test:market-actions
       - name: Resgate de itens e moedas do Market
         run: npm run test:market-claims
+      - name: Instalar Chromium para validar o layout do Market
+        run: npx playwright install --with-deps chromium
+      - name: Validar layout e gerar capturas do Market (390x844)
+        run: npm run test:market-layout
+      - name: Publicar capturas do Market
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-side-nav-390x844
+          path: artifacts/market-side-nav/*.png
+          if-no-files-found: error
       - name: Verificação TypeScript
         run: npx tsc -b
       - name: Build

@@ -17555,7 +17555,7 @@ body:has(.tailor-page) {
   min-height:0;
   flex-direction:column;
   align-items:stretch;
-  padding:max(8px,env(safe-area-inset-top)) 10px var(--back-button-clearance)!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px var(--side-nav-clearance)!important;
   overflow:hidden;
   overscroll-behavior:contain;
   background:var(--rl-bg)!important;
@@ -17572,6 +17572,7 @@ body:has(.tailor-page) {
   gap:clamp(6px,1dvh,9px);
   margin:0 auto;
   padding:clamp(8px,1.35dvh,12px);
+  padding-bottom:calc(58px + 18px);
   overflow:hidden;
   border:2px solid var(--rl-border)!important;
   border-radius:14px!important;
@@ -17645,12 +17646,17 @@ body:has(.tailor-page) {
 .side-page.market-page .market-pagination{flex:0 0 auto;padding-top:2px}
 .side-page.market-page .market-pagination span{color:var(--rl-text)!important}
 .side-page.market-page .market-bottom-filters{
+  position:fixed;
+  z-index:10999;
+  left:50%;
+  bottom:calc(var(--side-nav-clearance) + 6px);
   display:flex;
-  flex:0 0 auto;
+  width:min(calc(100vw - 16px),744px);
   min-width:0;
   flex-direction:column;
   gap:7px;
-  padding:7px 7px calc(7px + env(safe-area-inset-bottom));
+  padding:7px;
+  transform:translateX(-50%);
   border:1px solid var(--rl-border);
   border-radius:10px;
   background:var(--rl-panel-soft);
@@ -17658,7 +17664,7 @@ body:has(.tailor-page) {
 .side-page.market-page .market-scope-tabs{
   display:grid;
   flex:0 0 auto;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:5px;
   padding:3px;
   border:1px solid var(--rl-border);
@@ -17696,10 +17702,9 @@ body:has(.tailor-page) {
 }
 .side-page.market-page .market-class-filters{display:flex;flex:0 0 auto;gap:5px}
 .side-page.market-page button:focus-visible{outline:2px solid var(--rl-gold);outline-offset:2px}
-.side-page.market-page .back-to-lobby-button{z-index:20}
 @media(max-width:650px){
   .side-page.market-page .station-page-content,.side-page.market-page .side-page-content{padding-left:8px!important;padding-right:8px!important}
-  .side-page.market-page .market-panel{padding:8px;gap:7px}
+  .side-page.market-page .market-panel{padding:8px;gap:7px;padding-bottom:calc(58px + 18px)}
   .side-page.market-page .market-bottom-filters{padding:6px}
   .side-page.market-page .market-scope-tabs button,.side-page.market-page .market-filters button{padding-left:6px;padding-right:6px;font-size:10px}
 }
@@ -17762,7 +17767,7 @@ body:has(.tailor-page) {
 .market-sell-item>b{font-size:12px;white-space:nowrap}
 
 /* Market — resgates */
-.market-claims-body{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto;padding:12px 2px}
+.market-claims-body{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;gap:14px;overflow:auto;padding:12px 2px}
 .market-claim-group{display:flex;flex-direction:column;gap:8px}
 .market-claim-group h3{margin:0;color:var(--rl-text);font-size:13px;font-weight:900}
 .market-claim-list{display:grid;gap:8px}

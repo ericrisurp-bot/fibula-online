@@ -1,7 +1,7 @@
 export type SideNavId = 'classes' | 'status' | 'arsenal' | 'amigos' | 'bau';
 
 type SideNavProps = {
-  current: SideNavId;
+  current: SideNavId | null;
   onLobby: () => void;
   onOpenPage: (id: SideNavId) => void;
 };
@@ -16,7 +16,7 @@ const SIDE_NAV_ITEMS: { id: SideNavId; label: string }[] = [
 export default function SideNav({ current, onLobby, onOpenPage }: SideNavProps) {
   return <nav className="side-nav" aria-label="Navegação das páginas">
     {SIDE_NAV_ITEMS.map(({ id, label }) => {
-      const isActive = id === current;
+      const isActive = current !== null && id === current;
       return <button
         key={id}
         type="button"
@@ -26,6 +26,6 @@ export default function SideNav({ current, onLobby, onOpenPage }: SideNavProps) 
         onClick={() => { if (!isActive) onOpenPage(id); }}
       >{label}</button>;
     })}
-    <button type="button" className="side-nav-button side-nav-lobby" aria-label="Voltar ao Lobby" onClick={onLobby}>Lobby</button>
+    <button type="button" className={`side-nav-button side-nav-lobby${current === null ? ' is-inactive' : ''}`} aria-label="Voltar ao Lobby" onClick={onLobby}>Lobby</button>
   </nav>;
 }
