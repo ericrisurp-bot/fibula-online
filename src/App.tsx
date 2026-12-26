@@ -109,7 +109,6 @@ import { AccessoryDetailsDialog, AccessoryInventoryCard, AccessoryMarketSellButt
 import StationNav from './ui/StationNav';
 import ClassStatBars, { ClassFace } from './ui/ClassStatBars';
 import StatusDuo from './ui/StatusDuo';
-import BackToLobbyButton from './ui/BackToLobbyButton';
 import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton } from './ui/AndroidRelease';
 import { useUpdateGate } from './ui/UpdateGate';
