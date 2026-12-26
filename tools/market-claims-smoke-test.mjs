@@ -5,7 +5,7 @@ import { MARKET_CATEGORIES, getMarketClaims, claimMarketClaim, parseMarketClaims
 const now = '2026-12-25T12:00:00.000Z';
 const stackClaim = { id: '00000000-0000-4000-8000-000000000001', type: 'item_returned', kind: 'stack', itemId: 'wood', quantity: 5, equipment: null, coins: null, createdAt: now };
 const coinClaim = { id: '00000000-0000-4000-8000-000000000002', type: 'coins_sale', kind: null, itemId: null, quantity: null, equipment: null, coins: 120, createdAt: now };
-assert.ok(MARKET_CATEGORIES.includes('food'), 'categoria Food precisa estar disponível no Market');
+assert.ok(MARKET_CATEGORIES.includes('food'), 'categoria Ingredientes precisa estar disponível no Market');
 assert.deepEqual(parseMarketClaimsResult({ claims: [stackClaim, coinClaim], serverNow: now }), { claims: [stackClaim, coinClaim], serverNow: now });
 assert.deepEqual(parseMarketClaimResult({ inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now }), { inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now });
 assert.throws(() => parseMarketClaimsResult({ claims: [{ ...stackClaim, type: 'unknown' }], serverNow: now }), /Resgate do Market inválido/);

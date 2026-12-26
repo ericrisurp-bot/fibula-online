@@ -23,13 +23,13 @@ const CATEGORY_OPTIONS: Array<{ value: MarketCategory; label: string }> = [
   { value: 'acessorio', label: 'Equipamentos · Acessórios' },
   { value: 'arma', label: 'Armas · Todas as classes' },
   { value: 'material', label: 'Material' },
-  { value: 'food', label: 'Food' },
+  { value: 'food', label: 'Ingredientes' },
 ];
 const CLASS_LABELS: Record<MarketClassKey, string> = {
   guerreiro: 'Guerreiro', mago: 'Mago', arqueiro: 'Arqueiro', druida: 'Druida',
 };
 const CATEGORY_LABELS: Record<MarketCategory, string> = {
-  material: 'Material', food: 'Food', nucleo_fechado: 'Núcleo fechado', nucleo_aberto: 'Núcleo aberto',
+  material: 'Material', food: 'Ingredientes', nucleo_fechado: 'Núcleo fechado', nucleo_aberto: 'Núcleo aberto',
   arma: 'Arma', capacete: 'Capacete', peitoral: 'Armadura/Peitoral', calca: 'Calça',
   bota: 'Bota', luva: 'Luva', acessorio: 'Acessório',
 };
