@@ -7532,21 +7532,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         {classesPage}
         {rankingOpen && <PageFrame eyebrow="" title="" onBack={closeGamePage} hideHeader stateClassName="side-page ranking-page">
           <div className="station-page-content side-page-content ranking-page-content"><section className="side-page-panel ranking-panel">
-            <nav className="ranking-mode-tabs" role="tablist" aria-label="Modalidade do ranking">
-              <button type="button" role="tab" aria-selected={rankingMode === 'solo'} className={rankingMode === 'solo' ? 'active' : ''} onClick={() => setRankingMode('solo')}>SOLO</button>
-              <button type="button" role="tab" aria-selected={rankingMode === 'duo'} className={rankingMode === 'duo' ? 'active' : ''} onClick={() => setRankingMode('duo')}>DUO</button>
-            </nav>
-            <nav className="ranking-category-tabs" aria-label="Categoria do ranking">
-              <button type="button" aria-pressed={rankingCategory === 'survival'} className={rankingCategory === 'survival' ? 'active' : ''} onClick={() => setRankingCategory('survival')}>
-                <span aria-hidden="true">🌄</span><span>DIAS</span>
-              </button>
-              <button type="button" aria-pressed={rankingCategory === 'power'} className={rankingCategory === 'power' ? 'active' : ''} onClick={() => setRankingCategory('power')}>
-                <span aria-hidden="true">⚔️</span><span>PD</span>
-              </button>
-              <button type="button" aria-pressed={rankingCategory === 'kills'} className={rankingCategory === 'kills' ? 'active' : ''} onClick={() => setRankingCategory('kills')}>
-                <span aria-hidden="true">💀</span><span>ABATES</span>
-              </button>
-            </nav>
+
             <section className="ranking-board" aria-live="polite">
               <header className="ranking-board-heading">
                 <div><span>TOP 100</span><h3>{rankingMode === 'solo' ? 'Lendas individuais' : 'Duplas lendárias'}</h3></div>
@@ -7587,7 +7573,24 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                   : rankingCategory === 'survival' ? rankingOwnProfile.highest_survival_level : rankingOwnProfile.kills) : '—'}</strong></div>
             </footer>
           </section></div>
-          <BackToLobbyButton onClick={closeGamePage} />
+          <nav className="ranking-bottom-tabs" aria-label="Filtros do ranking">
+            <nav className="ranking-mode-tabs" role="tablist" aria-label="Modalidade do ranking">
+              <button type="button" role="tab" aria-selected={rankingMode === 'solo'} className={rankingMode === 'solo' ? 'active' : ''} onClick={() => setRankingMode('solo')}>SOLO</button>
+              <button type="button" role="tab" aria-selected={rankingMode === 'duo'} className={rankingMode === 'duo' ? 'active' : ''} onClick={() => setRankingMode('duo')}>DUO</button>
+            </nav>
+            <nav className="ranking-category-tabs" aria-label="Categoria do ranking">
+              <button type="button" aria-pressed={rankingCategory === 'survival'} className={rankingCategory === 'survival' ? 'active' : ''} onClick={() => setRankingCategory('survival')}>
+                <span aria-hidden="true">🌄</span><span>DIAS</span>
+              </button>
+              <button type="button" aria-pressed={rankingCategory === 'power'} className={rankingCategory === 'power' ? 'active' : ''} onClick={() => setRankingCategory('power')}>
+                <span aria-hidden="true">⚔️</span><span>PD</span>
+              </button>
+              <button type="button" aria-pressed={rankingCategory === 'kills'} className={rankingCategory === 'kills' ? 'active' : ''} onClick={() => setRankingCategory('kills')}>
+                <span aria-hidden="true">💀</span><span>ABATES</span>
+              </button>
+            </nav>
+          </nav>
+          <SideNav current={null} onLobby={closeGamePage} onOpenPage={openSidePage} />
         </PageFrame>}
         {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} onOpenSidePage={openSidePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} onClaimEquipmentRefresh={async kind => { if (!fibulaSupabase) return; if (kind === 'weapon') setCraftedWeapons(await listMyWeapons(fibulaSupabase)); else if (kind === 'armor') setCraftedArmors(await listMyArmors(fibulaSupabase)); else setCraftedAccessories(await listMyAccessories(fibulaSupabase)); }} />}
         {playerProfileOpen && <PlayerProfileModal
