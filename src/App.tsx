@@ -15,7 +15,7 @@ import { drawResourceSprite, type ResourceSpriteBounds } from './game/resourceSp
 import { drawOrbNightGlow, drawOrbSprite, drawOrbTrail } from './game/orbSpriteCache';
 import { drawHealingHalo, HEALING_HALO_DURATION } from './game/healingHaloCache';
 import { getBaseItemId, getItemRarity, getRarityItemId } from './game/inventory';
-import { MARKET_SELLING_ENABLED, acquireMarketActionLock, releaseMarketActionLock, createMarketListing, getMarketConfig, getMarketSellButtonLabel, isMarketSellAllowed, type MarketConfig, type MarketKind } from './game/market';
+import { MARKET_SELLING_ENABLED, MARKET_MAX_PACKS, getMarketMaxPacks, acquireMarketActionLock, releaseMarketActionLock, createMarketListing, getMarketConfig, getMarketSellButtonLabel, isMarketSellAllowed, type MarketConfig, type MarketKind } from './game/market';
 import { isChristmasOpeningOpen } from './game/christmas';
 import { CHRISTMAS_GIFT_RARITY_COLORS, CHRISTMAS_GIFT_RARITY_LABELS, christmasGiftIcon, christmasGiftMaterialName, christmasGiftTitle, parseChristmasGiftOpenResult, type ChristmasGiftOpenResult } from './game/christmasGifts';
 import { findDirectionalGamepadTarget, type GamepadNavigationDirection } from './game/gamepadInput';
@@ -114,7 +114,7 @@ import SideNav, { type SideNavId } from './ui/SideNav';
 import { AndroidReleaseButton } from './ui/AndroidRelease';
 import { useUpdateGate } from './ui/UpdateGate';
 import SwordOpening from './ui/SwordOpening';
-type MarketSellDraft = { kind: MarketKind; itemId?: string; equipmentId?: string; quantity: number; name: string; rarity: string; icon: string };
+type MarketSellDraft = { kind: MarketKind; itemId?: string; equipmentId?: string; quantity: number; maxPacks?: number; name: string; rarity: string; icon: string };
 const marketRarityLabel = (rarity: string) => ({ normal: 'Normal', common: 'Comum', uncommon: 'Incomum', rare: 'Rara', legendary: 'Lendária' } as Record<string, string>)[rarity] ?? 'Normal';
 
 type ActivePerfTelemetry = {
@@ -1373,6 +1373,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [marketSellDraft, setMarketSellDraft] = useState<MarketSellDraft | null>(null);
   const [marketSellConfig, setMarketSellConfig] = useState<MarketConfig | null>(null);
   const [marketSellPrice, setMarketSellPrice] = useState('1');
+  const [marketSellPacks, setMarketSellPacks] = useState(1);
   const [marketSellBusy, setMarketSellBusy] = useState(false);
   const [marketSellError, setMarketSellError] = useState('');
   const [marketSellNotice, setMarketSellNotice] = useState('');
@@ -4538,6 +4539,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     setMarketSellDraft(draft);
     setMarketSellConfig(null);
     setMarketSellPrice('1');
+    setMarketSellPacks(1);
     setMarketSellError('');
     try {
       const config = await getMarketConfig(fibulaSupabase);
@@ -4563,6 +4565,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         kind: marketSellDraft.kind,
         ...(marketSellDraft.itemId ? { itemId: marketSellDraft.itemId } : {}),
         ...(marketSellDraft.equipmentId ? { equipmentId: marketSellDraft.equipmentId } : {}),
+        ...(marketSellDraft.kind === 'stack' ? { packs: marketSellPacks } : {}),
         startPrice: Number(marketSellPrice),
       });
       setMarketSellDraft(null);
@@ -7896,12 +7899,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           <section className="market-action-dialog market-sell-dialog" role="dialog" aria-modal="true" aria-label="Anunciar no Market" onClick={event => event.stopPropagation()}>
             <header><h2>Anunciar no Market</h2><button type="button" aria-label="Fechar" disabled={marketSellBusy} onClick={() => setMarketSellDraft(null)}>×</button></header>
             <div className="market-action-card">
-              <div className="market-sell-item"><span aria-hidden="true">{marketSellDraft.icon}</span><div><strong>{marketSellDraft.name}</strong><small>Raridade: {marketSellDraft.rarity}</small></div><b>{marketSellDraft.quantity}×</b></div>
+              <div className="market-sell-item"><span aria-hidden="true">{marketSellDraft.icon}</span><div><strong>{marketSellDraft.name}</strong><small>Raridade: {marketSellDraft.rarity}</small></div><b>{marketSellDraft.kind === 'stack' ? marketSellPacks * 5 : marketSellDraft.quantity}×</b></div>
+              {marketSellDraft.kind === 'stack' && <div className="market-sell-packs" aria-label="Quantidade de pacotes">
+                <span>Pacotes</span>
+                <div><button type="button" aria-label="Diminuir pacotes" disabled={marketSellBusy || marketSellPacks <= 1} onClick={() => setMarketSellPacks(value => Math.max(1, value - 1))}>−</button>
+                  <strong>{marketSellPacks}</strong>
+                  <button type="button" aria-label="Aumentar pacotes" disabled={marketSellBusy || marketSellPacks >= Math.min(MARKET_MAX_PACKS, marketSellDraft.maxPacks ?? 1)} onClick={() => setMarketSellPacks(value => Math.min(Math.min(MARKET_MAX_PACKS, marketSellDraft.maxPacks ?? 1), value + 1))}>+</button></div>
+                <small>{marketSellPacks} pacotes = {marketSellPacks * 5} itens</small>
+              </div>}
               <label htmlFor="market-sell-start-price">Lance inicial</label>
               <input id="market-sell-start-price" type="number" inputMode="numeric" min="1" max={marketSellConfig?.maxPrice ?? 1} step="1" value={marketSellPrice}
                 disabled={!marketSellConfig || marketSellBusy} onChange={event => { const value = event.target.value; if (/^\d*$/.test(value)) setMarketSellPrice(value); }} />
               {marketSellConfig && <small>O anúncio ficará disponível por {marketSellConfig.listingDays} dias. O leilão termina após {marketSellConfig.auctionHours} horas.</small>}
-              <p>O item sai do seu inventário enquanto estiver anunciado.</p>
+              <p>O comprador leva o lote inteiro.</p>
               {marketSellError && <p className="market-action-error" role="alert">{marketSellError}</p>}
               <div className="market-action-buttons">
                 <button type="button" className="market-action-primary" disabled={!marketSellConfig || marketSellBusy || !Number.isSafeInteger(Number(marketSellPrice)) || Number(marketSellPrice) < 1 || Number(marketSellPrice) > (marketSellConfig?.maxPrice ?? 0)} onClick={() => { void submitMarketSell(); }}>{marketSellBusy ? 'Anunciando…' : 'Anunciar'}</button>
@@ -7963,7 +7973,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 if (!allowed) return null;
                 const insufficient = kind === 'stack' && bauAction.item.quantity < 5;
                 return <button type="button" className="bau-action-button is-market" disabled={insufficient}
-                  onClick={() => { const draft: MarketSellDraft = { kind, itemId, quantity: kind === 'stack' ? 5 : 1, name: itemLabel(itemId), rarity: marketRarityLabel(itemRarityKey(itemId) ?? 'normal'), icon: isOpenCore ? '💎' : '📦' }; setBauAction(null); void openMarketSell(draft); }}>
+                  onClick={() => { const draft: MarketSellDraft = { kind, itemId, quantity: kind === 'stack' ? 5 : 1, ...(kind === 'stack' ? { maxPacks: getMarketMaxPacks(bauAction.item.quantity) } : {}), name: itemLabel(itemId), rarity: marketRarityLabel(itemRarityKey(itemId) ?? 'normal'), icon: isOpenCore ? '💎' : '📦' }; setBauAction(null); void openMarketSell(draft); }}>
                   {insufficient ? 'Você precisa de 5 unidades' : getMarketSellButtonLabel()}
                 </button>;
               })()}
