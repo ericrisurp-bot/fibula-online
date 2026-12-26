@@ -287,7 +287,7 @@ html,body,#root{width:100%;height:100%;min-height:0;background:#222322}
 
 /* Mantém o inventário legível quando houver vários tipos de item. */
 /* Mochila compacta dentro do menu: 13 espaços, cada um com seu próprio stack. */
-.bag-slot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 12px}
+.bag-slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 12px}
 .bag-slot{position:relative;display:flex;min-width:0;aspect-ratio:1;align-items:center;justify-content:center;border:1px solid rgba(215,215,215,.2);border-radius:8px;background:rgba(18,19,18,.72);color:#8f918f}
 .bag-slot.filled{border-color:rgba(202,203,202,.45);background:rgba(72,74,72,.62);color:#fff}
 .bag-slot-number{font-size:9px;font-weight:700;opacity:.5}
@@ -7044,7 +7044,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   min-height:0;
   flex-direction:column;
   align-items:stretch;
-  padding:max(8px,env(safe-area-inset-top)) 10px var(--side-nav-clearance)!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px var(--back-button-clearance)!important;
   overflow:hidden;
   overscroll-behavior:contain;
   background:var(--rl-bg)!important;
@@ -7061,7 +7061,6 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   gap:clamp(6px,1dvh,9px);
   margin:0 auto;
   padding:clamp(8px,1.35dvh,12px);
-  padding-bottom:calc(58px + 18px);
   overflow:hidden;
   border:2px solid var(--rl-border)!important;
   border-radius:14px!important;
@@ -17556,7 +17555,7 @@ body:has(.tailor-page) {
   min-height:0;
   flex-direction:column;
   align-items:stretch;
-  padding:max(8px,env(safe-area-inset-top)) 10px var(--back-button-clearance)!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px var(--side-nav-clearance)!important;
   overflow:hidden;
   overscroll-behavior:contain;
   background:var(--rl-bg)!important;
@@ -17573,6 +17572,7 @@ body:has(.tailor-page) {
   gap:clamp(6px,1dvh,9px);
   margin:0 auto;
   padding:clamp(8px,1.35dvh,12px);
+  padding-bottom:calc(58px + 18px);
   overflow:hidden;
   border:2px solid var(--rl-border)!important;
   border-radius:14px!important;
@@ -17664,7 +17664,7 @@ body:has(.tailor-page) {
 .side-page.market-page .market-scope-tabs{
   display:grid;
   flex:0 0 auto;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:5px;
   padding:3px;
   border:1px solid var(--rl-border);
@@ -17702,6 +17702,7 @@ body:has(.tailor-page) {
 }
 .side-page.market-page .market-class-filters{display:flex;flex:0 0 auto;gap:5px}
 .side-page.market-page button:focus-visible{outline:2px solid var(--rl-gold);outline-offset:2px}
+.side-page.market-page .back-to-lobby-button{z-index:20}
 @media(max-width:650px){
   .side-page.market-page .station-page-content,.side-page.market-page .side-page-content{padding-left:8px!important;padding-right:8px!important}
   .side-page.market-page .market-panel{padding:8px;gap:7px}
