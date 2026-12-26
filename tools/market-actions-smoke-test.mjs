@@ -86,6 +86,8 @@ assert.equal(isMarketSellAllowed(true,{kind:'accessory',itemId:'presente_natal',
 assert.match(app,/itemId !== 'presente_natal'/,'presente de Natal não pode receber botão de venda no Baú');
 assert.match(app,/const allowed = isMarketSellAllowed\(true,[\s\S]*?if \(!allowed\) return null;/,'Baú só renderiza o botão quando o helper confirma elegibilidade; moeda e presente_natal ficam sem botão');
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal:stew',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal',quantity:5}),false);
+assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'meal-roasted',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'cooking-meal:stew',quantity:5}),false);
 assert.match(app,/Object\.prototype\.hasOwnProperty\.call\(ITEM_SPRITE_FILES, getBaseItemId\(itemId\)\)/,'Baú deve limitar o botão aos itens materiais');
 assert.match(app,/isJabuticaba \|\| isOpenCore \|\| isClosedCore \|\| isMaterial/,'jabuticaba deve ter elegibilidade própria, fora dos materiais');
