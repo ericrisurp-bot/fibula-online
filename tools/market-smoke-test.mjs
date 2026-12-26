@@ -170,7 +170,7 @@ for (const required of ['--rl-bg','--rl-panel','--rl-panel-soft','--rl-card','--
 }
 const marketCssStart = cssSource.indexOf('.market-');
 assert.notEqual(marketCssStart, -1, 'CSS do Market precisa existir');
-const marketCss = cssSource.slice(marketCssStart);
+const marketCssEnd = cssSource.indexOf('/* Baú: refeições prontas', marketCssStart);\nassert.ok(marketCssEnd > marketCssStart, 'fim dos estilos do Market precisa existir antes dos estilos do Baú');\nconst marketCss = cssSource.slice(marketCssStart, marketCssEnd);
 const marketCssWithoutTokenFallbacks = marketCss.replace(/var\((--rl-[\w-]+)\s*,\s*(#[0-9a-fA-F]{3,8})\)/g, (full, token, fallback) => {
   assert.equal(fallback.toLowerCase(), marketTokens[token], 'Fallback diferente do token real ' + token);
   return 'var(' + token + ')';
