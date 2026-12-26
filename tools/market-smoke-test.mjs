@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { INGREDIENT_SPRITE_FILES } from '../src/game/preloadAssets.ts';
 import {
-  getMarketConfig, getMarketListings, MARKET_CATEGORIES, formatMarketCountdown, getExpiredMarketListingsKey, parseMarketConfig, parseMarketListResult, parseMarketListing,
+  getMarketConfig, getMarketListings, createMarketListing, MARKET_CATEGORIES, formatMarketCountdown, getExpiredMarketListingsKey, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
 
 const config = {
@@ -16,15 +16,18 @@ const base = {
   endsAt: null, status: 'active', isMine: false, isHighBidder: false,
 };
 assert.deepEqual(parseMarketConfig(config), config);
-assert.deepEqual(MARKET_CATEGORIES, ['material', 'food', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
-const expectedFoodIds = ['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot'];
-const marketFoodIds = Object.keys(INGREDIENT_SPRITE_FILES).filter(key => key !== 'jabuticaba' && key !== 'feather');
-assert.deepEqual(marketFoodIds, expectedFoodIds, 'food vendável devem corresponder às chaves de INGREDIENT_SPRITE_FILES, exceto jabuticaba e feather');
+assert.deepEqual(MARKET_CATEGORIES, ['material', 'ingrediente', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
+const expectedIngredientIds = ['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot'];
+const marketIngredientIds = Object.keys(INGREDIENT_SPRITE_FILES).filter(key => key !== 'jabuticaba' && key !== 'feather');
+assert.deepEqual(marketIngredientIds, expectedIngredientIds, 'ingredientes vendáveis devem corresponder às chaves de INGREDIENT_SPRITE_FILES, exceto jabuticaba e feather');
 assert.equal(parseMarketListing(base, config.maxPrice).quantity, 12);
-const foodListing = { ...base, id: 'ingredient-1', category: 'food', itemId: 'wolf_meat' };
-assert.equal(parseMarketListing(foodListing, config.maxPrice).category, 'food');
-assert.throws(() => parseMarketListing({ ...foodListing, category: 'ingrediente' }, config.maxPrice), /Anúncio do Market inválido/);
-assert.throws(() => parseMarketListing({ ...foodListing, category: 'material' }, config.maxPrice), /Categoria incompatível/);
+const ingredientListing = { ...base, id: 'ingredient-1', category: 'ingrediente', itemId: 'wolf_meat' };
+assert.equal(parseMarketListing(ingredientListing, config.maxPrice).category, 'ingrediente');
+assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'food' }, config.maxPrice), /Anúncio do Market inválido/);
+assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'material' }, config.maxPrice), /Categoria incompatível/);
+assert.equal(parseMarketListing({ ...base, id: 'feather-1', category: 'material', itemId: 'feather' }, config.maxPrice).category, 'material');
+assert.throws(() => parseMarketListing({ ...ingredientListing, itemId: 'jabuticaba', category: 'material' }, config.maxPrice), /Categoria incompatível/);
+await assert.rejects(() => createMarketListing({ rpc: async () => { throw new Error('RPC não deveria ser chamada'); } }, { kind: 'stack', itemId: 'jabuticaba', startPrice: 100 }), /Dados do anúncio inválidos/);
 assert.throws(() => parseMarketListing({ ...base, category: 'unknown' }, config.maxPrice), /Anúncio do Market inválido/);
 const weaponListing = {
   ...base, id: 'weapon-1', kind: 'weapon', category: 'arma', classKey: 'druida', rarity: 'rare',
