@@ -115,6 +115,8 @@ assert.doesNotMatch(cssSource, /\.side-page\.market-page \.back-to-lobby-button/
 assert.match(pageSource, /onOpenSidePage: \(id: SideNavId\) => void/);
 assert.match(sideNavSource, /current: SideNavId \| null/);
 assert.match(sideNavSource, /current !== null && SIDE_NAV_ITEMS\.map/);
+assert.match(sideNavSource, /side-nav-lobby-only/);
+assert.match(cssSource, /\.side-nav\.side-nav-lobby-only\s*\{[\s\S]*left:auto[\s\S]*right:max\(8px,env\(safe-area-inset-right\)\)[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
 assert.match(sideNavSource, /position: 'fixed'[\s\S]*right: 'max\\(12px, env\\(safe-area-inset-right\\)\\)'[\s\S]*bottom: 'max\\(12px, env\\(safe-area-inset-bottom\\)\\)'/);
 assert.match(sideNavSource, /aria-current=\{isActive \? 'page' : undefined\}/);
 assert.match(sideNavSource, /if \(!isActive\) onOpenPage\(id\)/);
