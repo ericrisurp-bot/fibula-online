@@ -112,18 +112,18 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
 
   return <div className={[christmasActive ? 'sword-opening-christmas' : '', started ? 'sword-opening-started' : ''].filter(Boolean).join(' ')} style={overlay}>
     <style>{`
-      @keyframes arena-entry-letter { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
+      @keyframes arena-entry-letter { from { opacity:0; transform:translateY(14px) scale(.9) } to { opacity:1; transform:translateY(0) scale(1) } }
       @keyframes arena-entry-glow { 0%,100% { filter:drop-shadow(0 0 5px rgba(245,184,46,.25)) } 50% { filter:drop-shadow(0 0 9px rgba(245,184,46,.42)) } }
       @keyframes arena-entry-push-in { from { opacity:0 } to { opacity:1 } }
-      .arena-entry-title { position:absolute; z-index:2; top:clamp(120px,22dvh,176px); left:50%; transform:translateX(-50%); width:78%; margin:0; display:flex; flex-direction:column; align-items:center; color:#f5b82e; font-family:monospace; font-size:clamp(28px,8vw,48px); line-height:1.12; letter-spacing:.12em; text-align:center; -webkit-text-stroke:1px #14233f; text-shadow:2px 2px 0 #14233f,-2px -2px 0 #14233f,0 0 12px rgba(245,184,46,.45); animation:arena-entry-glow 3s ease-in-out 1.2s infinite; pointer-events:none; }
+      .arena-entry-title { position:absolute; z-index:2; top:clamp(96px,18dvh,150px); left:50%; transform:translateX(-50%); width:94%; margin:0; display:flex; flex-direction:column; align-items:center; color:#ffc83d; font-family:'Lilita One','Fredoka',system-ui,sans-serif; font-weight:400; font-size:clamp(56px,17vw,96px); line-height:1; letter-spacing:.03em; text-align:center; paint-order:stroke fill; -webkit-text-stroke:7px #14233f; text-shadow:0 4px 0 #14233f,0 0 18px rgba(255,200,61,.55); animation:arena-entry-glow 3s ease-in-out 2.6s infinite; pointer-events:none; }
       .arena-entry-title-line { display:flex; justify-content:center; white-space:nowrap; }
-      .arena-entry-title-line > span { display:inline-block; animation:arena-entry-letter 220ms ease both; }
-      .arena-entry-title-online { font-size:.7em; }
+      .arena-entry-title-line > span { display:inline-block; animation:arena-entry-letter 600ms ease-out both; }
+      .arena-entry-title-online { font-size:.62em; letter-spacing:.14em; margin-top:.04em; }
       .arena-entry-push-wrap { z-index:4; }
       .arena-entry-cover { object-fit:contain; object-position:center; }
       @media (max-aspect-ratio:5/8) { .arena-entry-cover { object-fit:cover; object-position:50% 70%; } }
       .sword-opening-started .arena-entry-title { opacity:0; transition:opacity 200ms ease; }
-      @media (max-height:520px) { .arena-entry-title { top:5dvh; font-size:clamp(18px,5vw,30px); } .arena-entry-push-wrap { top:auto!important; bottom:max(16px,env(safe-area-inset-bottom))!important; transform:translateX(-50%)!important; } }
+      @media (max-height:520px) { .arena-entry-title { top:3dvh; font-size:clamp(34px,9vw,54px); } .arena-entry-push-wrap { top:auto!important; bottom:max(16px,env(safe-area-inset-bottom))!important; transform:translateX(-50%)!important; } }
       @media (min-aspect-ratio: 5/3) { .arena-entry-cover { object-fit:contain!important; object-position:center!important; } }
       @media (prefers-reduced-motion:reduce) { .arena-entry-title,.arena-entry-title span,.arena-touch-pulse { animation:none!important; transition:none!important; } .arena-entry-title-line > span { opacity:1!important; transform:none!important; } }
     `}</style>
@@ -133,7 +133,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
     />}
     {christmasActive && <ChristmasBackdrop />}
     {mode === 'entry' && !christmasActive && <h1 aria-label="Fíbula Online" className="arena-entry-title">
-      <span className="arena-entry-title-line" aria-hidden="true">{Array.from('FÍBULA').map((letter,index)=><span key={index} style={{animationDelay:`${index*70}ms`}}>{letter}</span>)}</span><span className="arena-entry-title-line arena-entry-title-online" aria-hidden="true">{Array.from('ONLINE').map((letter,index)=><span key={index} style={{animationDelay:`${420+index*70}ms`}}>{letter}</span>)}</span>
+      <span className="arena-entry-title-line" aria-hidden="true">{Array.from('FÍBULA').map((letter,index)=><span key={index} style={{animationDelay: index*180 + 'ms'}}>{letter}</span>)}</span><span className="arena-entry-title-line arena-entry-title-online" aria-hidden="true">{Array.from('ONLINE').map((letter,index)=><span key={index} style={{animationDelay: 1000 + index*180 + 'ms'}}>{letter}</span>)}</span>
     </h1>}
     {started && <div className={christmasActive ? 'arena-opening-content' : 'sword-opening-started'} aria-hidden="true" style={christmasActive ? {position:'absolute',inset:0,zIndex:2,pointerEvents:'none'} : undefined}>
       <div style={{

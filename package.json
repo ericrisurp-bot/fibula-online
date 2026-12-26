@@ -124,7 +124,8 @@
     "test:action-modals": "node tools/action-modal-style-test.mjs",
     "test:action-modals-playwright": "node tools/action-modal-layout-playwright.mjs",
     "test:arsenal-inventory-layout": "node tools/arsenal-inventory-layout-playwright.mjs",
-    "test:entry-cover": "node tools/entry-cover-smoke-test.mjs"
+    "test:entry-cover": "node tools/entry-cover-smoke-test.mjs",
+    "test:entry-title": "node tools/entry-title-smoke-test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.0",
