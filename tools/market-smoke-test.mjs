@@ -42,6 +42,7 @@ await createMarketListing(jabuticabaCreateClient, { kind: 'stack', itemId: 'jabu
 assert.equal(jabuticabaCreateCalls[0].args.p_packs, 1);
 await assert.rejects(() => createMarketListing(jabuticabaCreateClient, { kind: 'stack', itemId: 'jabuticaba', startPrice: 100, packs: 2 }), /Dados do anúncio inválidos/);
 await assert.rejects(() => createMarketListing(jabuticabaCreateClient, { kind: 'stack', itemId: 'jabuticaba:rare', startPrice: 100, packs: 0 }), /Dados do anúncio inválidos/);
+for (const itemId of ['meal', 'meal:roasted-meat', 'cooking-meal:stew', 'moeda', 'presente_natal']) await assert.rejects(() => createMarketListing(jabuticabaCreateClient, { kind: 'stack', itemId, startPrice: 100 }), /Dados do anúncio inválidos/);
 assert.throws(() => parseMarketListing({ ...base, category: 'unknown' }, config.maxPrice), /Anúncio do Market inválido/);
 const weaponListing = {
   ...base, id: 'weapon-1', kind: 'weapon', category: 'arma', classKey: 'druida', rarity: 'rare',
