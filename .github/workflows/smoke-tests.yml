@@ -40,6 +40,34 @@ jobs:
       - name: Medir e validar sobreposição dos cards do Arsenal
         run: npm run test:arsenal-inventory-layout
 
+
+  bau-meal-stacking-layout-validation:
+    name: Baú — grade compacta de refeições e captura 390x844
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar dependências
+        run: npm install
+      - name: Testar chave estável e agrupamento das refeições
+        run: npm run test:meal-stacking
+      - name: Instalar Chromium para validar a grade do Baú
+        run: npx playwright install --with-deps chromium
+      - name: Validar agrupamento visual e gerar screenshot (390x844)
+        run: npm run test:meal-stacking-layout
+      - name: Publicar screenshot da grade de refeições
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bau-meal-stacking-390x844
+          path: artifacts/bau-meal-stacking/*.png
+          if-no-files-found: error
+
   market-actions-validation:
     name: Market — wrappers, lances, cancelamento, TypeScript e build
     runs-on: ubuntu-latest

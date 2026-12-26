@@ -17904,3 +17904,109 @@ body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-a
   min-height:42px;
   order:2;
 }
+
+
+/* Baú: refeições prontas empilhadas em slots compactos, sem alterar a grade de recursos. */
+.side-page.bau-side .lobby-chest-meals {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-auto-rows:min-content;
+  align-content:start;
+}
+.side-page.bau-side .lobby-chest-meal-card {
+  min-width:0;
+  min-height:0!important;
+  height:auto;
+  aspect-ratio:1;
+  padding:5px;
+  gap:0;
+  border-width:3px!important;
+  border-radius:10px;
+}
+.side-page.bau-side .lobby-chest-meal-card[data-rarity="normal"] {border-color:var(--rl-border)!important}
+.side-page.bau-side .lobby-chest-meal-card[data-rarity="common"] {border-color:var(--rl-f-common)!important}
+.side-page.bau-side .lobby-chest-meal-card[data-rarity="uncommon"] {border-color:var(--rl-f-uncommon)!important}
+.side-page.bau-side .lobby-chest-meal-card[data-rarity="rare"] {border-color:var(--rl-f-rare)!important}
+.side-page.bau-side .lobby-chest-meal-card[data-rarity="legendary"] {border-color:var(--rl-f-legend)!important}
+.side-page.bau-side .lobby-chest-meal-card>.lobby-chest-meal-icon {
+  position:absolute;
+  top:12%;
+  left:22%;
+  display:grid;
+  width:56%!important;
+  height:56%!important;
+  min-height:0!important;
+  place-items:center;
+  font-size:clamp(28px,7vw,46px);
+  line-height:1;
+}
+.side-page.bau-side .lobby-chest-meal-card>.lobby-chest-meal-icon img,
+.side-page.bau-side .lobby-chest-meal-card>.lobby-chest-meal-icon svg {
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain;
+}
+.side-page.bau-side .lobby-chest-meal-card>small {
+  position:absolute;
+  right:28px;
+  bottom:5px;
+  left:4px;
+  display:block;
+  width:auto;
+  max-width:none;
+  overflow:hidden;
+  padding:0;
+  color:var(--rl-card-fg)!important;
+  font-size:clamp(8px,2.1vw,10px)!important;
+  font-weight:850;
+  line-height:1.1;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  text-align:center;
+}
+.side-page.bau-side .lobby-chest-meal-card>.lobby-chest-meal-type {
+  position:absolute;
+  top:4px;
+  left:4px;
+  z-index:2;
+  display:grid;
+  width:17px;
+  height:17px;
+  place-items:center;
+  border:1px solid var(--rl-card);
+  border-radius:5px;
+  background:var(--rl-pill);
+  color:#fff;
+  font-size:10px;
+  font-style:normal;
+  font-weight:950;
+  line-height:1;
+}
+.side-page.bau-side .lobby-chest-meal-card>.lobby-chest-meal-count {
+  position:absolute;
+  right:3px;
+  bottom:3px;
+  z-index:2;
+  display:block;
+  min-width:23px;
+  margin:0;
+  padding:2px 4px;
+  border:1px solid var(--rl-card);
+  border-radius:7px;
+  background:var(--rl-pill)!important;
+  color:#fff!important;
+  font-size:10px;
+  font-weight:950;
+  font-variant-numeric:tabular-nums;
+  line-height:1.15;
+  text-align:center;
+}
+body:has(.side-page.bau-side) .bau-action-dialog .bau-meal-stack-count {
+  margin:0;
+  padding:5px 7px;
+  border:1px solid var(--rl-border);
+  border-radius:7px;
+  background:var(--rl-card);
+  color:var(--rl-card-fg);
+  font-size:12px;
+  font-weight:850;
+}

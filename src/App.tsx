@@ -36,7 +36,7 @@ import { formatProficiencyProgress } from './ui/proficiencyDisplay';
 import { acknowledgeProficiencyBatch, isProficiencyKey, prepareProficiencyBatch, readLocalProficiencyProgressionBaselines, readProficiencyProgress, reconcileProficiencyCounters } from './game/proficiencyStorage';
 import { createProficiencyBuffer } from './game/proficiencyBuffer';
 import { clearLocalGameProgress, fetchResetEpoch, readLocalResetEpoch, writeLocalResetEpoch } from './game/resetEpoch';
-import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealError, getCookingServerState, startCookingProduction, collectCookingMeal, queueCookingMeal, returnCookingMeal, discardCookingMeal, consumeReadyCookingMeal as consumeReadyCookingMealOnServer, takePendingCookingMeals, getQuickRecipe, isCookingIngredient, normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from './game/cooking';
+import { getCookingCapacity, getCookingIngredientStacks, getPanMeal, getPanMealError, getCookingServerState, startCookingProduction, collectCookingMeal, queueCookingMeal, returnCookingMeal, discardCookingMeal, consumeReadyCookingMeal as consumeReadyCookingMealOnServer, takePendingCookingMeals, getQuickRecipe, isCookingIngredient, normalizeCookingMealEffects, groupCookingMeals, type CookingMeal, type CookingServerState } from './game/cooking';
 import { DUO_ENEMY_ATTRIBUTE_MULTIPLIER_ONE_ALIVE, DUO_ENEMY_ATTRIBUTE_MULTIPLIER_TWO_ALIVE, duoHordeTotalForNight } from './game/coop/rules';
 import { DuoCycleTransport } from './game/coop/DuoCycleTransport';
 import { startSoloMatchHeartbeat } from './game/SoloMatchHeartbeat';
@@ -1366,7 +1366,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const [chestCloudReady, setChestCloudReady] = useState(false);
   const [bauAction, setBauAction] = useState<
     | { kind:'item'; item:HouseStorageStack; view:'actions'|'details'|'confirm'; christmasMessage?: string }
-    | { kind:'meal'; meal:CookingMeal; view:'actions'|'details'|'confirm' }
+    | { kind:'meal'; meal:CookingMeal; mealCount:number; view:'actions'|'details'|'confirm' }
     | null
   >(null);
   const [marketSellDraft, setMarketSellDraft] = useState<MarketSellDraft | null>(null);
@@ -4962,7 +4962,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   };
 
   const openBauItemActions = (item:HouseStorageStack) => {setBauDeleteQuantity('1');setBauAction({kind:'item',item,view:'actions'});};
-  const openBauMealActions = (meal:CookingMeal) => setBauAction({kind:'meal',meal,view:'actions'});
+  const openBauMealActions = (meal:CookingMeal, mealCount=1) => setBauAction({kind:'meal',meal,mealCount,view:'actions'});
   const showBauActionDetails = () => setBauAction(current=>current?{...current,view:'details'}:null);
   const requestBauActionDeletion = () => setBauAction(current=>current?{...current,view:'confirm'}:null);
   const discardBauMeal = async (meal:CookingMeal) => {
@@ -7489,11 +7489,17 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               })}
             </div> : <>
               <div className="lobby-chest-grid lobby-chest-meals bau-side-grid" aria-label="Refeições prontas">
-                {readyCookingMeals.length ? readyCookingMeals.map(meal => <button type="button" key={meal.id} className="quick-slot filled lobby-chest-slot lobby-chest-meal-card"
-                  aria-label={meal.name + ': abrir ações'} onClick={() => openBauMealActions(meal)}>
-                  <span style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span><small>{meal.name}</small>
-                  <b>{meal.slot === 'quick' ? 'Simples' : 'Elaborada'}</b>
-                </button>) : <p className="house-storage-empty bau-side-empty">Nenhuma refeição pronta. Retire as refeições concluídas no Fogão.</p>}
+                {readyCookingMeals.length ? groupCookingMeals(readyCookingMeals).map(group => {
+                  const meal = group.meal;
+                  const mealType = meal.slot === 'quick' ? 'Simples' : 'Elaborada';
+                  return <button type="button" key={group.key} data-rarity={meal.rarity} className="quick-slot filled lobby-chest-slot lobby-chest-meal-card"
+                    aria-label={`${meal.name}, quantidade ${group.count}, ${mealType}`} onClick={() => openBauMealActions(meal, group.count)}>
+                    <span className="lobby-chest-meal-icon" style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span>
+                    <small title={meal.name}>{meal.name}</small>
+                    <i className="lobby-chest-meal-type" aria-hidden="true">{meal.slot === 'quick' ? 'S' : 'E'}</i>
+                    {group.count > 1 && <b className="lobby-chest-meal-count">×{group.count}</b>}
+                  </button>;
+                }) : <p className="house-storage-empty bau-side-empty">Nenhuma refeição pronta. Retire as refeições concluídas no Fogão.</p>}
               </div>
               <section className="cooking-pending-panel" aria-label="Refeições para a próxima partida">
                 <strong>Para a próxima partida</strong>
@@ -7983,6 +7989,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <header><strong>{bauAction.kind==='meal'?bauAction.meal.name:itemLabel(bauAction.item.itemId)}</strong><button type="button" aria-label="Fechar" onClick={()=>setBauAction(null)}>×</button></header>
               {bauAction.kind==='meal'?<>
                 <p><b>Tipo:</b> {bauAction.meal.slot==='quick'?'Simples':'Elaborada'}</p>
+                {bauAction.mealCount>1&&<p className="bau-meal-stack-count">Você tem {bauAction.mealCount} iguais.</p>}
                 <div className="bau-action-detail-section"><strong>Ingredientes</strong><ul>{bauAction.meal.ingredients.map((ingredient,index)=><li key={ingredient.itemId+'-'+index}>{bauIngredientName(ingredient.itemId)}</li>)}</ul></div>
                 <div className="bau-action-detail-section"><strong>Efeito</strong><ul>{bauMealEffects(bauAction.meal).map((effect,index)=><li key={effect+'-'+index}>{effect}</li>)}</ul>
                   {bauAction.meal.durationSeconds&&<p>Duração: {Math.floor(bauAction.meal.durationSeconds/60)} min{bauAction.meal.durationSeconds%60?` ${bauAction.meal.durationSeconds%60} s`:''}</p>}
