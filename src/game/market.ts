@@ -75,7 +75,7 @@ export type MarketListResult = { listings: MarketListing[]; serverNow: string };
 const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
 // Ingredientes vendáveis. Receitas prontas virão em uma categoria própria.
 const MARKET_INGREDIENT_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
-const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:jabuticaba$|meal(?:[:_-]|$)|cooking-meal:)/;
+const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:jabuticaba(?::(?:normal|common|uncommon|rare|legendary))?|meal(?:[:_-]|$)|cooking-meal:)/;
 const CLASS_SET = new Set<string>(MARKET_CLASSES);
 const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
 
@@ -305,7 +305,7 @@ function validMarketUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
-const MATERIAL_ITEM_ID = /^(?!moeda$)(?!jabuticaba$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
+const MATERIAL_ITEM_ID = /^(?!moeda$)(?!jabuticaba(?::(?:normal|common|uncommon|rare|legendary))?$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
 export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number; packs?: number };
 
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
