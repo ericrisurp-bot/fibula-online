@@ -15,8 +15,8 @@ const SIDE_NAV_ITEMS: { id: SideNavId; label: string }[] = [
 
 export default function SideNav({ current, onLobby, onOpenPage }: SideNavProps) {
   return <nav className="side-nav" aria-label="Navegação das páginas">
-    {SIDE_NAV_ITEMS.map(({ id, label }) => {
-      const isActive = current !== null && id === current;
+    {current !== null && SIDE_NAV_ITEMS.map(({ id, label }) => {
+      const isActive = id === current;
       return <button
         key={id}
         type="button"
