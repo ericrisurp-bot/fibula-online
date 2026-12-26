@@ -14,7 +14,16 @@ const SIDE_NAV_ITEMS: { id: SideNavId; label: string }[] = [
 ];
 
 export default function SideNav({ current, onLobby, onOpenPage }: SideNavProps) {
-  return <nav className="side-nav" aria-label="Navegação das páginas">
+  return <nav
+    className="side-nav"
+    aria-label="Navegação das páginas"
+    style={current === null ? {
+      position: 'fixed',
+      right: 'max(12px, env(safe-area-inset-right))',
+      bottom: 'max(12px, env(safe-area-inset-bottom))',
+      zIndex: 1200,
+    } : undefined}
+  >
     {current !== null && SIDE_NAV_ITEMS.map(({ id, label }) => {
       const isActive = id === current;
       return <button
