@@ -21,12 +21,17 @@ const expectedIngredientIds = ['wolf_meat', 'chicken_meat', 'tomato', 'cabbage',
 const marketIngredientIds = Object.keys(INGREDIENT_SPRITE_FILES).filter(key => key !== 'jabuticaba' && key !== 'feather');
 assert.deepEqual(marketIngredientIds, expectedIngredientIds, 'ingredientes vendáveis devem corresponder às chaves de INGREDIENT_SPRITE_FILES, exceto jabuticaba e feather');
 assert.equal(parseMarketListing(base, config.maxPrice).quantity, 12);
-const ingredientListing = { ...base, id: 'ingredient-1', category: 'ingrediente', itemId: 'wolf_meat' };
-assert.equal(parseMarketListing(ingredientListing, config.maxPrice).category, 'ingrediente');
-assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'food' }, config.maxPrice), /Anúncio do Market inválido/);
-assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'material' }, config.maxPrice), /Categoria incompatível/);
+for (const itemId of expectedIngredientIds) {
+  const ingredientListing = { ...base, id: `ingredient-${itemId}`, category: 'ingrediente', itemId };
+  assert.equal(parseMarketListing(ingredientListing, config.maxPrice).category, 'ingrediente');
+  assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'food' }, config.maxPrice), /Anúncio do Market inválido/);
+  assert.throws(() => parseMarketListing({ ...ingredientListing, category: 'material' }, config.maxPrice), /Categoria incompatível/);
+}
 assert.equal(parseMarketListing({ ...base, id: 'feather-1', category: 'material', itemId: 'feather' }, config.maxPrice).category, 'material');
 assert.throws(() => parseMarketListing({ ...ingredientListing, itemId: 'jabuticaba', category: 'material' }, config.maxPrice), /Categoria incompatível/);
+for (const itemId of ['meal', 'meal:roasted-meat', 'cooking-meal:stew']) {
+  assert.throws(() => parseMarketListing({ ...base, id: `meal-${itemId}`, category: 'material', itemId }, config.maxPrice), /Categoria incompatível/);
+}
 await assert.rejects(() => createMarketListing({ rpc: async () => { throw new Error('RPC não deveria ser chamada'); } }, { kind: 'stack', itemId: 'jabuticaba', startPrice: 100 }), /Dados do anúncio inválidos/);
 assert.throws(() => parseMarketListing({ ...base, category: 'unknown' }, config.maxPrice), /Anúncio do Market inválido/);
 const weaponListing = {
