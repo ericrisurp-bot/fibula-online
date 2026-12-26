@@ -107,6 +107,7 @@
     "test:house-outbox-retry": "node tools/house-outbox-retry-smoke-test.mjs",
     "test:house-outbox-coalesce": "node tools/house-outbox-coalesce-test.mjs",
     "test:bau-reveal": "node tools/bau-reveal-smoke-test.mjs",
+    "test:jabuticaba-consumption": "node tools/jabuticaba-consumption-smoke-test.mjs",
     "test:bau-craft-weapon": "node tools/bau-craft-weapon-smoke-test.mjs",
     "test:bau-craft-armor": "node tools/bau-craft-armor-smoke-test.mjs",
     "test:bau-craft-accessory": "node tools/bau-craft-accessory-smoke-test.mjs",
