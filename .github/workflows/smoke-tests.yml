@@ -428,6 +428,10 @@ jobs:
         run: npm run test:proficiency-kills
 
 
+      - name: Verificar sintaxe do smoke test de notas
+        if: always()
+        run: node --check tools/patch-notes-smoke-test.mjs
+
       - name: Teste das notas de atualização embutidas
         if: always()
         run: npm run test:patch-notes
