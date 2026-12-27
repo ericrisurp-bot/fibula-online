@@ -146,8 +146,9 @@ assert.match(armorSource,/MARKET_SELLING_ENABLED && !equipped/,'Armaduras precis
 assert.match(accessorySource,/if \(!MARKET_SELLING_ENABLED\) return null/,'acessórios precisam respeitar a constante de venda');
 assert.match(accessorySource,/if \(equipped\) return/,'acessórios equipados não podem receber o botão');
 assert.match(app,/draft\.kind === 'stack' && config\.lotSize !== 5/,'lotes de materiais e núcleos fechados devem ser de exatamente cinco unidades');
-assert.match(app,/const insufficient = kind === 'stack' && bauAction\.item\.quantity < 5/,'stack abaixo de cinco unidades deve ficar desabilitado');
-assert.match(app,/Você precisa de 5 unidades/,'mensagem de quantidade mínima ausente');
+assert.match(app,/const insufficient = kind === 'stack' && bauAction\.item\.quantity < \(isJabuticaba \? 1 : 5\)/,'jabuticaba exige uma unidade e os demais itens stack exigem cinco');
+assert.match(app,/Você precisa de 1 unidade/,'mensagem de quantidade mínima da jabuticaba ausente');
+assert.match(app,/Você precisa de 5 unidades/,'mensagem de quantidade mínima dos demais itens ausente');
 assert.match(app,/quantity: kind === 'stack' \? 5 : 1/,'quantidade anunciada deve ser cinco ou uma unidade');
 assert.doesNotMatch(app,/Vender no Market/,'o texto de venda não deve estar embutido no JSX com a constante desligada');
 assert.doesNotMatch(armorSource,/Vender no Market/,'o texto de venda da armadura deve vir do helper protegido pela constante');
@@ -208,6 +209,7 @@ assert.ok(app.includes('marketSellPacks * 5') && app.includes('pacotes = {market
 assert.ok(app.includes('maxPacks: getMarketMaxPacks(bauAction.item.quantity)'), 'máximo de pacotes deve respeitar o estoque do Baú');
 assert.ok(app.includes("marketSellDraft.kind === 'stack' && <div className=\"market-sell-packs\""), 'seletor deve aparecer somente para stack');
 assert.ok(app.includes('O comprador leva o lote inteiro.'), 'aviso deve informar que o comprador leva o lote inteiro');
-assert.ok(app.includes("const insufficient = kind === 'stack' && bauAction.item.quantity < 5"), 'venda no Baú deve exigir ao menos cinco unidades');
+assert.ok(app.includes("const insufficient = kind === 'stack' && bauAction.item.quantity < (isJabuticaba ? 1 : 5)"), 'jabuticaba exige uma unidade e os demais itens stack exigem cinco');
+assert.ok(app.includes('Você precisa de 1 unidade') && app.includes('Você precisa de 5 unidades'), 'mensagens de quantidade mínima devem cobrir jabuticaba e itens comuns');
 
 console.log('market-actions: wrappers, erros, sem retry, elegibilidade, mapeamento, trava anti-toque duplo e contraste OK.');
