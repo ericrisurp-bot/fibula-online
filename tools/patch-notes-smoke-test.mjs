@@ -33,7 +33,22 @@ for (const note of PATCH_NOTES) {
     assert.ok(section.items.every(item => typeof item === 'string'));
   }
 }
-assert.equal(versions[0], '0.2.8', '0.2.8 é a primeira nota');
+assert.equal(versions[0], '0.2.9', '0.2.9 é a primeira nota');
+assert.equal(getPatchNote('0.2.9')?.date, '2026-12-27');
+assert.deepEqual(getPatchNote('0.2.9')?.sections.map(section => section.title), ['O que há de novo?', 'Como funciona o Market', 'Baú', 'Interface']);
+assert.deepEqual(getPatchNote('0.2.9')?.sections.flatMap(section => section.items), [
+  'Novo Market: um leilão entre jogadores. Abra pelo botão 🪙 no lobby, logo abaixo do Ranking.',
+  'Anuncie materiais, núcleos, ingredientes, armas, armaduras e acessórios direto pelo Baú e pelo Arsenal.',
+  'Moeda 🪙: cai dos slimes (0,5% de chance) e fica no primeiro slot do Baú. Ela é usada para dar lances.',
+  'Materiais, núcleos fechados e ingredientes são vendidos em pacotes de 5. Você escolhe de 1 a 10 pacotes por anúncio, e o comprador leva o lote inteiro.',
+  'Armas, armaduras, acessórios e núcleos abertos são vendidos 1 peça por anúncio.',
+  'Itens que voltaram ou foram arrematados, e moedas a receber, ficam na aba Resgate.',
+  'As refeições prontas agora aparecem em slots compactos, e refeições idênticas se empilham (×N).',
+  'Consumir jabuticaba está desativado por enquanto, até o nível da conta ser ajustado. A jabuticaba continua guardada no seu Baú.',
+  'Nova capa na tela de entrada, com o título FÍBULA ONLINE.',
+  'Os menus de ação do Arsenal e do Baú ficaram mais compactos.',
+  'Market e Ranking têm só o botão Lobby para voltar, e as abas de filtro ficam na parte de baixo.',
+]);
 assert.equal(getPatchNote('0.2.8')?.date, '2026-12-21');
 assert.deepEqual(getPatchNote('0.2.8')?.sections.map(section => section.title), ['O que há de novo?', 'Classes', 'Proficiência']);
 assert.deepEqual(getPatchNote('0.2.8')?.sections.flatMap(section => section.items), [
@@ -44,6 +59,7 @@ assert.deepEqual(getPatchNote('0.2.8')?.sections.flatMap(section => section.item
   'O perfil agora mostra o progresso de cada proficiência em porcentagem.',
   'Novo indicador de proficiência na tela durante o jogo: nível e porcentagem aparecem ao treinar, com até 3 ao mesmo tempo, e um combo "+N" ao lado do personagem.',
 ]);
+assert.deepEqual(getPatchNotesUpTo('0.2.9').map(note => note.version), ['0.2.9', '0.2.8', '0.2.7', '0.2.6', '0.2.5']);
 assert.deepEqual(getPatchNotesUpTo('0.2.8').map(note => note.version), ['0.2.8', '0.2.7', '0.2.6', '0.2.5']);
 assert.equal(getPatchNote('0.2.5')?.version, '0.2.5');
 assert.deepEqual(getPatchNote('0.2.6')?.sections.map(section => section.title), ['O que mudou?', 'O que há de novo?', 'Correções', 'Dicas e orientações']);
