@@ -149,7 +149,7 @@ assert.match(app,/draft\.kind === 'stack' && config\.lotSize !== 5/,'lotes de ma
 assert.match(app,/const insufficient = kind === 'stack' && bauAction\.item\.quantity < \(isJabuticaba \? 1 : 5\)/,'jabuticaba exige uma unidade e os demais itens stack exigem cinco');
 assert.match(app,/Você precisa de 1 unidade/,'mensagem de quantidade mínima da jabuticaba ausente');
 assert.match(app,/Você precisa de 5 unidades/,'mensagem de quantidade mínima dos demais itens ausente');
-assert.match(app,/quantity: kind === 'stack' \? 5 : 1/,'quantidade anunciada deve ser cinco ou uma unidade');
+assert.match(app,/quantity: isJabuticaba \? 1 : kind === 'stack' \? 5 : 1/,'jabuticaba anuncia uma unidade, demais stacks cinco e equipamentos uma');
 assert.doesNotMatch(app,/Vender no Market/,'o texto de venda não deve estar embutido no JSX com a constante desligada');
 assert.doesNotMatch(armorSource,/Vender no Market/,'o texto de venda da armadura deve vir do helper protegido pela constante');
 assert.doesNotMatch(accessorySource,/Vender no Market/,'o texto de venda do acessório deve vir do helper protegido pela constante');
