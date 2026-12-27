@@ -7,6 +7,43 @@ export type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.9',
+    date: '2026-12-27',
+    sections: [
+      {
+        title: 'O que há de novo?',
+        items: [
+          'Novo Market: um leilão entre jogadores. Abra pelo botão 🪙 no lobby, logo abaixo do Ranking.',
+          'Anuncie materiais, núcleos, ingredientes, armas, armaduras e acessórios direto pelo Baú e pelo Arsenal.',
+          'Moeda 🪙: cai dos slimes (0,5% de chance) e fica no primeiro slot do Baú. Ela é usada para dar lances.',
+        ],
+      },
+      {
+        title: 'Como funciona o Market',
+        items: [
+          'Materiais, núcleos fechados e ingredientes são vendidos em pacotes de 5. Você escolhe de 1 a 10 pacotes por anúncio, e o comprador leva o lote inteiro.',
+          'Armas, armaduras, acessórios e núcleos abertos são vendidos 1 peça por anúncio.',
+          'Itens que voltaram ou foram arrematados, e moedas a receber, ficam na aba Resgate.',
+        ],
+      },
+      {
+        title: 'Baú',
+        items: [
+          'As refeições prontas agora aparecem em slots compactos, e refeições idênticas se empilham (×N).',
+          'Consumir jabuticaba está desativado por enquanto, até o nível da conta ser ajustado. A jabuticaba continua guardada no seu Baú.',
+        ],
+      },
+      {
+        title: 'Interface',
+        items: [
+          'Nova capa na tela de entrada, com o título FÍBULA ONLINE.',
+          'Os menus de ação do Arsenal e do Baú ficaram mais compactos.',
+          'Market e Ranking têm só o botão Lobby para voltar, e as abas de filtro ficam na parte de baixo.',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.8',
     date: '2026-12-21',
     sections: [
