@@ -9,7 +9,7 @@ export const MARKET_SCOPES = ['browse', 'mine', 'bidding'] as const;
 export type MarketScope = typeof MARKET_SCOPES[number];
 
 export const MARKET_CATEGORIES = [
-  'material', 'ingrediente', 'nucleo_fechado', 'nucleo_aberto', 'arma',
+  'material', 'ingrediente', 'food', 'nucleo_fechado', 'nucleo_aberto', 'arma',
   'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio',
 ] as const;
 export type MarketCategory = typeof MARKET_CATEGORIES[number];
@@ -75,7 +75,7 @@ export type MarketListResult = { listings: MarketListing[]; serverNow: string };
 const CATEGORY_SET = new Set<string>(MARKET_CATEGORIES);
 // Ingredientes vendáveis. Receitas prontas virão em uma categoria própria.
 const MARKET_INGREDIENT_ITEM_IDS = new Set(['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot']);
-const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:jabuticaba(?::(?:normal|common|uncommon|rare|legendary))?|meal(?:[:_-]|$)|cooking-meal:)/;
+const MARKET_UNSELLABLE_STACK_ITEM_ID = /^(?:moeda$|presente_natal$|meal(?:[:_-]|$)|cooking-meal:)/;
 const CLASS_SET = new Set<string>(MARKET_CLASSES);
 const RARITY_SET = new Set<string>(['normal', 'common', 'uncommon', 'rare', 'legendary']);
 
@@ -200,7 +200,9 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
   }
   const kind = value.kind as MarketKind;
   const category = value.category as MarketCategory;
-  const compatible = kind === 'stack' ? (!MARKET_UNSELLABLE_STACK_ITEM_ID.test(value.itemId ?? '') && (MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material'))
+  const isJabuticaba = kind === 'stack' && (value.itemId ?? '').split(':', 1)[0] === 'jabuticaba';
+  if (isJabuticaba && value.quantity !== 1) throw new Error('Anúncio do Market inválido.');
+  const compatible = kind === 'stack' ? (!MARKET_UNSELLABLE_STACK_ITEM_ID.test(value.itemId ?? '') && (isJabuticaba ? category === 'food' : MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material'))
     : kind === 'rcore' ? category === 'nucleo_fechado' || category === 'nucleo_aberto'
     : kind === 'weapon' ? category === 'arma'
     : kind === 'armor' ? ['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(category)
@@ -305,7 +307,7 @@ function validMarketUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 const CLOSED_CORE_ITEM_ID = /^core:(normal|common|uncommon|rare|legendary):closed$/;
-const MATERIAL_ITEM_ID = /^(?!moeda$)(?!jabuticaba(?::(?:normal|common|uncommon|rare|legendary))?$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
+const MATERIAL_ITEM_ID = /^(?!moeda$)(?!presente_natal$)(?!meal(?:[:_-]|$))(?!cooking-meal:)[a-z][a-z0-9_-]*(?::(?:normal|common|uncommon|rare|legendary))?$/;
 export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equipmentId?: string; startPrice: number; packs?: number };
 
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
@@ -313,6 +315,7 @@ export async function createMarketListing(client: SupabaseClient, input: CreateM
   if (!record(input) || Object.keys(input).some(key => !allowed.includes(key))
     || !['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(input.kind)
     || !integer(input.startPrice, 1)
+    || (input.kind === 'stack' && typeof input.itemId === 'string' && input.itemId.split(':', 1)[0] === 'jabuticaba' && input.packs !== undefined && input.packs !== 1)
     || (input.packs !== undefined && (input.kind !== 'stack' ? input.packs !== 1 : !integer(input.packs, 1, MARKET_MAX_PACKS)))
     || (input.kind === 'stack' && (!text(input.itemId, 128) || !(MATERIAL_ITEM_ID.test(input.itemId) || CLOSED_CORE_ITEM_ID.test(input.itemId)) || input.equipmentId !== undefined))
     || (input.kind === 'rcore' && (!text(input.itemId, 128) || !input.itemId.startsWith('rcore:') || input.equipmentId !== undefined))
@@ -353,7 +356,8 @@ export async function cancelMarketListing(client: SupabaseClient, listingId: str
 export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind; itemId?: string; equipmentId?: string; quantity?: number; equipped?: boolean }): boolean {
   if (!enabled || input.itemId === 'presente_natal') return false;
   if (input.kind === 'stack') {
-    if (!input.itemId || input.itemId === 'moeda' || input.itemId === 'presente_natal' || /^(?:meal|cooking-meal):/.test(input.itemId)) return false;
+    if (!input.itemId || input.itemId === 'moeda' || input.itemId === 'presente_natal' || /^(?:meal(?:[:_-]|$)|cooking-meal:)/.test(input.itemId)) return false;
+    if (input.itemId.split(':', 1)[0] === 'jabuticaba') return input.quantity !== undefined && input.quantity >= 1;
     return input.quantity !== undefined && input.quantity >= 5;
   }
   if (input.kind === 'rcore') return typeof input.itemId === 'string' && input.itemId.startsWith('rcore:');
