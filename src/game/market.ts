@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { parseCookingMealSnapshot } from './cookingMealSchema';
-import { parseCookingServerState, type CookingMeal, type CookingServerState } from './cooking';
+import { parseCookingMealSnapshot, parseCookingServerState } from './cookingMealSchema.ts';
+import type { CookingMeal, CookingServerState } from './cooking';
 
 export const MARKET_SELLING_ENABLED = true;
 export const MARKET_MAX_PACKS = 10;
