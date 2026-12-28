@@ -71,7 +71,7 @@ function attributesSummary(attributes: MarketAttribute[]): string {
 }
 function listingDetails(listing: MarketListing): string[] {
   const details: string[] = [];
-  if (listing.meal) return ['1 refeição', ...cookingMealEffectsSummary(listing.meal)];
+  if (listing.meal) return cookingMealEffectsSummary(listing.meal);
   const equipment = listing.equipment;
   if (equipment && 'model' in equipment) {
     details.push(`Tier ${equipment.tier}`, `Dano ${equipment.damage}`);
@@ -117,7 +117,7 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing
   const price = listing.currentBid ?? listing.startPrice;
   const countdown = formatMarketCountdown(target, now);
   const rarityLabel = listing.rarity ? RARITY_LABELS[listing.rarity] : null;
-  const iconStyle = listing.itemId ? itemRarityGlow(listing.itemId) : rarityGlowStyle(listing.rarity);
+  const iconStyle = listing.meal ? rarityGlowStyle(listing.meal.rarity) : listing.itemId ? itemRarityGlow(listing.itemId) : rarityGlowStyle(listing.rarity);
   const details = listingDetails(listing);
   return <article className="market-listing-card">
     <header className="market-listing-heading">
@@ -316,7 +316,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
         {claim.meal && <small>{RARITY_LABELS[claim.meal.rarity]} · {cookingMealEffectsSummary(claim.meal).join(' · ')}</small>}
         {claim.itemId && !claim.meal && <small>{claim.kind === 'rcore' ? 'Núcleo' : 'Item'}</small>}
       </div>
-      <b>{claim.coins !== null ? `🪙 ${formatCoins(claim.coins)}` : `× ${claim.quantity ?? 1}`}</b>
+      <b>{claim.coins !== null ? `🪙 ${formatCoins(claim.coins)}` : claim.meal ? '1 refeição' : `× ${claim.quantity ?? 1}`}</b>
     </div>
     {claimErrors[claim.id] && <p className="market-claim-error" role="alert">{claimErrors[claim.id]}</p>}
     <button type="button" disabled={!online || claimBusyIds.has(claim.id)} onClick={() => { void runClaim(claim); }}>
