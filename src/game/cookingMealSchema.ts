@@ -1,4 +1,4 @@
-import type { CookingMeal } from './cooking';
+import type { CookingMeal, CookingServerState } from './cooking';
 
 export function isStoredCookingMeal(meal: unknown): meal is CookingMeal {
   if (!meal || typeof meal !== 'object' || Array.isArray(meal)) return false;
@@ -20,4 +20,22 @@ export function parseCookingMealSnapshot(value: unknown): CookingMeal {
     throw new Error('O servidor retornou dados inválidos para a cozinha: a refeição está ausente ou inválida.');
   }
   return value;
+}
+
+export function parseCookingServerState(data: unknown): CookingServerState {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('O servidor retornou dados inválidos para a cozinha: resposta não é um objeto.');
+  }
+  const payload = data as Record<string, unknown>;
+  if (typeof payload.now_ms !== 'number' || !Number.isFinite(payload.now_ms)) {
+    throw new Error('O servidor retornou dados inválidos para a cozinha: o relógio do servidor está ausente ou inválido.');
+  }
+  const readMeals = (key: 'prepared' | 'ready' | 'pending'): CookingMeal[] => {
+    const meals = payload[key];
+    if (!Array.isArray(meals) || !meals.every(isStoredCookingMeal)) {
+      throw new Error('O servidor retornou dados inválidos para a cozinha: a lista "' + key + '" está ausente ou contém refeições inválidas.');
+    }
+    return meals;
+  };
+  return { now_ms: payload.now_ms, prepared: readMeals('prepared'), ready: readMeals('ready'), pending: readMeals('pending') };
 }
