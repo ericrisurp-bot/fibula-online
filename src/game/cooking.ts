@@ -120,7 +120,7 @@ function readCookingMeals(payload: Record<string, unknown>, key: 'prepared' | 'r
   }
   return value as CookingMeal[];
 }
-function readCookingState(data: unknown): CookingServerState {
+export function parseCookingServerState(data: unknown): CookingServerState {
   const payload = readCookingObject(data);
   return {
     now_ms: readCookingClock(payload),
@@ -136,7 +136,7 @@ async function callCookingRpc(client: CookingRpcClient, name: string, args?: Rec
   return data;
 }
 export async function getCookingServerState(client: CookingRpcClient): Promise<CookingServerState> {
-  return readCookingState(await callCookingRpc(client, 'fibula_cooking_get'));
+  return parseCookingServerState(await callCookingRpc(client, 'fibula_cooking_get'));
 }
 export async function startCookingProduction(client: CookingRpcClient, meal: CookingMeal): Promise<CookingProductionResult> {
   const payload = readCookingObject(await callCookingRpc(client, 'fibula_cooking_start', { p_meal: meal }));
@@ -147,19 +147,19 @@ export async function startCookingProduction(client: CookingRpcClient, meal: Coo
     && ((item as Record<string, unknown>).quantity as number) > 0)) {
     throw invalidCookingResponse('o inventário atualizado está ausente ou inválido.');
   }
-  return { ...readCookingState(payload), inventory: inventory as InventoryStack[] };
+  return { ...parseCookingServerState(payload), inventory: inventory as InventoryStack[] };
 }
 export async function collectCookingMeal(client: CookingRpcClient, mealId: string): Promise<CookingServerState> {
-  return readCookingState(await callCookingRpc(client, 'fibula_cooking_collect', { p_meal_id: mealId }));
+  return parseCookingServerState(await callCookingRpc(client, 'fibula_cooking_collect', { p_meal_id: mealId }));
 }
 export async function queueCookingMeal(client: CookingRpcClient, mealId: string): Promise<CookingServerState> {
-  return readCookingState(await callCookingRpc(client, 'fibula_cooking_queue', { p_meal_id: mealId }));
+  return parseCookingServerState(await callCookingRpc(client, 'fibula_cooking_queue', { p_meal_id: mealId }));
 }
 export async function returnCookingMeal(client: CookingRpcClient, mealId: string): Promise<CookingServerState> {
-  return readCookingState(await callCookingRpc(client, 'fibula_cooking_return', { p_meal_id: mealId }));
+  return parseCookingServerState(await callCookingRpc(client, 'fibula_cooking_return', { p_meal_id: mealId }));
 }
 export async function discardCookingMeal(client: CookingRpcClient, mealId: string): Promise<CookingServerState> {
-  return readCookingState(await callCookingRpc(client, 'fibula_cooking_discard', { p_meal_id: mealId }));
+  return parseCookingServerState(await callCookingRpc(client, 'fibula_cooking_discard', { p_meal_id: mealId }));
 }
 export async function consumeReadyCookingMeal(client: CookingRpcClient, mealId: string): Promise<CookingConsumeResult> {
   const payload = readCookingObject(await callCookingRpc(client, 'fibula_cooking_consume_ready', { p_meal_id: mealId }));
