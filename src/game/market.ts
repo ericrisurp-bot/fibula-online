@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { parseCookingMealSnapshot, parseCookingServerState } from './cookingMealSchema.ts';
+import type { CookingMeal, CookingServerState } from './cooking';
 
 export const MARKET_SELLING_ENABLED = true;
 export const MARKET_MAX_PACKS = 10;
@@ -17,7 +19,7 @@ export type MarketCategory = typeof MARKET_CATEGORIES[number];
 export const MARKET_CLASSES = ['guerreiro', 'mago', 'arqueiro', 'druida'] as const;
 export type MarketClassKey = typeof MARKET_CLASSES[number];
 export type MarketRarity = 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' | null;
-export type MarketKind = 'stack' | 'rcore' | 'weapon' | 'armor' | 'accessory';
+export type MarketKind = 'stack' | 'rcore' | 'weapon' | 'armor' | 'accessory' | 'meal';
 
 export type MarketAttribute = { key: string; value: number };
 export type MarketWeapon = {
@@ -48,6 +50,7 @@ export type MarketListing = {
   itemId: string | null;
   quantity: number;
   equipment: MarketEquipment | null;
+  meal?: CookingMeal;
   startPrice: number;
   currentBid: number | null;
   bidCount: number;
@@ -182,10 +185,11 @@ export function parseMarketConfig(value: unknown): MarketConfig {
 }
 
 export function parseMarketListing(value: unknown, maxPrice: number): MarketListing {
+  const isMeal = record(value) && value.kind === 'meal';
   const keys = ['id', 'kind', 'category', 'classKey', 'rarity', 'itemId', 'quantity', 'equipment',
-    'startPrice', 'currentBid', 'bidCount', 'createdAt', 'expiresAt', 'endsAt', 'status', 'isMine', 'isHighBidder'];
+    ...(isMeal ? ['meal'] : []), 'startPrice', 'currentBid', 'bidCount', 'createdAt', 'expiresAt', 'endsAt', 'status', 'isMine', 'isHighBidder'];
   if (!record(value) || !exactKeys(value, keys) || !text(value.id, 128)
-    || !['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(String(value.kind))
+    || !['stack', 'rcore', 'weapon', 'armor', 'accessory', 'meal'].includes(String(value.kind))
     || typeof value.category !== 'string' || !CATEGORY_SET.has(value.category)
     || !(value.classKey === null || (typeof value.classKey === 'string' && CLASS_SET.has(value.classKey)))
     || !rarity(value.rarity) || !nullableText(value.itemId, 1000)
@@ -201,8 +205,14 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
   const kind = value.kind as MarketKind;
   const category = value.category as MarketCategory;
   const isJabuticaba = kind === 'stack' && (value.itemId ?? '').split(':', 1)[0] === 'jabuticaba';
+  const meal = kind === 'meal' ? parseCookingMealSnapshot(value.meal) : undefined;
+  if (kind === 'meal' && (category !== 'food' || value.classKey !== null || !text(value.itemId, 80)
+    || value.quantity !== 1 || value.equipment !== null || meal?.id !== value.itemId || meal?.rarity !== value.rarity)) {
+    throw new Error('Anúncio de refeição inválido.');
+  }
   if (isJabuticaba && value.quantity !== 1) throw new Error('Anúncio do Market inválido.');
-  const compatible = kind === 'stack' ? (!MARKET_UNSELLABLE_STACK_ITEM_ID.test(value.itemId ?? '') && (isJabuticaba ? category === 'food' : MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material'))
+  const compatible = kind === 'meal' ? category === 'food'
+    : kind === 'stack' ? (!MARKET_UNSELLABLE_STACK_ITEM_ID.test(value.itemId ?? '') && (isJabuticaba ? category === 'food' : MARKET_INGREDIENT_ITEM_IDS.has(value.itemId ?? '') ? category === 'ingrediente' : category === 'material'))
     : kind === 'rcore' ? category === 'nucleo_fechado' || category === 'nucleo_aberto'
     : kind === 'weapon' ? category === 'arma'
     : kind === 'armor' ? ['capacete', 'peitoral', 'calca', 'bota', 'luva'].includes(category)
@@ -234,7 +244,7 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
     rarity: value.rarity, itemId: value.itemId, quantity: value.quantity, equipment,
     startPrice: value.startPrice, currentBid: value.currentBid as number | null, bidCount: value.bidCount,
     createdAt: value.createdAt, expiresAt: value.expiresAt, endsAt: value.endsAt,
-    status: 'active', isMine: value.isMine, isHighBidder: value.isHighBidder };
+    ...(meal ? { meal } : {}), status: 'active', isMine: value.isMine, isHighBidder: value.isHighBidder };
 }
 
 export function parseMarketListResult(value: unknown, maxPrice: number, limit: number): MarketListResult {
@@ -262,6 +272,7 @@ export async function getMarketListings(
     p_class_key: input.classKey,
     p_limit: input.limit,
     p_offset: input.offset,
+    p_meals: true,
   });
   if (error) throw error;
   return parseMarketListResult(data, input.maxPrice, input.limit);
@@ -313,8 +324,9 @@ export type CreateMarketListingInput = { kind: MarketKind; itemId?: string; equi
 export async function createMarketListing(client: SupabaseClient, input: CreateMarketListingInput): Promise<{ listing: MarketListing; serverNow: string }> {
   const allowed = ['kind', 'itemId', 'equipmentId', 'startPrice', 'packs'];
   if (!record(input) || Object.keys(input).some(key => !allowed.includes(key))
-    || !['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(input.kind)
+    || !['stack', 'rcore', 'weapon', 'armor', 'accessory', 'meal'].includes(input.kind)
     || !integer(input.startPrice, 1)
+    || (input.kind === 'meal' && (!text(input.itemId, 80) || input.equipmentId !== undefined || (input.packs !== undefined && input.packs !== 1)))
     || (input.kind === 'stack' && typeof input.itemId === 'string' && input.itemId.split(':', 1)[0] === 'jabuticaba' && input.packs !== undefined && input.packs !== 1)
     || (input.packs !== undefined && (input.kind !== 'stack' ? input.packs !== 1 : !integer(input.packs, 1, MARKET_MAX_PACKS)))
     || (input.kind === 'stack' && (!text(input.itemId, 128) || !(MATERIAL_ITEM_ID.test(input.itemId) || CLOSED_CORE_ITEM_ID.test(input.itemId)) || input.equipmentId !== undefined))
@@ -355,6 +367,8 @@ export async function cancelMarketListing(client: SupabaseClient, listingId: str
 /** Pure client guard shared by the Baú and Arsenal sell entry points. */
 export function isMarketSellAllowed(enabled: boolean, input: { kind: MarketKind; itemId?: string; equipmentId?: string; quantity?: number; equipped?: boolean }): boolean {
   if (!enabled || input.itemId === 'presente_natal') return false;
+  if (input.kind === 'meal') return typeof input.itemId === 'string' && input.itemId.length >= 1 && input.itemId.length <= 80
+    && input.equipmentId === undefined && input.quantity === 1;
   if (input.kind === 'stack') {
     if (!input.itemId || input.itemId === 'moeda' || input.itemId === 'presente_natal' || /^(?:meal(?:[:_-]|$)|cooking-meal:)/.test(input.itemId)) return false;
     if (input.itemId.split(':', 1)[0] === 'jabuticaba') return input.quantity !== undefined && input.quantity >= 1;
@@ -392,16 +406,17 @@ export function isMarketBidAmountValid(
 export type MarketClaimType = 'item_returned' | 'item_won' | 'coins_sale' | 'coins_refund';
 export type MarketClaim = {
   id: string; type: MarketClaimType; kind: MarketKind | null; itemId: string | null;
-  quantity: number | null; equipment: MarketEquipment | null; coins: number | null; createdAt: string;
+  quantity: number | null; equipment: MarketEquipment | null; meal?: CookingMeal; coins: number | null; createdAt: string;
 };
 export type MarketClaimsResult = { claims: MarketClaim[]; serverNow: string };
-export type MarketClaimResult = { inventory: Array<{ itemId: string; quantity: number }>; serverNow: string };
+export type MarketClaimResult = { inventory: Array<{ itemId: string; quantity: number }>; serverNow: string; cooking?: CookingServerState };
 
 export function parseMarketClaimsResult(value: unknown): MarketClaimsResult {
   if (!record(value) || !exactKeys(value, ['claims', 'serverNow']) || !Array.isArray(value.claims)
     || value.claims.length > 500 || !isoDate(value.serverNow)) throw new Error('Resposta de resgates do Market inválida.');
   const claims: MarketClaim[] = value.claims.map(entry => {
-    const keys = ['id', 'type', 'kind', 'itemId', 'quantity', 'equipment', 'coins', 'createdAt'];
+    const isMeal = record(entry) && entry.kind === 'meal';
+    const keys = ['id', 'type', 'kind', 'itemId', 'quantity', 'equipment', ...(isMeal ? ['meal'] : []), 'coins', 'createdAt'];
     if (!record(entry) || !exactKeys(entry, keys) || !validMarketUuid(entry.id)
       || !['item_returned', 'item_won', 'coins_sale', 'coins_refund'].includes(String(entry.type))
       || !isoDate(entry.createdAt)) throw new Error('Resgate do Market inválido.');
@@ -411,12 +426,17 @@ export function parseMarketClaimsResult(value: unknown): MarketClaimsResult {
         || !integer(entry.coins, 1)) throw new Error('Resgate de moedas inválido.');
       return { id: entry.id, type, kind: null, itemId: null, quantity: null, equipment: null, coins: entry.coins, createdAt: entry.createdAt };
     }
-    if (!['stack', 'rcore', 'weapon', 'armor', 'accessory'].includes(String(entry.kind)) || entry.coins !== null) {
+    if (!['stack', 'rcore', 'weapon', 'armor', 'accessory', 'meal'].includes(String(entry.kind)) || entry.coins !== null) {
       throw new Error('Resgate de item inválido.');
     }
     const kind = entry.kind as MarketKind;
     let equipment: MarketEquipment | null = null;
-    if (kind === 'stack' || kind === 'rcore') {
+    const meal = kind === 'meal' ? parseCookingMealSnapshot(entry.meal) : undefined;
+    if (kind === 'meal') {
+      if (!text(entry.itemId, 80) || entry.quantity !== 1 || entry.equipment !== null || meal?.id !== entry.itemId) {
+        throw new Error('Item do resgate inválido.');
+      }
+    } else if (kind === 'stack' || kind === 'rcore') {
       if (!text(entry.itemId, 1000) || !integer(entry.quantity, 1, 1_000_000) || entry.equipment !== null) {
         throw new Error('Item do resgate inválido.');
       }
@@ -427,14 +447,19 @@ export function parseMarketClaimsResult(value: unknown): MarketClaimsResult {
       if (!equipment) throw new Error('Equipamento do resgate inválido.');
     }
     return { id: entry.id, type, kind, itemId: entry.itemId as string | null,
-      quantity: entry.quantity as number | null, equipment, coins: null, createdAt: entry.createdAt };
+      quantity: entry.quantity as number | null, equipment, ...(meal ? { meal } : {}), coins: null, createdAt: entry.createdAt };
   });
   return { claims, serverNow: value.serverNow };
 }
 
-export function parseMarketClaimResult(value: unknown): MarketClaimResult {
-  if (!record(value) || !exactKeys(value, ['inventory', 'serverNow']) || !Array.isArray(value.inventory)
-    || value.inventory.length > 10_000 || !isoDate(value.serverNow)) throw new Error('Resposta do resgate inválida.');
+export function parseMarketClaimResult(value: unknown, expectedKind: MarketKind | null): MarketClaimResult {
+  const hasCooking = record(value) && Object.prototype.hasOwnProperty.call(value, 'cooking');
+  const keys = ['inventory', 'serverNow', ...(hasCooking ? ['cooking'] : [])];
+  if (!record(value) || !exactKeys(value, keys) || !Array.isArray(value.inventory)
+    || value.inventory.length > 10_000 || !isoDate(value.serverNow)
+    || (expectedKind === 'meal' && !hasCooking) || (expectedKind !== undefined && expectedKind !== 'meal' && hasCooking)) {
+    throw new Error('Resposta do resgate inválida.');
+  }
   const seen = new Set<string>();
   const inventory = value.inventory.map(entry => {
     if (!record(entry) || !exactKeys(entry, ['itemId', 'quantity']) || !text(entry.itemId, 1000)
@@ -442,18 +467,18 @@ export function parseMarketClaimResult(value: unknown): MarketClaimResult {
     seen.add(entry.itemId);
     return { itemId: entry.itemId, quantity: entry.quantity };
   });
-  return { inventory, serverNow: value.serverNow };
+  return { inventory, serverNow: value.serverNow, ...(hasCooking ? { cooking: parseCookingServerState(value.cooking) } : {}) };
 }
 
 export async function getMarketClaims(client: SupabaseClient): Promise<MarketClaimsResult> {
-  const { data, error } = await client.rpc('fibula_market_claims_list');
+  const { data, error } = await client.rpc('fibula_market_claims_list', { p_meals: true });
   if (error) throw new Error(error.message);
   return parseMarketClaimsResult(data);
 }
 
-export async function claimMarketClaim(client: SupabaseClient, claimId: string): Promise<MarketClaimResult> {
+export async function claimMarketClaim(client: SupabaseClient, claimId: string, expectedKind: MarketKind | null): Promise<MarketClaimResult> {
   if (!validMarketUuid(claimId)) throw new Error('Resgate inválido.');
   const { data, error } = await client.rpc('fibula_market_claim', { p_claim_id: claimId });
   if (error) throw new Error(error.message);
-  return parseMarketClaimResult(data);
+  return parseMarketClaimResult(data, expectedKind);
 }

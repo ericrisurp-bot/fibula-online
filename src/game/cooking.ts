@@ -1,3 +1,5 @@
+import { isStoredCookingMeal, parseCookingServerState as parseCookingSnapshot } from './cookingMealSchema';
+export { parseCookingMealSnapshot, parseCookingServerState } from './cookingMealSchema';
 import { getBaseItemId, getItemRarity, type InventoryStack, type ItemRarity } from './inventory';
 
 export type CookingSlot = 'quick' | 'pan';
@@ -86,20 +88,6 @@ export const FISH_RARITY: Record<string, ItemRarity | 'normal'> = {
 const MEAT_ITEMS = ['wolf_meat'];
 const QUICK_MEAL_SECONDS = 30 * 60;
 
-function isStoredCookingMeal(meal: unknown): meal is CookingMeal {
-  if (!meal || typeof meal !== 'object' || Array.isArray(meal)) return false;
-  const value = meal as Record<string, unknown>;
-  return (value.slot === 'quick' || value.slot === 'pan')
-    && typeof value.id === 'string' && value.id.length > 0
-    && typeof value.name === 'string' && typeof value.icon === 'string'
-    && (typeof value.rarity === 'string')
-    && Array.isArray(value.ingredients)
-    && value.ingredients.every(item => !!item && typeof item === 'object'
-      && typeof (item as Record<string, unknown>).itemId === 'string'
-      && Number.isSafeInteger((item as Record<string, unknown>).quantity)
-      && ((item as Record<string, unknown>).quantity as number) > 0)
-    && !!value.effects && typeof value.effects === 'object' && !Array.isArray(value.effects);
-}
 function invalidCookingResponse(detail: string): Error {
   return new Error('O servidor retornou dados inválidos para a cozinha: ' + detail);
 }
@@ -113,21 +101,9 @@ function readCookingClock(payload: Record<string, unknown>): number {
   }
   return payload.now_ms;
 }
-function readCookingMeals(payload: Record<string, unknown>, key: 'prepared' | 'ready' | 'pending'): CookingMeal[] {
-  const value = payload[key];
-  if (!Array.isArray(value) || !value.every(isStoredCookingMeal)) {
-    throw invalidCookingResponse('a lista "' + key + '" está ausente ou contém refeições inválidas.');
-  }
-  return value as CookingMeal[];
-}
+
 function readCookingState(data: unknown): CookingServerState {
-  const payload = readCookingObject(data);
-  return {
-    now_ms: readCookingClock(payload),
-    prepared: readCookingMeals(payload, 'prepared'),
-    ready: readCookingMeals(payload, 'ready'),
-    pending: readCookingMeals(payload, 'pending'),
-  };
+  return parseCookingSnapshot(data);
 }
 async function callCookingRpc(client: CookingRpcClient, name: string, args?: Record<string, unknown>): Promise<unknown> {
   const rpcClient = client as { rpc: (rpcName: string, rpcArgs?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }> };

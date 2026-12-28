@@ -4568,6 +4568,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ...(marketSellDraft.kind === 'stack' ? { packs: marketSellDraft.itemId?.split(':', 1)[0] === 'jabuticaba' ? 1 : marketSellPacks } : {}),
         startPrice: Number(marketSellPrice),
       });
+      if (marketSellDraft.kind === 'meal') {
+        await refreshCookingState();
+        setBauAction(null);
+        setMarketSellDraft(null);
+        setMarketSellNotice('Anúncio criado.');
+        window.setTimeout(() => setMarketSellNotice(''), 3500);
+        return;
+      }
       setMarketSellDraft(null);
       setMarketSellNotice('Anúncio criado.');
       window.setTimeout(() => setMarketSellNotice(''), 3500);
@@ -4582,7 +4590,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       setArmorActionArmor(null);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
-      if (message === 'Anúncio do Market inválido.' || message === 'Resposta do Market inválida.') {
+      if (marketSellDraft.kind === 'meal' && (cause instanceof TypeError || !navigator.onLine || /failed to fetch|network|fetch|conex[aã]o|offline/i.test(message))) {
+        setMarketSellError('O anúncio pode ter sido criado. Confira na aba Resgate e na página do Market antes de tentar de novo.');
+        void refreshCookingState().catch(() => undefined);
+      } else if (message === 'Anúncio do Market inválido.' || message === 'Resposta do Market inválida.') {
         setMarketSellError('O anúncio pode ter sido criado. Confira na aba Resgate e na página do Market antes de tentar de novo.');
         void refreshLobbyChestFromCloud();
       } else {
@@ -7599,7 +7610,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </nav>
           <SideNav current={null} onLobby={closeGamePage} onOpenPage={openSidePage} />
         </PageFrame>}
-        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} onOpenSidePage={openSidePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} onClaimEquipmentRefresh={async kind => { if (!fibulaSupabase) return; if (kind === 'weapon') setCraftedWeapons(await listMyWeapons(fibulaSupabase)); else if (kind === 'armor') setCraftedArmors(await listMyArmors(fibulaSupabase)); else setCraftedAccessories(await listMyAccessories(fibulaSupabase)); }} />}
+        {activeGameRoute.page === 'market' && <MarketPage onBack={closeGamePage} onOpenSidePage={openSidePage} coinCount={lobbyCoinQuantity} onWalletRefresh={() => { void refreshLobbyChestFromCloud(); }} onClaimEquipmentRefresh={async kind => { if (!fibulaSupabase) return; if (kind === 'weapon') setCraftedWeapons(await listMyWeapons(fibulaSupabase)); else if (kind === 'armor') setCraftedArmors(await listMyArmors(fibulaSupabase)); else setCraftedAccessories(await listMyAccessories(fibulaSupabase)); }}  onCookingRefresh={applyCookingServerState}/>}
         {playerProfileOpen && <PlayerProfileModal
           pageMode={activeGameRoute.page === 'jogador'}
           userId={viewedProfileUserId ?? session.user.sub}
@@ -7909,7 +7920,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           <section className="market-action-dialog market-sell-dialog" role="dialog" aria-modal="true" aria-label="Anunciar no Market" onClick={event => event.stopPropagation()}>
             <header><h2>Anunciar no Market</h2><button type="button" aria-label="Fechar" disabled={marketSellBusy} onClick={() => setMarketSellDraft(null)}>×</button></header>
             <div className="market-action-card">
-              <div className="market-sell-item"><span aria-hidden="true">{marketSellDraft.icon}</span><div><strong>{marketSellDraft.name}</strong><small>Raridade: {marketSellDraft.rarity}</small></div><b>{marketSellDraft.itemId?.split(':', 1)[0] === 'jabuticaba' ? 1 : marketSellDraft.kind === 'stack' ? marketSellPacks * 5 : marketSellDraft.quantity}×</b></div>
+              <div className="market-sell-item"><span aria-hidden="true">{marketSellDraft.icon}</span><div><strong>{marketSellDraft.name}</strong><small>Raridade: {marketSellDraft.rarity}</small></div><b>{marketSellDraft.kind === 'meal' ? '1 refeição' : marketSellDraft.itemId?.split(':', 1)[0] === 'jabuticaba' ? 1 : marketSellDraft.kind === 'stack' ? marketSellPacks * 5 : marketSellDraft.quantity} {marketSellDraft.kind === 'meal' ? '' : '×'}</b></div>
               {marketSellDraft.kind === 'stack' && marketSellDraft.itemId?.split(':', 1)[0] !== 'jabuticaba' && <div className="market-sell-packs" aria-label="Quantidade de pacotes">
                 <span>Pacotes</span>
                 <div><button type="button" aria-label="Diminuir pacotes" disabled={marketSellBusy || marketSellPacks <= 1} onClick={() => setMarketSellPacks(value => Math.max(1, value - 1))}>−</button>
@@ -7939,6 +7950,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
               <header><strong>{bauAction.kind==='meal'?bauAction.meal.name:itemLabel(bauAction.item.itemId)}</strong><button type="button" aria-label="Fechar" onClick={()=>setBauAction(null)}>×</button></header>
               {bauAction.kind==='meal'?<>
                 <button type="button" className="bau-action-button is-primary" autoFocus={cookingOnline} disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={()=>{void queueReadyCookingMeal(bauAction.meal);setBauAction(null);}}>Consumir</button>
+                {MARKET_SELLING_ENABLED && readyCookingMeals.some(meal => meal.id === bauAction.meal.id)
+                  && isMarketSellAllowed(true, { kind: 'meal', itemId: bauAction.meal.id, quantity: 1 }) && <button type="button" className="bau-action-button is-market"
+                    disabled={!cookingOnline || lobbyChestStatus !== 'ready' || marketSellBusy || marketSellLockRef.current}
+                    onClick={() => {
+                      const draft: MarketSellDraft = { kind: 'meal', itemId: bauAction.meal.id, quantity: 1,
+                        name: bauAction.meal.name, rarity: marketRarityLabel(bauAction.meal.rarity), icon: bauAction.meal.icon };
+                      setBauAction(null);
+                      void openMarketSell(draft);
+                    }}>{getMarketSellButtonLabel()}</button>}
                 <button type="button" className="bau-action-button is-secondary" autoFocus={!cookingOnline} onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" disabled={!cookingOnline || lobbyChestStatus !== 'ready'} onClick={requestBauActionDeletion}>Excluir</button>
                 {!cookingOnline&&<p className="bau-action-hint">Sem conexão: excluir refeições exige internet.</p>}

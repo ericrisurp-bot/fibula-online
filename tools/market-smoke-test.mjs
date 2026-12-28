@@ -16,6 +16,15 @@ const base = {
   endsAt: null, status: 'active', isMine: false, isHighBidder: false,
 };
 assert.deepEqual(parseMarketConfig(config), config);
+const mealSnapshot = { id: 'meal-ready-1', slot: 'quick', name: 'Sopa de tomate', icon: '🍅', rarity: 'rare',
+  effects: { healingPerSecond: 12 }, effectVersion: 7, ingredients: [{ itemId: 'tomato', quantity: 10 }],
+  durationSeconds: 1800, herbExtended: false };
+const mealListing = { ...base, id: 'listing-meal', kind: 'meal', category: 'food', classKey: null, rarity: 'rare',
+  itemId: mealSnapshot.id, quantity: 1, equipment: null, meal: mealSnapshot };
+assert.equal(parseMarketListing(mealListing, config.maxPrice).meal.name, 'Sopa de tomate');
+assert.throws(() => { const { meal, ...withoutMeal } = mealListing; return parseMarketListing(withoutMeal, config.maxPrice); }, /Anúncio do Market inválido/);
+assert.throws(() => parseMarketListing({ ...base, meal: mealSnapshot }, config.maxPrice), /Anúncio do Market inválido/);
+assert.throws(() => parseMarketListing({ ...mealListing, equipment: { unexpected: true } }, config.maxPrice), /Anúncio de refeição inválido/);
 assert.deepEqual(MARKET_CATEGORIES, ['material', 'ingrediente', 'food', 'nucleo_fechado', 'nucleo_aberto', 'arma', 'capacete', 'peitoral', 'calca', 'bota', 'luva', 'acessorio']);
 const expectedIngredientIds = ['wolf_meat', 'chicken_meat', 'tomato', 'cabbage', 'herbs', 'sugarcane', 'potato', 'carrot'];
 const marketIngredientIds = Object.keys(INGREDIENT_SPRITE_FILES).filter(key => key !== 'jabuticaba' && key !== 'feather');
@@ -110,9 +119,20 @@ assert.deepEqual(rpcCalls, [{ name: 'fibula_market_config_get', args: undefined 
 rpcCalls.length = 0;
 await getMarketListings(fakeClient, { scope: 'bidding', category: 'arma', classKey: 'druida', limit: 50, offset: 100, maxPrice: config.maxPrice });
 assert.deepEqual(rpcCalls, [{ name: 'fibula_market_list', args: {
-  p_scope: 'bidding', p_category: 'arma', p_class_key: 'druida', p_limit: 50, p_offset: 100,
+  p_scope: 'bidding', p_category: 'arma', p_class_key: 'druida', p_limit: 50, p_offset: 100, p_meals: true,
 } }]);
 await assert.rejects(() => getMarketListings(fakeClient, { scope: 'browse', category: 'material', classKey: 'druida', limit: 50, offset: 0, maxPrice: config.maxPrice }));
+const mealCreateCalls = [];
+const mealCreateClient = { rpc: async (name, args) => {
+  mealCreateCalls.push({ name, args });
+  return { data: { listing: mealListing, serverNow: config.serverNow }, error: null };
+} };
+await createMarketListing(mealCreateClient, { kind: 'meal', itemId: mealSnapshot.id, startPrice: 100 });
+assert.equal(mealCreateCalls[0].args.p_kind, 'meal');
+assert.equal(mealCreateCalls[0].args.p_item_id, mealSnapshot.id);
+assert.equal(mealCreateCalls[0].args.p_equipment_id, null);
+assert.equal(mealCreateCalls[0].args.p_packs, 1);
+await assert.rejects(() => createMarketListing(mealCreateClient, { kind: 'meal', itemId: mealSnapshot.id, startPrice: 100, packs: 2 }), /Dados do anúncio inválidos/);
 
 const marketSource = await readFile(new URL('../src/game/market.ts', import.meta.url), 'utf8');
 const pageSource = await readFile(new URL('../src/ui/MarketPage.tsx', import.meta.url), 'utf8');

@@ -9,7 +9,7 @@ const server = await createServer({
 });
 
 try {
-  const { getCookingMealStackKey, groupCookingMeals } = await server.ssrLoadModule('/src/game/cooking.ts');
+  const { getCookingMealStackKey, groupCookingMeals, parseCookingMealSnapshot, parseCookingServerState } = await server.ssrLoadModule('/src/game/cooking.ts');
   const base = {
     id: 'meal-a',
     slot: 'pan',
@@ -24,6 +24,9 @@ try {
     productionStartedAt: 1000,
     productionReadyAt: 2000,
   };
+  assert.deepEqual(parseCookingMealSnapshot(base), base);
+  assert.throws(() => parseCookingMealSnapshot(null), /dados inválidos para a cozinha/);
+  assert.deepEqual(parseCookingServerState({ now_ms: 1000, prepared: [], ready: [base], pending: [] }).ready, [base]);
   const sameMeal = { ...base, id: 'meal-b', productionStartedAt: 3000, productionReadyAt: 4000 };
   assert.equal(getCookingMealStackKey(base), getCookingMealStackKey(sameMeal));
   const sameGroup = groupCookingMeals([base, sameMeal]);
