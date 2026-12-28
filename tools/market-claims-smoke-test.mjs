@@ -5,10 +5,23 @@ import { MARKET_CATEGORIES, getMarketClaims, claimMarketClaim, parseMarketClaims
 const now = '2026-12-25T12:00:00.000Z';
 const stackClaim = { id: '00000000-0000-4000-8000-000000000001', type: 'item_returned', kind: 'stack', itemId: 'wood', quantity: 5, equipment: null, coins: null, createdAt: now };
 const coinClaim = { id: '00000000-0000-4000-8000-000000000002', type: 'coins_sale', kind: null, itemId: null, quantity: null, equipment: null, coins: 120, createdAt: now };
+const meal = { id: 'meal-ready-1', slot: 'quick', name: 'Sopa de tomate', icon: '🍅', rarity: 'rare',
+  effects: { healingPerSecond: 12 }, effectVersion: 7, ingredients: [{ itemId: 'tomato', quantity: 10 }],
+  durationSeconds: 1800, herbExtended: false };
+const mealClaim = { id: '00000000-0000-4000-8000-000000000003', type: 'item_won', kind: 'meal',
+  itemId: meal.id, quantity: 1, equipment: null, meal, coins: null, createdAt: now };
+const cooking = { now_ms: 1798200000000, prepared: [], ready: [meal], pending: [] };
 assert.ok(MARKET_CATEGORIES.includes('ingrediente'), 'categoria Ingredientes precisa estar disponível no Market');
 assert.ok(MARKET_CATEGORIES.includes('food'), 'categoria Food precisa estar disponível no Market');
 assert.deepEqual(parseMarketClaimsResult({ claims: [stackClaim, coinClaim], serverNow: now }), { claims: [stackClaim, coinClaim], serverNow: now });
-assert.deepEqual(parseMarketClaimResult({ inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now }), { inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now });
+assert.deepEqual(parseMarketClaimResult({ inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now }, 'stack'), { inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now });
+assert.equal(parseMarketClaimsResult({ claims: [mealClaim], serverNow: now }).claims[0].meal.name, meal.name);
+assert.throws(() => parseMarketClaimsResult({ claims: [{ ...mealClaim, meal: undefined }], serverNow: now }), /Resgate do Market inválido/);
+assert.throws(() => parseMarketClaimsResult({ claims: [{ ...stackClaim, meal }], serverNow: now }), /Resgate do Market inválido/);
+assert.throws(() => parseMarketClaimsResult({ claims: [{ ...mealClaim, equipment: { bad: true } }], serverNow: now }), /Item do resgate inválido/);
+assert.deepEqual(parseMarketClaimResult({ inventory: [], serverNow: now, cooking }, 'meal').cooking, cooking);
+assert.throws(() => parseMarketClaimResult({ inventory: [], serverNow: now }, 'meal'), /Resposta do resgate inválida/);
+assert.throws(() => parseMarketClaimResult({ inventory: [], serverNow: now, cooking }, 'stack'), /Resposta do resgate inválida/);
 assert.throws(() => parseMarketClaimsResult({ claims: [{ ...stackClaim, type: 'unknown' }], serverNow: now }), /Resgate do Market inválido/);
 assert.throws(() => parseMarketClaimsResult({ claims: [{ ...stackClaim, quantity: 0 }], serverNow: now }), /Item do resgate inválido/);
 assert.throws(() => parseMarketClaimsResult({ claims: [{ ...coinClaim, kind: 'stack' }], serverNow: now }), /Resgate de moedas inválido/);
@@ -18,13 +31,13 @@ assert.throws(() => parseMarketClaimResult({ inventory: [{ itemId: 'wood', quant
 const calls = [];
 const client = { rpc: async (name, args) => { calls.push({ name, args }); return { data: { claims: [stackClaim], serverNow: now }, error: null }; } };
 assert.deepEqual(await getMarketClaims(client), { claims: [stackClaim], serverNow: now });
-assert.deepEqual(calls.pop(), { name: 'fibula_market_claims_list', args: undefined });
+assert.deepEqual(calls.pop(), { name: 'fibula_market_claims_list', args: { p_meals: true } });
 const claimClient = { rpc: async (name, args) => { calls.push({ name, args }); return { data: { inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now }, error: null }; } };
-assert.deepEqual(await claimMarketClaim(claimClient, stackClaim.id), { inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now });
+assert.deepEqual(await claimMarketClaim(claimClient, stackClaim.id, stackClaim.kind), { inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now });
 assert.deepEqual(calls.pop(), { name: 'fibula_market_claim', args: { p_claim_id: stackClaim.id } });
 let attempts = 0;
 const failedClient = { rpc: async () => { attempts += 1; return { data: null, error: { message: 'Baú cheio: libere um espaço.' } }; } };
-await assert.rejects(() => claimMarketClaim(failedClient, stackClaim.id), error => error instanceof Error && error.message === 'Baú cheio: libere um espaço.');
+await assert.rejects(() => claimMarketClaim(failedClient, stackClaim.id, stackClaim.kind), error => error instanceof Error && error.message === 'Baú cheio: libere um espaço.');
 assert.equal(attempts, 1, 'resgate não pode repetir RPC');
 const malformedClient = { rpc: async () => ({ data: { inventory: [], serverNow: 'invalid' }, error: null }) };
 await assert.rejects(() => claimMarketClaim(malformedClient, stackClaim.id), /Resposta do resgate inválida/);
@@ -34,6 +47,9 @@ const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 assert.match(page, /claim\.type === 'item_returned'/);
 assert.match(page, /claim\.type === 'item_won'/);
+assert.match(page, /claim\.meal\.name/);
+assert.match(page, /result\.cooking\) onCookingRefresh\?\.\(result\.cooking\)/);
+assert.match(page, /cookingMealEffectsSummary\(claim\.meal\)/);
 assert.match(page, /claim\.type === 'coins_sale' \|\| claim\.type === 'coins_refund'/);
 assert.match(page, /Itens que voltaram/);
 assert.match(page, /value: 'ingrediente', label: 'Ingredientes'/);
