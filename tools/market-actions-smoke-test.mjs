@@ -152,7 +152,7 @@ assert.match(app,/const insufficient = kind === 'stack' && bauAction\.item\.quan
 assert.match(app,/Você precisa de 1 unidade/,'mensagem de quantidade mínima da jabuticaba ausente');
 assert.match(app,/Você precisa de 5 unidades/,'mensagem de quantidade mínima dos demais itens ausente');
 assert.match(app,/quantity: isJabuticaba \? 1 : kind === 'stack' \? 5 : 1/,'jabuticaba anuncia uma unidade, demais stacks cinco e equipamentos uma');
-assert.doesNotMatch(app,/Vender no Market/,'o texto de venda não deve estar embutido no JSX com a constante desligada');
+assert.match(app,/readyCookingMeals\.some\(meal => meal\.id === bauAction\.meal\.id\)/,'venda só é exibida para refeição pronta');
 assert.doesNotMatch(armorSource,/Vender no Market/,'o texto de venda da armadura deve vir do helper protegido pela constante');
 assert.doesNotMatch(accessorySource,/Vender no Market/,'o texto de venda do acessório deve vir do helper protegido pela constante');
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
