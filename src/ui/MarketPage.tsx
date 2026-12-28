@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
+import { normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from '../game/cooking';
 import {
   getMarketConfig, getMarketListings, getMarketClaims, claimMarketClaim, placeMarketBid, cancelMarketListing, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid, MARKET_CLASSES,
   formatMarketCountdown, getExpiredMarketListingsKey, type MarketCategory, type MarketClassKey, type MarketConfig,
@@ -40,6 +41,7 @@ const RARITY_LABELS: Record<string, string> = {
 const formatCoins = (value: number) => new Intl.NumberFormat('pt-BR').format(value);
 
 function listingTitle(listing: MarketListing): string {
+  if (listing.meal) return listing.meal.name;
   if (listing.equipment) {
     if ('model' in listing.equipment) return `Arma · ${listing.equipment.model === 'espada' ? 'Espada' : listing.equipment.model === 'arco' ? 'Arco' : listing.equipment.model === 'bastao' ? 'Bastão da Natureza' : 'Cajado'}`;
     if ('piece' in listing.equipment) {
@@ -53,11 +55,23 @@ function listingTitle(listing: MarketListing): string {
   if (listing.category === 'nucleo_aberto') return 'Núcleo aberto';
   return CATEGORY_LABELS[listing.category];
 }
+function cookingMealEffectsSummary(meal: CookingMeal): string[] {
+  const effects = normalizeCookingMealEffects(meal).effects;
+  const labels: Record<string, string> = { forca: 'Força', destreza: 'Destreza', inteligencia: 'Inteligência', bonusDano: 'Dano', velocidadeAtaque: 'Velocidade de ataque', velocidadeMovimento: 'Velocidade de movimento', velocidadeColeta: 'Velocidade de coleta' };
+  return Object.entries(effects).filter(([, value]) => typeof value === 'number' && value > 0).map(([key, value]) => {
+    const amount = Number(value.toFixed(1));
+    if (key === 'healingPerSecond') return 'Regeneração: +' + Number(value.toFixed(2)) + ' vida/s durante o dia';
+    if (key === 'bonusDano') return 'Dano: +' + amount;
+    if (key === 'velocidadeMovimento') return 'Velocidade de movimento: +' + amount + ' unid./s';
+    return (labels[key] ?? key) + ': +' + amount + '%';
+  });
+}
 function attributesSummary(attributes: MarketAttribute[]): string {
   return attributes.map(attribute => `${attribute.key} ${attribute.value >= 0 ? '+' : ''}${attribute.value}`).join(' · ');
 }
 function listingDetails(listing: MarketListing): string[] {
   const details: string[] = [];
+  if (listing.meal) return ['1 refeição', ...cookingMealEffectsSummary(listing.meal)];
   const equipment = listing.equipment;
   if (equipment && 'model' in equipment) {
     details.push(`Tier ${equipment.tier}`, `Dano ${equipment.damage}`);
@@ -89,6 +103,7 @@ function listingDetails(listing: MarketListing): string[] {
   return details;
 }
 function listingIcon(listing: MarketListing) {
+  if (listing.meal) return <span aria-hidden="true">{listing.meal.icon}</span>;
   if (listing.itemId) return inventoryItemIcon(listing.itemId);
   if (listing.kind === 'weapon') return <span aria-hidden="true">⚔️</span>;
   if (listing.kind === 'armor') return <span aria-hidden="true">🛡️</span>;
@@ -122,7 +137,7 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing
       <strong>{hasBids ? `Melhor lance: ${formatCoins(price)} 🪙` : `Lance inicial: ${formatCoins(price)} 🪙`}</strong>
     </div>
     <div className={`market-listing-meta${hasBids ? '' : ' market-listing-meta--no-bids'}`}>
-      <span>Quantidade <b>× {formatCoins(listing.quantity)}</b></span>
+      <span>{listing.kind === 'meal' ? <b>1 refeição</b> : <>Quantidade <b>× {formatCoins(listing.quantity)}</b></>}</span>
       {hasBids
         ? <><span>Lances <b>{listing.bidCount}</b></span><span className="market-listing-expiry">Termina em <b>{countdown}</b></span></>
         : <span className="market-listing-expiry">Sem lances · expira em <b>{countdown}</b></span>}
@@ -139,8 +154,8 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing
   </article>;
 }
 
-type Props = { onBack: () => void; onOpenSidePage: (id: SideNavId) => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown>; onClaimEquipmentRefresh?: (kind: 'weapon' | 'armor' | 'accessory') => void | Promise<unknown> };
-export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWalletRefresh, onClaimEquipmentRefresh }: Props) {
+type Props = { onBack: () => void; onOpenSidePage: (id: SideNavId) => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown>; onClaimEquipmentRefresh?: (kind: 'weapon' | 'armor' | 'accessory') => void | Promise<unknown>; onCookingRefresh?: (state: CookingServerState) => void };
+export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWalletRefresh, onClaimEquipmentRefresh, onCookingRefresh }: Props) {
   const [scope, setScope] = useState<MarketScope>('browse');
   const [showClaims, setShowClaims] = useState(false);
   const [claims, setClaims] = useState<MarketClaim[]>([]);
@@ -267,7 +282,8 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
     setClaimBusyIds(current => new Set(current).add(claim.id));
     setClaimErrors(current => { const next = { ...current }; delete next[claim.id]; return next; });
     try {
-      await claimMarketClaim(fibulaSupabase, claim.id);
+      const result = await claimMarketClaim(fibulaSupabase, claim.id, claim.kind);
+      if (result.cooking) onCookingRefresh?.(result.cooking);
       setClaims(current => current.filter(item => item.id !== claim.id));
       setActionNotice('Retirado.');
       window.setTimeout(() => setActionNotice(''), 3500);
@@ -283,11 +299,12 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
   const returnedClaims = claims.filter(claim => claim.type === 'item_returned');
   const wonClaims = claims.filter(claim => claim.type === 'item_won');
   const coinClaims = claims.filter(claim => claim.type === 'coins_sale' || claim.type === 'coins_refund');
-  const claimTitle = (claim: MarketClaim) => claim.equipment
+  const claimTitle = (claim: MarketClaim) => claim.meal ? claim.meal.name : claim.equipment
     ? 'model' in claim.equipment ? `Arma · ${claim.equipment.model}`
       : 'piece' in claim.equipment ? `Armadura · ${claim.equipment.piece}` : `Acessório · ${claim.equipment.type}`
     : claim.itemId ? itemLabel(claim.itemId) : 'Moedas';
-  const claimIcon = (claim: MarketClaim) => claim.itemId ? inventoryItemIcon(claim.itemId)
+  const claimIcon = (claim: MarketClaim) => claim.meal ? <span aria-hidden="true">{claim.meal.icon}</span>
+    : claim.itemId ? inventoryItemIcon(claim.itemId)
     : claim.kind === 'weapon' ? <span aria-hidden="true">⚔️</span>
     : claim.kind === 'armor' ? <span aria-hidden="true">🛡️</span>
     : claim.kind === 'accessory' ? <span aria-hidden="true">💍</span> : <span aria-hidden="true">🪙</span>;
@@ -296,7 +313,8 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
       <span className="market-claim-icon">{claimIcon(claim)}</span>
       <div><strong>{claim.type === 'coins_refund' ? 'Moedas devolvidas' : claimTitle(claim)}</strong>
         {claim.equipment && <small>{RARITY_LABELS[claim.equipment.rarity]} · {attributesSummary(claim.equipment.attributes)}</small>}
-        {claim.itemId && <small>{claim.kind === 'rcore' ? 'Núcleo' : 'Item'}</small>}
+        {claim.meal && <small>{RARITY_LABELS[claim.meal.rarity]} · {cookingMealEffectsSummary(claim.meal).join(' · ')}</small>}
+        {claim.itemId && !claim.meal && <small>{claim.kind === 'rcore' ? 'Núcleo' : 'Item'}</small>}
       </div>
       <b>{claim.coins !== null ? `🪙 ${formatCoins(claim.coins)}` : `× ${claim.quantity ?? 1}`}</b>
     </div>
