@@ -167,7 +167,7 @@ export async function discardCookingMeal(client: CookingRpcClient, mealId: strin
 }
 export async function consumeReadyCookingMeal(client: CookingRpcClient, mealId: string): Promise<CookingConsumeResult> {
   const payload = readCookingObject(await callCookingRpc(client, 'fibula_cooking_consume_ready', { p_meal_id: mealId }));
-  const state = readCookingState(payload);
+  const state = parseCookingServerState(payload);
   if (!isStoredCookingMeal(payload.meal)) throw invalidCookingResponse('a refeição consumida está ausente ou inválida.');
   return { ...state, meal: payload.meal };
 }
