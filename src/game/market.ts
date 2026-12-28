@@ -206,7 +206,7 @@ export function parseMarketListing(value: unknown, maxPrice: number): MarketList
   const isJabuticaba = kind === 'stack' && (value.itemId ?? '').split(':', 1)[0] === 'jabuticaba';
   const meal = kind === 'meal' ? parseCookingMealSnapshot(value.meal) : undefined;
   if (kind === 'meal' && (category !== 'food' || value.classKey !== null || !text(value.itemId, 80)
-    || value.quantity !== 1 || value.equipment !== null || meal?.id !== value.itemId || meal.rarity !== value.rarity)) {
+    || value.quantity !== 1 || value.equipment !== null || meal?.id !== value.itemId || meal?.rarity !== value.rarity)) {
     throw new Error('Anúncio de refeição inválido.');
   }
   if (isJabuticaba && value.quantity !== 1) throw new Error('Anúncio do Market inválido.');
