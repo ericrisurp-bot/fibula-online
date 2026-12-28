@@ -39,6 +39,12 @@ let attempts = 0;
 const failedClient = { rpc: async () => { attempts += 1; return { data: null, error: { message: 'Baú cheio: libere um espaço.' } }; } };
 await assert.rejects(() => claimMarketClaim(failedClient, stackClaim.id, stackClaim.kind), error => error instanceof Error && error.message === 'Baú cheio: libere um espaço.');
 assert.equal(attempts, 1, 'resgate não pode repetir RPC');
+const mealFullMessage = 'Suas refeições prontas estão cheias: use ou descarte uma refeição e resgate de novo.';
+const fullMealsClient = { rpc: async () => ({ data: null, error: { message: mealFullMessage } }) };
+await assert.rejects(() => claimMarketClaim(fullMealsClient, mealClaim.id, 'meal'), error => error instanceof Error && error.message === mealFullMessage);
+const mealMissingMessage = 'Esta refeição não está mais no seu Baú.';
+const missingMealClient = { rpc: async () => ({ data: null, error: { message: mealMissingMessage } }) };
+await assert.rejects(() => claimMarketClaim(missingMealClient, mealClaim.id, 'meal'), error => error instanceof Error && error.message === mealMissingMessage);
 const malformedClient = { rpc: async () => ({ data: { inventory: [], serverNow: 'invalid' }, error: null }) };
 await assert.rejects(() => claimMarketClaim(malformedClient, stackClaim.id), /Resposta do resgate inválida/);
 
