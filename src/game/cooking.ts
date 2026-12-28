@@ -95,6 +95,13 @@ function readCookingObject(data: unknown): Record<string, unknown> {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw invalidCookingResponse('resposta não é um objeto.');
   return data as Record<string, unknown>;
 }
+function readCookingClock(payload: Record<string, unknown>): number {
+  if (typeof payload.now_ms !== 'number' || !Number.isFinite(payload.now_ms)) {
+    throw invalidCookingResponse('o relógio do servidor está ausente ou inválido.');
+  }
+  return payload.now_ms;
+}
+
 function readCookingState(data: unknown): CookingServerState {
   return parseCookingSnapshot(data);
 }
