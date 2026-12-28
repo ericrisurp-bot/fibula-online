@@ -432,7 +432,7 @@ export function parseMarketClaimsResult(value: unknown): MarketClaimsResult {
     let equipment: MarketEquipment | null = null;
     const meal = kind === 'meal' ? parseCookingMealSnapshot(entry.meal) : undefined;
     if (kind === 'meal') {
-      if (!text(entry.itemId, 80) || entry.quantity !== 1 || entry.equipment !== null || meal?.id !== entry.itemId) {
+      if (!text(entry.itemId, 80) || entry.quantity !== 1 || entry.equipment !== null || meal?.id !== entry.itemId || meal.rarity !== entry.meal?.rarity) {
         throw new Error('Item do resgate inválido.');
       }
     } else if (kind === 'stack' || kind === 'rcore') {
@@ -451,7 +451,7 @@ export function parseMarketClaimsResult(value: unknown): MarketClaimsResult {
   return { claims, serverNow: value.serverNow };
 }
 
-export function parseMarketClaimResult(value: unknown, expectedKind?: MarketKind | null): MarketClaimResult {
+export function parseMarketClaimResult(value: unknown, expectedKind: MarketKind | null): MarketClaimResult {
   const hasCooking = record(value) && Object.prototype.hasOwnProperty.call(value, 'cooking');
   const keys = ['inventory', 'serverNow', ...(hasCooking ? ['cooking'] : [])];
   if (!record(value) || !exactKeys(value, keys) || !Array.isArray(value.inventory)
@@ -475,7 +475,7 @@ export async function getMarketClaims(client: SupabaseClient): Promise<MarketCla
   return parseMarketClaimsResult(data);
 }
 
-export async function claimMarketClaim(client: SupabaseClient, claimId: string, expectedKind?: MarketKind | null): Promise<MarketClaimResult> {
+export async function claimMarketClaim(client: SupabaseClient, claimId: string, expectedKind: MarketKind | null): Promise<MarketClaimResult> {
   if (!validMarketUuid(claimId)) throw new Error('Resgate inválido.');
   const { data, error } = await client.rpc('fibula_market_claim', { p_claim_id: claimId });
   if (error) throw new Error(error.message);
