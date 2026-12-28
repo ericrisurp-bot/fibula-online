@@ -326,7 +326,7 @@ export async function createMarketListing(client: SupabaseClient, input: CreateM
     || !['stack', 'rcore', 'weapon', 'armor', 'accessory', 'meal'].includes(input.kind)
     || !integer(input.startPrice, 1)
     || (input.kind === 'meal' && (!text(input.itemId, 80) || input.equipmentId !== undefined || (input.packs !== undefined && input.packs !== 1)))
-    || (input.kind === 'stack' && typeof input.itemId === 'string && input.itemId.split(':', 1)[0] === 'jabuticaba' && input.packs !== undefined && input.packs !== 1)
+    || (input.kind === 'stack' && typeof input.itemId === 'string' && input.itemId.split(':', 1)[0] === 'jabuticaba' && input.packs !== undefined && input.packs !== 1)
     || (input.packs !== undefined && (input.kind !== 'stack' ? input.packs !== 1 : !integer(input.packs, 1, MARKET_MAX_PACKS)))
     || (input.kind === 'stack' && (!text(input.itemId, 128) || !(MATERIAL_ITEM_ID.test(input.itemId) || CLOSED_CORE_ITEM_ID.test(input.itemId)) || input.equipmentId !== undefined))
     || (input.kind === 'rcore' && (!text(input.itemId, 128) || !input.itemId.startsWith('rcore:') || input.equipmentId !== undefined))
