@@ -432,7 +432,7 @@ export function parseMarketClaimsResult(value: unknown): MarketClaimsResult {
     let equipment: MarketEquipment | null = null;
     const meal = kind === 'meal' ? parseCookingMealSnapshot(entry.meal) : undefined;
     if (kind === 'meal') {
-      if (!text(entry.itemId, 80) || entry.quantity !== 1 || entry.equipment !== null || meal?.id !== entry.itemId || meal.rarity !== entry.meal?.rarity) {
+      if (!text(entry.itemId, 80) || entry.quantity !== 1 || entry.equipment !== null || meal?.id !== entry.itemId) {
         throw new Error('Item do resgate inválido.');
       }
     } else if (kind === 'stack' || kind === 'rcore') {
