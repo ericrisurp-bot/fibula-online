@@ -16,7 +16,7 @@ assert.ok(MARKET_CATEGORIES.includes('food'), 'categoria Food precisa estar disp
 assert.deepEqual(parseMarketClaimsResult({ claims: [stackClaim, coinClaim], serverNow: now }), { claims: [stackClaim, coinClaim], serverNow: now });
 assert.deepEqual(parseMarketClaimResult({ inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now }, 'stack'), { inventory: [{ itemId: 'wood', quantity: 5 }], serverNow: now });
 assert.equal(parseMarketClaimsResult({ claims: [mealClaim], serverNow: now }).claims[0].meal.name, meal.name);
-assert.throws(() => parseMarketClaimsResult({ claims: [{ ...mealClaim, meal: undefined }], serverNow: now }), /Resgate do Market inválido/);
+assert.throws(() => { const { meal: omittedMeal, ...withoutMeal } = mealClaim; return parseMarketClaimsResult({ claims: [withoutMeal], serverNow: now }); }, /Resgate do Market inválido/);
 assert.throws(() => parseMarketClaimsResult({ claims: [{ ...stackClaim, meal }], serverNow: now }), /Resgate do Market inválido/);
 assert.throws(() => parseMarketClaimsResult({ claims: [{ ...mealClaim, equipment: { bad: true } }], serverNow: now }), /Item do resgate inválido/);
 assert.deepEqual(parseMarketClaimResult({ inventory: [], serverNow: now, cooking }, 'meal').cooking, cooking);
