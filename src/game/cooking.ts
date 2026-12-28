@@ -1,4 +1,4 @@
-import { isStoredCookingMeal } from './cookingMealSchema';
+import { isStoredCookingMeal, parseCookingServerState as parseCookingSnapshot } from './cookingMealSchema';
 export { parseCookingMealSnapshot, parseCookingServerState } from './cookingMealSchema';
 import { getBaseItemId, getItemRarity, type InventoryStack, type ItemRarity } from './inventory';
 
@@ -109,13 +109,7 @@ function readCookingMeals(payload: Record<string, unknown>, key: 'prepared' | 'r
   return value as CookingMeal[];
 }
 function readCookingState(data: unknown): CookingServerState {
-  const payload = readCookingObject(data);
-  return {
-    now_ms: readCookingClock(payload),
-    prepared: readCookingMeals(payload, 'prepared'),
-    ready: readCookingMeals(payload, 'ready'),
-    pending: readCookingMeals(payload, 'pending'),
-  };
+  return parseCookingSnapshot(data);
 }
 async function callCookingRpc(client: CookingRpcClient, name: string, args?: Record<string, unknown>): Promise<unknown> {
   const rpcClient = client as { rpc: (rpcName: string, rpcArgs?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }> };
