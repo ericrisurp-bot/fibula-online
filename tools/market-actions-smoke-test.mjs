@@ -69,6 +69,8 @@ const malformed={rpc:async()=>({data:{listing:{...listing,quantity:0},serverNow:
 await assert.rejects(()=>placeMarketBid(malformed,{listingId:id,amount:100}),/Anúncio do Market inválido/);
 assert.equal(isMarketSellAllowed(false,{kind:'stack',itemId:'wood',quantity:5}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:5}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'meal',itemId:'meal-ready-1',quantity:1}),true);
+assert.equal(isMarketSellAllowed(true,{kind:'meal',itemId:'meal-ready-1',quantity:2}),false);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'core:normal:closed',quantity:5}),true);
 assert.equal(isMarketSellAllowed(true,{kind:'stack',itemId:'wood',quantity:4}),false);
@@ -113,7 +115,7 @@ assert.match(page,/Anúncio cancelado\. O item ficará guardado para resgate/);
 assert.match(page,/setListings\(current => current\.map/);
 assert.match(page,/setListings\(current => current\.filter/);
 assert.match(app,/onWalletRefresh=\{\(\) => \{ void refreshLobbyChestFromCloud\(\); \}\}/);
-assert.doesNotMatch(app,/Vender no Market/);
+assert.match(app,/readyCookingMeals\.some\(meal => meal\.id === bauAction\.meal\.id\)/,'só refeições prontas podem ser anunciadas');
 assert.doesNotMatch(page,/Vender no Market/);
 assert.doesNotMatch(page,/Taxa|fee/i);
 assert.match(page,/cancelMarketListing/);
@@ -173,6 +175,14 @@ for(const input of [
 assert.deepEqual(mapped.map(x=>[x.args.p_kind,x.args.p_item_id,x.args.p_equipment_id]),[
  ['stack','wood',null],['stack','core:normal:closed',null],['rcore','rcore:common:weapon',null],['weapon',null,id],['armor',null,id],['accessory',null,id],
 ]);
+const mealMapped=[];
+const mealListing={id,kind:'meal',category:'food',classKey:null,rarity:'rare',itemId:'meal-ready-1',quantity:1,equipment:null,meal:{id:'meal-ready-1',slot:'quick',name:'Sopa',icon:'🥣',rarity:'rare',effects:{healingPerSecond:2},ingredients:[{itemId:'tomato',quantity:10}]},startPrice:10,currentBid:null,bidCount:0,createdAt:now,expiresAt:'2027-01-01T12:00:00.000Z',endsAt:null,status:'active',isMine:false,isHighBidder:false};
+const mealClient={rpc:async(name,args)=>{mealMapped.push({name,args});return {data:{listing:mealListing,serverNow:now},error:null};}};
+await createMarketListing(mealClient,{kind:'meal',itemId:'meal-ready-1',startPrice:10});
+assert.equal(mealMapped[0].args.p_kind,'meal');
+assert.equal(mealMapped[0].args.p_item_id,'meal-ready-1');
+assert.equal(mealMapped[0].args.p_equipment_id,null);
+await assert.rejects(()=>createMarketListing(mealClient,{kind:'meal',itemId:'meal-ready-1',startPrice:10,packs:2}),/Dados do anúncio inválidos/);
 const doubleCalls=[];
 const doubleClient={rpc:async(name,args)=>{doubleCalls.push(name);return {data:{listing,serverNow:now},error:null};}};
 const doubleLock={current:false};
@@ -209,6 +219,11 @@ assert.ok(app.includes('marketSellPacks * 5') && app.includes('pacotes = {market
 assert.ok(app.includes('maxPacks: getMarketMaxPacks(bauAction.item.quantity)'), 'máximo de pacotes deve respeitar o estoque do Baú');
 assert.ok(app.includes("marketSellDraft.kind === 'stack' && <div className=\"market-sell-packs\""), 'seletor deve aparecer somente para stack');
 assert.ok(app.includes('O comprador leva o lote inteiro.'), 'aviso deve informar que o comprador leva o lote inteiro');
+assert.match(app,/marketSellDraft\.kind === 'meal' \? '1 refeição'/,'modal deve identificar uma refeição por anúncio');
+assert.match(app,/marketSellDraft\.kind === 'stack' && <div className="market-sell-packs"/,'seletor de pacotes só aparece para stack');
+assert.match(app,/kind: 'meal', itemId: bauAction\.meal\.id, quantity: 1/,'draft de refeição deve carregar somente uma unidade e o ID');
+assert.match(app,/setBauAction\(null\);\s*void openMarketSell\(draft\)/,'modal de ações deve fechar antes de abrir a venda da refeição');
+assert.match(app,/await refreshCookingState\(\);/,'cozinha deve ser atualizada depois de anunciar a refeição');
 assert.ok(app.includes("const insufficient = kind === 'stack' && bauAction.item.quantity < (isJabuticaba ? 1 : 5)"), 'jabuticaba exige uma unidade e os demais itens stack exigem cinco');
 assert.ok(app.includes('Você precisa de 1 unidade') && app.includes('Você precisa de 5 unidades'), 'mensagens de quantidade mínima devem cobrir jabuticaba e itens comuns');
 
