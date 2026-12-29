@@ -8,6 +8,7 @@ export type PersistedHouseStack = { itemId: string; quantity: number };
 export type SoloMatchResult = {
   kills: number;
   survivalNights: number;
+  nightInvocations: number;
 };
 
 export const SOLO_MATCH_RULESET_VERSION = 'solo-v1';
@@ -382,6 +383,7 @@ export async function finishSoloMatchSession(
     p_session_id: sessionId,
     p_kills: result.kills,
     p_survival_nights: result.survivalNights,
+    p_night_invocations: result.nightInvocations,
     p_ruleset_version: SOLO_MATCH_RULESET_VERSION,
   });
   if (error) throw error;
@@ -397,6 +399,7 @@ type SoloMatchResultOutboxEntry = {
   sessionId: string;
   kills: number;
   survivalNights: number;
+  nightInvocations: number;
   createdAt: string;
 };
 
@@ -560,6 +563,7 @@ function isValidSoloMatchResultOutboxEntry(value: unknown): value is SoloMatchRe
     && typeof entry.sessionId === 'string' && entry.sessionId.length > 0
     && Number.isSafeInteger(entry.kills) && (entry.kills as number) >= 0
     && Number.isSafeInteger(entry.survivalNights) && (entry.survivalNights as number) >= 0
+    && (entry.nightInvocations === undefined || (Number.isSafeInteger(entry.nightInvocations) && (entry.nightInvocations as number) >= 0))
     && typeof entry.createdAt === 'string' && Number.isFinite(Date.parse(entry.createdAt));
 }
 
@@ -567,7 +571,12 @@ export function readSoloMatchResultOutbox(): SoloMatchResultOutboxEntry[] {
   if (typeof window === 'undefined') return [];
   try {
     const stored: unknown = JSON.parse(window.localStorage.getItem(SOLO_MATCH_RESULT_OUTBOX_KEY) ?? '[]');
-    return Array.isArray(stored) ? stored.filter(isValidSoloMatchResultOutboxEntry) : [];
+    return Array.isArray(stored)
+      ? stored.filter(isValidSoloMatchResultOutboxEntry).map(entry => ({
+        ...entry,
+        nightInvocations: Number.isSafeInteger(entry.nightInvocations) ? entry.nightInvocations : 0,
+      }))
+      : [];
   } catch {
     return [];
   }
@@ -581,18 +590,21 @@ export function enqueueSoloMatchResult(
 ): boolean {
   if (deathConfirmed !== true || typeof window === 'undefined' || !userId || !sessionId
     || !Number.isSafeInteger(result.kills) || result.kills < 0
-    || !Number.isSafeInteger(result.survivalNights) || result.survivalNights < 0) return false;
+    || !Number.isSafeInteger(result.survivalNights) || result.survivalNights < 0
+    || !Number.isSafeInteger(result.nightInvocations) || result.nightInvocations < 0) return false;
   try {
     const outbox = readSoloMatchResultOutbox();
     const existing = outbox.find(entry => entry.userId === userId && entry.sessionId === sessionId);
     if (existing) {
-      return existing.kills === result.kills && existing.survivalNights === result.survivalNights;
+      return existing.kills === result.kills && existing.survivalNights === result.survivalNights
+        && existing.nightInvocations === result.nightInvocations;
     }
     outbox.push({
       userId,
       sessionId,
       kills: result.kills,
       survivalNights: result.survivalNights,
+      nightInvocations: result.nightInvocations,
       createdAt: new Date().toISOString(),
     });
     window.localStorage.setItem(SOLO_MATCH_RESULT_OUTBOX_KEY, JSON.stringify(outbox));
@@ -616,6 +628,7 @@ export async function flushSoloMatchResultOutbox(
       const result = await finishSoloMatchSession(client, entry.sessionId, {
         kills: entry.kills,
         survivalNights: entry.survivalNights,
+        nightInvocations: entry.nightInvocations,
       });
       if (resetGeneration !== persistenceResetGeneration) break;
       if (result === 'accepted') {
