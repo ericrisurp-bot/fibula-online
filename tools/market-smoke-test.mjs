@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { ARMOR_PIECE_SPRITE_NAMES, WEAPON_SPRITE_FILES, armorSpriteUrl, weaponSpriteUrl } from '../src/game/equipmentSprites.ts';
 import { INGREDIENT_SPRITE_FILES } from '../src/game/preloadAssets.ts';
 import {
   getMarketConfig, getMarketListings, createMarketListing, MARKET_CATEGORIES, formatMarketCountdown, getExpiredMarketListingsKey, parseMarketConfig, parseMarketListResult, parseMarketListing,
@@ -322,6 +324,46 @@ assert.match(marketLayoutSource, /categoryAboveTabs/);
 assert.match(layoutSource, /main-css-local-server/);
 assert.ok(MARKET_CATEGORIES_TEST_GUARD());
 function MARKET_CATEGORIES_TEST_GUARD() { return marketSource.includes("'nucleo_fechado'") && marketSource.includes("'acessorio'"); }
+
+assert.equal(weaponSpriteUrl('espada'), '/assets/weapons/sword-stone.png');
+assert.equal(weaponSpriteUrl('arco'), '/assets/weapons/arch-stone.png');
+assert.equal(weaponSpriteUrl('cajado'), '/assets/weapons/staff-stone.png');
+assert.equal(weaponSpriteUrl('bastao'), '/assets/weapons/rod-nature.png');
+assert.equal(armorSpriteUrl('couro', 'capacete'), '/assets/armors/zeryn-helmet.png');
+assert.equal(armorSpriteUrl('bronze', 'luva'), '/assets/armors/vark-gloves.png');
+assert.deepEqual(ARMOR_PIECE_SPRITE_NAMES, {
+  capacete: 'helmet', peitoral: 'chest', calca: 'leggs', bota: 'boots', luva: 'gloves',
+});
+for (const file of Object.values(WEAPON_SPRITE_FILES)) {
+  assert.ok(existsSync(new URL('../public/assets/weapons/' + file, import.meta.url)), 'PNG de arma ausente: ' + file);
+}
+for (const piece of Object.values(ARMOR_PIECE_SPRITE_NAMES)) {
+  for (const family of ['zeryn', 'vark']) {
+    const file = family + '-' + piece + '.png';
+    assert.ok(existsSync(new URL('../public/assets/armors/' + file, import.meta.url)), 'PNG de armadura ausente: ' + file);
+  }
+}
+const formatNumberBody = pageSource.match(/function formatMarketNumber\(value: number\): string \{([\s\S]*?)\n\}/)?.[1];
+assert.ok(formatNumberBody, 'formatMarketNumber precisa existir no MarketPage');
+const formatMarketNumber = new Function('value', formatNumberBody);
+for (const [value, expected] of [
+  [0.343286278226019, '0.34'],
+  [0.353590665575026, '0.35'],
+  [8.058, '8.06'],
+  [6.997, '7'],
+  [3, '3'],
+  [0.5, '0.5'],
+  [-0, '0'],
+]) assert.equal(formatMarketNumber(value), expected, 'arredondamento de ' + value);
+assert.match(pageSource, /equipmentIcon\(listing\.equipment, listing\.kind\)/, 'ícone da listagem deve usar o helper compartilhado');
+assert.match(pageSource, /equipmentIcon\(claim\.equipment, claim\.kind\)/, 'ícone do resgate deve usar o helper compartilhado');
+const equipmentIconSource = pageSource.match(/function equipmentIcon\([\s\S]*?\n\}/)?.[0] ?? '';
+assert.match(equipmentIconSource, /weaponSpriteUrl\(equipment\.model\)/);
+assert.match(equipmentIconSource, /armorSpriteUrl\(equipment\.type, equipment\.piece\)/);
+assert.match(equipmentIconSource, /💍/, 'acessório deve continuar com emoji');
+assert.match(pageSource, /formatMarketNumber\(attribute\.value\)/, 'atributos devem ser arredondados somente na exibição');
+assert.match(pageSource, /Dano \$\{formatMarketNumber\(equipment\.damage\)\}/, 'dano deve ser arredondado na exibição');
+
 console.log('Market smoke test: schema estrito, filtros/RPC somente leitura, modal, acessibilidade e contraste >= 4,5:1 passaram.');
 console.log('Contrastes Market (elemento -> cor do texto -> cor do fundo -> contraste):');
 for (const [element, foreground, background] of contrastPairs) console.log(`- ${element} -> ${foreground} -> ${background} -> ${contrastRatio(foreground, background)}:1`);

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { ClassId } from '../game/config';
 import type { ArmorAttribute, ArmorPiece } from '../game/armor';
+import { ARMOR_PIECE_SPRITE_NAMES, armorSpriteUrl } from '../game/equipmentSprites';
 import {
   armorEffectiveValue,
   armorLiningEffectiveValue,
@@ -22,13 +23,7 @@ const PIECE_LABELS: Record<ArmorPiece, string> = {
   bota: 'Bota',
   luva: 'Luva',
 };
-const PIECE_SPRITES: Record<ArmorPiece, string> = {
-  capacete: 'helmet',
-  peitoral: 'chest',
-  calca: 'leggs',
-  bota: 'boots',
-  luva: 'gloves',
-};
+const PIECE_SPRITES: Record<ArmorPiece, string> = ARMOR_PIECE_SPRITE_NAMES;
 const RARITY_LABELS: Record<CraftedArmor['rarity'], string> = {
   normal: 'Normal',
   common: 'Comum',
@@ -65,7 +60,7 @@ export function ArmorPieceIcon({ armor, className = '' }: {
   const glow: CSSProperties = color ? { filter: `drop-shadow(0 0 5px ${color})` } : {};
   return <span className={`arsenal-armor-art ${className}`} style={glow}>
     <img
-      src={`/assets/armors/${armor.type === 'couro' ? 'zeryn' : 'vark'}-${PIECE_SPRITES[armor.piece]}.png`}
+      src={armorSpriteUrl(armor.type, armor.piece)}
       alt=""
       aria-hidden="true"
       draggable={false}

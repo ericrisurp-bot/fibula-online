@@ -24,6 +24,7 @@ import { CHRISTMAS_TREE_GEOMETRY, drawChristmasGift, drawChristmasTree } from '.
 import { isMatchChestItem } from './game/houseMatchItems';
 import { coreToItemId, parseCoreItemId } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
+import { WEAPON_SPRITE_FILES } from './game/equipmentSprites';
 import { CAMP_CHEST_WOOD, CART_LEVEL, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, getCartLimits, type ClassId, type WeaponId } from './game/config';
 import { getAccountPointsPerLevel } from './game/attributes';
 import { getArmedClassPower } from './game/power';
@@ -475,7 +476,7 @@ const bauMealEffects = (meal: CookingMeal) => {
 const bauIngredientName = (itemId: string) => itemLabel(itemId).replace(/ · (Comum|Incomum|Raro|Lendário)$/,'');
 
 const arsenalWeaponLabels: Record<WeaponModel, string> = { espada: 'Sword Stone', arco: 'Arch Stone', cajado: 'Staff Stone', bastao: 'Rod Nature' };
-const ARSENAL_WEAPON_SPRITES: Record<WeaponModel, string> = { espada: 'sword-stone.png', arco: 'arch-stone.png', cajado: 'staff-stone.png', bastao: 'rod-nature.png' };
+const ARSENAL_WEAPON_SPRITES: Record<WeaponModel, string> = WEAPON_SPRITE_FILES;
 type EquippedWeaponSelections = Partial<Record<ClassId, string>>;
 const equippedWeaponStorageKey = (userId: string) => activeProfileKey('fibula-equipped-weapons', userId);
 function readEquippedWeaponSelections(userId: string): EquippedWeaponSelections {
