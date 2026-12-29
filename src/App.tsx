@@ -1359,6 +1359,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const duoStartedMatchIdRef = useRef<string | null>(null);
   const duoMatchStartingRef = useRef(false);
   const duoTransportRef = useRef<DuoCycleTransport | null>(null);
+  const duoInvocationCostConsumedRef = useRef<string | null>(null);
   const duoSoloFromNightRef = useRef(Number.MAX_SAFE_INTEGER);
   const [chestOpen, setChestOpen] = useState(false);
   const [chestTab, setChestTab] = useState<'resources' | 'meals'>('resources');
