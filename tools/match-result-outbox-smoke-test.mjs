@@ -28,7 +28,7 @@ try {
 
   const userId = 'user-r1-test';
   const sessionId = 'session-r1-test';
-  const result = { kills: 17, survivalNights: 4 };
+  const result = { kills: 17, survivalNights: 4, nightInvocations: 0 };
 
   assert.equal(enqueueSoloMatchResult(userId, sessionId, result, false), false,
     'Uma sessão abandonada viva nunca pode entrar na fila do ranking.');
@@ -41,6 +41,20 @@ try {
   assert.equal(enqueueSoloMatchResult(userId, sessionId, { kills: 18, survivalNights: 4 }, true), false,
     'Uma sessão não pode receber outro resultado depois de enfileirada.');
   assert.equal(readSoloMatchResultOutbox().length, 1);
+
+  storage.set('fibula-solo-match-result-outbox', JSON.stringify([{
+    userId, sessionId: 'session-legacy-no-night-field', kills: 3, survivalNights: 1,
+    createdAt: new Date().toISOString(),
+  }]));
+  assert.equal(readSoloMatchResultOutbox()[0].nightInvocations, 0,
+    'Entradas antigas sem nightInvocations devem ser lidas como zero.');
+  let legacyRpcArgs;
+  const legacyFlush = await flushSoloMatchResultOutbox({
+    rpc: async (name, args) => { legacyRpcArgs = { name, args }; return { data: 'accepted', error: null }; },
+  }, userId);
+  assert.equal(legacyFlush.accepted, 1);
+  assert.equal(legacyRpcArgs.args.p_night_invocations, 0);
+  storage.delete('fibula-solo-match-result-outbox');
 
   const failed = await flushSoloMatchResultOutbox({
     rpc: async () => { throw new Error('network unavailable'); },
@@ -56,11 +70,22 @@ try {
 
   const secondSession = 'session-r1-accepted';
   assert.equal(enqueueSoloMatchResult(userId, secondSession, result, true), true);
+  let acceptedRpcArgs;
   const accepted = await flushSoloMatchResultOutbox({
-    rpc: async () => ({ data: 'accepted', error: null }),
+    rpc: async (name, args) => { acceptedRpcArgs = { name, args }; return { data: 'accepted', error: null }; },
   }, userId);
   assert.equal(accepted.accepted, 1);
   assert.equal(accepted.pending, 0);
+  assert.equal(acceptedRpcArgs.args.p_night_invocations, 0);
+
+  const invokedSession = 'session-r1-invoked';
+  assert.equal(enqueueSoloMatchResult(userId, invokedSession, { ...result, nightInvocations: 2 }, true), true);
+  let invokedRpcArgs;
+  const invoked = await flushSoloMatchResultOutbox({
+    rpc: async (name, args) => { invokedRpcArgs = { name, args }; return { data: 'accepted', error: null }; },
+  }, userId);
+  assert.equal(invoked.accepted, 1);
+  assert.equal(invokedRpcArgs.args.p_night_invocations, 2);
 
   const rejectedSession = 'session-r1-rejected';
   assert.equal(enqueueSoloMatchResult(userId, rejectedSession, result, true), true);
