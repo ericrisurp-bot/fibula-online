@@ -121,9 +121,9 @@ function equipmentIcon(equipment: MarketEquipment | null, kind: MarketKind | nul
 }
 function listingIcon(listing: MarketListing) {
   if (listing.meal) return <span aria-hidden="true">{listing.meal.icon}</span>;
-  if (listing.itemId) return inventoryItemIcon(listing.itemId);
   const equipment = equipmentIcon(listing.equipment, listing.kind);
   if (equipment) return equipment;
+  if (listing.itemId) return inventoryItemIcon(listing.itemId);
   if (listing.kind === 'rcore') return <span aria-hidden="true">💎</span>;
   return <span aria-hidden="true">📦</span>;
 }
@@ -320,8 +320,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
       : 'piece' in claim.equipment ? `Armadura · ${claim.equipment.piece}` : `Acessório · ${claim.equipment.type}`
     : claim.itemId ? itemLabel(claim.itemId) : 'Moedas';
   const claimIcon = (claim: MarketClaim) => claim.meal ? <span aria-hidden="true">{claim.meal.icon}</span>
-    : claim.itemId ? inventoryItemIcon(claim.itemId)
-    : equipmentIcon(claim.equipment, claim.kind) ?? <span aria-hidden="true">🪙</span>;
+    : equipmentIcon(claim.equipment, claim.kind) ?? (claim.itemId ? inventoryItemIcon(claim.itemId) : <span aria-hidden="true">🪙</span>);
   const claimCard = (claim: MarketClaim) => <article className="market-claim-card" key={claim.id}>
     <div className="market-claim-main">
       <span className="market-claim-icon">{claimIcon(claim)}</span>
