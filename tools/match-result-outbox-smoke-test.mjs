@@ -38,23 +38,9 @@ try {
     'Somente uma morte confirmada pode enfileirar o resultado.');
   assert.equal(enqueueSoloMatchResult(userId, sessionId, result, true), true,
     'Repetir o mesmo enfileiramento deve ser idempotente.');
-  assert.equal(enqueueSoloMatchResult(userId, sessionId, { kills: 18, survivalNights: 4 }, true), false,
+  assert.equal(enqueueSoloMatchResult(userId, sessionId, { kills: 18, survivalNights: 4, nightInvocations: 0 }, true), false,
     'Uma sessão não pode receber outro resultado depois de enfileirada.');
   assert.equal(readSoloMatchResultOutbox().length, 1);
-
-  storage.set('fibula-solo-match-result-outbox', JSON.stringify([{
-    userId, sessionId: 'session-legacy-no-night-field', kills: 3, survivalNights: 1,
-    createdAt: new Date().toISOString(),
-  }]));
-  assert.equal(readSoloMatchResultOutbox()[0].nightInvocations, 0,
-    'Entradas antigas sem nightInvocations devem ser lidas como zero.');
-  let legacyRpcArgs;
-  const legacyFlush = await flushSoloMatchResultOutbox({
-    rpc: async (name, args) => { legacyRpcArgs = { name, args }; return { data: 'accepted', error: null }; },
-  }, userId);
-  assert.equal(legacyFlush.accepted, 1);
-  assert.equal(legacyRpcArgs.args.p_night_invocations, 0);
-  storage.delete('fibula-solo-match-result-outbox');
 
   const failed = await flushSoloMatchResultOutbox({
     rpc: async () => { throw new Error('network unavailable'); },
@@ -94,6 +80,20 @@ try {
   }, userId);
   assert.equal(rejected.rejected, 1);
   assert.equal(rejected.pending, 0);
+
+  storage.set('fibula-solo-match-result-outbox', JSON.stringify([{
+    userId, sessionId: 'session-legacy-no-night-field', kills: 3, survivalNights: 1,
+    createdAt: new Date().toISOString(),
+  }]));
+  assert.equal(readSoloMatchResultOutbox()[0].nightInvocations, 0,
+    'Entradas antigas sem nightInvocations devem ser lidas como zero.');
+  let legacyRpcArgs;
+  const legacyFlush = await flushSoloMatchResultOutbox({
+    rpc: async (name, args) => { legacyRpcArgs = { name, args }; return { data: 'accepted', error: null }; },
+  }, userId);
+  assert.equal(legacyFlush.accepted, 1);
+  assert.equal(legacyRpcArgs.args.p_night_invocations, 0);
+  storage.delete('fibula-solo-match-result-outbox');
 
   console.log('OK: persistência local, idempotência, retry de rede e confirmações accepted/duplicate/rejected.');
 } finally {
