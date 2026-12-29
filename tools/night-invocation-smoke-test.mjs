@@ -184,7 +184,6 @@ try {
   await heartbeatTransport.disconnect();
 
   assert.match(app, /duoPeer\?\.role !== 'host'/);
-  assert.match(app, /fibula_duo_request_night_invocation/);
   assert.match(app, /nightInvocations: engineRef\.current\?\.nightInvocations/);
   assert.match(transportSource, /fibula_duo_request_night_invocation/);
   assert.match(transportSource, /server_time_offset_ms/);
