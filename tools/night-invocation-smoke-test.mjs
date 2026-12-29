@@ -102,6 +102,75 @@ try {
   assert.equal(newState.invocation_started_at, timestamp);
   assert.equal(newState.invocation_day_elapsed_seconds, 12.5);
 
+  const invocationStart = new Date(Date.now() + 3000).toISOString();
+  const sharedServerState = {
+    ...baseState, invocation_night_number: 2, invocation_started_at: timestamp,
+    invocation_starts_at: invocationStart, invocation_day_elapsed_seconds: 14,
+    server_now: new Date(Date.now() + 3000).toISOString(),
+  };
+  const requestCalls = [];
+  const observedStates = [];
+  let requestCount = 0;
+  const rpcClient = {
+    rpc: async (name, args) => {
+      requestCalls.push({ name, args });
+      if (name === 'fibula_duo_request_night_invocation') {
+        requestCount += 1;
+        return { data: { accepted: true, duplicate: requestCount > 1 }, error: null };
+      }
+      if (name === 'fibula_duo_get_session_state') return { data: sharedServerState, error: null };
+      throw new Error('RPC inesperado: ' + name);
+    },
+  };
+  const hostTransport = new DuoCycleTransport(
+    rpcClient, baseState.match_id, 'host-id', 'guest-id', state => observedStates.push(state),
+  );
+  await hostTransport.requestNightInvocation(14);
+  await hostTransport.requestNightInvocation(14);
+  const requests = requestCalls.filter(call => call.name === 'fibula_duo_request_night_invocation');
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].args.p_day_elapsed_seconds, 14);
+  assert.equal(requests[0].args.p_match_id, baseState.match_id);
+  assert.equal(requestCount, 2, 'A resposta duplicate também deve ser aceita como idempotente.');
+  assert.equal(observedStates.at(-1).invocation_starts_at, invocationStart);
+  assert.ok(observedStates.at(-1).server_time_offset_ms > 1500,
+    'O transporte deve compensar a diferença entre server_now e Date.now().');
+  await hostTransport.disconnect();
+
+  const recoveryStates = [];
+  const recoveryClient = {
+    rpc: async name => {
+      if (name === 'fibula_duo_request_night_invocation') {
+        return { data: null, error: { message: 'response lost after commit' } };
+      }
+      if (name === 'fibula_duo_get_session_state') return { data: sharedServerState, error: null };
+      throw new Error('RPC inesperado: ' + name);
+    },
+  };
+  const recoveryTransport = new DuoCycleTransport(
+    recoveryClient, baseState.match_id, 'host-id', 'guest-id', state => recoveryStates.push(state),
+  );
+  await recoveryTransport.requestNightInvocation(14);
+  assert.equal(recoveryStates.at(-1).invocation_night_number, 2,
+    'Resposta perdida deve ser recuperada pelo estado persistido.');
+  await recoveryTransport.disconnect();
+
+  const heartbeatStates = [];
+  const heartbeatClient = {
+    rpc: async name => {
+      if (name === 'fibula_duo_match_heartbeat') return { data: { accepted: true }, error: null };
+      if (name === 'fibula_duo_get_session_state') return { data: sharedServerState, error: null };
+      throw new Error('RPC inesperado: ' + name);
+    },
+  };
+  const heartbeatTransport = new DuoCycleTransport(
+    heartbeatClient, baseState.match_id, 'guest-id', 'host-id', state => heartbeatStates.push(state),
+  );
+  await heartbeatTransport.sendHeartbeat();
+  assert.equal(heartbeatStates.at(-1).invocation_night_number, 2,
+    'Heartbeat recupera a invocação mesmo sem aviso Realtime.');
+  await heartbeatTransport.disconnect();
+
   assert.match(app, /duoPeer\?\.role !== 'host'/);
   assert.match(app, /fibula_duo_request_night_invocation/);
   assert.match(app, /nightInvocations: engineRef\.current\?\.nightInvocations/);
