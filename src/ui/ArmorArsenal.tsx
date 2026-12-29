@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { ClassId } from '../game/config';
 import type { ArmorAttribute, ArmorPiece } from '../game/armor';
-import { ARMOR_PIECE_SPRITE_NAMES, armorSpriteUrl } from '../game/equipmentSprites';
+import { ARMOR_PIECE_SPRITE_NAMES } from '../game/equipmentSprites';
 import {
   armorEffectiveValue,
   armorLiningEffectiveValue,
@@ -60,7 +60,7 @@ export function ArmorPieceIcon({ armor, className = '' }: {
   const glow: CSSProperties = color ? { filter: `drop-shadow(0 0 5px ${color})` } : {};
   return <span className={`arsenal-armor-art ${className}`} style={glow}>
     <img
-      src={armorSpriteUrl(armor.type, armor.piece)}
+      src={`/assets/armors/${armor.type === 'couro' ? 'zeryn' : 'vark'}-${PIECE_SPRITES[armor.piece]}.png`}
       alt=""
       aria-hidden="true"
       draggable={false}

@@ -106,7 +106,7 @@ function listingDetails(listing: MarketListing): string[] {
   }
   return details;
 }
-function equipmentIcon(equipment: MarketEquipment | null, kind: MarketKind) {
+function equipmentIcon(equipment: MarketEquipment | null, kind: MarketKind | null) {
   if (equipment && 'model' in equipment) {
     return <img src={weaponSpriteUrl(equipment.model)} width="34" height="34" alt="" aria-hidden="true" draggable={false} style={{ objectFit: 'contain', imageRendering: 'pixelated' }} />;
   }
