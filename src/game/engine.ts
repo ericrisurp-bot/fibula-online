@@ -398,6 +398,9 @@ export class GameEngine {
   private hordeScheduled = 0;
   private phase: 'day' | 'night' | 'dawn' = 'day';
   private phaseElapsed = 0;
+  private nightInvocationRemainingSeconds = 0;
+  private nightInvocationDurationSeconds = 10;
+  private nightInvocationStartPhaseElapsed = 0;
   private duskSignaled = false;
   private nightNumber = 0;
   private nightInvocationsCount = 0;
