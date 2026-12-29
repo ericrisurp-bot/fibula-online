@@ -334,6 +334,10 @@ assert.equal(armorSpriteUrl('bronze', 'luva'), '/assets/armors/vark-gloves.png')
 assert.deepEqual(ARMOR_PIECE_SPRITE_NAMES, {
   capacete: 'helmet', peitoral: 'chest', calca: 'leggs', bota: 'boots', luva: 'gloves',
 });
+for (const [piece, spriteName] of Object.entries(ARMOR_PIECE_SPRITE_NAMES)) {
+  assert.equal(armorSpriteUrl('couro', piece), '/assets/armors/zeryn-' + spriteName + '.png');
+  assert.equal(armorSpriteUrl('bronze', piece), '/assets/armors/vark-' + spriteName + '.png');
+}
 for (const file of Object.values(WEAPON_SPRITE_FILES)) {
   assert.ok(existsSync(new URL('../public/assets/weapons/' + file, import.meta.url)), 'PNG de arma ausente: ' + file);
 }
