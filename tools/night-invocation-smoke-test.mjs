@@ -86,6 +86,18 @@ try {
   assert.equal(duoA.state.dayNight, 'day');
   assert.equal(duoB.state.dayNight, 'day');
 
+  const duoHost = createEngine(true);
+  const duoGuest = createEngine(true);
+  prepareDay(duoHost, 18.5);
+  prepareDay(duoGuest, 18.5);
+  duoHost.state.inventory = [{ itemId: 'wood', quantity: 12 }];
+  duoGuest.state.inventory = [{ itemId: 'wood', quantity: 10 }];
+  assert.equal(duoHost.canInvokeNight('wood', 10), true);
+  assert.equal(duoHost.consumeNightInvocationCost('wood', 10), true);
+  assert.deepEqual(duoHost.state.inventory, [{ itemId: 'wood', quantity: 2 }]);
+  assert.deepEqual(duoGuest.state.inventory, [{ itemId: 'wood', quantity: 10 }],
+    'O convidado não consome madeira; a UI só libera a solicitação ao host.');
+
   const baseState = {
     match_id: 'match-night-test', status: 'playing', current_night: 2,
     cooperative_nights: 1, player_status: 'alive', horde_target: 8,
@@ -178,7 +190,7 @@ try {
   assert.match(transportSource, /server_time_offset_ms/);
   assert.match(transportSource, /await this\.refreshState\(\)/);
 
-  solo.stop(); noTree.stop(); blocked.stop(); duoA.stop(); duoB.stop();
+  solo.stop(); noTree.stop(); blocked.stop(); duoA.stop(); duoB.stop(); duoHost.stop(); duoGuest.stop();
   await parser.disconnect();
   console.log('OK: Solo, custo/janela/fogueira, preparação, contagem, jabuticabeira e parser Duo.');
 } finally {
