@@ -3473,11 +3473,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         ctx.fillStyle = 'rgba(135,205,179,0.045)'; ctx.fill(); ctx.strokeStyle = 'rgba(135,205,179,0.24)'; ctx.lineWidth = 2; ctx.stroke();
         ctx.restore();
       }
-      // Mesma fonte de escuridão usada pelo NightLayer: noite plena ou transição do amanhecer.
+      // A invocação acelera apenas o relógio visual: a camada de escuridão acompanha
+      // esse mesmo progresso, sem esperar a troca de fase para escurecer de uma vez.
+      const dialInput = engine.getDayNightDialInput();
       const transition = CONFIG.dayNight.transitionDuration;
-      const darkness = s.dayNight === 'night'
+      const darknessPhaseElapsed = dialInput.phase === 'day' ? dialInput.phaseElapsedRaw : s.phaseElapsed;
+      const darkness = dialInput.phase === 'night'
         ? 1
-        : Math.max(0, Math.min(1, (s.phaseElapsed - (CONFIG.dayNight.dayDuration - transition)) / transition));
+        : Math.max(0, Math.min(1, (darknessPhaseElapsed - (CONFIG.dayNight.dayDuration - transition)) / transition));
       const orbRadius = CONFIG.xp.radius * CONFIG.orbs.orbVisualScale;
       // Recalcula os 40 orbes próximos em intervalos curtos; a animação do halo continua por frame.
       if (darkness > 0) {
@@ -3583,7 +3586,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         fogPresetId: nightFogPresetIdRef.current,
         darkness: nightLayerCanvasModeRef.current || !nightLayerEnabledRef.current ? 0 : darkness,
       });
-      const dialInput = engine.getDayNightDialInput();
       const dialState = computeDayNightDial(dialInput, {
         dayDuration: CONFIG.dayNight.dayDuration,
         nightSpawnDuration: CONFIG.dayNight.nightSpawnDuration,
@@ -6494,6 +6496,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     if (!campMenuVisible || showStart || state.dead) return;
     closeFlagMenu();
     closeInventoryPanel();
+    if (campfireInvocationCanStart) {
+      void invokeNightFromCampfire();
+      return;
+    }
     if (campfireReadyForProduction && !campfireInvocationHasCost) {
       engineRef.current?.startCampfireCharcoalProduction();
       return;
