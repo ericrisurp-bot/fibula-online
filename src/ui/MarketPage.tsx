@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
 import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
+import { armorSpriteUrl, weaponSpriteUrl } from '../game/equipmentSprites';
 import { normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from '../game/cooking';
 import {
   getMarketConfig, getMarketListings, getMarketClaims, claimMarketClaim, placeMarketBid, cancelMarketListing, acquireMarketActionLock, releaseMarketActionLock, getMarketMinimumBid, isMarketBidAmountValid, MARKET_CLASSES,
   formatMarketCountdown, getExpiredMarketListingsKey, type MarketCategory, type MarketClassKey, type MarketConfig,
-  type MarketAttribute, type MarketListing, type MarketScope, type MarketClaim,
+  type MarketAttribute, type MarketEquipment, type MarketKind, type MarketListing, type MarketScope, type MarketClaim,
 } from '../game/market';
 import LoadingSpinner from './LoadingSpinner';
 import PageFrame from './PageFrame';
@@ -66,15 +67,18 @@ function cookingMealEffectsSummary(meal: CookingMeal): string[] {
     return (labels[key] ?? key) + ': +' + amount + '%';
   });
 }
+function formatMarketNumber(value: number): string {
+  return String(Number(value.toFixed(2)));
+}
 function attributesSummary(attributes: MarketAttribute[]): string {
-  return attributes.map(attribute => `${attribute.key} ${attribute.value >= 0 ? '+' : ''}${attribute.value}`).join(' · ');
+  return attributes.map(attribute => `${attribute.key} ${attribute.value >= 0 ? '+' : ''}${formatMarketNumber(attribute.value)}`).join(' · ');
 }
 function listingDetails(listing: MarketListing): string[] {
   const details: string[] = [];
   if (listing.meal) return cookingMealEffectsSummary(listing.meal);
   const equipment = listing.equipment;
   if (equipment && 'model' in equipment) {
-    details.push(`Tier ${equipment.tier}`, `Dano ${equipment.damage}`);
+    details.push(`Tier ${equipment.tier}`, `Dano ${formatMarketNumber(equipment.damage)}`);
     if (equipment.surp) details.push('SURP');
     if (equipment.core_surp) details.push('Núcleo SURP');
     if (equipment.core_affinity) details.push(`Afinidade ${equipment.core_affinity === 'natureza' ? 'Natureza' : 'Dano'}`);
@@ -102,12 +106,24 @@ function listingDetails(listing: MarketListing): string[] {
   }
   return details;
 }
+function equipmentIcon(equipment: MarketEquipment | null, kind: MarketKind | null) {
+  if (equipment && 'model' in equipment) {
+    return <img src={weaponSpriteUrl(equipment.model)} width="34" height="34" alt="" aria-hidden="true" draggable={false} style={{ objectFit: 'contain', imageRendering: 'pixelated' }} />;
+  }
+  if (equipment && 'piece' in equipment) {
+    return <img src={armorSpriteUrl(equipment.type, equipment.piece)} width="34" height="34" alt="" aria-hidden="true" draggable={false} style={{ objectFit: 'contain', imageRendering: 'pixelated' }} />;
+  }
+  if (equipment) return <span aria-hidden="true">💍</span>;
+  if (kind === 'weapon') return <span aria-hidden="true">⚔️</span>;
+  if (kind === 'armor') return <span aria-hidden="true">🛡️</span>;
+  if (kind === 'accessory') return <span aria-hidden="true">💍</span>;
+  return null;
+}
 function listingIcon(listing: MarketListing) {
   if (listing.meal) return <span aria-hidden="true">{listing.meal.icon}</span>;
+  const equipment = equipmentIcon(listing.equipment, listing.kind);
+  if (equipment) return equipment;
   if (listing.itemId) return inventoryItemIcon(listing.itemId);
-  if (listing.kind === 'weapon') return <span aria-hidden="true">⚔️</span>;
-  if (listing.kind === 'armor') return <span aria-hidden="true">🛡️</span>;
-  if (listing.kind === 'accessory') return <span aria-hidden="true">💍</span>;
   if (listing.kind === 'rcore') return <span aria-hidden="true">💎</span>;
   return <span aria-hidden="true">📦</span>;
 }
@@ -304,10 +320,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
       : 'piece' in claim.equipment ? `Armadura · ${claim.equipment.piece}` : `Acessório · ${claim.equipment.type}`
     : claim.itemId ? itemLabel(claim.itemId) : 'Moedas';
   const claimIcon = (claim: MarketClaim) => claim.meal ? <span aria-hidden="true">{claim.meal.icon}</span>
-    : claim.itemId ? inventoryItemIcon(claim.itemId)
-    : claim.kind === 'weapon' ? <span aria-hidden="true">⚔️</span>
-    : claim.kind === 'armor' ? <span aria-hidden="true">🛡️</span>
-    : claim.kind === 'accessory' ? <span aria-hidden="true">💍</span> : <span aria-hidden="true">🪙</span>;
+    : equipmentIcon(claim.equipment, claim.kind) ?? (claim.itemId ? inventoryItemIcon(claim.itemId) : <span aria-hidden="true">🪙</span>);
   const claimCard = (claim: MarketClaim) => <article className="market-claim-card" key={claim.id}>
     <div className="market-claim-main">
       <span className="market-claim-icon">{claimIcon(claim)}</span>
