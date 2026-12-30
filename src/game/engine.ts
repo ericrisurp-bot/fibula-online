@@ -678,7 +678,8 @@ export class GameEngine {
   }
 
   canInvokeNight(itemKind: 'charcoal' | 'wood', quantity: number): boolean {
-    if (this.state.dead || !this.state.campfire || this.phase !== 'day'
+    if (this.state.dead || !this.state.campfire || !this.state.house.built
+      || !this.state.refinery.built || !this.state.tecelaria.built || this.phase !== 'day'
       || this.phaseElapsed < 0 || this.phaseElapsed > 30
       || this.state.campfireProduction || this.campfireCartProductionMode
       || this.nightInvocationRemainingSeconds > 0
