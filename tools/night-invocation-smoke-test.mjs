@@ -24,6 +24,9 @@ try {
     engine.state.dayNight = 'day'; engine.state.phaseElapsed = elapsed;
     engine.nightNumber = 0; engine.state.nightNumber = 0;
     engine.state.campfire = { x: engine.state.player.x, y: engine.state.player.y };
+    engine.state.house.built = true;
+    engine.state.refinery.built = true;
+    engine.state.tecelaria.built = true;
   };
   const tick = (engine, seconds) => {
     const count = Math.round(seconds / 0.04);
@@ -32,13 +35,17 @@ try {
 
   const solo = createEngine();
   prepareDay(solo, 12);
-  solo.state.inventory = [{ itemId: 'charcoal', quantity: 5 }];
+  solo.state.inventory = [
+    { itemId: 'wood', quantity: 8 },
+    { itemId: 'charcoal', quantity: 5 },
+  ];
   solo.state.jabuticabaTree = { id: 900, x: 400, y: 400, hits: 7 };
   const existingTree = solo.state.jabuticabaTree;
   assert.equal(solo.canInvokeNight('charcoal', 5), true);
   assert.equal(solo.invokeNight('charcoal', 5), true);
   assert.equal(solo.nightInvocations, 1);
-  assert.deepEqual(solo.state.inventory, []);
+  assert.deepEqual(solo.state.inventory, [{ itemId: 'wood', quantity: 8 }],
+    'A invocação consome os 5 carvões e preserva toda a madeira da mochila.');
   assert.equal(solo.isNightInvocationPending, true);
   const dialAtStart = solo.getDayNightDialInput().phaseElapsedRaw;
   const elapsedAtStart = solo.state.elapsed;
@@ -62,6 +69,20 @@ try {
   assert.equal(noTree.jabuticabaSunsetChecked, true);
   tick(noTree, 10);
   assert.equal(noTree.state.jabuticabaTree, null);
+
+  const unfinished = createEngine();
+  unfinished.phase = 'day'; unfinished.phaseElapsed = 12;
+  unfinished.state.dayNight = 'day'; unfinished.state.phaseElapsed = 12;
+  unfinished.state.campfire = { x: unfinished.state.player.x, y: unfinished.state.player.y };
+  unfinished.state.inventory = [{ itemId: 'charcoal', quantity: 5 }];
+  assert.equal(unfinished.canInvokeNight('charcoal', 5), false,
+    'A invocação exige Baú, Refinaria e Tecelaria construídos.');
+  unfinished.state.house.built = true;
+  unfinished.state.refinery.built = true;
+  unfinished.state.tecelaria.built = true;
+  assert.equal(unfinished.canInvokeNight('charcoal', 5), true);
+  assert.deepEqual(unfinished.state.inventory, [{ itemId: 'charcoal', quantity: 5 }],
+    'Apenas validar a invocação não consome carvão nem madeira.');
 
   const blocked = createEngine();
   prepareDay(blocked, 10);
@@ -184,12 +205,16 @@ try {
   await heartbeatTransport.disconnect();
 
   assert.match(app, /duoPeer\?\.role !== 'host'/);
+  assert.match(app, /if \(campfireInvocationCanStart\) \{\s*void invokeNightFromCampfire\(\);\s*return;\s*\}/,
+    'A ação de fogueira inicia a invocação diretamente, sem abrir o menu.');
+  assert.match(app, /dialInput\.phase === 'day' \? dialInput\.phaseElapsedRaw : s\.phaseElapsed/,
+    'A escuridão acompanha o relógio acelerado da invocação e preserva o amanhecer natural.');
   assert.match(app, /nightInvocations: engineRef\.current\?\.nightInvocations/);
   assert.match(transportSource, /fibula_duo_request_night_invocation/);
   assert.match(transportSource, /server_time_offset_ms/);
   assert.match(transportSource, /await this\.refreshState\(\)/);
 
-  solo.stop(); noTree.stop(); blocked.stop(); duoA.stop(); duoB.stop(); duoHost.stop(); duoGuest.stop();
+  solo.stop(); noTree.stop(); unfinished.stop(); blocked.stop(); duoA.stop(); duoB.stop(); duoHost.stop(); duoGuest.stop();
   await parser.disconnect();
   console.log('OK: Solo, custo/janela/fogueira, preparação, contagem, jabuticabeira e parser Duo.');
 } finally {
