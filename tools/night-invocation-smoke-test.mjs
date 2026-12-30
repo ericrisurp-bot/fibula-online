@@ -35,13 +35,17 @@ try {
 
   const solo = createEngine();
   prepareDay(solo, 12);
-  solo.state.inventory = [{ itemId: 'charcoal', quantity: 5 }];
+  solo.state.inventory = [
+    { itemId: 'wood', quantity: 8 },
+    { itemId: 'charcoal', quantity: 5 },
+  ];
   solo.state.jabuticabaTree = { id: 900, x: 400, y: 400, hits: 7 };
   const existingTree = solo.state.jabuticabaTree;
   assert.equal(solo.canInvokeNight('charcoal', 5), true);
   assert.equal(solo.invokeNight('charcoal', 5), true);
   assert.equal(solo.nightInvocations, 1);
-  assert.deepEqual(solo.state.inventory, []);
+  assert.deepEqual(solo.state.inventory, [{ itemId: 'wood', quantity: 8 }],
+    'A invocação consome os 5 carvões e preserva toda a madeira da mochila.');
   assert.equal(solo.isNightInvocationPending, true);
   const dialAtStart = solo.getDayNightDialInput().phaseElapsedRaw;
   const elapsedAtStart = solo.state.elapsed;
