@@ -2300,7 +2300,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const campfireInvocationCanStart = campfireInvocationHasCost
     && (engineRef.current?.canInvokeNight(campfireInvocationCostKind, campfireInvocationCost) ?? false);
   const campMenuVisible = !!state.campfire && campfireDistance <= CONFIG.house.interactRadius
-    && (campHasBuildableStructure || campfireReadyForProduction || campfireInvocationHasCost);
+    && (campHasBuildableStructure || campfireReadyForProduction || campfireInvocationCanStart);
   useEffect(() => {
     if (!campMenuVisible) setCampMenuOpen(false);
   }, [campMenuVisible]);
@@ -6504,7 +6504,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       engineRef.current?.startCampfireCharcoalProduction();
       return;
     }
-    setCampMenuOpen(true);
+    if (campHasBuildableStructure) setCampMenuOpen(true);
   };
   const invokeNightFromCampfire = async () => {
     const engine = engineRef.current;
@@ -7711,11 +7711,6 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           </button>
           {campfireReadyForProduction && <button type="button" className="camp-menu-row camp-menu-machine" onClick={startCampfireProduction}>
             <span className="camp-menu-icon">{inventoryItemIcon('wood')}</span><strong>Produzir carvão</strong><small>Usar madeira na fogueira</small>
-          </button>}
-          {campfireInvocationHasCost && <button type="button" className="camp-menu-row camp-menu-machine" disabled={!campfireInvocationCanStart} onClick={() => { void invokeNightFromCampfire(); }}>
-            <span className="camp-menu-icon">{campfireInvocationIsDuo ? inventoryItemIcon('wood') : inventoryItemIcon('charcoal')}</span>
-            <strong>Invocar noite</strong><b>{campfireInvocationCost}</b>
-            <small>{campfireInvocationCanStart ? 'Preparação de 10 segundos' : campfireWorking ? 'A fogueira está trabalhando' : 'Disponível somente nos primeiros 30 segundos do dia'}</small>
           </button>}
         </section>
       </div>}
