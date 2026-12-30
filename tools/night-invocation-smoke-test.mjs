@@ -207,6 +207,12 @@ try {
   assert.match(app, /duoPeer\?\.role !== 'host'/);
   assert.match(app, /if \(campfireInvocationCanStart\) \{\s*void invokeNightFromCampfire\(\);\s*return;\s*\}/,
     'A ação de fogueira inicia a invocação diretamente, sem abrir o menu.');
+  assert.match(app, /if \(campHasBuildableStructure\) setCampMenuOpen\(true\);/,
+    'O menu da fogueira só abre quando ainda há construção pendente.');
+  assert.doesNotMatch(app, /<strong>Invocar noite<\/strong>/,
+    'A invocação não aparece como opção dentro do modal de construção.');
+  assert.match(app, /campfireInvocationCanStart\);/,
+    'A ação direta só fica disponível quando os requisitos e o custo foram validados.');
   assert.match(app, /dialInput\.phase === 'day' \? dialInput\.phaseElapsedRaw : s\.phaseElapsed/,
     'A escuridão acompanha o relógio acelerado da invocação e preserva o amanhecer natural.');
   assert.match(app, /nightInvocations: engineRef\.current\?\.nightInvocations/);
