@@ -193,7 +193,9 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => {
+    const detailsListing = detailsTarget ? listings.find(item => item.id === detailsTarget.id) ?? null : null;
+
+  return () => {
       mountedRef.current = false;
       listingsRequestIdRef.current += 1;
       claimsRequestIdRef.current += 1;
@@ -474,16 +476,16 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
           </div>
         </nav>
         {actionNotice && <p className="market-action-notice" role="status">{actionNotice}</p>}
-        {detailsTarget && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailsTarget(null); }}>
+        {detailsListing && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailsTarget(null); }}>
           <section className="market-action-dialog market-details-dialog" role="dialog" aria-modal="true" aria-label="Detalhes do anúncio">
             <header><h2>Detalhes do anúncio</h2><button type="button" aria-label="Fechar" onClick={() => setDetailsTarget(null)}>×</button></header>
             <div className="market-action-card market-details-card">
-              <div className="market-details-heading"><span className="market-listing-icon" style={detailsTarget.meal ? rarityGlowStyle(detailsTarget.meal.rarity) : detailsTarget.itemId ? itemRarityGlow(detailsTarget.itemId) : rarityGlowStyle(detailsTarget.rarity)}>{listingIcon(detailsTarget)}</span><strong>{listingTitle(detailsTarget)}</strong></div>
-              <p>{CATEGORY_LABELS[detailsTarget.category]}{detailsTarget.rarity ? ` · ${RARITY_LABELS[detailsTarget.rarity] ?? detailsTarget.rarity}` : ''}</p>
-              {detailsTarget.classKey && <p>Classe: <strong>{CLASS_LABELS[detailsTarget.classKey]}</strong></p>}
-              {listingDetails(detailsTarget).length > 0 && <ul className="market-details-list">{listingDetails(detailsTarget).map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
-              <p>Quantidade: <strong>{detailsTarget.kind === 'meal' ? '1 refeição' : formatCoins(detailsTarget.quantity)}</strong></p>
-              <p>Lances: <strong>{detailsTarget.bidCount}</strong></p>
+              <div className="market-details-heading"><span className="market-listing-icon" style={detailsListing.meal ? rarityGlowStyle(detailsListing.meal.rarity) : detailsListing.itemId ? itemRarityGlow(detailsListing.itemId) : rarityGlowStyle(detailsListing.rarity)}>{listingIcon(detailsListing)}</span><strong>{listingTitle(detailsListing)}</strong></div>
+              <p>{CATEGORY_LABELS[detailsListing.category]}{detailsListing.rarity ? ` · ${RARITY_LABELS[detailsListing.rarity] ?? detailsListing.rarity}` : ''}</p>
+              {detailsListing.classKey && <p>Classe: <strong>{CLASS_LABELS[detailsListing.classKey]}</strong></p>}
+              {listingDetails(detailsListing).length > 0 && <ul className="market-details-list">{listingDetails(detailsListing).map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
+              <p>Quantidade: <strong>{detailsListing.kind === 'meal' ? '1 refeição' : formatCoins(detailsListing.quantity)}</strong></p>
+              <p>Lances: <strong>{detailsListing.bidCount}</strong></p>
               <div className="market-action-buttons"><button type="button" onClick={() => setDetailsTarget(null)}>Fechar</button></div>
             </div>
           </section>
