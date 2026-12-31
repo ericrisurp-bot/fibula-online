@@ -127,49 +127,31 @@ function listingIcon(listing: MarketListing) {
   if (listing.kind === 'rcore') return <span aria-hidden="true">💎</span>;
   return <span aria-hidden="true">📦</span>;
 }
-function ListingCard({ listing, now, scope, online, onBid, onCancel }: { listing: MarketListing; now: number; scope: MarketScope; online: boolean; onBid: (listing: MarketListing) => void; onCancel: (listing: MarketListing) => void }) {
+function ListingCard({ listing, now, scope, online, onBid, onCancel, onDetails }: { listing: MarketListing; now: number; scope: MarketScope; online: boolean; onBid: (listing: MarketListing) => void; onCancel: (listing: MarketListing) => void; onDetails: (listing: MarketListing) => void }) {
   const target = listing.endsAt ?? listing.expiresAt;
   const hasBids = listing.bidCount > 0;
-  const price = listing.currentBid ?? listing.startPrice;
   const countdown = formatMarketCountdown(target, now);
-  const rarityLabel = listing.rarity ? RARITY_LABELS[listing.rarity] : null;
   const iconStyle = listing.meal ? rarityGlowStyle(listing.meal.rarity) : listing.itemId ? itemRarityGlow(listing.itemId) : rarityGlowStyle(listing.rarity);
-  const details = listingDetails(listing);
+  const hasDetails = listingDetails(listing).length > 0 || Boolean(listing.classKey);
   return <article className="market-listing-card">
     <header className="market-listing-heading">
       <span className="market-listing-icon" style={iconStyle}>{listingIcon(listing)}</span>
-      <div className="market-listing-title">
-        <strong>{listingTitle(listing)}</strong>
-        <small>{CATEGORY_LABELS[listing.category]}{rarityLabel ? ` · ${rarityLabel}` : ''}</small>
-        {listing.classKey && <small>{CLASS_LABELS[listing.classKey]}</small>}
-      </div>
-      <div className="market-listing-tags">
-        {listing.isMine && <span>Seu anúncio</span>}
-        {listing.isHighBidder && <span>Seu lance</span>}
-      </div>
+      <div className="market-listing-title"><strong>{listingTitle(listing)}{listing.quantity > 1 ? ` × ${formatCoins(listing.quantity)}` : ''}</strong></div>
+      <div className="market-listing-tags">{listing.isMine && <span>Seu anúncio</span>}{listing.isHighBidder && <span>Seu lance</span>}</div>
     </header>
-    {details.length > 0 && <p className="market-listing-details">{details.join(' · ')}</p>}
-    <div className="market-listing-price">
-      <strong>{hasBids ? `Melhor lance: ${formatCoins(price)} 🪙` : `Lance inicial: ${formatCoins(price)} 🪙`}</strong>
+    <div className="market-listing-prices">
+      <span>Inicial: <strong>{formatCoins(listing.startPrice)} 🪙</strong></span>
+      <span>Atual: <strong>{hasBids ? `${formatCoins(listing.currentBid ?? listing.startPrice)} 🪙` : 'sem lances'}</strong></span>
     </div>
-    <div className={`market-listing-meta${hasBids ? '' : ' market-listing-meta--no-bids'}`}>
-      <span>{listing.kind === 'meal' ? <b>1 refeição</b> : <>Quantidade <b>× {formatCoins(listing.quantity)}</b></>}</span>
-      {hasBids
-        ? <><span>Lances <b>{listing.bidCount}</b></span><span className="market-listing-expiry">Termina em <b>{countdown}</b></span></>
-        : <span className="market-listing-expiry">Sem lances · expira em <b>{countdown}</b></span>}
-    </div>
+    <div className="market-listing-expiry">{hasBids ? 'Termina em' : 'Expira em'} <b>{countdown}</b></div>
     <div className="market-listing-actions">
-      {!listing.isMine && (scope === 'browse' || scope === 'bidding') && (
-        listing.isHighBidder
-          ? <button type="button" disabled>Seu lance é o maior</button>
-          : <button type="button" disabled={!online} title={!online ? 'O Market precisa de internet' : undefined} onClick={() => onBid(listing)}>Dar lance</button>
-      )}
+      {hasDetails && <button type="button" onClick={() => onDetails(listing)}>Detalhes</button>}
+      {!listing.isMine && (scope === 'browse' || scope === 'bidding') && (listing.isHighBidder ? <button type="button" disabled>Seu lance é o maior</button> : <button type="button" disabled={!online} title={!online ? 'O Market precisa de internet' : undefined} onClick={() => onBid(listing)}>Dar lance</button>)}
       {listing.isMine && scope === 'mine' && listing.status === 'active' && listing.bidCount === 0 && <button type="button" onClick={() => onCancel(listing)}>Cancelar anúncio</button>}
       {listing.isMine && scope === 'mine' && listing.status === 'active' && listing.bidCount > 0 && <span className="market-cannot-cancel">Recebeu lance — não pode cancelar</span>}
     </div>
   </article>;
 }
-
 type Props = { onBack: () => void; onOpenSidePage: (id: SideNavId) => void; coinCount: number; onWalletRefresh?: () => void | Promise<unknown>; onClaimEquipmentRefresh?: (kind: 'weapon' | 'armor' | 'accessory') => void | Promise<unknown>; onCookingRefresh?: (state: CookingServerState) => void };
 export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWalletRefresh, onClaimEquipmentRefresh, onCookingRefresh }: Props) {
   const [scope, setScope] = useState<MarketScope>('browse');
@@ -193,6 +175,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
   const [error, setError] = useState('');
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [detailsTarget, setDetailsTarget] = useState<MarketListing | null>(null);
   const [bidTarget, setBidTarget] = useState<MarketListing | null>(null);
   const [cancelTarget, setCancelTarget] = useState<MarketListing | null>(null);
   const [bidAmount, setBidAmount] = useState('');
@@ -266,6 +249,10 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
       }
     }
   }, [scope, category, classKey, page, config]);
+
+  useEffect(() => {
+    if (detailsTarget && !listings.some(listing => listing.id === detailsTarget.id)) setDetailsTarget(null);
+  }, [detailsTarget, listings]);
 
   const loadClaims = useCallback(async () => {
     const requestId = ++claimsRequestIdRef.current;
@@ -460,7 +447,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
             : loading ? <div className="market-loading"><LoadingSpinner /></div>
             : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
             : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
-            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} scope={scope} online={online} onBid={item => { setBidTarget(item); setBidAmount(String(item.currentBid === null ? item.startPrice : item.currentBid + (config?.minIncrement ?? 1))); setActionError(''); }} onCancel={item => { setCancelTarget(item); setActionError(''); }} />)}</div>}
+            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} scope={scope} online={online} onBid={item => { setBidTarget(item); setBidAmount(String(item.currentBid === null ? item.startPrice : item.currentBid + (config?.minIncrement ?? 1))); setActionError(''); }} onCancel={item => { setCancelTarget(item); setActionError(''); }} onDetails={item => setDetailsTarget(item)} />)}</div>}
         </div>
         <div className="market-filter-row">
           <span className="market-active-filters">Categoria: {category === null ? 'Todas' : CATEGORY_LABELS[category]}{category === 'arma' && classKey ? ' · ' + CLASS_LABELS[classKey] : ''}</span>
@@ -487,6 +474,20 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
           </div>
         </nav>
         {actionNotice && <p className="market-action-notice" role="status">{actionNotice}</p>}
+        {detailsTarget && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailsTarget(null); }}>
+          <section className="market-action-dialog market-details-dialog" role="dialog" aria-modal="true" aria-label="Detalhes do anúncio">
+            <header><h2>Detalhes do anúncio</h2><button type="button" aria-label="Fechar" onClick={() => setDetailsTarget(null)}>×</button></header>
+            <div className="market-action-card market-details-card">
+              <div className="market-details-heading"><span className="market-listing-icon" style={detailsTarget.meal ? rarityGlowStyle(detailsTarget.meal.rarity) : detailsTarget.itemId ? itemRarityGlow(detailsTarget.itemId) : rarityGlowStyle(detailsTarget.rarity)}>{listingIcon(detailsTarget)}</span><strong>{listingTitle(detailsTarget)}</strong></div>
+              <p>{CATEGORY_LABELS[detailsTarget.category]}{detailsTarget.rarity ? ` · ${RARITY_LABELS[detailsTarget.rarity] ?? detailsTarget.rarity}` : ''}</p>
+              {detailsTarget.classKey && <p>Classe: <strong>{CLASS_LABELS[detailsTarget.classKey]}</strong></p>}
+              {listingDetails(detailsTarget).length > 0 && <ul className="market-details-list">{listingDetails(detailsTarget).map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
+              <p>Quantidade: <strong>{detailsTarget.kind === 'meal' ? '1 refeição' : formatCoins(detailsTarget.quantity)}</strong></p>
+              <p>Lances: <strong>{detailsTarget.bidCount}</strong></p>
+              <div className="market-action-buttons"><button type="button" onClick={() => setDetailsTarget(null)}>Fechar</button></div>
+            </div>
+          </section>
+        </div>}
         {bidTarget && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !actionBusy) setBidTarget(null); }}>
           <section className="market-action-dialog" role="dialog" aria-modal="true" aria-label="Dar lance">
             <header><h2>Dar lance</h2><button type="button" aria-label="Fechar" disabled={actionBusy} onClick={() => setBidTarget(null)}>×</button></header>
