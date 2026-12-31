@@ -17795,6 +17795,25 @@ body:has(.tailor-page) {
 .market-claim-card>button{justify-self:end;min-width:104px;min-height:36px;padding:7px 14px;border:1px solid var(--rl-border);border-radius:7px;background:var(--rl-head);color:var(--rl-head-fg);font-weight:900}
 .market-claim-card>button:disabled{opacity:.55;cursor:wait}
 .market-claim-error{margin:0;padding:8px;border:1px solid var(--rl-down);border-radius:7px;background:var(--rl-card);color:var(--rl-card-fg);font-size:11px;font-weight:800}
+/* Market — cards compactos e detalhes do anúncio. */
+.side-page.market-page .market-listing-title{overflow-wrap:anywhere}
+.side-page.market-page .market-listing-prices{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;padding:7px 0;border-top:1px solid var(--rl-border);border-bottom:1px solid var(--rl-border);color:var(--rl-card-muted);font-size:11px;line-height:1.35}
+.side-page.market-page .market-listing-prices>span{min-width:0;overflow-wrap:anywhere}
+.side-page.market-page .market-listing-prices strong{color:var(--rl-card-fg);font-size:13px;font-variant-numeric:tabular-nums}
+.side-page.market-page .market-listing-expiry{min-width:0;color:var(--rl-card-muted);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.side-page.market-page .market-listing-expiry b{color:var(--rl-card-fg)}
+.side-page.market-page .market-listing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}
+.side-page.market-page .market-listing-actions button{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.side-page.market-page .market-details-dialog{width:min(360px,100%)}
+.side-page.market-page .market-details-card{display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--rl-border);border-radius:9px;background:var(--rl-card);color:var(--rl-card-fg)}
+.side-page.market-page .market-details-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.side-page.market-page .market-details-heading strong{min-width:0;color:var(--rl-card-fg);font-size:13px;overflow-wrap:anywhere}
+.side-page.market-page .market-details-card>p{margin:0;color:var(--rl-card-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.side-page.market-page .market-details-card>p strong{color:var(--rl-card-fg)}
+.side-page.market-page .market-details-list{display:grid;gap:5px;margin:0;padding-left:19px;color:var(--rl-card-fg);font-size:11px;line-height:1.4}
+.side-page.market-page .market-details-card .market-action-buttons{display:flex;justify-content:flex-end;margin-top:2px}
+@media(max-width:390px){.side-page.market-page .market-listing-heading{gap:7px}.side-page.market-page .market-listing-tags{max-width:76px}.side-page.market-page .market-listing-prices strong{font-size:12px}}
+
 
 
 /* Modais de ação compactos: Arsenal e Baú compartilham dimensões e tokens Royale. */
@@ -18010,23 +18029,3 @@ body:has(.side-page.bau-side) .bau-action-dialog .bau-meal-stack-count {
   font-size:12px;
   font-weight:850;
 }
-
-
-/* Market — cards compactos e detalhes do anúncio. */
-.side-page.market-page .market-listing-title{overflow-wrap:anywhere}
-.side-page.market-page .market-listing-prices{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;padding:7px 0;border-top:1px solid var(--rl-border);border-bottom:1px solid var(--rl-border);color:var(--rl-card-muted);font-size:11px;line-height:1.35}
-.side-page.market-page .market-listing-prices>span{min-width:0;overflow-wrap:anywhere}
-.side-page.market-page .market-listing-prices strong{color:var(--rl-card-fg);font-size:13px;font-variant-numeric:tabular-nums}
-.side-page.market-page .market-listing-expiry{min-width:0;color:var(--rl-card-muted);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
-.side-page.market-page .market-listing-expiry b{color:var(--rl-card-fg)}
-.side-page.market-page .market-listing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}
-.side-page.market-page .market-listing-actions button{min-width:0;max-width:100%;overflow-wrap:anywhere}
-.side-page.market-page .market-details-dialog{width:min(360px,100%)}
-.side-page.market-page .market-details-card{display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--rl-border);border-radius:9px;background:var(--rl-card);color:var(--rl-card-fg)}
-.side-page.market-page .market-details-heading{display:flex;align-items:center;gap:9px;min-width:0}
-.side-page.market-page .market-details-heading strong{min-width:0;color:var(--rl-card-fg);font-size:13px;overflow-wrap:anywhere}
-.side-page.market-page .market-details-card>p{margin:0;color:var(--rl-card-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
-.side-page.market-page .market-details-card>p strong{color:var(--rl-card-fg)}
-.side-page.market-page .market-details-list{display:grid;gap:5px;margin:0;padding-left:19px;color:var(--rl-card-fg);font-size:11px;line-height:1.4}
-.side-page.market-page .market-details-card .market-action-buttons{display:flex;justify-content:flex-end;margin-top:2px}
-@media(max-width:390px){.side-page.market-page .market-listing-heading{gap:7px}.side-page.market-page .market-listing-tags{max-width:76px}.side-page.market-page .market-listing-prices strong{font-size:12px}}
