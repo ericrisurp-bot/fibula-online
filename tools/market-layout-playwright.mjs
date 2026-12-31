@@ -29,8 +29,8 @@ const tabs = active => `<nav class="market-bottom-filters" aria-label="Seções 
 </nav>`;
 const listing = (name, badge = '') => `<article class="market-listing-card">
   <header class="market-listing-heading"><span class="market-listing-icon">📦</span><div class="market-listing-title"><strong>${name}</strong><small>Material · Comum</small></div><div class="market-listing-tags">${badge ? `<span>${badge}</span>` : ''}</div></header>
-  <p class="market-listing-details">Madeira · lote inteiro</p><div class="market-listing-price"><strong>Lance inicial: 100 🪙</strong></div>
-  <div class="market-listing-meta"><span>Quantidade <b>× 10</b></span><span class="market-listing-expiry">Sem lances · expira em <b>6d 5h</b></span></div>
+  <div class="market-listing-prices"><span>Inicial: <strong>100 🪙</strong></span><span>Atual: <strong>sem lances</strong></span></div>
+  <div class="market-listing-expiry">Expira em <b>6d 5h</b></div>
   <div class="market-listing-actions"><button>Dar lance</button></div>
 </article>`;
 const claims = empty => empty
@@ -78,6 +78,7 @@ try {
       const inside = r => r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
       return {
         tabs,side,category,pagination,content,
+        listingFits:(()=>{const el=document.querySelector('.market-listing-card');return !!el && el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth;})(),
         tabsFixed:getComputedStyle(document.querySelector('.market-bottom-filters')).position === 'fixed',
         tabsAboveSide:tabs && side && tabs.bottom <= side.top,
         tabsVisible:inside(tabs),sideVisible:inside(side),
@@ -92,6 +93,7 @@ try {
       };
     });
     const checks = [
+      ['card não estoura a largura',result.listingFits],
       ['abas com posição fixa',result.tabsFixed],
       ['abas acima da SideNav',result.tabsAboveSide],
       ['abas visíveis',result.tabsVisible],
