@@ -176,6 +176,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [detailsTarget, setDetailsTarget] = useState<MarketListing | null>(null);
+  const detailsListing = detailsTarget ? listings.find(item => item.id === detailsTarget.id) ?? null : null;
   const [bidTarget, setBidTarget] = useState<MarketListing | null>(null);
   const [cancelTarget, setCancelTarget] = useState<MarketListing | null>(null);
   const [bidAmount, setBidAmount] = useState('');
@@ -193,9 +194,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
 
   useEffect(() => {
     mountedRef.current = true;
-    const detailsListing = detailsTarget ? listings.find(item => item.id === detailsTarget.id) ?? null : null;
-
-  return () => {
+    return () => {
       mountedRef.current = false;
       listingsRequestIdRef.current += 1;
       claimsRequestIdRef.current += 1;
