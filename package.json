@@ -120,7 +120,7 @@
     "test:lobby-duo-layout": "node tools/lobby-duo-layout-check.mjs",
     "test:result-modal-style": "node tools/result-modal-style-test.mjs",
     "test:market-layout": "node --check tools/market-layout-playwright.mjs && node tools/market-layout-playwright.mjs",
-    "test:market-actions": "node --experimental-strip-types tools/market-actions-smoke-test.mjs",
+    "test:market-actions": "node --check tools/market-actions-smoke-test.mjs && node --experimental-strip-types tools/market-actions-smoke-test.mjs",
     "test:market-two-account-simulation": "node tools/market-two-account-simulation.mjs",
     "test:market-claims": "node --experimental-strip-types tools/market-claims-smoke-test.mjs",
     "test:action-modals": "node tools/action-modal-style-test.mjs",
