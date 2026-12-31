@@ -284,6 +284,7 @@ assert.doesNotMatch(pageSource, /\.sort\s*\(/, 'MarketPage não deve reordenar a
 const listingCardSource = pageSource.slice(pageSource.indexOf('function ListingCard'), pageSource.indexOf('type Props'));
 assert.doesNotMatch(listingCardSource, /market-listing-details/);
 assert.match(pageSource, /listingDetails\(detailsTarget\)\.map/);
+assert.match(pageSource, /detailsListing && <div className="market-action-backdrop"[\s\S]*?detailsListing\.bidCount/, 'modal usa o anúncio atualizado da lista');
 assert.match(pageSource, /listing\.quantity > 1/, 'quantidade só acompanha o nome quando maior que um');
 assert.match(pageSource, /detailsTarget\.kind === 'meal' \? '1 refeição'/, 'refeição continua identificada como uma refeição');
 assert.match(pageSource, /listingDetails\(listing\)\.length > 0 \|\| Boolean\(listing\.classKey\)/, 'Detalhes só aparece quando há detalhes ou classe');
