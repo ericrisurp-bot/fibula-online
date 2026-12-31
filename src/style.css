@@ -17755,7 +17755,7 @@ body:has(.tailor-page) {
 @media(orientation:landscape) and (max-height:520px){.side-page.market-page .market-category-dialog{width:min(100%,520px)}.side-page.market-page .market-category-dialog-content{padding:8px}.side-page.market-page .market-category-options{gap:5px}.side-page.market-page .market-category-options button{min-height:44px;padding:7px 10px}}
 .market-listing-actions button:disabled{opacity:1;cursor:not-allowed}
 .market-cannot-cancel{align-self:center;color:var(--rl-card-muted, #4b628f);font-size:10px;font-weight:800}
-.market-action-backdrop{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;padding:12px;background:var(--rl-bg)}
+.market-action-backdrop{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;padding:12px;background:color-mix(in srgb,var(--rl-bg) 78%,transparent)}
 .market-action-dialog{width:min(390px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:9px;border:3px solid var(--rl-border, #1f3a6e);border-radius:14px;background:var(--rl-panel, #5d7fc8);color:var(--rl-text, #ffffff)}
 .market-action-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:var(--rl-head, #8247ee);color:var(--rl-head-fg, #ffffff)}
 .market-action-dialog>header h2{margin:0;font-size:15px;font-weight:950}
@@ -17787,7 +17787,7 @@ body:has(.tailor-page) {
 .market-claim-list{display:grid;gap:8px}
 .market-claim-card{display:grid;gap:8px;padding:10px;border:1px solid var(--rl-border);border-radius:9px;background:var(--rl-panel-soft);color:var(--rl-text)}
 .market-claim-main{display:flex;align-items:center;gap:10px;min-width:0}
-.market-claim-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:8px;background:var(--rl-card);color:var(--rl-card-fg);font-size:23px}
+.market-claim-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:2px solid var(--rl-border);border-radius:8px;background:var(--rl-card);color:var(--rl-card-fg);font-size:23px}
 .market-claim-main>div{display:grid;flex:1;min-width:0;gap:3px}
 .market-claim-main strong{font-size:12px;overflow-wrap:anywhere}
 .market-claim-main small{font-size:10px;color:var(--rl-text);overflow-wrap:anywhere}
@@ -17925,6 +17925,17 @@ body:has(.side-page.bau-side) .bau-action-backdrop .bau-action-dialog:not(.bau-a
 }
 
 
+
+.side-page.market-page .market-listing-icon[data-rarity="normal"],
+.side-page.market-page .market-claim-icon[data-rarity="normal"]{border-width:2px!important;border-style:solid!important;border-color:var(--rl-border)!important}
+.side-page.market-page .market-listing-icon[data-rarity="common"],
+.side-page.market-page .market-claim-icon[data-rarity="common"]{border-width:2px!important;border-style:solid!important;border-color:var(--rl-f-common)!important}
+.side-page.market-page .market-listing-icon[data-rarity="uncommon"],
+.side-page.market-page .market-claim-icon[data-rarity="uncommon"]{border-width:2px!important;border-style:solid!important;border-color:var(--rl-f-uncommon)!important}
+.side-page.market-page .market-listing-icon[data-rarity="rare"],
+.side-page.market-page .market-claim-icon[data-rarity="rare"]{border-width:2px!important;border-style:solid!important;border-color:var(--rl-f-rare)!important}
+.side-page.market-page .market-listing-icon[data-rarity="legendary"],
+.side-page.market-page .market-claim-icon[data-rarity="legendary"]{border-width:2px!important;border-style:solid!important;border-color:var(--rl-f-legend)!important}
 /* Baú: refeições prontas empilhadas em slots compactos, sem alterar a grade de recursos. */
 .side-page.bau-side .lobby-chest-meals {
   grid-template-columns:repeat(3,minmax(0,1fr));
