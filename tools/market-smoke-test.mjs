@@ -304,8 +304,8 @@ assert.match(pageSource, /data-rarity=\{claimRarityKey\(claim\)\}/);
 assert.match(pageSource, /function listingRarityKey\(listing: MarketListing\)/);
 assert.match(pageSource, /function claimRarityKey\(claim: MarketClaim\)/);
 for (const rarity of ['normal','common','uncommon','rare','legendary']) {
-  assert.match(marketCss, new RegExp('\\.market-listing-icon\\[data-rarity="' + rarity + '"\\]'));
-  assert.match(marketCss, new RegExp('\\.market-claim-icon\\[data-rarity="' + rarity + '"\\]'));
+  assert.ok(marketCss.includes('.market-listing-icon[data-rarity="' + rarity + '"]'), 'ícone do anúncio precisa ter borda para raridade ' + rarity);
+  assert.ok(marketCss.includes('.market-claim-icon[data-rarity="' + rarity + '"]'), 'ícone do resgate precisa ter borda para raridade ' + rarity);
 }
 assert.match(pageSource, /listing\.quantity > 1/, 'quantidade só acompanha o nome quando maior que um');
 assert.match(pageSource, /detailsListing\.kind === 'meal' \? '1 refeição'/, 'refeição continua identificada como uma refeição');
