@@ -227,6 +227,7 @@ assert.match(marketCss, /\.market-listing-meta b\{color:var\(--rl-card-fg\)/);
 assert.match(marketCss, /\.market-wallet>div>strong\{color:var\(--rl-text\)!important\}/);
 assert.match(marketCss, /\.market-category-dialog\{[\s\S]*?background:var\(--rl-panel/);
 assert.match(marketCss, /\.market-category-backdrop\{[\s\S]*?z-index:1300[\s\S]*?color-mix\(in srgb,var\(--rl-bg\) 78%,transparent\)/);
+assert.match(marketCss, /\.market-action-backdrop\{[^}]*background:color-mix\(in srgb,var\(--rl-bg\) 78%,transparent\)/, 'modais de ação usam fundo translúcido');
 assert.match(marketCss, /\.market-category-options button\{[^}]*min-height:44px/);
 assert.match(marketCss, /\.market-category-trigger\{[^}]*width:44px;height:44px/);
 assert.match(marketCss, /\.market-pagination button:disabled\{opacity:\.96/);
@@ -285,6 +286,27 @@ const listingCardSource = pageSource.slice(pageSource.indexOf('function ListingC
 assert.doesNotMatch(listingCardSource, /market-listing-details/);
 assert.match(pageSource, /listingDetails\(detailsListing\)\.map/, 'modal lista os detalhes do anúncio atualizado');
 assert.match(pageSource, /detailsListing && <div className="market-action-backdrop"[\s\S]*?detailsListing\.bidCount/, 'modal usa o anúncio atualizado da lista');
+assert.doesNotMatch(pageSource, /bidTarget/, 'o lance usa o modal de detalhes, sem estado separado');
+assert.match(pageSource, /aria-label="Detalhes do anúncio"/, 'o modal unificado mantém o rótulo de detalhes');
+assert.doesNotMatch(pageSource, /aria-label="Dar lance"/, 'não existe modal separado de lance');
+assert.match(pageSource, /detailsListing\.isHighBidder \? <p>Seu lance é o maior<\/p>/, 'maior lance aparece dentro do modal unificado');
+assert.match(pageSource, /detailsListing\.bidCount > 0 \? 'Cobrir lance' : 'Dar lance'/, 'o botão muda conforme a existência de lances');
+assert.match(pageSource, /onBid=\{item => \{ setDetailsTarget\(item\); setBidAmount\(String\(item\.currentBid === null \? item\.startPrice : item\.currentBid \+ \(config\?\.minIncrement \?\? 1\)\)\)/, 'Dar lance no card abre o modal unificado com o mínimo');
+assert.match(pageSource, /onDetails=\{item => \{ setDetailsTarget\(item\); setBidAmount\(String\(item\.currentBid === null \? item\.startPrice : item\.currentBid \+ \(config\?\.minIncrement \?\? 1\)\)\)/, 'Detalhes abre o modal com o valor mínimo preenchido');
+assert.match(pageSource, /getMarketMinimumBid\(detailsListing/);
+assert.match(pageSource, /isMarketBidAmountValid\(parsedBidAmount, detailsListing, coinCount, config\)/);
+assert.match(pageSource, /setDetailsTarget\(null\); setBidAmount\(''\)/, 'lance concluído fecha o modal unificado');
+assert.match(pageSource, /disabled=\{actionBusy\} onClick=\{\(\) => setDetailsTarget\(null\)\}>×/);
+assert.match(pageSource, /event\.target === event\.currentTarget && !actionBusy\) setDetailsTarget\(null\)/);
+assert.match(pageSource, /listingRarityKey\(listing\)/);
+assert.match(pageSource, /data-rarity=\{listingRarityKey\(detailsListing\)\}/);
+assert.match(pageSource, /data-rarity=\{claimRarityKey\(claim\)\}/);
+assert.match(pageSource, /function listingRarityKey\(listing: MarketListing\)/);
+assert.match(pageSource, /function claimRarityKey\(claim: MarketClaim\)/);
+for (const rarity of ['normal','common','uncommon','rare','legendary']) {
+  assert.match(marketCss, new RegExp('\\.market-listing-icon\\[data-rarity="' + rarity + '"\\]'));
+  assert.match(marketCss, new RegExp('\\.market-claim-icon\\[data-rarity="' + rarity + '"\\]'));
+}
 assert.match(pageSource, /listing\.quantity > 1/, 'quantidade só acompanha o nome quando maior que um');
 assert.match(pageSource, /detailsListing\.kind === 'meal' \? '1 refeição'/, 'refeição continua identificada como uma refeição');
 assert.match(pageSource, /listingDetails\(listing\)\.length > 0 \|\| Boolean\(listing\.classKey\)/, 'Detalhes só aparece quando há detalhes ou classe');
