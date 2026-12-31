@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
-import { inventoryItemIcon, itemLabel, itemRarityGlow, rarityGlowStyle } from '../game/itemPresentation';
+import { inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey, rarityGlowStyle } from '../game/itemPresentation';
 import { parseCoreItemId } from '../game/cores';
 import { armorSpriteUrl, weaponSpriteUrl } from '../game/equipmentSprites';
 import { normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from '../game/cooking';
@@ -56,6 +56,20 @@ function listingTitle(listing: MarketListing): string {
   if (listing.category === 'nucleo_aberto') return 'Núcleo aberto';
   return CATEGORY_LABELS[listing.category];
 }
+function normalizeRarityKey(value: unknown): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' {
+  return value === 'common' || value === 'uncommon' || value === 'rare' || value === 'legendary' ? value : 'normal';
+}
+function listingRarityKey(listing: MarketListing): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' {
+  if (listing.meal) return normalizeRarityKey(listing.meal.rarity);
+  if (listing.itemId) return itemRarityKey(listing.itemId);
+  return normalizeRarityKey(listing.rarity);
+}
+function claimRarityKey(claim: MarketClaim): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' {
+  if (claim.meal) return normalizeRarityKey(claim.meal.rarity);
+  if (claim.itemId) return itemRarityKey(claim.itemId);
+  return normalizeRarityKey(claim.equipment?.rarity);
+}
+
 function cookingMealEffectsSummary(meal: CookingMeal): string[] {
   const effects = normalizeCookingMealEffects(meal).effects;
   const labels: Record<string, string> = { forca: 'Força', destreza: 'Destreza', inteligencia: 'Inteligência', bonusDano: 'Dano', velocidadeAtaque: 'Velocidade de ataque', velocidadeMovimento: 'Velocidade de movimento', velocidadeColeta: 'Velocidade de coleta' };
@@ -135,7 +149,7 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel, onDetails }
   const hasDetails = listingDetails(listing).length > 0 || Boolean(listing.classKey);
   return <article className="market-listing-card">
     <header className="market-listing-heading">
-      <span className="market-listing-icon" style={iconStyle}>{listingIcon(listing)}</span>
+      <span className="market-listing-icon" data-rarity={listingRarityKey(listing)} style={iconStyle}>{listingIcon(listing)}</span>
       <div className="market-listing-title"><strong>{listingTitle(listing)}{listing.quantity > 1 ? ` × ${formatCoins(listing.quantity)}` : ''}</strong></div>
       <div className="market-listing-tags">{listing.isMine && <span>Seu anúncio</span>}{listing.isHighBidder && <span>Seu lance</span>}</div>
     </header>
@@ -177,7 +191,6 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [detailsTarget, setDetailsTarget] = useState<MarketListing | null>(null);
   const detailsListing = detailsTarget ? listings.find(item => item.id === detailsTarget.id) ?? null : null;
-  const [bidTarget, setBidTarget] = useState<MarketListing | null>(null);
   const [cancelTarget, setCancelTarget] = useState<MarketListing | null>(null);
   const [bidAmount, setBidAmount] = useState('');
   const [actionError, setActionError] = useState('');
@@ -311,7 +324,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
     : equipmentIcon(claim.equipment, claim.kind) ?? (claim.itemId ? inventoryItemIcon(claim.itemId) : <span aria-hidden="true">🪙</span>);
   const claimCard = (claim: MarketClaim) => <article className="market-claim-card" key={claim.id}>
     <div className="market-claim-main">
-      <span className="market-claim-icon">{claimIcon(claim)}</span>
+      <span className="market-claim-icon" data-rarity={claimRarityKey(claim)}>{claimIcon(claim)}</span>
       <div><strong>{claim.type === 'coins_refund' ? 'Moedas devolvidas' : claimTitle(claim)}</strong>
         {claim.equipment && <small>{RARITY_LABELS[claim.equipment.rarity]} · {attributesSummary(claim.equipment.attributes)}</small>}
         {claim.meal && <small>{RARITY_LABELS[claim.meal.rarity]} · {cookingMealEffectsSummary(claim.meal).join(' · ')}</small>}
@@ -396,16 +409,16 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
   const hasNextPage = listings.length === PAGE_SIZE;
   const rangeLabel = useMemo(() => listings.length ? `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + listings.length}` : '0', [page, listings.length]);
 
-  const minimumBid = bidTarget ? getMarketMinimumBid(bidTarget, config?.minIncrement ?? 1) : 0;
+  const minimumBid = detailsListing ? getMarketMinimumBid(detailsListing, config?.minIncrement ?? 1) : 0;
   const parsedBidAmount = /^\d+$/.test(bidAmount) ? Number(bidAmount) : NaN;
-  const bidIsValid = Boolean(bidTarget && config && isMarketBidAmountValid(parsedBidAmount, bidTarget, coinCount, config));
+  const bidIsValid = Boolean(detailsListing && config && isMarketBidAmountValid(parsedBidAmount, detailsListing, coinCount, config));
   const runBid = async () => {
-    if (!bidTarget || !config || !fibulaSupabase || !online || !bidIsValid || !acquireMarketActionLock(actionBusyRef)) return; setActionBusy(true); setActionError('');
+    if (!detailsListing || !config || !fibulaSupabase || !online || !bidIsValid || !acquireMarketActionLock(actionBusyRef)) return; setActionBusy(true); setActionError('');
     try {
-      const result = await placeMarketBid(fibulaSupabase, { listingId: bidTarget.id, amount: parsedBidAmount });
+      const result = await placeMarketBid(fibulaSupabase, { listingId: detailsListing.id, amount: parsedBidAmount });
       setListings(current => current.map(item => item.id === result.listing.id ? result.listing : item));
       setServerOffset(Date.parse(result.serverNow) - Date.now());
-      setBidTarget(null); setBidAmount(''); void onWalletRefresh?.();
+      setDetailsTarget(null); setBidAmount(''); void onWalletRefresh?.();
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Não foi possível registrar o lance.';
       setActionError(message);
@@ -448,7 +461,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
             : loading ? <div className="market-loading"><LoadingSpinner /></div>
             : error ? <div className="market-empty" role="alert"><strong>Não foi possível carregar o Market</strong><p>{error}</p><button type="button" onClick={() => { void loadConfig(); void loadListings(true); }}>Tentar de novo</button></div>
             : listings.length === 0 ? <div className="market-empty"><span aria-hidden="true">🪙</span><strong>Nenhum anúncio nesta categoria.</strong><p>Não há anúncios ativos para os filtros selecionados.</p></div>
-            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} scope={scope} online={online} onBid={item => { setBidTarget(item); setBidAmount(String(item.currentBid === null ? item.startPrice : item.currentBid + (config?.minIncrement ?? 1))); setActionError(''); }} onCancel={item => { setCancelTarget(item); setActionError(''); }} onDetails={item => setDetailsTarget(item)} />)}</div>}
+            : <div className="market-listings" aria-live="polite">{listings.map(listing => <ListingCard key={listing.id} listing={listing} now={serverNow} scope={scope} online={online} onBid={item => { setDetailsTarget(item); setBidAmount(String(item.currentBid === null ? item.startPrice : item.currentBid + (config?.minIncrement ?? 1))); setActionError(''); }} onCancel={item => { setCancelTarget(item); setActionError(''); }} onDetails={item => { setDetailsTarget(item); setBidAmount(String(item.currentBid === null ? item.startPrice : item.currentBid + (config?.minIncrement ?? 1))); setActionError(''); }} />)}</div>}
         </div>
         <div className="market-filter-row">
           <span className="market-active-filters">Categoria: {category === null ? 'Todas' : CATEGORY_LABELS[category]}{category === 'arma' && classKey ? ' · ' + CLASS_LABELS[classKey] : ''}</span>
@@ -475,32 +488,34 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
           </div>
         </nav>
         {actionNotice && <p className="market-action-notice" role="status">{actionNotice}</p>}
-        {detailsListing && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailsTarget(null); }}>
+        {detailsListing && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !actionBusy) setDetailsTarget(null); }}>
           <section className="market-action-dialog market-details-dialog" role="dialog" aria-modal="true" aria-label="Detalhes do anúncio">
-            <header><h2>Detalhes do anúncio</h2><button type="button" aria-label="Fechar" onClick={() => setDetailsTarget(null)}>×</button></header>
+            <header><h2>Detalhes do anúncio</h2><button type="button" aria-label="Fechar" disabled={actionBusy} onClick={() => setDetailsTarget(null)}>×</button></header>
             <div className="market-action-card market-details-card">
-              <div className="market-details-heading"><span className="market-listing-icon" style={detailsListing.meal ? rarityGlowStyle(detailsListing.meal.rarity) : detailsListing.itemId ? itemRarityGlow(detailsListing.itemId) : rarityGlowStyle(detailsListing.rarity)}>{listingIcon(detailsListing)}</span><strong>{listingTitle(detailsListing)}</strong></div>
-              <p>{CATEGORY_LABELS[detailsListing.category]}{detailsListing.rarity ? ` · ${RARITY_LABELS[detailsListing.rarity] ?? detailsListing.rarity}` : ''}</p>
+              <div className="market-details-heading"><span className="market-listing-icon" data-rarity={listingRarityKey(detailsListing)} style={detailsListing.meal ? rarityGlowStyle(detailsListing.meal.rarity) : detailsListing.itemId ? itemRarityGlow(detailsListing.itemId) : rarityGlowStyle(detailsListing.rarity)}>{listingIcon(detailsListing)}</span><strong>{listingTitle(detailsListing)}</strong></div>
+              <p>{CATEGORY_LABELS[detailsListing.category]} · {RARITY_LABELS[listingRarityKey(detailsListing)]}</p>
               {detailsListing.classKey && <p>Classe: <strong>{CLASS_LABELS[detailsListing.classKey]}</strong></p>}
               {listingDetails(detailsListing).length > 0 && <ul className="market-details-list">{listingDetails(detailsListing).map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
               <p>Quantidade: <strong>{detailsListing.kind === 'meal' ? '1 refeição' : formatCoins(detailsListing.quantity)}</strong></p>
               <p>Lances: <strong>{detailsListing.bidCount}</strong></p>
-              <div className="market-action-buttons"><button type="button" onClick={() => setDetailsTarget(null)}>Fechar</button></div>
-            </div>
-          </section>
-        </div>}
-        {bidTarget && <div className="market-action-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !actionBusy) setBidTarget(null); }}>
-          <section className="market-action-dialog" role="dialog" aria-modal="true" aria-label="Dar lance">
-            <header><h2>Dar lance</h2><button type="button" aria-label="Fechar" disabled={actionBusy} onClick={() => setBidTarget(null)}>×</button></header>
-            <div className="market-action-card">
-              <p>Valor mínimo: <strong>{formatCoins(minimumBid)} 🪙</strong></p>
-              <label htmlFor="market-bid-amount">Seu lance</label>
-              <input id="market-bid-amount" type="number" inputMode="numeric" step="1" min={minimumBid} max={Math.min(coinCount, config?.maxPrice ?? coinCount)} value={bidAmount} onChange={event => setBidAmount(event.target.value)} />
-              <p>Saldo atual: <strong>{formatCoins(coinCount)} 🪙</strong></p>
-              <small>As moedas do lance ficam reservadas e voltam se alguém cobrir.</small>
-              {!online && <p role="status">O Market precisa de internet</p>}
-              {actionError && <p className="market-action-error" role="alert">{actionError}</p>}
-              <div className="market-action-buttons"><button type="button" className="market-action-primary" disabled={!online || actionBusy || !bidIsValid} onClick={() => { void runBid(); }}>{actionBusy ? 'Enviando…' : 'Confirmar lance'}</button><button type="button" disabled={actionBusy} onClick={() => setBidTarget(null)}>Cancelar</button></div>
+              <div className="market-details-prices">
+                <p>Inicial: <strong>{formatCoins(detailsListing.startPrice)} 🪙</strong></p>
+                <p>Atual: <strong>{detailsListing.bidCount > 0 ? `${formatCoins(detailsListing.currentBid ?? detailsListing.startPrice)} 🪙` : 'sem lances'}</strong></p>
+                <p>{detailsListing.bidCount > 0 ? 'Termina em' : 'Expira em'}: <strong>{formatMarketCountdown(detailsListing.endsAt ?? detailsListing.expiresAt, serverNow)}</strong></p>
+              </div>
+              {!detailsListing.isMine && (scope === 'browse' || scope === 'bidding') && <section className="market-bid-section">
+                {detailsListing.isHighBidder ? <p>Seu lance é o maior</p> : <>
+                  <p>Valor mínimo: <strong>{formatCoins(minimumBid)} 🪙</strong></p>
+                  <label htmlFor="market-bid-amount">Seu lance</label>
+                  <input id="market-bid-amount" type="number" inputMode="numeric" step="1" min={minimumBid} max={Math.min(coinCount, config?.maxPrice ?? coinCount)} value={bidAmount} onChange={event => setBidAmount(event.target.value)} />
+                  <p>Saldo atual: <strong>{formatCoins(coinCount)} 🪙</strong></p>
+                  <small>As moedas do lance ficam reservadas e voltam se alguém cobrir.</small>
+                  {!online && <p role="status">O Market precisa de internet</p>}
+                  {actionError && <p className="market-action-error" role="alert">{actionError}</p>}
+                  <div className="market-action-buttons"><button type="button" className="market-action-primary" disabled={!online || actionBusy || !bidIsValid} onClick={() => { void runBid(); }}>{actionBusy ? 'Enviando…' : detailsListing.bidCount > 0 ? 'Cobrir lance' : 'Dar lance'}</button></div>
+                </>}
+              </section>}
+              <div className="market-action-buttons"><button type="button" disabled={actionBusy} onClick={() => setDetailsTarget(null)}>Fechar</button></div>
             </div>
           </section>
         </div>}
