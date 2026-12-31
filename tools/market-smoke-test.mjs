@@ -303,6 +303,18 @@ assert.match(pageSource, /data-rarity=\{listingRarityKey\(detailsListing\)\}/);
 assert.match(pageSource, /data-rarity=\{claimRarityKey\(claim\)\}/);
 assert.match(pageSource, /function listingRarityKey\(listing: MarketListing\)/);
 assert.match(pageSource, /function claimRarityKey\(claim: MarketClaim\)/);
+assert.match(pageSource, /className="market-listing-icon" data-rarity=\{listingRarityKey\(listing\)\}/, 'card do anúncio expõe a chave de raridade no ícone');
+assert.match(pageSource, /if \(listing\.meal\) return normalizeRarityKey\(listing\.meal\.rarity\)/);
+assert.match(pageSource, /if \(listing\.itemId\) return itemRarityKey\(listing\.itemId\)/);
+assert.match(pageSource, /return normalizeRarityKey\(listing\.rarity\)/);
+assert.match(pageSource, /if \(claim\.meal\) return normalizeRarityKey\(claim\.meal\.rarity\)/);
+assert.match(pageSource, /if \(claim\.itemId\) return itemRarityKey\(claim\.itemId\)/);
+assert.match(pageSource, /return normalizeRarityKey\(claim\.equipment\?\.rarity\)/);
+for (const [rarity, token] of [['normal','--rl-border'],['common','--rl-f-common'],['uncommon','--rl-f-uncommon'],['rare','--rl-f-rare'],['legendary','--rl-f-legend']]) {
+  assert.ok(marketCss.includes('border-width:2px!important;border-style:solid!important;border-color:var(' + token + ')!important'), 'borda da raridade ' + rarity + ' usa o token correto');
+}
+assert.match(marketCss, /\.market-claim-icon\{[^}]*border:2px solid var\(--rl-border\)/, 'ícone do Resgate recebe borda base');
+
 for (const rarity of ['normal','common','uncommon','rare','legendary']) {
   assert.ok(marketCss.includes('.market-listing-icon[data-rarity="' + rarity + '"]'), 'ícone do anúncio precisa ter borda para raridade ' + rarity);
   assert.ok(marketCss.includes('.market-claim-icon[data-rarity="' + rarity + '"]'), 'ícone do resgate precisa ter borda para raridade ' + rarity);
