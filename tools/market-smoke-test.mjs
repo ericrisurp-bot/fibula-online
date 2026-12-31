@@ -283,7 +283,7 @@ assert.doesNotMatch(pageSource, /crafted_by|craftedBy/);
 assert.doesNotMatch(pageSource, /\.sort\s*\(/, 'MarketPage não deve reordenar anúncios no cliente');
 const listingCardSource = pageSource.slice(pageSource.indexOf('function ListingCard'), pageSource.indexOf('type Props'));
 assert.doesNotMatch(listingCardSource, /market-listing-details/);
-assert.match(pageSource, /listingDetails\(detailsTarget\)\.map/);
+assert.match(pageSource, /listingDetails\(detailsListing\)\.map/, 'modal lista os detalhes do anúncio atualizado');
 assert.match(pageSource, /detailsListing && <div className="market-action-backdrop"[\s\S]*?detailsListing\.bidCount/, 'modal usa o anúncio atualizado da lista');
 assert.match(pageSource, /listing\.quantity > 1/, 'quantidade só acompanha o nome quando maior que um');
 assert.match(pageSource, /detailsTarget\.kind === 'meal' \? '1 refeição'/, 'refeição continua identificada como uma refeição');
