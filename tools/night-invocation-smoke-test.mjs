@@ -111,13 +111,13 @@ try {
   const duoGuest = createEngine(true);
   prepareDay(duoHost, 18.5);
   prepareDay(duoGuest, 18.5);
-  duoHost.state.inventory = [{ itemId: 'wood', quantity: 12 }];
-  duoGuest.state.inventory = [{ itemId: 'wood', quantity: 10 }];
-  assert.equal(duoHost.canInvokeNight('wood', 10), true);
-  assert.equal(duoHost.consumeNightInvocationCost('wood', 10), true);
-  assert.deepEqual(duoHost.state.inventory, [{ itemId: 'wood', quantity: 2 }]);
-  assert.deepEqual(duoGuest.state.inventory, [{ itemId: 'wood', quantity: 10 }],
-    'O convidado não consome madeira; a UI só libera a solicitação ao host.');
+  duoHost.state.inventory = [{ itemId: 'charcoal', quantity: 12 }];
+  duoGuest.state.inventory = [{ itemId: 'charcoal', quantity: 10 }];
+  assert.equal(duoHost.canInvokeNight('charcoal', 10), true);
+  assert.equal(duoHost.consumeNightInvocationCost('charcoal', 10), true);
+  assert.deepEqual(duoHost.state.inventory, [{ itemId: 'charcoal', quantity: 2 }]);
+  assert.deepEqual(duoGuest.state.inventory, [{ itemId: 'charcoal', quantity: 10 }],
+    'O convidado não consome carvão; a UI só libera a solicitação ao host.');
 
   const baseState = {
     match_id: 'match-night-test', status: 'playing', current_night: 2,
@@ -204,6 +204,10 @@ try {
     'Heartbeat recupera a invocação mesmo sem aviso Realtime.');
   await heartbeatTransport.disconnect();
 
+  assert.match(app, /consumeNightInvocationCost\('charcoal', 10\)/, 'O host consome 10 carvões após a aceitação.');
+  assert.doesNotMatch(app, /consumeNightInvocationCost\('wood'/, 'A invocação Duo não consome madeira.');
+  assert.match(app, /duoPeer\?\.role === 'host' && campfireCharcoalInBag >= campfireInvocationCost/,
+    'A UI valida os 10 carvões na mochila do host.');
   assert.match(app, /duoPeer\?\.role !== 'host'/);
   assert.match(app, /if \(campfireInvocationCanStart\) \{\s*void invokeNightFromCampfire\(\);\s*return;\s*\}/,
     'A ação de fogueira inicia a invocação diretamente, sem abrir o menu.');
