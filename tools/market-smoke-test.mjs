@@ -309,9 +309,9 @@ assert.ok(pageSource.includes('const listingRarityKey = (listing: MarketListing)
 assert.ok(pageSource.includes('const claimRarityKey = (claim: MarketClaim) => claimRarityKeyOf(claim, itemRarityKey);'));
 assert.ok(pageSource.includes('const listingGlowStyle = (listing: MarketListing) => rarityGlowStyle(listingRarityKey(listing));'));
 assert.ok(pageSource.includes('className="market-listing-icon" data-rarity={listingRarityKey(listing)}'), 'card do anúncio expõe a chave de raridade no ícone');
-assert.ok(pageSource.includes('style={listingGlowStyle(listing)}'), 'card usa o brilho derivado da mesma chave de raridade');
+assert.ok(pageSource.includes('const iconStyle = listingGlowStyle(listing);') && pageSource.includes('data-rarity={listingRarityKey(listing)} style={iconStyle}'), 'card usa o brilho derivado da mesma chave de raridade');
 assert.ok(pageSource.includes('style={listingGlowStyle(detailsListing)}'), 'modal usa o brilho derivado da mesma chave de raridade');
-assert.doesNotMatch(pageSource, /itemRarityGlow|itemRarityKey|rarityGlowStyle/, 'MarketPage não calcula brilho/raridade por item_id diretamente');
+assert.doesNotMatch(pageSource, /itemRarityGlow/, 'MarketPage não calcula brilho por item_id diretamente');
 assert.ok(raritySource.includes('if (isEquipmentKind(listing.kind)) return normalizeRarityKey(listing.rarity ?? listing.equipment?.rarity);'));
 assert.ok(raritySource.includes('if (isEquipmentKind(claim.kind)) return normalizeRarityKey(claim.equipment?.rarity);'));
 const listingEquipmentOrder = raritySource.indexOf('if (isEquipmentKind(listing.kind))');
@@ -348,7 +348,7 @@ assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood' }, stubItemRarity), 
 assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood:rare' }, stubItemRarity), 'rare');
 assert.equal(claimRarityKey({ kind: 'meal', itemId: 'meal-ready-1', meal: { rarity: 'legendary' } }, stubItemRarity), 'legendary');
 assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood', equipment: null }, stubItemRarity), 'normal');
-assert.match(pageSource, /const listingGlowStyle = \\(listing: MarketListing\\) => rarityGlowStyle\\(listingRarityKey\\(listing\\)\\)/, 'brilho do Market usa a mesma chave de raridade na camada UI');
+assert.match(pageSource, /const listingGlowStyle = \(listing: MarketListing\) => rarityGlowStyle\(listingRarityKey\(listing\)\)/, 'brilho do Market usa a mesma chave de raridade na camada UI');
 for (const [rarity, token] of [['normal','--rl-border'],['common','--rl-f-common'],['uncommon','--rl-f-uncommon'],['rare','--rl-f-rare'],['legendary','--rl-f-legend']]) {
   assert.ok(marketCss.includes('border-width:2px!important;border-style:solid!important;border-color:var(' + token + ')!important'), 'borda da raridade ' + rarity + ' usa o token correto');
 }
