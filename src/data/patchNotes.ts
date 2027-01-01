@@ -7,6 +7,46 @@ export type PatchNote = {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.10',
+    date: '2027-01-01',
+    sections: [
+      {
+        title: 'O que há de novo?',
+        items: [
+          'Invocar a noite: agora você pode adiantar a noite pela fogueira, no Solo e no Duo.',
+          'Refeições prontas agora podem ser vendidas no Market, direto pelo Baú.',
+        ],
+      },
+      {
+        title: 'Invocação da noite',
+        items: [
+          'Solo: custa 5 carvões da mochila. Duo: só o líder invoca, e custa 10 madeiras da mochila dele.',
+          'Só dá para invocar com a fogueira parada, nos primeiros 30 segundos do dia. Depois de invocar, a noite chega em 10 segundos, com o anoitecer gradual.',
+          'É preciso ter a casa, a refinaria e a tecelaria construídas.',
+          'Se você morrer durante a invocação, o custo não volta. Partidas com noite invocada contam normalmente no Ranking.',
+        ],
+      },
+      {
+        title: 'Market',
+        items: [
+          'A lista agora mostra primeiro os anúncios que terminam antes.',
+          'O vendedor é anônimo: o Market não mostra quem está vendendo.',
+          'Cards mais limpos: ícone, valor inicial, valor atual e tempo restante. Toque em Detalhes para ver os atributos do item.',
+          'Dê ou cubra o lance direto na janela de detalhes, sem precisar fechar nada.',
+          'Armas e armaduras agora aparecem com a imagem do item, e os atributos ficam arredondados.',
+          'A raridade aparece por cor na borda do ícone, igual ao Baú.',
+          'As janelas do Market abrem por cima da página, sem cobrir o fundo.',
+        ],
+      },
+      {
+        title: 'Interface',
+        items: [
+          'O título da tela de entrada aparece mais rápido.',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.9',
     date: '2026-12-27',
     sections: [
