@@ -18,7 +18,7 @@ Permitir que jogadores preparados iniciem uma noite/horda antes do ciclo natural
 
 - Os dois mundos começam no mesmo marco de dia.
 - Somente o líder (host), vivo e em partida ativa, solicita a invocação. O convidado nunca chama o RPC.
-- Custo de **10 madeiras** da mochila do líder.
+- Custo de **10 carvões** da mochila do líder.
 - A fogueira deve existir, estar sem produção, e o pedido deve ocorrer nos primeiros 30 segundos do dia.
 - O cliente do líder chama `fibula_duo_request_night_invocation(p_match_id, p_day_elapsed_seconds)`. O servidor valida identidade, papel, vida, partida ativa e janela de 30 segundos.
 - O servidor persiste `invocation_started_at`, `invocation_starts_at` (10 segundos após o pedido), `invocation_night_number`, `invocation_day_elapsed_seconds` e `server_now`. Pedidos repetidos na mesma noite retornam `duplicate: true` com o mesmo horário.
