@@ -20,7 +20,7 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         title: 'Invocação da noite',
         items: [
-          'Solo: custa 5 carvões da mochila. Duo: só o líder invoca, e custa 10 madeiras da mochila dele.',
+          'Solo: custa 5 carvões da mochila. Duo: só o líder invoca, e custa 10 carvões da mochila dele.',
           'Só dá para invocar com a fogueira parada, nos primeiros 30 segundos do dia. Depois de invocar, a noite chega em 10 segundos, com o anoitecer gradual.',
           'É preciso ter a casa, a refinaria e a tecelaria construídas.',
           'Se você morrer durante a invocação, o custo não volta. Partidas com noite invocada contam normalmente no Ranking.',

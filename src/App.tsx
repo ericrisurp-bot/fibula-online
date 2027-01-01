@@ -2293,10 +2293,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   const campfireWorking = engineRef.current?.isCampfireWorking ?? !!state.campfireProduction;
   const campfireReadyForProduction = !campHasBuildableStructure && !campfireWorking && campfireWoodInBag > 0;
   const campfireInvocationIsDuo = engineRef.current?.isCooperative ?? false;
-  const campfireInvocationCostKind = campfireInvocationIsDuo ? 'wood' : 'charcoal';
+  const campfireInvocationCostKind = 'charcoal' as const;
   const campfireInvocationCost = campfireInvocationIsDuo ? 10 : 5;
   const campfireInvocationHasCost = campfireInvocationIsDuo
-    ? duoPeer?.role === 'host' && campfireWoodInBag >= campfireInvocationCost
+    ? duoPeer?.role === 'host' && campfireCharcoalInBag >= campfireInvocationCost
     : campfireCharcoalInBag >= campfireInvocationCost;
   const campfireInvocationCanStart = campfireInvocationHasCost
     && (engineRef.current?.canInvokeNight(campfireInvocationCostKind, campfireInvocationCost) ?? false);
@@ -5878,10 +5878,10 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
             && serverState.invocation_day_elapsed_seconds !== undefined) {
             const invocationKey = `${matchId}:${serverState.current_night}`;
             if (role === 'host' && duoInvocationCostConsumedRef.current !== invocationKey) {
-              if (engine.consumeNightInvocationCost('wood', 10)) {
+              if (engine.consumeNightInvocationCost('charcoal', 10)) {
                 duoInvocationCostConsumedRef.current = invocationKey;
               } else {
-                setDuoNotice('A invocação foi aceita pelo servidor, mas não foi possível consumir as 10 madeiras locais.');
+                setDuoNotice('A invocação foi aceita pelo servidor, mas não foi possível consumir os 10 carvões locais.');
               }
             }
             const estimatedServerNow = typeof serverState.server_time_offset_ms === 'number'
