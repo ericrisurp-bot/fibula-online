@@ -39,7 +39,7 @@ assert.deepEqual(getPatchNote('0.2.10')?.sections.map(section => section.title),
 assert.deepEqual(getPatchNote('0.2.10')?.sections.flatMap(section => section.items), [
   'Invocar a noite: agora você pode adiantar a noite pela fogueira, no Solo e no Duo.',
   'Refeições prontas agora podem ser vendidas no Market, direto pelo Baú.',
-  'Solo: custa 5 carvões da mochila. Duo: só o líder invoca, e custa 10 madeiras da mochila dele.',
+  'Solo: custa 5 carvões da mochila. Duo: só o líder invoca, e custa 10 carvões da mochila dele.',
   'Só dá para invocar com a fogueira parada, nos primeiros 30 segundos do dia. Depois de invocar, a noite chega em 10 segundos, com o anoitecer gradual.',
   'É preciso ter a casa, a refinaria e a tecelaria construídas.',
   'Se você morrer durante a invocação, o custo não volta. Partidas com noite invocada contam normalmente no Ranking.',
