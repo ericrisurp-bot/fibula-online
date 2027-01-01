@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
-import { inventoryItemIcon, itemLabel, itemRarityGlow, itemRarityKey, rarityGlowStyle } from '../game/itemPresentation';
+import { inventoryItemIcon, itemLabel } from '../game/itemPresentation';
+import { claimRarityKey, listingGlowStyle, listingRarityKey } from '../game/marketRarity';
 import { parseCoreItemId } from '../game/cores';
 import { armorSpriteUrl, weaponSpriteUrl } from '../game/equipmentSprites';
 import { normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from '../game/cooking';
@@ -56,20 +57,6 @@ function listingTitle(listing: MarketListing): string {
   if (listing.category === 'nucleo_aberto') return 'Núcleo aberto';
   return CATEGORY_LABELS[listing.category];
 }
-function normalizeRarityKey(value: unknown): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' {
-  return value === 'common' || value === 'uncommon' || value === 'rare' || value === 'legendary' ? value : 'normal';
-}
-function listingRarityKey(listing: MarketListing): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' {
-  if (listing.meal) return normalizeRarityKey(listing.meal.rarity);
-  if (listing.itemId) return itemRarityKey(listing.itemId);
-  return normalizeRarityKey(listing.rarity);
-}
-function claimRarityKey(claim: MarketClaim): 'normal' | 'common' | 'uncommon' | 'rare' | 'legendary' {
-  if (claim.meal) return normalizeRarityKey(claim.meal.rarity);
-  if (claim.itemId) return itemRarityKey(claim.itemId);
-  return normalizeRarityKey(claim.equipment?.rarity);
-}
-
 function cookingMealEffectsSummary(meal: CookingMeal): string[] {
   const effects = normalizeCookingMealEffects(meal).effects;
   const labels: Record<string, string> = { forca: 'Força', destreza: 'Destreza', inteligencia: 'Inteligência', bonusDano: 'Dano', velocidadeAtaque: 'Velocidade de ataque', velocidadeMovimento: 'Velocidade de movimento', velocidadeColeta: 'Velocidade de coleta' };
@@ -145,7 +132,7 @@ function ListingCard({ listing, now, scope, online, onBid, onCancel, onDetails }
   const target = listing.endsAt ?? listing.expiresAt;
   const hasBids = listing.bidCount > 0;
   const countdown = formatMarketCountdown(target, now);
-  const iconStyle = listing.meal ? rarityGlowStyle(listing.meal.rarity) : listing.itemId ? itemRarityGlow(listing.itemId) : rarityGlowStyle(listing.rarity);
+  const iconStyle = listingGlowStyle(listing);
   const hasDetails = listingDetails(listing).length > 0 || Boolean(listing.classKey);
   return <article className="market-listing-card">
     <header className="market-listing-heading">
@@ -492,7 +479,7 @@ export default function MarketPage({ onBack, onOpenSidePage, coinCount, onWallet
           <section className="market-action-dialog market-details-dialog" role="dialog" aria-modal="true" aria-label="Detalhes do anúncio">
             <header><h2>Detalhes do anúncio</h2><button type="button" aria-label="Fechar" disabled={actionBusy} onClick={() => setDetailsTarget(null)}>×</button></header>
             <div className="market-action-card market-details-card">
-              <div className="market-details-heading"><span className="market-listing-icon" data-rarity={listingRarityKey(detailsListing)} style={detailsListing.meal ? rarityGlowStyle(detailsListing.meal.rarity) : detailsListing.itemId ? itemRarityGlow(detailsListing.itemId) : rarityGlowStyle(detailsListing.rarity)}>{listingIcon(detailsListing)}</span><strong>{listingTitle(detailsListing)}</strong></div>
+              <div className="market-details-heading"><span className="market-listing-icon" data-rarity={listingRarityKey(detailsListing)} style={listingGlowStyle(detailsListing)}>{listingIcon(detailsListing)}</span><strong>{listingTitle(detailsListing)}</strong></div>
               <p>{CATEGORY_LABELS[detailsListing.category]} · {RARITY_LABELS[listingRarityKey(detailsListing)]}</p>
               {detailsListing.classKey && <p>Classe: <strong>{CLASS_LABELS[detailsListing.classKey]}</strong></p>}
               {listingDetails(detailsListing).length > 0 && <ul className="market-details-list">{listingDetails(detailsListing).map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
