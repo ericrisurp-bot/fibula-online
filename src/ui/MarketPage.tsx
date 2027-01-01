@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
-import { inventoryItemIcon, itemLabel } from '../game/itemPresentation';
-import { claimRarityKey, listingGlowStyle, listingRarityKey } from '../game/marketRarity';
+import { inventoryItemIcon, itemLabel, itemRarityKey, rarityGlowStyle } from '../game/itemPresentation';
+import { claimRarityKey as claimRarityKeyOf, listingRarityKey as listingRarityKeyOf } from '../game/marketRarity';
 import { parseCoreItemId } from '../game/cores';
 import { armorSpriteUrl, weaponSpriteUrl } from '../game/equipmentSprites';
 import { normalizeCookingMealEffects, type CookingMeal, type CookingServerState } from '../game/cooking';
@@ -13,6 +13,10 @@ import {
 import LoadingSpinner from './LoadingSpinner';
 import PageFrame from './PageFrame';
 import SideNav, { type SideNavId } from './SideNav';
+
+const listingRarityKey = (listing: MarketListing) => listingRarityKeyOf(listing, itemRarityKey);
+const claimRarityKey = (claim: MarketClaim) => claimRarityKeyOf(claim, itemRarityKey);
+const listingGlowStyle = (listing: MarketListing) => rarityGlowStyle(listingRarityKey(listing));
 
 const PAGE_SIZE = 50;
 const CATEGORY_OPTIONS: Array<{ value: MarketCategory; label: string }> = [
