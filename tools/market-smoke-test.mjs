@@ -3,8 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { ARMOR_PIECE_SPRITE_NAMES, WEAPON_SPRITE_FILES, armorSpriteUrl, weaponSpriteUrl } from '../src/game/equipmentSprites.ts';
 import { INGREDIENT_SPRITE_FILES } from '../src/game/preloadAssets.ts';
-import { claimRarityKey, isEquipmentKind, listingGlowStyle, listingRarityKey } from '../src/game/marketRarity.ts';
-import type { MarketClaim, MarketListing } from '../src/game/market.ts';
+import { claimRarityKey, isEquipmentKind, listingRarityKey } from '../src/game/marketRarity.ts';
 import {
   getMarketConfig, getMarketListings, createMarketListing, MARKET_CATEGORIES, formatMarketCountdown, getExpiredMarketListingsKey, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
@@ -304,7 +303,11 @@ assert.match(pageSource, /event\.target === event\.currentTarget && !actionBusy\
 assert.match(pageSource, /listingRarityKey\(listing\)/);
 assert.match(pageSource, /data-rarity=\{listingRarityKey\(detailsListing\)\}/);
 assert.match(pageSource, /data-rarity=\{claimRarityKey\(claim\)\}/);
-assert.ok(pageSource.includes("import { claimRarityKey, listingGlowStyle, listingRarityKey } from '../game/marketRarity';"));
+assert.ok(pageSource.includes("import { inventoryItemIcon, itemLabel, itemRarityKey, rarityGlowStyle } from '../game/itemPresentation';"));
+assert.ok(pageSource.includes("import { claimRarityKey as claimRarityKeyOf, listingRarityKey as listingRarityKeyOf } from '../game/marketRarity';"));
+assert.ok(pageSource.includes('const listingRarityKey = (listing: MarketListing) => listingRarityKeyOf(listing, itemRarityKey);'));
+assert.ok(pageSource.includes('const claimRarityKey = (claim: MarketClaim) => claimRarityKeyOf(claim, itemRarityKey);'));
+assert.ok(pageSource.includes('const listingGlowStyle = (listing: MarketListing) => rarityGlowStyle(listingRarityKey(listing));'));
 assert.ok(pageSource.includes('className="market-listing-icon" data-rarity={listingRarityKey(listing)}'), 'card do anúncio expõe a chave de raridade no ícone');
 assert.ok(pageSource.includes('style={listingGlowStyle(listing)}'), 'card usa o brilho derivado da mesma chave de raridade');
 assert.ok(pageSource.includes('style={listingGlowStyle(detailsListing)}'), 'modal usa o brilho derivado da mesma chave de raridade');
@@ -317,31 +320,35 @@ const claimEquipmentOrder = raritySource.indexOf('if (isEquipmentKind(claim.kind
 const claimItemOrder = raritySource.indexOf('if (claim.itemId)');
 assert.ok(listingEquipmentOrder >= 0 && listingItemOrder > listingEquipmentOrder, 'listingRarityKey verifica equipamento antes de itemRarityKey/itemId');
 assert.ok(claimEquipmentOrder >= 0 && claimItemOrder > claimEquipmentOrder, 'claimRarityKey verifica equipamento antes de itemRarityKey/itemId');
-assert.ok(raritySource.includes('export function listingGlowStyle(listing: MarketListing)'));
-assert.ok(raritySource.includes('return rarityGlowStyle(listingRarityKey(listing));'));
 
-const weaponRarityFixture = { kind: 'weapon', itemId: 'arco', rarity: 'common', equipment: { rarity: 'common' } } as unknown as MarketListing;
-const armorRarityFixture = { kind: 'armor', itemId: 'luva', rarity: 'uncommon' } as unknown as MarketListing;
-const normalStackFixture = { kind: 'stack', itemId: 'wood', rarity: 'normal' } as unknown as MarketListing;
-const rareStackFixture = { kind: 'stack', itemId: 'wood:rare' } as unknown as MarketListing;
-const legendaryMealFixture = { kind: 'meal', itemId: 'meal-ready-1', meal: { rarity: 'legendary' } } as unknown as MarketListing;
+
+const stubItemRarity = itemId => {
+  const r = itemId.split(':')[1];
+  return ['common','uncommon','rare','legendary'].includes(r) ? r : 'normal';
+};
+const weaponRarityFixture = { kind: 'weapon', itemId: 'arco', rarity: 'common', equipment: { rarity: 'common' } };
+const armorRarityFixture = { kind: 'armor', itemId: 'luva', rarity: 'uncommon' };
+const normalStackFixture = { kind: 'stack', itemId: 'wood', rarity: 'normal' };
+const rareStackFixture = { kind: 'stack', itemId: 'wood:rare' };
+const legendaryMealFixture = { kind: 'meal', itemId: 'meal-ready-1', meal: { rarity: 'legendary' } };
 assert.equal(isEquipmentKind('weapon'), true);
 assert.equal(isEquipmentKind('armor'), true);
 assert.equal(isEquipmentKind('accessory'), true);
 assert.equal(isEquipmentKind('stack'), false);
-assert.equal(listingRarityKey(weaponRarityFixture), 'common', 'item_id preenchido com modelo não pode sobrescrever raridade de arma');
-assert.equal(listingRarityKey(armorRarityFixture), 'uncommon', 'item_id preenchido com modelo não pode sobrescrever raridade de armadura');
-assert.equal(listingRarityKey(normalStackFixture), 'normal');
-assert.equal(listingRarityKey(rareStackFixture), 'rare');
-assert.equal(listingRarityKey(legendaryMealFixture), 'legendary');
-assert.equal(listingRarityKey({ kind: 'stack', itemId: 'wood', rarity: null } as unknown as MarketListing), 'normal');
-assert.equal(listingRarityKey({ kind: 'stack', itemId: null, rarity: 'invalid' } as unknown as MarketListing), 'normal');
-assert.equal(claimRarityKey({ kind: 'weapon', itemId: 'arco', equipment: { rarity: 'common' } } as unknown as MarketClaim), 'common');
-assert.equal(claimRarityKey({ kind: 'armor', itemId: 'luva', equipment: { rarity: 'uncommon' } } as unknown as MarketClaim), 'uncommon');
-assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood' } as unknown as MarketClaim), 'normal');
-assert.equal(claimRarityKey({ kind: 'meal', itemId: 'meal-ready-1', meal: { rarity: 'legendary' } } as unknown as MarketClaim), 'legendary');
-assert.deepEqual(listingGlowStyle(normalStackFixture), {});
-assert.match(String(listingGlowStyle(weaponRarityFixture).filter), /#36d66f/, 'brilho da arma acompanha a raridade common');
+assert.equal(listingRarityKey(weaponRarityFixture, stubItemRarity), 'common', 'item_id preenchido com modelo não pode sobrescrever raridade de arma');
+assert.equal(listingRarityKey(armorRarityFixture, stubItemRarity), 'uncommon', 'item_id preenchido com modelo não pode sobrescrever raridade de armadura');
+assert.equal(listingRarityKey(normalStackFixture, stubItemRarity), 'normal');
+assert.equal(listingRarityKey(rareStackFixture, stubItemRarity), 'rare');
+assert.equal(listingRarityKey(legendaryMealFixture, stubItemRarity), 'legendary');
+assert.equal(listingRarityKey({ kind: 'stack', itemId: 'wood', rarity: null }, stubItemRarity), 'normal');
+assert.equal(listingRarityKey({ kind: 'stack', itemId: null, rarity: 'invalid' }, stubItemRarity), 'normal');
+assert.equal(claimRarityKey({ kind: 'weapon', itemId: 'arco', equipment: { rarity: 'common' } }, stubItemRarity), 'common');
+assert.equal(claimRarityKey({ kind: 'armor', itemId: 'luva', equipment: { rarity: 'uncommon' } }, stubItemRarity), 'uncommon');
+assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood' }, stubItemRarity), 'normal');
+assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood:rare' }, stubItemRarity), 'rare');
+assert.equal(claimRarityKey({ kind: 'meal', itemId: 'meal-ready-1', meal: { rarity: 'legendary' } }, stubItemRarity), 'legendary');
+assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood', equipment: null }, stubItemRarity), 'normal');
+assert.match(pageSource, /const listingGlowStyle = \\(listing: MarketListing\\) => rarityGlowStyle\\(listingRarityKey\\(listing\\)\\)/, 'brilho do Market usa a mesma chave de raridade na camada UI');
 for (const [rarity, token] of [['normal','--rl-border'],['common','--rl-f-common'],['uncommon','--rl-f-uncommon'],['rare','--rl-f-rare'],['legendary','--rl-f-legend']]) {
   assert.ok(marketCss.includes('border-width:2px!important;border-style:solid!important;border-color:var(' + token + ')!important'), 'borda da raridade ' + rarity + ' usa o token correto');
 }
