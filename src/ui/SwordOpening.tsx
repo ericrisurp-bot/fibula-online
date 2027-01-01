@@ -117,7 +117,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
       @keyframes arena-entry-push-in { from { opacity:0 } to { opacity:1 } }
       .arena-entry-title { position:absolute; z-index:2; top:clamp(96px,18dvh,150px); left:50%; transform:translateX(-50%); width:94%; margin:0; display:flex; flex-direction:column; align-items:center; color:#ffc83d; font-family:'Lilita One','Fredoka',system-ui,sans-serif; font-weight:400; font-size:clamp(56px,17vw,96px); line-height:1; letter-spacing:.03em; text-align:center; paint-order:stroke fill; -webkit-text-stroke:7px #14233f; text-shadow:0 4px 0 #14233f,0 0 18px rgba(255,200,61,.55); animation:arena-entry-glow 3s ease-in-out 2.6s infinite; pointer-events:none; }
       .arena-entry-title-line { display:flex; justify-content:center; white-space:nowrap; }
-      .arena-entry-title-line > span { display:inline-block; animation:arena-entry-letter 600ms ease-out both; }
+      .arena-entry-title-line > span { display:inline-block; animation:arena-entry-letter 400ms ease-out both; }
       .arena-entry-title-online { font-size:.62em; letter-spacing:.14em; margin-top:.04em; }
       .arena-entry-push-wrap { z-index:4; }
       .arena-entry-cover { object-fit:contain; object-position:center; }
@@ -133,7 +133,7 @@ export default function SwordOpening({ mode, onComplete, duration = 3000, volume
     />}
     {christmasActive && <ChristmasBackdrop />}
     {mode === 'entry' && !christmasActive && <h1 aria-label="Fíbula Online" className="arena-entry-title">
-      <span className="arena-entry-title-line" aria-hidden="true">{Array.from('FÍBULA').map((letter,index)=><span key={index} style={{animationDelay: index*180 + 'ms'}}>{letter}</span>)}</span><span className="arena-entry-title-line arena-entry-title-online" aria-hidden="true">{Array.from('ONLINE').map((letter,index)=><span key={index} style={{animationDelay: 1000 + index*180 + 'ms'}}>{letter}</span>)}</span>
+      <span className="arena-entry-title-line" aria-hidden="true">{Array.from('FÍBULA').map((letter,index)=><span key={index} style={{animationDelay: index*90 + 'ms'}}>{letter}</span>)}</span><span className="arena-entry-title-line arena-entry-title-online" aria-hidden="true">{Array.from('ONLINE').map((letter,index)=><span key={index} style={{animationDelay: 500 + index*90 + 'ms'}}>{letter}</span>)}</span>
     </h1>}
     {started && <div className={christmasActive ? 'arena-opening-content' : 'sword-opening-started'} aria-hidden="true" style={christmasActive ? {position:'absolute',inset:0,zIndex:2,pointerEvents:'none'} : undefined}>
       <div style={{
