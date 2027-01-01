@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { ARMOR_PIECE_SPRITE_NAMES, WEAPON_SPRITE_FILES, armorSpriteUrl, weaponSpriteUrl } from '../src/game/equipmentSprites.ts';
 import { INGREDIENT_SPRITE_FILES } from '../src/game/preloadAssets.ts';
+import { claimRarityKey, isEquipmentKind, listingGlowStyle, listingRarityKey } from '../src/game/marketRarity.ts';
+import type { MarketClaim, MarketListing } from '../src/game/market.ts';
 import {
   getMarketConfig, getMarketListings, createMarketListing, MARKET_CATEGORIES, formatMarketCountdown, getExpiredMarketListingsKey, parseMarketConfig, parseMarketListResult, parseMarketListing,
 } from '../src/game/market.ts';
@@ -138,6 +140,7 @@ await assert.rejects(() => createMarketListing(mealCreateClient, { kind: 'meal',
 
 const marketSource = await readFile(new URL('../src/game/market.ts', import.meta.url), 'utf8');
 const pageSource = await readFile(new URL('../src/ui/MarketPage.tsx', import.meta.url), 'utf8');
+const raritySource = await readFile(new URL('../src/game/marketRarity.ts', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const cssSource = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
 const layoutSource = await readFile(new URL('./lobby-duo-layout-check.mjs', import.meta.url), 'utf8');
@@ -301,15 +304,44 @@ assert.match(pageSource, /event\.target === event\.currentTarget && !actionBusy\
 assert.match(pageSource, /listingRarityKey\(listing\)/);
 assert.match(pageSource, /data-rarity=\{listingRarityKey\(detailsListing\)\}/);
 assert.match(pageSource, /data-rarity=\{claimRarityKey\(claim\)\}/);
-assert.match(pageSource, /function listingRarityKey\(listing: MarketListing\)/);
-assert.match(pageSource, /function claimRarityKey\(claim: MarketClaim\)/);
-assert.match(pageSource, /className="market-listing-icon" data-rarity=\{listingRarityKey\(listing\)\}/, 'card do anúncio expõe a chave de raridade no ícone');
-assert.match(pageSource, /if \(listing\.meal\) return normalizeRarityKey\(listing\.meal\.rarity\)/);
-assert.match(pageSource, /if \(listing\.itemId\) return itemRarityKey\(listing\.itemId\)/);
-assert.match(pageSource, /return normalizeRarityKey\(listing\.rarity\)/);
-assert.match(pageSource, /if \(claim\.meal\) return normalizeRarityKey\(claim\.meal\.rarity\)/);
-assert.match(pageSource, /if \(claim\.itemId\) return itemRarityKey\(claim\.itemId\)/);
-assert.match(pageSource, /return normalizeRarityKey\(claim\.equipment\?\.rarity\)/);
+assert.match(pageSource, /import \\{ claimRarityKey, listingGlowStyle, listingRarityKey \\} from '\\.\\.\\/game\\/marketRarity'/);
+assert.match(pageSource, /className="market-listing-icon" data-rarity=\\{listingRarityKey\\(listing\\)\\}/, 'card do anúncio expõe a chave de raridade no ícone');
+assert.match(pageSource, /style=\\{listingGlowStyle\\(listing\\)\\}/, 'card usa o brilho derivado da mesma chave de raridade');
+assert.match(pageSource, /style=\\{listingGlowStyle\\(detailsListing\\)\\}/, 'modal usa o brilho derivado da mesma chave de raridade');
+assert.doesNotMatch(pageSource, /itemRarityGlow|itemRarityKey|rarityGlowStyle/, 'MarketPage não calcula brilho/raridade por item_id diretamente');
+assert.match(raritySource, /if \\(isEquipmentKind\\(listing\\.kind\\)\\) return normalizeRarityKey\\(listing\\.rarity \\?\\? listing\\.equipment\\?\\.rarity\\)/);
+assert.match(raritySource, /if \\(isEquipmentKind\\(claim\\.kind\\)\\) return normalizeRarityKey\\(claim\\.equipment\\?\\.rarity\\)/);
+const listingEquipmentOrder = raritySource.indexOf('if (isEquipmentKind(listing.kind))');
+const listingItemOrder = raritySource.indexOf('if (listing.itemId)');
+const claimEquipmentOrder = raritySource.indexOf('if (isEquipmentKind(claim.kind))');
+const claimItemOrder = raritySource.indexOf('if (claim.itemId)');
+assert.ok(listingEquipmentOrder >= 0 && listingItemOrder > listingEquipmentOrder, 'listingRarityKey verifica equipamento antes de itemRarityKey/itemId');
+assert.ok(claimEquipmentOrder >= 0 && claimItemOrder > claimEquipmentOrder, 'claimRarityKey verifica equipamento antes de itemRarityKey/itemId');
+assert.match(raritySource, /export function listingGlowStyle\\(listing: MarketListing\\)/);
+assert.match(raritySource, /return rarityGlowStyle\\(listingRarityKey\\(listing\\)\\)/);
+
+const weaponRarityFixture = { kind: 'weapon', itemId: 'arco', rarity: 'common', equipment: { rarity: 'common' } } as unknown as MarketListing;
+const armorRarityFixture = { kind: 'armor', itemId: 'luva', rarity: 'uncommon' } as unknown as MarketListing;
+const normalStackFixture = { kind: 'stack', itemId: 'wood', rarity: 'normal' } as unknown as MarketListing;
+const rareStackFixture = { kind: 'stack', itemId: 'wood:rare' } as unknown as MarketListing;
+const legendaryMealFixture = { kind: 'meal', itemId: 'meal-ready-1', meal: { rarity: 'legendary' } } as unknown as MarketListing;
+assert.equal(isEquipmentKind('weapon'), true);
+assert.equal(isEquipmentKind('armor'), true);
+assert.equal(isEquipmentKind('accessory'), true);
+assert.equal(isEquipmentKind('stack'), false);
+assert.equal(listingRarityKey(weaponRarityFixture), 'common', 'item_id preenchido com modelo não pode sobrescrever raridade de arma');
+assert.equal(listingRarityKey(armorRarityFixture), 'uncommon', 'item_id preenchido com modelo não pode sobrescrever raridade de armadura');
+assert.equal(listingRarityKey(normalStackFixture), 'normal');
+assert.equal(listingRarityKey(rareStackFixture), 'rare');
+assert.equal(listingRarityKey(legendaryMealFixture), 'legendary');
+assert.equal(listingRarityKey({ kind: 'stack', itemId: 'wood', rarity: null } as unknown as MarketListing), 'normal');
+assert.equal(listingRarityKey({ kind: 'stack', itemId: null, rarity: 'invalid' } as unknown as MarketListing), 'normal');
+assert.equal(claimRarityKey({ kind: 'weapon', itemId: 'arco', equipment: { rarity: 'common' } } as unknown as MarketClaim), 'common');
+assert.equal(claimRarityKey({ kind: 'armor', itemId: 'luva', equipment: { rarity: 'uncommon' } } as unknown as MarketClaim), 'uncommon');
+assert.equal(claimRarityKey({ kind: 'stack', itemId: 'wood' } as unknown as MarketClaim), 'normal');
+assert.equal(claimRarityKey({ kind: 'meal', itemId: 'meal-ready-1', meal: { rarity: 'legendary' } } as unknown as MarketClaim), 'legendary');
+assert.deepEqual(listingGlowStyle(normalStackFixture), {});
+assert.match(String(listingGlowStyle(weaponRarityFixture).filter), /#36d66f/, 'brilho da arma acompanha a raridade common');
 for (const [rarity, token] of [['normal','--rl-border'],['common','--rl-f-common'],['uncommon','--rl-f-uncommon'],['rare','--rl-f-rare'],['legendary','--rl-f-legend']]) {
   assert.ok(marketCss.includes('border-width:2px!important;border-style:solid!important;border-color:var(' + token + ')!important'), 'borda da raridade ' + rarity + ' usa o token correto');
 }
@@ -325,7 +357,7 @@ assert.match(pageSource, /listingDetails\(listing\)\.length > 0 \|\| Boolean\(li
 assert.match(pageSource, /detailsTarget && !listings\.some\(listing => listing\.id === detailsTarget\.id\)/, 'modal fecha quando o anúncio sai da lista');
 assert.match(pageSource, /Termina em/);
 assert.match(pageSource, /O Market precisa de internet/);
-assert.match(pageSource, /itemRarityGlow/);
+assert.match(pageSource, /listingGlowStyle/);
 assert.match(pageSource, /listingDetails/);
 assert.match(pageSource, /Bastão da Natureza/);
 assert.doesNotMatch(pageSource, /\.rpc\(['"]fibula_market_(?:create|bid|cancel|claim)/);
