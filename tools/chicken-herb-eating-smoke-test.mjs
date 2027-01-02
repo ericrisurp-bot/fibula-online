@@ -71,6 +71,24 @@ try {
     engine.stop();
   }
 
+
+  // Diagnóstico reproduzível: com os obstáculos reais, o broto bloqueia a aproximação.
+  {
+    const engine = makeWorld(102);
+    const bird = chicken(11);
+    const sprout = plant(111, 'herbs', 'small', 520, 500);
+    addChicken(engine, bird);
+    addPlant(engine, sprout);
+    const stepWithWorldCollisions = () => engine.moveWildlife(bird, 0.1, engine.obstacleCircles(false), [bird], []);
+    for (let i = 0; i < 120; i++) stepWithWorldCollisions();
+    const distance = Math.hypot(sprout.x - bird.x, sprout.y - bird.y);
+    assert.equal(bird.eatTargetPlantId, sprout.id, 'A reserva permanece ativa: não é um ciclo de liberação/re-reserva.');
+    assert.ok(distance > 18, 'A galinha fica além do limite de bicada atual (13 + 5).');
+    assert.ok(distance >= 24.9 && distance <= 25.1, 'A colisão mantém a galinha a 13 + 12 = 25 unidades do centro do broto.');
+    assert.ok(engine.state.vegetablePlants.includes(sprout), 'A galinha não chega a iniciar a bicada.');
+    engine.stop();
+  }
+
   // Somente herbs small são elegíveis.
   for (const [kind, size] of [
     ['tomato', 'small'],
