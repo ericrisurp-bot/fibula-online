@@ -7529,7 +7529,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
           comparison={weaponInfoComparison}
           activeClassId={activeArsenalClassId}
           playerLevel={state.player.level}
-          pointsPerLevel={getAccountPointsPerLevel(accountLevel)}
+          pointsPerLevel={1}
           accessoryBonuses={computeAccessoryAttributeBonuses(
             equippedAccessorySets[WEAPON_CLASS_BY_MODEL[weaponInfoModal.weapon.model]] ?? {},
           )}
