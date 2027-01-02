@@ -119,14 +119,19 @@ export function getAttributeBaseBonusEffect(
   return baseBonus * levelScale * effectPerPointGained[attribute];
 }
 
-export function getAccountMultiplier(accountLevel: number): number {
-  // reservada: +2,5% por nível da conta (jabuticaba), ainda NÃO ativado
-  void accountLevel;
-  return 1;
+export const JABUTICABA_MAX = 100;
+
+export function getJabuticabaMultiplier(consumed: number): number {
+  const n = Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(consumed) || 0));
+  return 1 + 4 * (1 - (1 - n / JABUTICABA_MAX) ** 2);
 }
 
-export function getAccountPointsPerLevel(accountLevel: number): number {
-  return CONFIG.rulesV2.enabled ? getAccountMultiplier(accountLevel) : 1 + accountLevel * 0.05;
+export function getAccountMultiplier(consumed: number): number {
+  return getJabuticabaMultiplier(consumed);
+}
+
+export function getAccountPointsPerLevel(consumed: number): number {
+  return CONFIG.rulesV2.enabled ? getAccountMultiplier(consumed) : 1;
 }
 
 export function getAttributeBonus(classId: ClassId, level: number, attribute: EffectAttribute, pointsPerLevel = 1): number {
