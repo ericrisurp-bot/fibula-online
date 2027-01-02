@@ -29,7 +29,8 @@ try {
   const findLargeSafePosition = (engine, plant) => {
     for (let x = 350; x < engine.world - 350; x += 37) {
       for (let y = 350; y < engine.world - 350; y += 41) {
-        if (engine.validCottonPosition(x, y, 'large', 0, true, plant.id, true)
+        if (!engine.isShoreVegetable({ ...plant, x, y })
+          && engine.validCottonPosition(x, y, 'large', 0, true, plant.id, true)
           && !engine.isVegetablePositionTooClose(x, y, 'large', false, plant.id)) {
           return { x, y };
         }
@@ -44,8 +45,11 @@ try {
     const engine = makeWorld(8101);
     const minSpacing = CONFIG.vegetables.minSpacing;
     const gap = minSpacing + 12 + 12 + 5;
-    const blocked = makePlant(8102, 'herbs', 600, 600);
-    const neighbor = makePlant(8103, 'tomato', 600 + gap, 600);
+    const blocked = makePlant(8102, 'herbs', 0, 0);
+    const safe = findLargeSafePosition(engine, blocked);
+    blocked.x = safe.x;
+    blocked.y = safe.y;
+    const neighbor = makePlant(8103, 'tomato', safe.x + gap, safe.y);
     blocked.reservedByChickenId = 999;
     engine.state.vegetablePlants.push(blocked, neighbor);
     engine.scheduleResourceGrowth('vegetable', blocked);
