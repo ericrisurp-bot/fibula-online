@@ -8,6 +8,14 @@ const INGREDIENT_SPRITE_FILES: Record<string, string> = { wolf_meat: 'wolf-meat.
 const ITEM_SPRITE_FILES: Record<string, string> = { ...MATERIAL_SPRITE_FILES, ...INGREDIENT_SPRITE_FILES };
 const CORE_SPRITE_FILES = { closed: 'nucleo-fechado.png', weapon: 'nucleo-armas.png', armor: 'nucleo-armaduras.png', accessory: 'nucleo-acessorios.png' } as const;
 
+export const itemHasOwnArtwork = (itemId: string): boolean => {
+  const base = getBaseItemId(itemId);
+  const parsedCore = parseCoreItemId(itemId);
+  if (parsedCore) return true;
+  if (ITEM_SPRITE_FILES[base]) return true;
+  return ['tilapia', 'tambaqui', 'pintado_surubim', 'lambari', 'tucunare'].includes(base);
+};
+
 export const inventoryItemIcon = (itemId: string) => {
   const base = getBaseItemId(itemId);
   const parsedCore = parseCoreItemId(itemId);
