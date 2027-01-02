@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -9,7 +10,7 @@ const server = await createServer({
 });
 
 try {
-  const { getCookingMealStackKey, groupCookingMeals, parseCookingMealSnapshot, parseCookingServerState } = await server.ssrLoadModule('/src/game/cooking.ts');
+  const { cookingMealHasHerbs, consumeReadyCookingMeal, getCookingMealStackKey, groupCookingMeals, parseCookingMealSnapshot, parseCookingServerState } = await server.ssrLoadModule('/src/game/cooking.ts');
   const base = {
     id: 'meal-a',
     slot: 'pan',
@@ -34,6 +35,40 @@ try {
   assert.equal(sameGroup[0].count, 2);
   assert.equal(sameGroup[0].meal.id, 'meal-a');
   assert.deepEqual(sameGroup[0].ids, ['meal-a', 'meal-b']);
+  const consumedCalls = [];
+  const remainingMeal = { ...sameMeal, id: 'meal-b' };
+  const consumed = await consumeReadyCookingMeal({
+    rpc: async (name, args) => {
+      consumedCalls.push({ name, args });
+      return { data: { now_ms: 5000, prepared: [], ready: [remainingMeal], pending: [], meal: base }, error: null };
+    },
+  }, base.id);
+  assert.deepEqual(consumedCalls, [{ name: 'fibula_cooking_consume_ready', args: { p_meal_id: 'meal-a' } }]);
+  assert.equal(consumed.ready.length, 1);
+  assert.equal(groupCookingMeals(consumed.ready)[0].count, 1);
+  assert.equal(groupCookingMeals([base, sameMeal]).length, 1);
+  assert.equal(groupCookingMeals([base, sameMeal])[0].count, 2);
+  assert.equal(cookingMealHasHerbs(base), true);
+  assert.equal(cookingMealHasHerbs({ ...base, herbExtended: false, ingredients: [{ itemId: 'tomato', quantity: 10 }] }), false);
+  assert.equal(cookingMealHasHerbs({ ...base, herbExtended: false, ingredients: [{ itemId: 'herbs:common', quantity: 10 }] }), true);
+  const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const matchMealStart = appSource.indexOf('className="house-meals-grid"');
+  const matchMealSection = appSource.slice(matchMealStart, matchMealStart + 3000);
+  assert.match(matchMealSection, /groupCookingMeals\(readyCookingMeals\)/);
+  assert.match(matchMealSection, /slotOccupied/);
+  assert.match(matchMealSection, /consumeReadyCookingMeal\(meal\)/);
+  assert.doesNotMatch(matchMealSection, /'Simples'\s*\}/);
+  assert.doesNotMatch(matchMealSection, /'Elaborada'\s*\}/);
+  assert.doesNotMatch(matchMealSection, />Consumir<\/b>/);
+  assert.match(matchMealSection, /cookingMealHasHerbs\(meal\)/);
+  const lobbyMealSection = appSource.slice(appSource.indexOf('lobby-chest-meals bau-side-grid'), appSource.indexOf('cooking-pending-panel'));
+  assert.match(lobbyMealSection, /groupCookingMeals\(readyCookingMeals\)/);
+  assert.doesNotMatch(lobbyMealSection, /lobby-chest-meal-type/);
+  assert.match(lobbyMealSection, /cookingMealHasHerbs\(meal\)/);
+  const styleSource = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(styleSource, /\.game-shell \.inventory-quick-panel \.house-meals-grid[\s\S]*?max-height:\s*min\(38dvh, 260px\)/);
+  assert.match(styleSource, /\.cooking-herb-glow[\s\S]*?drop-shadow\(0 0 4px #55e477\)/);
+
 
   const fewerHerbs = { ...base, id: 'soup-less-herbs', ingredients: [{ itemId: 'tomato', quantity: 10 }, { itemId: 'herbs', quantity: 9 }] };
   assert.notEqual(getCookingMealStackKey(base), getCookingMealStackKey(fewerHerbs));

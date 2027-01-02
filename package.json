@@ -129,7 +129,7 @@
     "test:entry-cover": "node tools/entry-cover-smoke-test.mjs",
     "test:entry-title": "node tools/entry-title-smoke-test.mjs",
     "test:ranking-layout": "node tools/ranking-layout-playwright.mjs",
-    "test:meal-stacking": "node --experimental-strip-types tools/cooking-meal-stacking-smoke-test.mjs",
+    "test:meal-stacking": "node --check tools/cooking-meal-stacking-smoke-test.mjs && node --experimental-strip-types tools/cooking-meal-stacking-smoke-test.mjs",
     "test:meal-stacking-layout": "node tools/bau-meal-stacking-playwright.mjs",
     "test:inventory-slot-artwork": "node --check tools/inventory-slot-artwork-smoke-test.mjs && node tools/inventory-slot-artwork-smoke-test.mjs"
   },
