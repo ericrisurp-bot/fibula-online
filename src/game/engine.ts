@@ -4362,6 +4362,16 @@ export class GameEngine {
         const isShore = this.isShoreVegetable(vegetable);
         canGrow = this.validCottonPosition(vegetable.x, vegetable.y, targetSize, 0, true, vegetable.id, true)
           && !this.isVegetablePositionTooClose(vegetable.x, vegetable.y, targetSize, isShore, vegetable.id);
+        // Obstáculos podem surgir depois do vegetal. Se bloquearem o próximo porte,
+        // procura um local que comporte o porte grande antes de reagendar para sempre.
+        if (!canGrow) {
+          const replacement = this.findVegetableGrowthPosition(vegetable, isShore);
+          if (replacement) {
+            vegetable.x = replacement.x;
+            vegetable.y = replacement.y;
+            canGrow = true;
+          }
+        }
       }
       if (!canGrow) {
         this.resourceGrowthQueue.push({ ...event, at: this.elapsed + CONFIG.growth.tickSeconds });
@@ -5197,17 +5207,19 @@ export class GameEngine {
     const shoreQuota = CONFIG.lake.shoreVegetationPerKind[this.state.lake.size];
     const shoreCount = this.state.vegetablePlants.filter(plant => plant.kind === kind && this.isShoreVegetable(plant)).length;
     let position: Vec | null = null;
+    // Todo vegetal nasce em um ponto que comporte o porte grande.
+    const placementSize: VegetablePlant['size'] = 'large';
     if (shoreCount < shoreQuota && this.random() < CONFIG.lake.shoreAttractChance) {
-      position = this.trySpawnShoreVegetable(size);
+      position = this.trySpawnShoreVegetable(placementSize);
     }
     for (let attempt = 0; attempt < 600 && !position; attempt++) {
       const margin = CONFIG.map.wall + 80;
       const x = this.world / 2 + (this.random() + this.random() - 1) * (this.world / 2 - margin);
       const y = this.world / 2 + (this.random() + this.random() - 1) * (this.world / 2 - margin);
-      if (!this.validCottonPosition(x, y, size, 0)) continue;
+      if (!this.validCottonPosition(x, y, placementSize, 0)) continue;
       const isShore = distanceToLakeEdge(this.state.lake, x, y) <= CONFIG.lake.shoreBand;
       if (isShore && shoreCount >= shoreQuota) continue;
-      if (this.isVegetablePositionTooClose(x, y, size, isShore)) continue;
+      if (this.isVegetablePositionTooClose(x, y, placementSize, isShore)) continue;
       position = { x, y };
     }
     if (!position) return false;
@@ -5215,6 +5227,20 @@ export class GameEngine {
     this.state.vegetablePlants.push(plant);
     this.scheduleResourceGrowth('vegetable', plant);
     return true;
+  }
+
+  private findVegetableGrowthPosition(plant: VegetablePlant, preferShore: boolean): Vec | null {
+    const margin = CONFIG.map.wall + 80;
+    for (let attempt = 0; attempt < 600; attempt++) {
+      const x = margin + this.random() * (this.world - margin * 2);
+      const y = margin + this.random() * (this.world - margin * 2);
+      const isShore = distanceToLakeEdge(this.state.lake, x, y) <= CONFIG.lake.shoreBand;
+      if (isShore !== preferShore) continue;
+      if (!this.validCottonPosition(x, y, 'large', 0, true, plant.id, true)) continue;
+      if (this.isVegetablePositionTooClose(x, y, 'large', isShore, plant.id)) continue;
+      return { x, y };
+    }
+    return null;
   }
 
   private isShoreVegetable(plant: VegetablePlant) {
