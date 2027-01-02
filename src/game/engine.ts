@@ -5028,7 +5028,7 @@ export class GameEngine {
           targetPlant = reservedResource && 'kind' in reservedResource
             ? reservedResource as VegetablePlant
             : undefined;
-          if (!targetPlant || targetPlant.kind !== 'herbs' || targetPlant.size !== 'small'
+          if (!targetPlant || !['herbs', 'tomato', 'cabbage'].includes(targetPlant.kind) || targetPlant.size !== 'small'
             || targetPlant.reservedByChickenId !== animal.id) {
             this.releaseChickenHerbTarget(animal);
             targetPlant = undefined;
@@ -5041,7 +5041,7 @@ export class GameEngine {
             let nearest: VegetablePlant | undefined;
             let nearestDistance: number = chickenRules.eatSightRange;
             for (const plant of this.state.vegetablePlants) {
-              if (plant.kind !== 'herbs' || plant.size !== 'small'
+              if (!['herbs', 'tomato', 'cabbage'].includes(plant.kind) || plant.size !== 'small'
                 || (plant.reservedByChickenId !== undefined && plant.reservedByChickenId !== animal.id)) continue;
               const distance = Math.hypot(plant.x - animal.x, plant.y - animal.y);
               if (distance <= nearestDistance) {
@@ -5062,7 +5062,7 @@ export class GameEngine {
           const dx = targetPlant.x - animal.x;
           const dy = targetPlant.y - animal.y;
           const distance = Math.hypot(dx, dy);
-          const stopDistance = chickenRules.radius + 5;
+          const stopDistance = chickenRules.radius + this.vegetableFootprintRadius(targetPlant) + 5;
           if ((animal.eatPeckRemaining ?? 0) > 0 || distance <= stopDistance) {
             targetX = 0;
             targetY = 0;

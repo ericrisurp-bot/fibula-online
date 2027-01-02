@@ -28,7 +28,7 @@ try {
     id, x, y, kind, size, hits: 5, grownAt: 0,
   });
   const tick = (engine, birds, wolves = [], dt = 0.1) => {
-    for (const bird of birds) engine.moveWildlife(bird, dt, [], birds, wolves);
+    for (const bird of birds) engine.moveWildlife(bird, dt, engine.obstacleCircles(false), birds, wolves);
   };
   const advance = (engine, birds, seconds, wolves = [], dt = 0.1) => {
     const steps = Math.ceil(seconds / dt);
@@ -61,6 +61,8 @@ try {
     tick(engine, [bird]);
     assert.equal(bird.eatTargetPlantId, sprout.id, 'A galinha reserva o broto pequeno mais próximo.');
     assert.equal(sprout.reservedByChickenId, bird.id);
+    assert.ok(Math.hypot(sprout.x - bird.x, sprout.y - bird.y) <= 13 + 12 + 5, 'A galinha inicia a bicada no limite externo do raio de colisão do broto pequeno.');
+    assert.ok((bird.eatPeckRemaining ?? 0) > 0, 'A bicada começa mesmo com a colisão impedindo chegar ao antigo limite de 13 + 5.');
     advance(engine, [bird], 2.8);
     assert.ok(engine.state.vegetablePlants.includes(sprout), 'O broto não some antes de completar a bicada.');
     advance(engine, [bird], 0.4);
@@ -71,21 +73,45 @@ try {
     engine.stop();
   }
 
-  // Somente herbs small são elegíveis.
-  for (const [kind, size] of [
-    ['tomato', 'small'],
-    ['cabbage', 'small'],
-    ['herbs', 'medium'],
-    ['herbs', 'large'],
-  ]) {
-    const engine = makeWorld(200 + kind.length + size.length);
+
+  // Os três vegetais pequenos são comidos com colisões reais; médio/grande não são alvos.
+  for (const kind of ['herbs', 'tomato', 'cabbage']) {
+    const engine = makeWorld(200 + kind.length);
     const bird = chicken(2);
-    const sprout = plant(202, kind, size);
+    const sprout = plant(202, kind, 'small');
+    addChicken(engine, bird);
+    addPlant(engine, sprout);
+    advance(engine, [bird], 4.5);
+    assert.equal(engine.state.vegetablePlants.includes(sprout), false, `A galinha deve comer ${kind} pequeno mesmo com colisão do broto.`);
+    assert.equal(engine.state.vegetableDrops.length, 0, 'Comer não gera drops.');
+    engine.stop();
+  }
+  for (const [kind, size] of [
+    ['herbs', 'medium'], ['herbs', 'large'],
+    ['tomato', 'medium'], ['tomato', 'large'],
+    ['cabbage', 'medium'], ['cabbage', 'large'],
+  ]) {
+    const engine = makeWorld(220 + kind.length + size.length);
+    const bird = chicken(22);
+    const sprout = plant(222, kind, size);
     addChicken(engine, bird);
     addPlant(engine, sprout);
     advance(engine, [bird], 1.2);
     assert.ok(engine.state.vegetablePlants.includes(sprout), `Não deve comer ${kind} ${size}.`);
     assert.equal(bird.eatTargetPlantId, undefined);
+    engine.stop();
+  }
+  // Algodão pequeno não é alvo, mesmo estando dentro do alcance.
+  {
+    const engine = makeWorld(230);
+    const bird = chicken(23);
+    const cotton = { id: 231, x: 520, y: 500, size: 'small', hits: 3, grownAt: 0 };
+    addChicken(engine, bird);
+    engine.state.cottonPlants.push(cotton);
+    engine.scheduleResourceGrowth('cotton', cotton);
+    advance(engine, [bird], 1.2);
+    assert.equal(bird.eatTargetPlantId, undefined);
+    assert.ok(engine.state.cottonPlants.includes(cotton));
     engine.stop();
   }
 
@@ -120,6 +146,30 @@ try {
     assert.equal(bird.eatTargetPlantId, undefined);
     assert.equal(sprout.reservedByChickenId, undefined);
     assert.equal(bird.fleeing, true);
+    engine.stop();
+  }
+
+  // Tanto lobo quanto jogador interrompem uma bicada já iniciada.
+  for (const threatKind of ['wolf', 'player']) {
+    const engine = makeWorld(threatKind === 'wolf' ? 351 : 352);
+    const bird = chicken(threatKind === 'wolf' ? 31 : 32);
+    const sprout = plant(threatKind === 'wolf' ? 353 : 354);
+    addChicken(engine, bird);
+    addPlant(engine, sprout);
+    advance(engine, [bird], 0.8);
+    assert.ok((bird.eatPeckRemaining ?? 0) > 0, 'A galinha já iniciou a bicada.');
+    if (threatKind === 'wolf') {
+      const wolf = { id: 355, x: bird.x + 30, y: bird.y, hp: 34, hitWait: 0, wobble: 0, animalKind: 'wolf', wanderAngle: 0, wanderTimer: 100 };
+      tick(engine, [bird], [wolf]);
+    } else {
+      engine.state.player.x = bird.x;
+      engine.state.player.y = bird.y - 40;
+      tick(engine, [bird]);
+    }
+    assert.equal(bird.eatTargetPlantId, undefined, `A fuga de ${threatKind} interrompe a bicada e libera a reserva.`);
+    assert.equal(sprout.reservedByChickenId, undefined);
+    assert.equal(bird.fleeing, true);
+    assert.ok(engine.state.vegetablePlants.includes(sprout), 'A planta não é destruída quando a fuga interrompe a bicada.');
     engine.stop();
   }
 
