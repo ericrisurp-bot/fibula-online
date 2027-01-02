@@ -61,6 +61,8 @@ try {
     tick(engine, [bird]);
     assert.equal(bird.eatTargetPlantId, sprout.id, 'A galinha reserva o broto pequeno mais próximo.');
     assert.equal(sprout.reservedByChickenId, bird.id);
+    assert.ok(Math.hypot(sprout.x - bird.x, sprout.y - bird.y) <= 13 + 12 + 5, 'A galinha inicia a bicada no limite externo do raio de colisão do broto pequeno.');
+    assert.ok((bird.eatPeckRemaining ?? 0) > 0, 'A bicada começa mesmo com a colisão impedindo chegar ao antigo limite de 13 + 5.');
     advance(engine, [bird], 2.8);
     assert.ok(engine.state.vegetablePlants.includes(sprout), 'O broto não some antes de completar a bicada.');
     advance(engine, [bird], 0.4);
