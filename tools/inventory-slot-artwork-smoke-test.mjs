@@ -11,7 +11,7 @@ try {
   assert.equal(itemHasOwnArtwork('wood'), true, 'material com PNG deve ser reconhecido como arte própria');
   assert.equal(itemHasOwnArtwork('jabuticaba'), true, 'ingrediente com PNG deve ser reconhecido como arte própria');
   assert.equal(itemHasOwnArtwork('tilapia'), true, 'peixe com PNG deve ser reconhecido como arte própria');
-  assert.equal(itemHasOwnArtwork('core:weapon:arco:normal'), true, 'núcleo com PNG deve ser reconhecido como arte própria');
+  assert.equal(itemHasOwnArtwork('core:normal:closed'), true, 'núcleo com PNG deve ser reconhecido como arte própria');
   assert.equal(itemHasOwnArtwork('moeda'), false, 'emoji não deve ser tratado como imagem própria');
   assert.equal(itemHasOwnArtwork('item-sem-sprite'), false, 'placeholder genérico deve manter o nome');
 
