@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { getJabuticabaMultiplier, getPlayerAttributes } from '../src/game/attributes.ts';
+import { createServer } from 'vite';
+
+const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+
+try {
+  const { getJabuticabaMultiplier, getPlayerAttributes } = await server.ssrLoadModule('/src/game/attributes.ts');
 
 const app = readFileSync('src/App.tsx', 'utf8');
 const attributes = readFileSync('src/game/attributes.ts', 'utf8');
@@ -48,3 +53,6 @@ assert.match(app, /pointsPerLevel=\{1\}/);
 assert.match(profile, /Nível: \{Math\.min\(100/);
 
 console.log('Jabuticaba account counter, multiplier, RPC gate, confirmation, cap and profile/lobby display: OK');
+} finally {
+  await server.close();
+}
