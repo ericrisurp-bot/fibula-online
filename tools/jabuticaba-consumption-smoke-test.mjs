@@ -29,7 +29,7 @@ for (const key of ['forca', 'armadura', 'velocidadeMovimento', 'esquiva', 'intel
 }
 
 assert.match(app, /const JABUTICABA_CONSUMPTION_ENABLED = false;/);
-assert.match(app, /select\('jabuticabas_consumed'\)/);
+assert.match(app, /select\('jabuticabas_consumed,display_name'\)/);
 assert.doesNotMatch(app, /select\('level,jabuticaba_progress'\)|jabuticaba_progress|jabuticabaLevelCost/);
 assert.match(app, /rpc\('fibula_consume_jabuticaba'\)/);
 assert.match(app, /result\.consumed/);
@@ -43,5 +43,8 @@ assert.match(app, /Nível \{duoPartnerJabuticabaLevel\}/);
 assert.match(profile, /getJabuticabaMultiplier/);
 assert.match(profile, /Bônus: ×/);
 assert.match(engine, /setAccountLevel\(level: number\)/);
+assert.match(engine, /this\.state\.player\.level,\s*1,\s*this\.getAccessoryAttributeBonuses\(\)/);
+assert.match(app, /pointsPerLevel=\{1\}/);
+assert.match(profile, /Nível: \{Math\.min\(100/);
 
 console.log('Jabuticaba account counter, multiplier, RPC gate, confirmation, cap and profile/lobby display: OK');
