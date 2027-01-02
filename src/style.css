@@ -3819,6 +3819,8 @@ button, button * {
 
 /* L6a-v2 — o parceiro reutiliza a caixa e a transformação do personagem principal. */
 .lobby-duo-peer{position:absolute;inset:0;z-index:6;pointer-events:none}
+.lobby-player-tag{position:absolute;left:50%;top:-30px;transform:translateX(-50%);display:grid;justify-items:center;gap:1px;z-index:8;color:#fff;text-shadow:0 1px 3px #000;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;pointer-events:none}
+.lobby-player-tag small{font-size:10px}
 .lobby-duo-peer-avatar{position:absolute;inset:0;margin:auto;border:0;border-radius:0;background:transparent;pointer-events:none}
 .lobby-duo-peer.connecting{opacity:.62;filter:saturate(.55)}
 .lobby-duo-peer-actions{display:flex;gap:6px;justify-content:center;pointer-events:auto}
