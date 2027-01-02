@@ -59,6 +59,10 @@ try {
   assert.match(app, /Nível \{duoPartnerJabuticabaLevel\}/);
   assert.match(profile, /getJabuticabaMultiplier/);
   assert.match(profile, /Bônus: ×/);
+  assert.match(profile, /const jabuticabasConsumed = Math\.min\(100, Math\.max\(0, Math\.floor\(Number\(profile\?\.jabuticabas_consumed\) \|\| 0\)\)\)/);
+  assert.match(profile, /className="player-profile-side-level"><span>NÍVEL<\/span><strong>\{jabuticabasConsumed\}<\/strong><small>×\{getJabuticabaMultiplier\(jabuticabasConsumed\)\.toFixed\(2\)\} de vida por nível<\/small>/);
+  assert.match(css, /\.side-page\.player-profile-side \.player-profile-side-stats\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.side-page\.player-profile-side \.player-profile-side-stats article>small/);
 
   console.log('Jabuticaba: fórmula, 30 level-ups reais da engine, teto, RPC, confirmação e interfaces OK');
 } finally {
