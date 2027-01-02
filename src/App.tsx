@@ -1170,6 +1170,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   // accountLevel agora representa jabuticabas consumidas na conta, compartilhadas entre perfis.
   const [accountLevel, setAccountLevel] = useState(0);
   const [duoPartnerJabuticabaLevel, setDuoPartnerJabuticabaLevel] = useState(0);
+  const [lobbyOwnDisplayName, setLobbyOwnDisplayName] = useState(() => String(session.user.user_metadata?.display_name ?? session.user.email?.split('@')[0] ?? 'Você'));
   const [jabuticabaBusy, setJabuticabaBusy] = useState(false);
   const [jabuticabaFeedback, setJabuticabaFeedback] = useState('');
   const [characterPreferences, setCharacterPreferences] = useState<[ClassId | null, ClassId | null]>(() => {
@@ -2485,6 +2486,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       const data = await loadAccountProgress();
       if (!active) return;
       const consumed = Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(Number(data.jabuticabas_consumed) || 0)));
+      if (data.display_name) setLobbyOwnDisplayName(data.display_name);
       setAccountLevel(consumed);
       engineRef.current?.setAccountLevel(consumed);
     })().catch(() => undefined);
@@ -4719,12 +4721,15 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     };
   }, [session.user.sub]);
 
-  const loadAccountProgress = async (): Promise<{ jabuticabas_consumed: number }> => {
+  const loadAccountProgress = async (): Promise<{ jabuticabas_consumed: number; display_name: string | null }> => {
     if (!fibulaSupabase || !session.user.sub) throw new Error('Entre na sua conta para carregar o progresso.');
-    const { data, error } = await fibulaSupabase.from('fibula_profiles').select('jabuticabas_consumed')
+    const { data, error } = await fibulaSupabase.from('fibula_profiles').select('jabuticabas_consumed,display_name')
       .eq('user_id', session.user.sub).maybeSingle();
-    if (error || !data) return { jabuticabas_consumed: 0 };
-    return { jabuticabas_consumed: Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(Number(data.jabuticabas_consumed) || 0))) };
+    if (error || !data) return { jabuticabas_consumed: 0, display_name: null };
+    return {
+      jabuticabas_consumed: Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(Number(data.jabuticabas_consumed) || 0))),
+      display_name: typeof data.display_name === 'string' && data.display_name.trim() ? data.display_name.trim() : null,
+    };
   };
 
   const consumeJabuticaba = async () => {
@@ -7375,7 +7380,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         {activeGameRoute.page === 'lobby' && <button type="button" ref={patchNotesTriggerRef} className="lobby-menu-trigger" aria-label="Abrir menu do jogador" title="Menu" aria-expanded={lobbyMenuOpen} onClick={() => setLobbyMenuOpen(true)}><span aria-hidden="true">☰</span><b>MENU</b></button>}
         <canvas ref={lobbyGrassCanvasRef} className="lobby-grass-floor" aria-hidden="true"/>
         <i className="lobby-ground-light" aria-hidden="true"/>
-        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '-30px', transform: 'translateX(-50%)', display: 'grid', justifyItems: 'center', gap: '1px', color: '#fff', textShadow: '0 1px 3px #000', fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', pointerEvents: 'none' }}><span>{String(session.user.user_metadata?.display_name ?? session.user.email?.split('@')[0] ?? 'Você')}</span><small style={{ fontSize: '10px' }}>Nível {accountLevel}</small></div><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={openOwnProfile}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="img" aria-label={`Parceiro: ${duoPeer.friendName}, PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`}><canvas ref={duoPeerCanvasRef} className="lobby-character-canvas lobby-duo-peer-avatar" aria-hidden="true"/><span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '-30px', transform: 'translateX(-50%)', display: 'grid', justifyItems: 'center', gap: '1px', color: '#fff', textShadow: '0 1px 3px #000', fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{duoPeer.friendName}<small style={{ fontSize: '10px' }}>Nível {duoPartnerJabuticabaLevel}</small></span></div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
+        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '-30px', transform: 'translateX(-50%)', display: 'grid', justifyItems: 'center', gap: '1px', color: '#fff', textShadow: '0 1px 3px #000', fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', pointerEvents: 'none' }}><span>{lobbyOwnDisplayName}</span><small style={{ fontSize: '10px' }}>Nível {accountLevel}</small></div><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={openOwnProfile}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="img" aria-label={`Parceiro: ${duoPeer.friendName}, PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`}><canvas ref={duoPeerCanvasRef} className="lobby-character-canvas lobby-duo-peer-avatar" aria-hidden="true"/><span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '-30px', transform: 'translateX(-50%)', display: 'grid', justifyItems: 'center', gap: '1px', color: '#fff', textShadow: '0 1px 3px #000', fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{duoPeer.friendName}<small style={{ fontSize: '10px' }}>Nível {duoPartnerJabuticabaLevel}</small></span></div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
         
           {duoPeer?.status === 'connected' && duoPeer.matchId === null && <div className="lobby-duo-peer-actions lobby-duo-peer-actions-positioned">
           <button type="button" className="lobby-duo-trade-trigger" onClick={() => setDuoTradeOpen(true)}>Trocar</button>
