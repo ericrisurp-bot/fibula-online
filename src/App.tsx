@@ -7584,10 +7584,13 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                   const meal = group.meal;
                   const mealType = meal.slot === 'quick' ? 'Simples' : 'Elaborada';
                   return <button type="button" key={group.key} data-rarity={meal.rarity} className="quick-slot filled lobby-chest-slot lobby-chest-meal-card"
-                    aria-label={`${meal.name}, quantidade ${group.count}, ${mealType}`} onClick={() => openBauMealActions(meal, group.count)}>
-                    <span className="lobby-chest-meal-icon" style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span>
+                    aria-label={meal.name + ', quantidade ' + group.count + ', ' + mealType + '. Abrir ações.'}
+                    title={meal.name + ' · ' + mealType + ' · Abrir ações'}
+                    onClick={() => openBauMealActions(meal, group.count)}>
+                    <span className="lobby-chest-meal-icon" style={rarityGlowStyle(meal.rarity)}>
+                      <span className={meal.herbExtended ? 'cooking-herb-glow' : undefined}>{cookingMealArtwork(meal)}</span>
+                    </span>
                     <small title={meal.name}>{meal.name}</small>
-                    <i className="lobby-chest-meal-type" aria-hidden="true">{meal.slot === 'quick' ? 'S' : 'E'}</i>
                     {group.count > 1 && <b className="lobby-chest-meal-count">×{group.count}</b>}
                   </button>;
                 }) : <p className="house-storage-empty bau-side-empty">Nenhuma refeição pronta. Retire as refeições concluídas no Fogão.</p>}
@@ -7924,9 +7927,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
 {houseFeedback&&<p className="refinery-panel-feedback" role="status">{houseFeedback}</p>}
 </>:<div className="house-meals-grid">
 {!cookingOnline&&<p className="house-storage-empty" role="status">Sem conexão: cozinhar exige internet.</p>}
-{readyCookingMeals.length?readyCookingMeals.map(meal=>{const slotOccupied=state.activeMeals.some(active=>active.slot===meal.slot);return <button key={meal.id} type="button" className={`quick-slot filled house-meal-slot${gamepadConnected && gamepadUiSelection===`house-meal-${meal.id}`?' gamepad-selected':''}`} data-gamepad-selectable={houseAccessible && cookingOnline && lobbyChestStatus === 'ready' && !slotOccupied} data-gamepad-key={`house-meal-${meal.id}`} data-gamepad-activate="self" disabled={!houseAccessible||!cookingOnline||lobbyChestStatus !== 'ready'||slotOccupied} onClick={event=>{event.stopPropagation();void consumeReadyCookingMeal(meal);}} title={!houseAccessible?'Aproxime-se do Baú para consumir':!cookingOnline?'Sem conexão: cozinhar exige internet.':slotOccupied?'Você já tem uma refeição deste tipo ativa':'Consumir refeição'}>
-<span style={rarityGlowStyle(meal.rarity)}>{cookingMealArtwork(meal)}</span><small>{meal.name}</small><b>{meal.slot==='quick'?'Simples':'Elaborada'}</b><b>Consumir</b></button>;}) : <p className="house-storage-empty">Nenhuma refeição pronta no Baú.</p>}
-</div>}
+{readyCookingMeals.length?groupCookingMeals(readyCookingMeals).map(group=>{const meal=group.meal;const slotOccupied=state.activeMeals.some(active=>active.slot===meal.slot);const mealType=meal.slot==='quick'?'Simples':'Elaborada';const disabledReason=!houseAccessible?'Aproxime-se do Baú para consumir':!cookingOnline?'Sem conexão: cozinhar exige internet.':lobbyChestStatus!=='ready'?'Aguarde a sincronização do Baú.':slotOccupied?'Você já tem uma refeição deste tipo ativa':'Consumir refeição';return <button key={group.key} type="button" className={'quick-slot filled house-meal-slot'+(gamepadConnected && gamepadUiSelection==='house-meal-'+group.key?' gamepad-selected':'')} data-gamepad-selectable={houseAccessible && cookingOnline && lobbyChestStatus === 'ready' && !slotOccupied} data-gamepad-key={'house-meal-'+group.key} data-gamepad-activate="self" disabled={!houseAccessible||!cookingOnline||lobbyChestStatus !== 'ready'||slotOccupied} onClick={event=>{event.stopPropagation();void consumeReadyCookingMeal(meal);}} title={meal.name+' · '+mealType+' · '+disabledReason} aria-label={meal.name+', '+mealType+', '+group.count+' unidade(s). '+disabledReason}><span style={rarityGlowStyle(meal.rarity)}><span className={meal.herbExtended?'cooking-herb-glow':undefined}>{cookingMealArtwork(meal)}</span></span><small>{meal.name}</small>{group.count>1&&<b>×{group.count}</b>}</button>;}) : <p className="house-storage-empty">Nenhuma refeição pronta no Baú.</p>}}
 </section></div>}
 </div></div></div>}
 {!showStart && !state.dead && cartBuildAccessible && (() => {
