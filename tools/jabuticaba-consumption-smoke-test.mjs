@@ -37,32 +37,30 @@ try {
   assert.equal(warriorAtZero, 534, '0 jabuticabas: 150 + 30 × 12,8 × 1');
   assert.equal(warriorAtMax, 2070, '100 jabuticabas: 150 + 30 × 12,8 × 5');
 
-  assert.match(engineSource, /getAttributeEffectPerLevel\\(this\\.state\\.classId, p\\.level, 'vida', this\\.pointsPerLevel\\(\\)\\)/);
-  assert.match(engineSource, /this\\.state\\.player\\.level,\\s*this\\.pointsPerLevel\\(\\),\\s*this\\.getAccessoryAttributeBonuses\\(\\)/);
-  assert.match(app, /pointsPerLevel=\\{getAccountPointsPerLevel\\(accountLevel\\)\\}/);
-  assert.match(css, /\\.lobby-player-tag\\{[^}]*top:-30px/);
+  assert.match(attributes, /export function getAccountPointsPerLevel\(consumed: number\)/);
+  assert.match(engineSource, /getAttributeEffectPerLevel\(this\.state\.classId, p\.level, 'vida', this\.pointsPerLevel\(\)\)/);
+  assert.match(engineSource, /this\.state\.player\.level,\s*this\.pointsPerLevel\(\),\s*this\.getAccessoryAttributeBonuses\(\)/);
+  assert.match(app, /session\.user\.name \?\? session\.user\.email\?\.split\('@'\)\[0\] \?\? 'Você'/);
+  assert.match(app, /pointsPerLevel=\{getAccountPointsPerLevel\(accountLevel\)\}/);
+  assert.match(css, /\.lobby-player-tag\{[^}]*top:-30px/);
   assert.match(app, /className="lobby-player-tag"/);
 
-assert.match(app, /const JABUTICABA_CONSUMPTION_ENABLED = false;/);
-assert.match(app, /select\('jabuticabas_consumed,display_name'\)/);
-assert.doesNotMatch(app, /select\('level,jabuticaba_progress'\)|jabuticaba_progress|jabuticabaLevelCost/);
-assert.match(app, /rpc\('fibula_consume_jabuticaba'\)/);
-assert.match(app, /result\.consumed/);
-assert.match(app, /result\.max/);
-assert.match(app, /result\.maxed/);
-assert.match(app, /Consumir 1 jabuticaba\? Isso é permanente e não pode ser desfeito\./);
-assert.match(app, /Bônus máximo atingido/);
-assert.match(app, /Consumir jabuticaba em breve\./);
-assert.match(app, /fibula_duo_partner_jabuticaba_level/);
-assert.match(app, /Nível \{duoPartnerJabuticabaLevel\}/);
-assert.match(profile, /getJabuticabaMultiplier/);
-assert.match(profile, /Bônus: ×/);
-assert.match(engine, /setAccountLevel\(level: number\)/);
-assert.match(engine, /this\.state\.player\.level,\s*1,\s*this\.getAccessoryAttributeBonuses\(\)/);
-assert.match(app, /pointsPerLevel=\{1\}/);
-assert.match(profile, /Nível: \{Math\.min\(100/);
+  assert.match(app, /const JABUTICABA_CONSUMPTION_ENABLED = false;/);
+  assert.match(app, /select\('jabuticabas_consumed,display_name'\)/);
+  assert.doesNotMatch(app, /select\('level,jabuticaba_progress'\)|jabuticaba_progress|jabuticabaLevelCost/);
+  assert.match(app, /rpc\('fibula_consume_jabuticaba'\)/);
+  assert.match(app, /result\.consumed/);
+  assert.match(app, /result\.max/);
+  assert.match(app, /result\.maxed/);
+  assert.match(app, /Consumir 1 jabuticaba\? Isso é permanente e não pode ser desfeito\./);
+  assert.match(app, /Bônus máximo atingido/);
+  assert.match(app, /Consumir jabuticaba em breve\./);
+  assert.match(app, /fibula_duo_partner_jabuticaba_level/);
+  assert.match(app, /Nível \{duoPartnerJabuticabaLevel\}/);
+  assert.match(profile, /getJabuticabaMultiplier/);
+  assert.match(profile, /Bônus: ×/);
 
-console.log('Jabuticaba account counter, multiplier, RPC gate, confirmation, cap and profile/lobby display: OK');
+  console.log('Jabuticaba: fórmula, 30 level-ups reais da engine, teto, RPC, confirmação e interfaces OK');
 } finally {
   await server.close();
 }
