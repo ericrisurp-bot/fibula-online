@@ -26,7 +26,7 @@ import { coreToItemId, parseCoreItemId } from './game/cores';
 import { ARSENAL_CAPACITY, EQUIPMENT_SLOTS, equipArsenalItem, unequipArsenalSlot, type ArsenalEquipment, type EquipmentLoadout, type EquipmentSlotId } from './game/arsenal';
 import { WEAPON_SPRITE_FILES } from './game/equipmentSprites';
 import { CAMP_CHEST_WOOD, CART_LEVEL, CART_REPAIR_WOOD, clampGuideWoodRemaining, CLASSES, CONFIG, getCartLimits, type ClassId, type WeaponId } from './game/config';
-import { getAccountPointsPerLevel } from './game/attributes';
+import { getAccountPointsPerLevel, getJabuticabaMultiplier, JABUTICABA_MAX } from './game/attributes';
 import { getArmedClassPower } from './game/power';
 import { GameEngine, getRefineryFuelKindFromState, type GameSnapshot } from './game/engine';
 import { createPerfRecorder } from './game/perfRecorder';
@@ -500,12 +500,6 @@ function selectedWeaponForClass(weapons: CraftedWeapon[], selections: EquippedWe
   const weapon = weapons.find(item => item.id === id);
   return weapon && WEAPON_CLASS_BY_MODEL[weapon.model] === classId ? weapon : null;
 }
-const jabuticabaLevelCost = (level: number) => {
-  let cost = 4;
-  for (let current = 0; current < Math.max(0, Math.floor(level)); current++) cost = Math.ceil(cost * 1.25);
-  return cost;
-};
-
 const LOBBY_CRAFTING_STATIONS = [
   { id: 'fogao', label: 'FOGÃO', icon: '🍲', title: 'Fogão e Panela', description: 'Escolha os ingredientes do Baú e coloque cada unidade na panela para preparar sua refeição.', products: 'Sopas, grelhados, guisados e ensopados' },
 ] as const;
@@ -1173,7 +1167,9 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     void submitSoloMatchResult(state);
   }, [state.dead, state.kills, state.nightNumber, state.dayNight]);
   const [avatarCharacter, setAvatarCharacter] = useState<ClassId>('guerreiro');
+  // accountLevel agora representa jabuticabas consumidas na conta, compartilhadas entre perfis.
   const [accountLevel, setAccountLevel] = useState(0);
+  const [duoPartnerJabuticabaLevel, setDuoPartnerJabuticabaLevel] = useState(0);
   const [jabuticabaBusy, setJabuticabaBusy] = useState(false);
   const [jabuticabaFeedback, setJabuticabaFeedback] = useState('');
   const [characterPreferences, setCharacterPreferences] = useState<[ClassId | null, ClassId | null]>(() => {
@@ -2466,14 +2462,31 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
   }, [session.user.sub]);
 
   useEffect(() => {
+    if (!duoPeer || duoPeer.status !== 'connected' || !fibulaSupabase) {
+      setDuoPartnerJabuticabaLevel(0);
+      return;
+    }
+    let active = true;
+    setDuoPartnerJabuticabaLevel(0);
+    void fibulaSupabase.rpc('fibula_duo_partner_jabuticaba_level', { p_room_id: duoPeer.roomId })
+      .then(({ data, error }) => {
+        if (!active) return;
+        const level = error ? 0 : Number(data);
+        setDuoPartnerJabuticabaLevel(Number.isSafeInteger(level) ? Math.min(JABUTICABA_MAX, Math.max(0, level)) : 0);
+      })
+      .catch(() => { if (active) setDuoPartnerJabuticabaLevel(0); });
+    return () => { active = false; };
+  }, [duoPeer?.roomId, duoPeer?.status]);
+
+  useEffect(() => {
     if (!fibulaSupabase || !session.user.sub) return;
     let active = true;
     void (async () => {
       const data = await loadAccountProgress();
       if (!active) return;
-      const level = Math.max(0, Number(data.level) || 0);
-      setAccountLevel(level);
-      engineRef.current?.setAccountLevel(level);
+      const consumed = Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(Number(data.jabuticabas_consumed) || 0)));
+      setAccountLevel(consumed);
+      engineRef.current?.setAccountLevel(consumed);
     })().catch(() => undefined);
     return () => { active = false; };
   }, [session.user.sub]);
@@ -4706,20 +4719,19 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
     };
   }, [session.user.sub]);
 
-  const loadAccountProgress = async () => {
+  const loadAccountProgress = async (): Promise<{ jabuticabas_consumed: number }> => {
     if (!fibulaSupabase || !session.user.sub) throw new Error('Entre na sua conta para carregar o progresso.');
-    const current = await fibulaSupabase.from('fibula_profiles').select('level,jabuticaba_progress')
-      .eq('user_id', session.user.sub).single();
-    if (!current.error && current.data) return current.data;
-    const fallback = await fibulaSupabase.from('fibula_profiles').select('level')
-      .eq('user_id', session.user.sub).single();
-    if (fallback.error || !fallback.data) throw fallback.error ?? new Error('Perfil não encontrado.');
-    return { level: fallback.data.level, jabuticaba_progress: 0 };
+    const { data, error } = await fibulaSupabase.from('fibula_profiles').select('jabuticabas_consumed')
+      .eq('user_id', session.user.sub).maybeSingle();
+    if (error || !data) return { jabuticabas_consumed: 0 };
+    return { jabuticabas_consumed: Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(Number(data.jabuticabas_consumed) || 0))) };
   };
 
   const consumeJabuticaba = async () => {
     if (!JABUTICABA_CONSUMPTION_ENABLED) return;
-    if (jabuticabaBusy || !fibulaSupabase) return;
+    if (jabuticabaBusy || !fibulaSupabase || accountLevel >= JABUTICABA_MAX) return;
+    if (!window.confirm('Consumir 1 jabuticaba? Isso é permanente e não pode ser desfeito.')) return;
+    setBauAction(null);
     setJabuticabaBusy(true);
     setJabuticabaFeedback('');
     try {
@@ -4727,17 +4739,14 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       if (error) throw error;
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Resposta inválida do servidor.');
       const result = data as Record<string, unknown>;
-      const level = Number(result.level);
-      const progress = Number(result.progress);
-      if (!Number.isSafeInteger(level) || level < 0 || !Number.isSafeInteger(progress) || progress < 0) {
-        throw new Error('O servidor retornou um progresso inválido.');
+      const consumed = Number(result.consumed);
+      const max = Number(result.max);
+      if (!Number.isSafeInteger(consumed) || consumed < 0 || consumed > JABUTICABA_MAX || max !== JABUTICABA_MAX || typeof result.maxed !== 'boolean') {
+        throw new Error('O servidor retornou um contador de jabuticabas inválido.');
       }
-      setAccountLevel(level);
-      engineRef.current?.setAccountLevel(level);
-      if (!await refreshLobbyChestFromCloud()) throw new Error('Não foi possível atualizar o Baú após consumir a jabuticaba.');
-      setJabuticabaFeedback(result.leveled_up === true
-        ? `Nível geral aumentado para ${level}! O progresso da próxima etapa começou do zero.`
-        : `Jabuticaba consumida: ${progress}/${Number(result.next_cost) || jabuticabaLevelCost(level)} para o próximo nível.`);
+      setAccountLevel(consumed);
+      engineRef.current?.setAccountLevel(consumed);
+      setJabuticabaFeedback(`Jabuticaba consumida! Nível ${consumed}. Bônus ×${getJabuticabaMultiplier(consumed).toFixed(2)} de vida por nível.`);
     } catch (cause) {
       setJabuticabaFeedback(cause instanceof Error ? cause.message : 'Não foi possível consumir a jabuticaba.');
     } finally {
@@ -5789,7 +5798,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
       matchSessionIdRef.current = sessionId;
       beginSoloMatchHeartbeat(sessionId);
       const accountProfile = await loadAccountProgress();
-      const currentAccountLevel = Math.max(0, Number(accountProfile.level) || 0);
+      const currentAccountLevel = Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(Number(accountProfile.jabuticabas_consumed) || 0)));
       setAccountLevel(currentAccountLevel);
       engine.setAccountLevel(currentAccountLevel);
       engine.configureSoloMatch();
@@ -5939,7 +5948,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         }
 
         const duoAccountProfile = await loadAccountProgress();
-        const duoAccountLevel = Math.max(0, Number(duoAccountProfile.level) || 0);
+        const duoAccountLevel = Math.min(JABUTICABA_MAX, Math.max(0, Math.floor(Number(duoAccountProfile.jabuticabas_consumed) || 0)));
         setAccountLevel(duoAccountLevel);
         engine.setAccountLevel(duoAccountLevel);
         const duoSelectedClass = characterPreferences[0] ?? characterPreferences[1] ?? 'guerreiro';
@@ -7366,7 +7375,7 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
         {activeGameRoute.page === 'lobby' && <button type="button" ref={patchNotesTriggerRef} className="lobby-menu-trigger" aria-label="Abrir menu do jogador" title="Menu" aria-expanded={lobbyMenuOpen} onClick={() => setLobbyMenuOpen(true)}><span aria-hidden="true">☰</span><b>MENU</b></button>}
         <canvas ref={lobbyGrassCanvasRef} className="lobby-grass-floor" aria-hidden="true"/>
         <i className="lobby-ground-light" aria-hidden="true"/>
-        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={openOwnProfile}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="img" aria-label={`Parceiro: ${duoPeer.friendName}, PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`}><canvas ref={duoPeerCanvasRef} className="lobby-character-canvas lobby-duo-peer-avatar" aria-hidden="true"/></div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
+        <div className="lobby-character-wrap"><canvas ref={lobbyCharacterCanvasRef} className="lobby-character-canvas" aria-hidden="true"/><div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '-30px', transform: 'translateX(-50%)', display: 'grid', justifyItems: 'center', gap: '1px', color: '#fff', textShadow: '0 1px 3px #000', fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', pointerEvents: 'none' }}><span>{String(session.user.user_metadata?.display_name ?? session.user.email?.split('@')[0] ?? 'Você')}</span><small style={{ fontSize: '10px' }}>Nível {accountLevel}</small></div><button type="button" className="lobby-character-profile-trigger" aria-label="Abrir meu perfil de jogador" title="Meu perfil" onClick={openOwnProfile}/>{duoPeer ? <div className={`lobby-duo-peer ${duoPeer.status === 'connecting' ? 'connecting' : ''}`} role="img" aria-label={`Parceiro: ${duoPeer.friendName}, PD ${duoPeer.duoPower.toLocaleString('pt-BR')}`}><canvas ref={duoPeerCanvasRef} className="lobby-character-canvas lobby-duo-peer-avatar" aria-hidden="true"/><span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '-30px', transform: 'translateX(-50%)', display: 'grid', justifyItems: 'center', gap: '1px', color: '#fff', textShadow: '0 1px 3px #000', fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{duoPeer.friendName}<small style={{ fontSize: '10px' }}>Nível {duoPartnerJabuticabaLevel}</small></span></div> : <button className="lobby-duo-invite" type="button" aria-label="Convidar amigo para jogar em duo" title="Convidar amigo" onClick={() => { navigateToPage('amigos'); setActiveGameRoute({ page: 'amigos' }); setFriendsOpen(true); }}>+</button>}</div>
         
           {duoPeer?.status === 'connected' && duoPeer.matchId === null && <div className="lobby-duo-peer-actions lobby-duo-peer-actions-positioned">
           <button type="button" className="lobby-duo-trade-trigger" onClick={() => setDuoTradeOpen(true)}>Trocar</button>
@@ -8055,8 +8064,8 @@ function AuthenticatedGameApp({ session }: { session: ArenaSession }) {
                 <button type="button" className="bau-action-button is-secondary" onClick={showBauActionDetails}>Detalhes</button>
                 <button type="button" className="bau-action-button danger" onClick={requestBauActionDeletion}>Excluir</button>
               </>:bauAction.item.itemId==='jabuticaba'?<>
-                <button type="button" className="bau-action-button is-primary" autoFocus={JABUTICABA_CONSUMPTION_ENABLED&&chestCloudReady&&!jabuticabaBusy} disabled={!JABUTICABA_CONSUMPTION_ENABLED||!chestCloudReady||jabuticabaBusy} onClick={()=>{void consumeJabuticaba();setBauAction(null);}}>{JABUTICABA_CONSUMPTION_ENABLED?'Consumir':'Consumir (em breve)'}</button>
-                {!JABUTICABA_CONSUMPTION_ENABLED&&<small>O nível da conta ainda está em ajuste.</small>}
+                <button type="button" className="bau-action-button is-primary" autoFocus={JABUTICABA_CONSUMPTION_ENABLED&&chestCloudReady&&!jabuticabaBusy&&accountLevel<JABUTICABA_MAX} disabled={!JABUTICABA_CONSUMPTION_ENABLED||!chestCloudReady||jabuticabaBusy||accountLevel>=JABUTICABA_MAX} onClick={()=>{void consumeJabuticaba();}}>{accountLevel>=JABUTICABA_MAX?'Bônus máximo atingido':JABUTICABA_CONSUMPTION_ENABLED?'Consumir':'Consumir jabuticaba em breve.'}</button>
+                {!JABUTICABA_CONSUMPTION_ENABLED&&<small>Consumir jabuticaba em breve.</small>}
                 <button type="button" className="bau-action-button is-secondary" autoFocus={!chestCloudReady||jabuticabaBusy} onClick={showBauActionDetails}>Detalhes</button>
               </>:<>
                 <button type="button" className="bau-action-button is-secondary" autoFocus onClick={showBauActionDetails}>Detalhes</button>
