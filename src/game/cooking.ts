@@ -46,6 +46,10 @@ export function getCookingMealStackKey(meal: CookingMeal): string {
   });
 }
 
+export function cookingMealHasHerbs(meal: CookingMeal): boolean {
+  return meal.herbExtended === true || meal.ingredients.some(ingredient => getBaseItemId(ingredient.itemId) === 'herbs');
+}
+
 export function groupCookingMeals(meals: CookingMeal[]): Array<{ key: string; meal: CookingMeal; count: number; ids: string[] }> {
   const groups = new Map<string, { key: string; meal: CookingMeal; count: number; ids: string[] }>();
   for (const meal of meals) {
