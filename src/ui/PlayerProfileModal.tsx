@@ -446,6 +446,7 @@ export default function PlayerProfileModal({
   }, [selectedAvatar, currentCharacter, profile?.main_character]);
 
   const createdAt = profile?.created_at ? new Date(profile.created_at) : null;
+  const jabuticabasConsumed = Math.min(100, Math.max(0, Math.floor(Number(profile?.jabuticabas_consumed) || 0)));
   const identityIncomplete = !!profile && (profile.display_name === null || profile.age === null || profile.sex === null);
   const canCompleteIdentity = canEdit && identityIncomplete;
   useEffect(() => {
@@ -470,7 +471,7 @@ export default function PlayerProfileModal({
                 {canEdit && <span className="player-profile-avatar-edit" aria-hidden="true">✎</span>}
               </button>
             </div>
-            <div><span>PERFIL DO JOGADOR</span><h3>{profile.display_name || 'Nome ainda não escolhido'}</h3><p>Nível: {Math.min(100, Math.max(0, Number(profile.jabuticabas_consumed) || 0))} <span style={{ marginLeft: 8 }}>Bônus: ×{getJabuticabaMultiplier(profile.jabuticabas_consumed ?? 0).toFixed(2)} de vida por nível</span></p></div>
+            <div><span>PERFIL DO JOGADOR</span><h3>{profile.display_name || 'Nome ainda não escolhido'}</h3><p>Nível: {jabuticabasConsumed} <span style={{ marginLeft: 8 }}>Bônus: ×{getJabuticabaMultiplier(jabuticabasConsumed).toFixed(2)} de vida por nível</span></p></div>
           </div>
           {avatarPickerOpen && canEdit && <div className="player-profile-avatar-backdrop" onClick={() => !savingAvatar && setAvatarPickerOpen(false)}>
             <section className="player-profile-avatar-dialog" role="dialog" aria-modal="true" aria-labelledby="player-profile-avatar-title" onClick={event => event.stopPropagation()}>
@@ -544,6 +545,7 @@ export default function PlayerProfileModal({
           <article><span>MAIOR PD</span><strong>{profile.highest_pd.toLocaleString('pt-BR')}</strong></article>
           <article><span>RECORDE DE DIAS</span><strong>{profile.highest_survival_level.toLocaleString('pt-BR')}</strong></article>
           <article><span>ABATES</span><strong>{profile.kills.toLocaleString('pt-BR')}</strong></article>
+          <article className="player-profile-side-level"><span>NÍVEL</span><strong>{jabuticabasConsumed}</strong><small>×{getJabuticabaMultiplier(jabuticabasConsumed).toFixed(2)} de vida por nível</small></article>
         </div>
         {canEdit && <ProficiencyPanel counts={proficiencyCounts} baselines={proficiencyBaselines} loading={proficiencyLoading} error={proficiencyError} />}
         {avatarPickerOpen && canEdit && <div className="player-profile-avatar-backdrop player-profile-side-avatar-backdrop" onClick={() => !savingAvatar && setAvatarPickerOpen(false)}>

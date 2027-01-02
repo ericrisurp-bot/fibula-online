@@ -7524,7 +7524,7 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
 }
 .side-page.player-profile-side .player-profile-side-stats {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:7px;
 }
 .side-page.player-profile-side .player-profile-side-stats article {
@@ -7555,6 +7555,14 @@ body:has(.station-page-no-header .cooking-kitchen) .bau-action-backdrop .bau-act
   text-overflow:ellipsis;
   white-space:nowrap;
 }
+.side-page.player-profile-side .player-profile-side-stats article>small {
+  color:#655c4f;
+  font-size:10px;
+  font-weight:750;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+
 .side-page.player-profile-side .player-profile-side-edit {
   min-height:42px;
   padding:9px 12px;
