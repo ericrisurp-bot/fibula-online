@@ -5,7 +5,8 @@ import { createServer } from 'vite';
 const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 
 try {
-  const { getJabuticabaMultiplier, getPlayerAttributes } = await server.ssrLoadModule('/src/game/attributes.ts');
+  const { getJabuticabaMultiplier, getPlayerAttributes, getAccountPointsPerLevel } = await server.ssrLoadModule('/src/game/attributes.ts');
+  const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
 
 const app = readFileSync('src/App.tsx', 'utf8');
 const attributes = readFileSync('src/game/attributes.ts', 'utf8');
@@ -25,6 +26,8 @@ for (const [consumed, expected] of [[0, 1], [1, 1.0796], [10, 1.76], [25, 2.75],
 }
 assert.equal(multiplier(101), 5);
 assert.equal(multiplier(1000), 5);
+assert.equal(getAccountPointsPerLevel(0), 1);
+assert.equal(getAccountPointsPerLevel(100), CONFIG.rulesV2.enabled ? 5 : 1);
 const warriorAtZero = getPlayerAttributes('guerreiro', 30, multiplier(0));
 const warriorAtMax = getPlayerAttributes('guerreiro', 30, multiplier(100));
 assert.equal(warriorAtMax.vida, 2070);
