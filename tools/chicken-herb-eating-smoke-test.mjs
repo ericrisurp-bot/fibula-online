@@ -147,6 +147,30 @@ try {
     engine.stop();
   }
 
+  // Tanto lobo quanto jogador interrompem uma bicada já iniciada.
+  for (const threatKind of ['wolf', 'player']) {
+    const engine = makeWorld(threatKind === 'wolf' ? 351 : 352);
+    const bird = chicken(threatKind === 'wolf' ? 31 : 32);
+    const sprout = plant(threatKind === 'wolf' ? 353 : 354);
+    addChicken(engine, bird);
+    addPlant(engine, sprout);
+    advance(engine, [bird], 0.8);
+    assert.ok((bird.eatPeckRemaining ?? 0) > 0, 'A galinha já iniciou a bicada.');
+    if (threatKind === 'wolf') {
+      const wolf = { id: 355, x: bird.x + 30, y: bird.y, hp: 34, hitWait: 0, wobble: 0, animalKind: 'wolf', wanderAngle: 0, wanderTimer: 100 };
+      tick(engine, [bird], [wolf]);
+    } else {
+      engine.state.player.x = bird.x;
+      engine.state.player.y = bird.y - 40;
+      tick(engine, [bird]);
+    }
+    assert.equal(bird.eatTargetPlantId, undefined, `A fuga de ${threatKind} interrompe a bicada e libera a reserva.`);
+    assert.equal(sprout.reservedByChickenId, undefined);
+    assert.equal(bird.fleeing, true);
+    assert.ok(engine.state.vegetablePlants.includes(sprout), 'A planta não é destruída quando a fuga interrompe a bicada.');
+    engine.stop();
+  }
+
   // Uma reserva impede que uma segunda galinha escolha o mesmo broto.
   {
     const engine = makeWorld(401);
