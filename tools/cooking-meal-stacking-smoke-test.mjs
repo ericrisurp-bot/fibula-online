@@ -60,11 +60,11 @@ try {
   assert.doesNotMatch(matchMealSection, /'Simples'\s*\}/);
   assert.doesNotMatch(matchMealSection, /'Elaborada'\s*\}/);
   assert.doesNotMatch(matchMealSection, />Consumir<\/b>/);
-  assert.match(matchMealSection, /meal\.herbExtended\s*\?/);
+  assert.match(matchMealSection, /cookingMealHasHerbs\(meal\)/);
   const lobbyMealSection = appSource.slice(appSource.indexOf('lobby-chest-meals bau-side-grid'), appSource.indexOf('cooking-pending-panel'));
   assert.match(lobbyMealSection, /groupCookingMeals\(readyCookingMeals\)/);
   assert.doesNotMatch(lobbyMealSection, /lobby-chest-meal-type/);
-  assert.match(lobbyMealSection, /meal\.herbExtended/);
+  assert.match(lobbyMealSection, /cookingMealHasHerbs\(meal\)/);
   const styleSource = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
   assert.match(styleSource, /\.game-shell \.inventory-quick-panel \.house-meals-grid[\s\S]*?max-height:\s*min\(38dvh, 260px\)/);
   assert.match(styleSource, /\.cooking-herb-glow[\s\S]*?drop-shadow\(0 0 4px #55e477\)/);
