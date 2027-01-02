@@ -18054,3 +18054,26 @@ body:has(.side-page.bau-side) .bau-action-dialog .bau-meal-stack-count {
   font-size:12px;
   font-weight:850;
 }
+
+/* Refeições do Baú: grade rolável e indicador visual de ervas. */
+.game-shell .inventory-quick-panel .house-meals-grid {
+  min-height: 0;
+  max-height: min(38dvh, 260px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.game-shell .inventory-quick-panel .house-meal-slot > b {
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 900;
+}
+.cooking-herb-glow {
+  display: inline-grid;
+  place-items: center;
+  filter: drop-shadow(0 0 4px #55e477) drop-shadow(0 0 8px #32b95c);
+}
+.side-page.bau-side .lobby-chest-meal-card .cooking-herb-glow {
+  filter: drop-shadow(0 0 5px #55e477) drop-shadow(0 0 10px #32b95c);
+}
