@@ -28,7 +28,7 @@ try {
     id, x, y, kind, size, hits: 5, grownAt: 0,
   });
   const tick = (engine, birds, wolves = [], dt = 0.1) => {
-    for (const bird of birds) engine.moveWildlife(bird, dt, [], birds, wolves);
+    for (const bird of birds) engine.moveWildlife(bird, dt, engine.obstacleCircles(false), birds, wolves);
   };
   const advance = (engine, birds, seconds, wolves = [], dt = 0.1) => {
     const steps = Math.ceil(seconds / dt);
@@ -72,38 +72,44 @@ try {
   }
 
 
-  // Diagnóstico reproduzível: com os obstáculos reais, o broto bloqueia a aproximação.
-  {
-    const engine = makeWorld(102);
-    const bird = chicken(11);
-    const sprout = plant(111, 'herbs', 'small', 520, 500);
+  // Os três vegetais pequenos são comidos com colisões reais; médio/grande não são alvos.
+  for (const kind of ['herbs', 'tomato', 'cabbage']) {
+    const engine = makeWorld(200 + kind.length);
+    const bird = chicken(2);
+    const sprout = plant(202, kind, 'small');
     addChicken(engine, bird);
     addPlant(engine, sprout);
-    const stepWithWorldCollisions = () => engine.moveWildlife(bird, 0.1, engine.obstacleCircles(false), [bird], []);
-    for (let i = 0; i < 120; i++) stepWithWorldCollisions();
-    const distance = Math.hypot(sprout.x - bird.x, sprout.y - bird.y);
-    assert.equal(bird.eatTargetPlantId, sprout.id, 'A reserva permanece ativa: não é um ciclo de liberação/re-reserva.');
-    assert.ok(distance > 18, 'A galinha fica além do limite de bicada atual (13 + 5).');
-    assert.ok(distance >= 24.9 && distance <= 25.1, 'A colisão mantém a galinha a 13 + 12 = 25 unidades do centro do broto.');
-    assert.ok(engine.state.vegetablePlants.includes(sprout), 'A galinha não chega a iniciar a bicada.');
+    advance(engine, [bird], 4.5);
+    assert.equal(engine.state.vegetablePlants.includes(sprout), false, `A galinha deve comer ${kind} pequeno mesmo com colisão do broto.`);
+    assert.equal(engine.state.vegetableDrops.length, 0, 'Comer não gera drops.');
     engine.stop();
   }
-
-  // Somente herbs small são elegíveis.
   for (const [kind, size] of [
-    ['tomato', 'small'],
-    ['cabbage', 'small'],
-    ['herbs', 'medium'],
-    ['herbs', 'large'],
+    ['herbs', 'medium'], ['herbs', 'large'],
+    ['tomato', 'medium'], ['tomato', 'large'],
+    ['cabbage', 'medium'], ['cabbage', 'large'],
   ]) {
-    const engine = makeWorld(200 + kind.length + size.length);
-    const bird = chicken(2);
-    const sprout = plant(202, kind, size);
+    const engine = makeWorld(220 + kind.length + size.length);
+    const bird = chicken(22);
+    const sprout = plant(222, kind, size);
     addChicken(engine, bird);
     addPlant(engine, sprout);
     advance(engine, [bird], 1.2);
     assert.ok(engine.state.vegetablePlants.includes(sprout), `Não deve comer ${kind} ${size}.`);
     assert.equal(bird.eatTargetPlantId, undefined);
+    engine.stop();
+  }
+  // Algodão pequeno não é alvo, mesmo estando dentro do alcance.
+  {
+    const engine = makeWorld(230);
+    const bird = chicken(23);
+    const cotton = { id: 231, x: 520, y: 500, size: 'small', hits: 3, grownAt: 0 };
+    addChicken(engine, bird);
+    engine.state.cottonPlants.push(cotton);
+    engine.scheduleResourceGrowth('cotton', cotton);
+    advance(engine, [bird], 1.2);
+    assert.equal(bird.eatTargetPlantId, undefined);
+    assert.ok(engine.state.cottonPlants.includes(cotton));
     engine.stop();
   }
 
