@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { fibulaSupabase } from '../auth/supabase';
 import { useArenaAuth } from '../auth/AuthGate';
 import { CONFIG, type ClassId, type WeaponId } from '../game/config';
+import { getJabuticabaMultiplier } from '../game/attributes';
 import { isProficiencyKey, readLocalProficiencyProgressionBaselines, readProficiencyProgress } from '../game/proficiencyStorage';
 import { getProficiencyProgression, type ProficiencyProgressionBaseline } from '../game/proficiencyLevels';
 import { formatProficiencyLevel, formatProficiencyProgress } from './proficiencyDisplay';
@@ -19,7 +20,7 @@ type PlayerProfile = {
   sex: 'masculino' | 'feminino' | 'outro' | null;
   main_character: ClassId | null;
   avatar_character: ClassId;
-  level: number;
+  jabuticabas_consumed: number | null;
   kills: number;
   attributes: Record<string, number>;
   attribute_gain_per_level: number;
@@ -49,7 +50,7 @@ const CLASS_WEAPONS: Record<ClassId, WeaponId> = {
   guerreiro: 'espada', mago: 'cajado', arqueiro: 'arco', druida: 'bastao',
 };
 const CLASS_IDS: ClassId[] = ['guerreiro', 'mago', 'arqueiro', 'druida'];
-const PROFILE_FIELDS = 'user_id,display_name,age,sex,main_character,avatar_character,level,kills,attributes,attribute_gain_per_level,highest_survival_level,highest_pd,created_at';
+const PROFILE_FIELDS = 'user_id,display_name,age,sex,main_character,avatar_character,jabuticabas_consumed,kills,attributes,attribute_gain_per_level,highest_survival_level,highest_pd,created_at';
 
 function getProfileErrorMessage(cause: unknown, action: 'carregar' | 'salvar'): string {
   if (cause && typeof cause === 'object') {
@@ -469,7 +470,7 @@ export default function PlayerProfileModal({
                 {canEdit && <span className="player-profile-avatar-edit" aria-hidden="true">✎</span>}
               </button>
             </div>
-            <div><span>PERFIL DO JOGADOR</span><h3>{profile.display_name || 'Nome ainda não escolhido'}</h3><p>Nível {profile.level}</p></div>
+            <div><span>PERFIL DO JOGADOR</span><h3>{profile.display_name || 'Nome ainda não escolhido'}</h3><p>Nível: {Math.min(100, Math.max(0, Number(profile.jabuticabas_consumed) || 0))} <span style={{ marginLeft: 8 }}>Bônus: ×{getJabuticabaMultiplier(profile.jabuticabas_consumed ?? 0).toFixed(2)} de vida por nível</span></p></div>
           </div>
           {avatarPickerOpen && canEdit && <div className="player-profile-avatar-backdrop" onClick={() => !savingAvatar && setAvatarPickerOpen(false)}>
             <section className="player-profile-avatar-dialog" role="dialog" aria-modal="true" aria-labelledby="player-profile-avatar-title" onClick={event => event.stopPropagation()}>

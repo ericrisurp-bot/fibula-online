@@ -1,24 +1,66 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'vite';
 
-const app = readFileSync('src/App.tsx', 'utf8');
+const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 
-assert.match(app, /const JABUTICABA_CONSUMPTION_ENABLED = false;/);
+try {
+  const { getJabuticabaMultiplier, getAccountPointsPerLevel } = await server.ssrLoadModule('/src/game/attributes.ts');
+  const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
 
-const consumeStart = app.indexOf('const consumeJabuticaba = async () => {');
-assert.notEqual(consumeStart, -1, 'consumeJabuticaba precisa existir');
-const consumeEnd = app.indexOf('\n  };', consumeStart);
-assert.ok(consumeEnd > consumeStart, 'fim de consumeJabuticaba precisa existir');
-const consume = app.slice(consumeStart, consumeEnd);
-assert.match(consume, /if \(!JABUTICABA_CONSUMPTION_ENABLED\) return;/);
-assert.ok(consume.indexOf('if (!JABUTICABA_CONSUMPTION_ENABLED) return;') < consume.indexOf("rpc('fibula_consume_jabuticaba')"), 'bloqueio deve ocorrer antes da RPC');
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const attributes = readFileSync('src/game/attributes.ts', 'utf8');
+  const engineSource = readFileSync('src/game/engine.ts', 'utf8');
+  const profile = readFileSync('src/ui/PlayerProfileModal.tsx', 'utf8');
+  const css = readFileSync('src/style.css', 'utf8');
 
-const jabuticabaActionsStart = app.indexOf("bauAction.item.itemId==='jabuticaba'");
-assert.notEqual(jabuticabaActionsStart, -1, 'ações da jabuticaba precisam existir');
-const jabuticabaActions = app.slice(jabuticabaActionsStart, jabuticabaActionsStart + 900);
-assert.match(jabuticabaActions, /disabled=\{!JABUTICABA_CONSUMPTION_ENABLED\|\|/);
-assert.match(jabuticabaActions, /Consumir \(em breve\)/);
-assert.match(jabuticabaActions, /O nível da conta ainda está em ajuste\./);
-assert.match(jabuticabaActions, /showBauActionDetails/);
+  for (const [consumed, expected] of [[0, 1], [1, 1.0796], [10, 1.76], [25, 2.75], [50, 4], [75, 4.75], [100, 5]]) {
+    assert.ok(Math.abs(getJabuticabaMultiplier(consumed) - expected) < 0.000001, `fórmula incorreta para ${consumed}`);
+  }
+  assert.equal(getJabuticabaMultiplier(101), 5);
+  assert.equal(getJabuticabaMultiplier(1000), 5);
+  assert.equal(getAccountPointsPerLevel(0), 1);
+  assert.equal(getAccountPointsPerLevel(100), CONFIG.rulesV2.enabled ? 5 : 1);
 
-console.log('Jabuticaba consumption gate: OK');
+  const runWarriorLevelUps = consumed => {
+    const game = new GameEngine(() => {}, { seed: 77123, headless: true, accountLevel: consumed, houseInventory: [] });
+    for (let level = 0; level < 30; level += 1) {
+      game.state.player.xp = game.state.player.nextXp;
+      game.step(0.04);
+    }
+    assert.equal(game.state.player.level, 30, 'engine precisa executar os 30 level-ups reais');
+    return game.state.player.maxHp;
+  };
+  const warriorAtZero = runWarriorLevelUps(0);
+  const warriorAtMax = runWarriorLevelUps(100);
+  assert.equal(warriorAtZero, 534, '0 jabuticabas: 150 + 30 × 12,8 × 1');
+  assert.equal(warriorAtMax, 2070, '100 jabuticabas: 150 + 30 × 12,8 × 5');
+
+  assert.match(attributes, /export function getAccountPointsPerLevel\(consumed: number\)/);
+  assert.match(engineSource, /getAttributeEffectPerLevel\(this\.state\.classId, p\.level, 'vida', this\.pointsPerLevel\(\)\)/);
+  assert.match(engineSource, /this\.state\.player\.level,\s*this\.pointsPerLevel\(\),\s*this\.getAccessoryAttributeBonuses\(\)/);
+  assert.match(app, /session\.user\.name \?\? session\.user\.email\?\.split\('@'\)\[0\] \?\? 'Você'/);
+  assert.match(app, /pointsPerLevel=\{getAccountPointsPerLevel\(accountLevel\)\}/);
+  assert.match(css, /\.lobby-player-tag\{[^}]*top:-30px/);
+  assert.match(app, /className="lobby-player-tag"/);
+
+  assert.match(app, /const JABUTICABA_CONSUMPTION_ENABLED = false;/);
+  assert.match(app, /select\('jabuticabas_consumed,display_name'\)/);
+  assert.doesNotMatch(app, /select\('level,jabuticaba_progress'\)|jabuticaba_progress|jabuticabaLevelCost/);
+  assert.match(app, /rpc\('fibula_consume_jabuticaba'\)/);
+  assert.match(app, /result\.consumed/);
+  assert.match(app, /result\.max/);
+  assert.match(app, /result\.maxed/);
+  assert.match(app, /Consumir 1 jabuticaba\? Isso é permanente e não pode ser desfeito\./);
+  assert.match(app, /Bônus máximo atingido/);
+  assert.match(app, /Consumir jabuticaba em breve\./);
+  assert.match(app, /fibula_duo_partner_jabuticaba_level/);
+  assert.match(app, /Nível \{duoPartnerJabuticabaLevel\}/);
+  assert.match(profile, /getJabuticabaMultiplier/);
+  assert.match(profile, /Bônus: ×/);
+
+  console.log('Jabuticaba: fórmula, 30 level-ups reais da engine, teto, RPC, confirmação e interfaces OK');
+} finally {
+  await server.close();
+}
