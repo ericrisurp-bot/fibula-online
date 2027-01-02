@@ -20,8 +20,13 @@ for (const [consumed, expected] of [[0, 1], [1, 1.0796], [10, 1.76], [25, 2.75],
 }
 assert.equal(multiplier(101), 5);
 assert.equal(multiplier(1000), 5);
-assert.equal(getPlayerAttributes('guerreiro', 30, multiplier(100)).vida, 2070);
-assert.equal(getPlayerAttributes('guerreiro', 30, multiplier(0)).vida, 534);
+const warriorAtZero = getPlayerAttributes('guerreiro', 30, multiplier(0));
+const warriorAtMax = getPlayerAttributes('guerreiro', 30, multiplier(100));
+assert.equal(warriorAtMax.vida, 2070);
+assert.equal(warriorAtZero.vida, 534);
+for (const key of ['forca', 'armadura', 'velocidadeMovimento', 'esquiva', 'inteligencia', 'destreza']) {
+  assert.equal(warriorAtMax[key], warriorAtZero[key], `jabuticaba não pode alterar ${key}`);
+}
 
 assert.match(app, /const JABUTICABA_CONSUMPTION_ENABLED = false;/);
 assert.match(app, /select\('jabuticabas_consumed'\)/);
