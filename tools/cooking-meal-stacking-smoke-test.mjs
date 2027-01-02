@@ -51,7 +51,8 @@ try {
   assert.equal(base.herbExtended, true);
   assert.equal(({ ...base, herbExtended: false }).herbExtended, false);
   const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  const matchMealSection = appSource.slice(appSource.indexOf('className="house-meals-grid"'), appSource.indexOf('house-storage-warning'));
+  const matchMealStart = appSource.indexOf('className="house-meals-grid"');
+  const matchMealSection = appSource.slice(matchMealStart, matchMealStart + 3000);
   assert.match(matchMealSection, /groupCookingMeals\(readyCookingMeals\)/);
   assert.match(matchMealSection, /slotOccupied/);
   assert.match(matchMealSection, /consumeReadyCookingMeal\(meal\)/);
