@@ -627,6 +627,7 @@ export class GameEngine {
     this.setProficiencyTotal('carroca_distancia', total, baseline);
   }
 
+  /** accountLevel agora representa jabuticabas consumidas na conta. */
   setAccountLevel(level: number): void { this.accountLevel = Number.isFinite(level) ? Math.max(0, Math.floor(level)) : 0; this.emit(); }
   private pointsPerLevel(): number { return getAccountPointsPerLevel(this.accountLevel); }
 
