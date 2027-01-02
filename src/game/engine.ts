@@ -878,7 +878,7 @@ export class GameEngine {
       this.state.weapon,
       this.getActiveEquippedWeapon(),
       this.state.player.level,
-      1,
+      this.pointsPerLevel(),
       this.getAccessoryAttributeBonuses(),
     );
     const baseDamage = this.getWeaponBaseDamage();
