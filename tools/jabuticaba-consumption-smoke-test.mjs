@@ -5,36 +5,43 @@ import { createServer } from 'vite';
 const server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 
 try {
-  const { getJabuticabaMultiplier, getPlayerAttributes, getAccountPointsPerLevel } = await server.ssrLoadModule('/src/game/attributes.ts');
+  const { getJabuticabaMultiplier, getAccountPointsPerLevel } = await server.ssrLoadModule('/src/game/attributes.ts');
   const { CONFIG } = await server.ssrLoadModule('/src/game/config.ts');
+  const { GameEngine } = await server.ssrLoadModule('/src/game/engine.ts');
 
-const app = readFileSync('src/App.tsx', 'utf8');
-const attributes = readFileSync('src/game/attributes.ts', 'utf8');
-const engine = readFileSync('src/game/engine.ts', 'utf8');
-const profile = readFileSync('src/ui/PlayerProfileModal.tsx', 'utf8');
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const attributes = readFileSync('src/game/attributes.ts', 'utf8');
+  const engineSource = readFileSync('src/game/engine.ts', 'utf8');
+  const profile = readFileSync('src/ui/PlayerProfileModal.tsx', 'utf8');
+  const css = readFileSync('src/style.css', 'utf8');
 
-assert.match(attributes, /export const JABUTICABA_MAX = 100;/);
-assert.match(attributes, /export function getJabuticabaMultiplier\(consumed: number\)/);
-assert.match(attributes, /1 \+ 4 \* \(1 - \(1 - n \/ JABUTICABA_MAX\) \*\* 2\)/);
-assert.match(attributes, /getAccountMultiplier\(consumed: number\): number \{\s*return getJabuticabaMultiplier\(consumed\);/);
-assert.match(attributes, /getAccountPointsPerLevel\(consumed: number\): number \{\s*return CONFIG\.rulesV2\.enabled \? getAccountMultiplier\(consumed\) : 1;/);
-assert.doesNotMatch(attributes, /accountLevel \* 0\.05|\+2,5% por nível/);
+  for (const [consumed, expected] of [[0, 1], [1, 1.0796], [10, 1.76], [25, 2.75], [50, 4], [75, 4.75], [100, 5]]) {
+    assert.ok(Math.abs(getJabuticabaMultiplier(consumed) - expected) < 0.000001, `fórmula incorreta para ${consumed}`);
+  }
+  assert.equal(getJabuticabaMultiplier(101), 5);
+  assert.equal(getJabuticabaMultiplier(1000), 5);
+  assert.equal(getAccountPointsPerLevel(0), 1);
+  assert.equal(getAccountPointsPerLevel(100), CONFIG.rulesV2.enabled ? 5 : 1);
 
-const multiplier = getJabuticabaMultiplier;
-for (const [consumed, expected] of [[0, 1], [1, 1.0796], [10, 1.76], [25, 2.75], [50, 4], [75, 4.75], [100, 5]]) {
-  assert.ok(Math.abs(multiplier(consumed) - expected) < 0.000001, `fórmula incorreta para ${consumed}`);
-}
-assert.equal(multiplier(101), 5);
-assert.equal(multiplier(1000), 5);
-assert.equal(getAccountPointsPerLevel(0), 1);
-assert.equal(getAccountPointsPerLevel(100), CONFIG.rulesV2.enabled ? 5 : 1);
-const warriorAtZero = getPlayerAttributes('guerreiro', 30, multiplier(0));
-const warriorAtMax = getPlayerAttributes('guerreiro', 30, multiplier(100));
-assert.equal(warriorAtMax.vida, 2070);
-assert.equal(warriorAtZero.vida, 534);
-for (const key of ['forca', 'armadura', 'velocidadeMovimento', 'esquiva', 'inteligencia', 'destreza']) {
-  assert.equal(warriorAtMax[key], warriorAtZero[key], `jabuticaba não pode alterar ${key}`);
-}
+  const runWarriorLevelUps = consumed => {
+    const game = new GameEngine(() => {}, { seed: 77123, headless: true, accountLevel: consumed, houseInventory: [] });
+    for (let level = 0; level < 30; level += 1) {
+      game.state.player.xp = game.state.player.nextXp;
+      game.step(0.04);
+    }
+    assert.equal(game.state.player.level, 30, 'engine precisa executar os 30 level-ups reais');
+    return game.state.player.maxHp;
+  };
+  const warriorAtZero = runWarriorLevelUps(0);
+  const warriorAtMax = runWarriorLevelUps(100);
+  assert.equal(warriorAtZero, 534, '0 jabuticabas: 150 + 30 × 12,8 × 1');
+  assert.equal(warriorAtMax, 2070, '100 jabuticabas: 150 + 30 × 12,8 × 5');
+
+  assert.match(engineSource, /getAttributeEffectPerLevel\\(this\\.state\\.classId, p\\.level, 'vida', this\\.pointsPerLevel\\(\\)\\)/);
+  assert.match(engineSource, /this\\.state\\.player\\.level,\\s*this\\.pointsPerLevel\\(\\),\\s*this\\.getAccessoryAttributeBonuses\\(\\)/);
+  assert.match(app, /pointsPerLevel=\\{getAccountPointsPerLevel\\(accountLevel\\)\\}/);
+  assert.match(css, /\\.lobby-player-tag\\{[^}]*top:-30px/);
+  assert.match(app, /className="lobby-player-tag"/);
 
 assert.match(app, /const JABUTICABA_CONSUMPTION_ENABLED = false;/);
 assert.match(app, /select\('jabuticabas_consumed,display_name'\)/);
