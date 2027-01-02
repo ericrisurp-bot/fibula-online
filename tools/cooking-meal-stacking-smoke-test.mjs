@@ -10,7 +10,7 @@ const server = await createServer({
 });
 
 try {
-  const { getCookingMealStackKey, groupCookingMeals, parseCookingMealSnapshot, parseCookingServerState } = await server.ssrLoadModule('/src/game/cooking.ts');
+  const { cookingMealHasHerbs, consumeReadyCookingMeal, getCookingMealStackKey, groupCookingMeals, parseCookingMealSnapshot, parseCookingServerState } = await server.ssrLoadModule('/src/game/cooking.ts');
   const base = {
     id: 'meal-a',
     slot: 'pan',
@@ -37,7 +37,7 @@ try {
   assert.deepEqual(sameGroup[0].ids, ['meal-a', 'meal-b']);
   const consumedCalls = [];
   const remainingMeal = { ...sameMeal, id: 'meal-b' };
-  const consumed = await (await import('../src/game/cooking.ts')).consumeReadyCookingMeal({
+  const consumed = await consumeReadyCookingMeal({
     rpc: async (name, args) => {
       consumedCalls.push({ name, args });
       return { data: { now_ms: 5000, prepared: [], ready: [remainingMeal], pending: [], meal: base }, error: null };
@@ -48,8 +48,9 @@ try {
   assert.equal(groupCookingMeals(consumed.ready)[0].count, 1);
   assert.equal(groupCookingMeals([base, sameMeal]).length, 1);
   assert.equal(groupCookingMeals([base, sameMeal])[0].count, 2);
-  assert.equal(base.herbExtended, true);
-  assert.equal(({ ...base, herbExtended: false }).herbExtended, false);
+  assert.equal(cookingMealHasHerbs(base), true);
+  assert.equal(cookingMealHasHerbs({ ...base, herbExtended: false, ingredients: [{ itemId: 'tomato', quantity: 10 }] }), false);
+  assert.equal(cookingMealHasHerbs({ ...base, herbExtended: false, ingredients: [{ itemId: 'herbs:common', quantity: 10 }] }), true);
   const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const matchMealStart = appSource.indexOf('className="house-meals-grid"');
   const matchMealSection = appSource.slice(matchMealStart, matchMealStart + 3000);
